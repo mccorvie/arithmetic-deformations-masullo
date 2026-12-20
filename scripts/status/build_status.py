@@ -13,6 +13,9 @@ Data sources, all in this repository:
 * paper/*.tex                     -- section structure and cross references
                                      (used for the dependency arrows)
 * Masullo/**/*.lean               -- code statistics (static scan, no build)
+* docs/status/ledger/*            -- the clause ledger: every numbered result split into the
+                                     claims its printed statement makes, each graded against
+                                     the Lean (exported with each release)
 
 Run from anywhere:  python3 scripts/status/build_status.py [output.html]
 """
@@ -33,6 +36,7 @@ CONC = ROOT / "docs" / "Concordance"
 TEX = ROOT / "paper" / "Arithmetic-Deformations-Complete.tex"
 OUT = ROOT / "docs" / "status" / "index.html"
 TEMPLATE = Path(__file__).with_name("template.html")
+LEDGER = ROOT / "docs" / "status" / "ledger"
 REPO_URL = "https://github.com/mccorvie/arithmetic-deformations-masullo"
 
 CHAPTER_DOCS = ["I.1", "I.2", "I.3", "II.1", "II.2", "II.3", "III.1", "III.2",
@@ -41,7 +45,12 @@ EARLIER_DOCS = ["ADI", "ADII", "ADIII", "ADIV", "GB"]
 RESULT_KINDS = {"Theorem", "Proposition", "Lemma", "Corollary"}
 CLEAR = "No gap found"
 
-# The four statements checked by the comparator (Statements.lean / Main.lean).
+# The seven rows of the clause ledger, in display order (plus re-review, shown when not zero).
+SEVEN = ["proved", "proved_literature", "proved_model", "stated_waiting", "stated_own",
+         "stated_model_open", "partly_or_unstated", "awaiting_review"]
+
+# The four statements checked by the comparator (Statements.lean / Main.lean). Shown as ★;
+# they do not affect a result's status.
 AUDITED = {
     "I.3.3.1.1": "Masullo.main_target",
     "II.1.4.3.2": "Masullo.adiv_3_2_2",
@@ -49,10 +58,9 @@ AUDITED = {
     "II.3.7.1.2": "Masullo.adiv_5_1_2",
 }
 
-# Results whose cited Lean declarations all pass the dependency scan, but where
-# the repository's own guides (COVERAGE.md / PRIORITIES.md / scope.md) say that
-# the main assertion of the printed statement is still open.  These are shown
-# as "partial" instead of "formalized".
+# Retired with the clause ledger: kept only for the citation-based fallback used when
+# docs/status/ledger/ is absent. Results whose cited Lean declarations all pass the
+# dependency scan, but where the guides say the main assertion is still open.
 MAIN_CLAIM_OPEN = {
     "I.3.5.3.1": "COVERAGE.md: the period calculations leave the functorial comparison with AΩ open.",
     "I.3.2.4.1": "COVERAGE.md: the derived-category cocycle is proved; the higher compatibilities are not.",
@@ -485,6 +493,32 @@ def git_info():
 
 
 # --------------------------------------------------------------------------
+# Clause ledger
+# --------------------------------------------------------------------------
+
+def load_ledger():
+    """docs/status/ledger/: per clause its row, per result its rollup; None if absent."""
+    if not (LEDGER / "meta.json").exists():
+        return None
+    meta = json.loads((LEDGER / "meta.json").read_text(encoding="utf-8"))
+    rows = collections.defaultdict(collections.Counter)
+    for r in csv.DictReader(open(LEDGER / "clauses.tsv", encoding="utf-8"), delimiter="\t"):
+        if r["row"] not in SEVEN:
+            warn(f"ledger: unknown row {r['row']!r} for {r['number']} {r['clause']}")
+        rows[r["number"]][r["row"]] += 1
+    rollup = {r["number"]: r["rollup"] for r in
+              csv.DictReader(open(LEDGER / "results.tsv", encoding="utf-8"), delimiter="\t")}
+    if sum(sum(c.values()) for c in rows.values()) != meta["clauses"]:
+        warn("ledger: clauses.tsv does not match meta.json")
+    return {"meta": meta, "rows": rows, "rollup": rollup}
+
+
+def block_of(number: str) -> str:
+    head = number.split(".")[0]
+    return {"A": "appA", "B": "appB"}.get(head, "main")
+
+
+# --------------------------------------------------------------------------
 # Assemble
 # --------------------------------------------------------------------------
 
@@ -505,6 +539,9 @@ def main():
     scope, related = parse_scope()
     items, doc_sec_titles, direct_blocks = parse_chapters(earlier)
     tex = parse_tex(tsv_rows)
+    ledger = load_ledger()
+    if ledger is None:
+        warn("no clause ledger in docs/status/ledger/: statuses fall back to docstring citations")
 
     all_decls = {}
     for it in items:
@@ -524,8 +561,14 @@ def main():
             src[p["name"]].append("main")
         for d in decls.values():
             all_decls[d["name"]] = d["status"]
-        status = classify(list(decls.values()), num) if it["kind"] in RESULT_KINDS else (
-            "none" if not decls else classify(list(decls.values()), num))
+        if ledger is None:
+            status = classify(list(decls.values()), num) if it["kind"] in RESULT_KINDS else (
+                "none" if not decls else classify(list(decls.values()), num))
+        elif it["kind"] in RESULT_KINDS:
+            status = ledger["rollup"].get(num, "none")
+        else:
+            status = ""   # definitions, examples and remarks have no clause grades
+        crow = ledger["rows"].get(num, collections.Counter()) if ledger and it["kind"] in RESULT_KINDS else {}
         r = tsv.get(num or "")
         it.update({
             "status": status,
@@ -535,7 +578,9 @@ def main():
                       for d in sorted(decls.values(), key=lambda d: (d["status"] == CLEAR, d["name"]))],
             "main": [[p["scope"], p["name"], p["status"]] for p in prio.get(num, [])],
             "scope": scope.get(num), "related": related.get(num),
-            "audited": AUDITED.get(num), "claim_open": MAIN_CLAIM_OPEN.get(num),
+            "audited": AUDITED.get(num),
+            "claim_open": MAIN_CLAIM_OPEN.get(num) if ledger is None else None,
+            "rows": {k: crow[k] for k in SEVEN if crow.get(k)} if ledger else {},
             "tex": [int(r["tex_line"]), int(r["tex_end"])] if r else (
                 [tex["item_lines"][num], tex["item_lines"][num]] if num in tex["item_lines"] else None),
             "uses": sorted(tex["item_edges"].get(num, [])) if num else [],
@@ -557,6 +602,8 @@ def main():
             "done": c["done"], "partial": c["partial"], "open": c["open"], "none": c["none"],
             "audited": sum(1 for i in res if i["audited"]),
             "n_decls": sum(i["n_decls"] for i in its),
+            "n_clauses": sum(sum(i["rows"].values()) for i in res),
+            "rows": {k: sum(i["rows"].get(k, 0) for i in res) for k in SEVEN},
         })
     chapters = [{"id": k, "title": v["title"], "part": k.split(".")[0]} for k, v in tex["chapters"].items()]
     edges = [[a, b, w] for (a, b), w in sorted(tex["sec_edges"].items())]
@@ -569,6 +616,19 @@ def main():
 
     res_items = [i for i in items if i["result"]]
     summary = collections.Counter(i["status"] for i in res_items)
+    clause_blocks = None
+    if ledger:
+        clause_blocks = {}
+        for b in ("all", "main", "appA", "appB"):
+            sel = [i for i in res_items if b == "all" or block_of(i["number"]) == b]
+            clause_blocks[b] = {k: sum(i["rows"].get(k, 0) for i in sel) for k in SEVEN}
+            clause_blocks[b]["clauses"] = sum(clause_blocks[b][k] for k in SEVEN)
+        if clause_blocks["all"]["clauses"] != ledger["meta"]["clauses"]:
+            warn(f"ledger: {clause_blocks['all']['clauses']} clauses on book results, "
+                 f"{ledger['meta']['clauses']} in the ledger")
+        missing = {i["number"] for i in res_items} - set(ledger["rollup"])
+        if missing:
+            warn(f"ledger: {len(missing)} numbered results have no ledger entry, e.g. {sorted(missing)[:3]}")
 
     # Sanity checks: these catch most breakage after a reorganisation.
     for f in files:
@@ -601,7 +661,10 @@ def main():
         "decl_status": dict(decl_status), "n_cited_decls": len(all_decls),
         "chapters": chapters, "sections": sections, "edges": edges,
         "items": items, "files": files, "lean": lean,
-        "overrides": MAIN_CLAIM_OPEN, "audited": AUDITED,
+        "overrides": MAIN_CLAIM_OPEN if ledger is None else {}, "audited": AUDITED,
+        "ledger": ({**ledger["meta"], "blocks": clause_blocks,
+                    "settled": clause_blocks["all"]["proved"] + clause_blocks["all"]["proved_literature"]}
+                   if ledger else None),
         "tex_check": {"mismatches": tex["mismatches"][:20], "n_mismatch": len(tex["mismatches"]),
                       "n_refs": tex["n_refs"]},
     }
@@ -613,6 +676,8 @@ def main():
     (out.parent / "status.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"wrote {out} ({len(html)//1024} KB)")
     print("results:", dict(summary), "of", len(res_items))
+    if ledger:
+        print("clauses:", clause_blocks["all"], "· open theorems waited on:", ledger["meta"]["open_waited_on"])
     print("tex numbering mismatches:", len(tex["mismatches"]), tex["mismatches"][:8])
     print("sections:", len(sections), "edges:", len(edges))
     for w in WARNINGS:

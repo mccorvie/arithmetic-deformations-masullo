@@ -2399,6 +2399,737 @@ theorem signedWitness :
     rw [sec7e2_partialOp_t F' 0] at hval
     exact sec7e2_one_ne_zero_Ah (MvPolynomial (Fin 1) ℤ) hval
 
+section RelativeWitnessHelpers
+
+open TauCeti
+
+section RelativeLine
+
+local notation "A" => MvPolynomial (Fin 1) ℤ
+local notation "U" => MvPolynomial (Fin 1) A
+
+private def rel344_89_splitVariables : MvPolynomial (Fin (1 + 1)) ℤ ≃ₐ[ℤ] U :=
+  (MvPolynomial.renameEquiv ℤ (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin 1) (Fin 1)))).trans
+    (MvPolynomial.sumAlgEquiv ℤ (Fin 1) (Fin 1))
+
+private theorem rel344_89_split_base (i : Fin 1) :
+    rel344_89_splitVariables (MvPolynomial.X (Fin.castAdd 1 i)) = MvPolynomial.C (MvPolynomial.X i) := by
+  rw [rel344_89_splitVariables, AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply,
+    MvPolynomial.rename_X]
+  have e : (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin 1) (Fin 1))) (Fin.castAdd 1 i) = Sum.inr i := by
+    fin_cases i
+    decide
+  rw [e, MvPolynomial.sumAlgEquiv_X_inr]
+
+private theorem rel344_89_split_fiber (i : Fin 1) :
+    rel344_89_splitVariables (MvPolynomial.X (Fin.natAdd 1 i)) = MvPolynomial.X i := by
+  rw [rel344_89_splitVariables, AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply, MvPolynomial.rename_X]
+  have e : (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin 1) (Fin 1))) (Fin.natAdd 1 i) = Sum.inl i := by
+    fin_cases i
+    decide
+  rw [e, MvPolynomial.sumAlgEquiv_X_inl]
+
+@[reducible] private def rel344_89_relativeLine : RelPres (ZFrame.polynomial 1) where
+  E := ⟨CommAlgCat.of A U, inferInstanceAs (Algebra.Smooth A U)⟩
+  n := 1
+  ε := rel344_89_splitVariables.toAlgHom
+  surj := rel344_89_splitVariables.surjective
+  base := rel344_89_split_base
+
+private theorem rel344_89_relVars_id :
+    relVars (d := 1) (Function.Embedding.refl (Fin 1)) = Function.Embedding.refl (Fin 2) := by
+  ext i
+  fin_cases i <;> decide
+
+private theorem rel344_89_relativeLine_framed : rel344_89_relativeLine.Framed := by
+  let P := rel344_89_relativeLine
+  let c := Function.Embedding.refl (Fin 1)
+  haveI : IsEmpty {j : Fin 1 // j ∉ Set.range c} :=
+    ⟨fun j ↦ j.2 ⟨j.1, rfl⟩⟩
+  refine ⟨1, 0, c, Equiv.equivOfIsEmpty _ _, Fin.elim0, ?_, ?_, ?_, ?_⟩
+  · rw [show relVars (d := 1) c = Function.Embedding.refl (Fin 2) from rel344_89_relVars_id]
+    have hr : MvPolynomial.rename (Function.Embedding.refl (Fin 2)) =
+        AlgHom.id ℤ (MvPolynomial (Fin 2) ℤ) := MvPolynomial.rename_id
+    rw [hr, AlgHom.comp_id]
+    exact RingHom.Etale.of_bijective rel344_89_splitVariables.bijective
+  · rw [Set.range_eq_empty, Ideal.span_empty]
+    exact (RingHom.injective_iff_ker_eq_bot rel344_89_relativeLine.ε.toRingHom).mp
+      rel344_89_splitVariables.injective
+  · rw [List.ofFn_zero]
+    exact RingTheory.Sequence.IsRegular.nil _ _
+  · rw [Matrix.det_isEmpty]
+    exact isUnit_one
+
+private def rel344_89_relativeLineId : rel344_89_relativeLine.Hom rel344_89_relativeLine where
+  base := 𝟙 _
+  vars := Function.Embedding.refl _
+  comm x := by
+    change rel344_89_relativeLine.ε x = rel344_89_relativeLine.ε
+      (MvPolynomial.rename (relVars (Function.Embedding.refl (Fin 1))) x)
+    rw [rel344_89_relVars_id]
+    exact congrArg rel344_89_relativeLine.ε (MvPolynomial.rename_id_apply x).symm
+
+private theorem rel344_89_relativeRing_map (r : A) (s : Sm 2) :
+    relRingHom (ZFrame.polynomial 1) rel344_89_relativeLine.E 2 (r ⊗ₜ[ℤ] s) =
+      MvPolynomial.C r ⊗ₜ[ℤ] s := by
+  change Algebra.TensorProduct.map (baseAlgHom (ZFrame.polynomial 1) rel344_89_relativeLine.E)
+    (AlgHom.id ℤ (Sm 2)) (r ⊗ₜ[ℤ] s) = _
+  rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
+  rfl
+
+end RelativeLine
+
+section RelativeIdentity
+
+variable (p : Nat.Primes)
+local notation "Pₚ[" e "]" => MvPolynomial (Fin e) (Sp p)
+local notation "Ploc[" e "]" => Localization (ADII.Ambient.denoms (toricAmbient p e) p)
+
+private theorem rel344_89_envelope_id {e : ℕ} (I : Ideal Pₚ[e])
+    (ι : Fin e ↪ Fin e) (hι : ∀ i, ι i = i)
+    (hI : I ≤ I.comap (MvPolynomial.rename ι : Pₚ[e] →ₐ[Sp p] Pₚ[e]))
+    (m : ℕ) (x : envelopeHPrec p I m) :
+    envelopeHPrecMap p I ι I hI m x = x := by
+  have hloc : locRename p ι = RingHom.id _ := by
+    apply IsLocalization.ringHom_ext (ADII.Ambient.denoms (toricAmbient p e) p)
+    refine RingHom.ext fun z ↦ ?_
+    have hren : MvPolynomial.rename ι z = z := by
+      have hfun : (ι : Fin e → Fin e) = id := funext hι
+      rw [hfun, MvPolynomial.rename_id_apply]
+    have hmap : locRename p ι (algebraMap Pₚ[e] Ploc[e] z) =
+        algebraMap Pₚ[e] Ploc[e] (MvPolynomial.rename ι z) :=
+      IsLocalization.map_eq (denoms_le_comap_rename p ι) z
+    exact hmap.trans (congrArg _ hren)
+  refine Subtype.ext (funext fun a ↦ ?_)
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (x.val a)
+  change Ideal.quotientMap _ (envelopeAlgMap p I ι I hI) _ (x.val a) = x.val a
+  rw [← hy, Ideal.quotientMap_mk]
+  exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (RingHom.congr_fun hloc y.val))
+
+private theorem rel344_89_relativeFaceId :
+    relFace p 2 rel344_89_relativeLineId = 𝟙 (relEntry p 2 rel344_89_relativeLine) := by
+  classical
+  let P := rel344_89_relativeLine
+  let f := rel344_89_relativeLineId
+  refine HomologicalComplex.hom_ext _ _ fun r ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ funext fun K ↦ ?_)
+  have hsingle : (fun I : Fin r ↪o Fin P.n ↦ if I = K then x K else 0) = x := by
+    funext I
+    have e : I = K := DFunLike.ext _ _ fun i ↦ Subsingleton.elim _ _
+    rw [e, ite_eq_left rfl]
+  have hd : (Matrix.of fun i j : Fin r ↦ if K i = f.vars (K j) then (1 : S) else 0).det = 1 := by
+    have e : (Matrix.of fun i j : Fin r ↦ if K i = f.vars (K j) then (1 : S) else 0) = 1 := by
+      apply Matrix.ext
+      intro i j
+      rw [Matrix.of_apply, Matrix.one_apply]
+      change (if K i = K j then (1 : S) else 0) = (if i = j then 1 else 0)
+      exact if_congr (Iff.intro (fun h ↦ K.injective h) (fun h ↦ congrArg K h)) rfl rfl
+    rw [e, Matrix.det_one]
+  have he : ∀ i, relVars f.vars i = i := fun i ↦
+    congrFun (congrArg (fun v : Fin 2 ↪ Fin 2 ↦ (v : Fin 2 → Fin 2)) rel344_89_relVars_id) i
+  have hs := relFace_spec p 2 f r K K (x K)
+  rw [hsingle, hd, one_smul, rel344_89_envelope_id p _ _ he] at hs
+  exact hs
+
+end RelativeIdentity
+
+section RelativeCoefficients
+
+local instance rel344_89_relativePrimeFact (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
+
+section PadicSpecialization
+
+/-! As in the proof of `envelope_witness`, specialization at `q = 1` and integral
+Frobenius-fixed variable values is integral on the envelope when it kills the presenting ideal. -/
+
+variable (p : Nat.Primes)
+variable {e : ℕ}
+local notation "Pₚ[" e "]" => MvPolynomial (Fin e) (Sp p)
+local notation "Ploc[" e "]" => Localization (ADII.Ambient.denoms (toricAmbient p e) p)
+private theorem rel344_89_padic_intCast_isUnit (n : ℤ) (hn : ¬ (p.val : ℤ) ∣ n) :
+    IsUnit (n : ℤ_[p.val]) := by
+  by_contra hu
+  have hm : (n : ℤ_[p.val]) ∈ IsLocalRing.maximalIdeal ℤ_[p.val] := hu
+  rw [← PadicInt.ker_toZMod, RingHom.mem_ker, map_intCast,
+    ZMod.intCast_zmod_eq_zero_iff_dvd] at hm
+  exact hn hm
+
+private theorem rel344_89_padic_fermat (r : ℤ_[p.val]) :
+    ∃ s : ℤ_[p.val], r - r ^ p.val = p.val * s := by
+  have hm : r - r ^ p.val ∈ RingHom.ker (PadicInt.toZMod (p := p.val)) := by
+    rw [RingHom.mem_ker, map_sub, map_pow, ZMod.pow_card, sub_self]
+  rw [PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton] at hm
+  exact hm
+
+/-- `S_(p) → ℤ_p`, `q ↦ 1`. -/
+private def rel344_89_padicBase : Sp p →+* ℤ_[p.val] :=
+  IsLocalization.lift (M := primeToDenoms p)
+    (g := Polynomial.eval₂RingHom (Int.castRingHom ℤ_[p.val]) 1) (by
+      rintro ⟨_, n, hn, rfl⟩
+      have hle : Submonoid.closure {n : ℤ | ¬ (p.val : ℤ) ∣ n} ≤
+          (IsUnit.submonoid ℤ_[p.val]).comap (Int.castRingHom ℤ_[p.val]).toMonoidHom :=
+        Submonoid.closure_le.mpr fun m hm ↦ rel344_89_padic_intCast_isUnit p m hm
+      have hu : IsUnit (n : ℤ_[p.val]) := hle hn
+      simpa only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, eq_intCast, map_intCast]
+        using hu)
+
+private theorem rel344_89_padicBase_algebraMap (s : S) :
+    rel344_89_padicBase p (algebraMap S (Sp p) s) = Polynomial.eval₂ (Int.castRingHom ℤ_[p.val]) 1 s :=
+  IsLocalization.lift_eq _ _
+
+/-- `S_(p)[x] → ℤ_p`, `xᵢ ↦ t`, `q ↦ 1`. -/
+private def rel344_89_padicPolynomial (t : ℤ_[p.val]) : Pₚ[e] →+* ℤ_[p.val] :=
+  MvPolynomial.eval₂Hom (rel344_89_padicBase p) fun _ ↦ t
+
+private theorem rel344_89_padicPolynomial_algebraMap (t : ℤ_[p.val]) (s : S) :
+    rel344_89_padicPolynomial (e := e) p t (algebraMap S Pₚ[e] s) =
+      Polynomial.eval₂ (Int.castRingHom ℤ_[p.val]) 1 s := by
+  rw [MvPolynomial.algebraMap_apply, rel344_89_padicPolynomial, MvPolynomial.eval₂Hom_C, rel344_89_padicBase_algebraMap]
+
+private theorem rel344_89_padicPolynomial_adams (t : ℤ_[p.val]) (ht : t ^ p.val = t) (x : Pₚ[e]) :
+    rel344_89_padicPolynomial p t ((toricAmbient p e).lambda.adams p.val x) = rel344_89_padicPolynomial p t x := by
+  let := (toricAmbient p e).deltaRing p
+  rw [← ADII.Ambient.frobenius_deltaRing]
+  suffices H : (rel344_89_padicPolynomial p t).comp (DeltaRing.frobenius p.val Pₚ[e]) = rel344_89_padicPolynomial p t from
+    RingHom.congr_fun H x
+  refine MvPolynomial.ringHom_ext (fun c ↦ ?_) fun i ↦ ?_
+  · have hc : ((rel344_89_padicPolynomial (e := e) p t).comp ((DeltaRing.frobenius p.val Pₚ[e]).comp
+        MvPolynomial.C)) = (rel344_89_padicPolynomial (e := e) p t).comp MvPolynomial.C := by
+      refine IsLocalization.ringHom_ext (primeToDenoms p) (Polynomial.ringHom_ext (fun a ↦ ?_) ?_)
+      · exact RingHom.congr_fun (RingHom.ext_int (((rel344_89_padicPolynomial p t).comp
+          ((DeltaRing.frobenius p.val Pₚ[e]).comp MvPolynomial.C)).comp
+            ((algebraMap S (Sp p)).comp Polynomial.C))
+          (((rel344_89_padicPolynomial p t).comp MvPolynomial.C).comp
+            ((algebraMap S (Sp p)).comp Polynomial.C))) a
+      · have hq := toricFrobenius_q p e
+        rw [MvPolynomial.algebraMap_apply] at hq
+        simp only [RingHom.coe_comp, Function.comp_apply]
+        rw [hq, map_pow, ← MvPolynomial.algebraMap_apply, rel344_89_padicPolynomial_algebraMap,
+          Polynomial.eval₂_X, one_pow]
+    exact RingHom.congr_fun hc c
+  · simp only [RingHom.coe_comp, Function.comp_apply]
+    rw [toricFrobenius_X, map_pow, rel344_89_padicPolynomial, MvPolynomial.eval₂Hom_X', ht]
+
+private theorem rel344_89_padicPolynomial_qInt (t : ℤ_[p.val]) :
+    rel344_89_padicPolynomial (e := e) p t (algebraMap S Pₚ[e] (qInt p.val)) = p.val := by
+  rw [rel344_89_padicPolynomial_algebraMap, ADII.qInt_eq_sum, Polynomial.eval₂_finsetSum]
+  simp only [Polynomial.eval₂_X_pow, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+    mul_one]
+
+private theorem rel344_89_padicPolynomial_denoms (t : ℤ_[p.val]) (ht : t ^ p.val = t) :
+    ADII.Ambient.denoms (toricAmbient p e) p ≤ (IsUnit.submonoid ℚ_[p.val]).comap
+      (PadicInt.Coe.ringHom.comp (rel344_89_padicPolynomial p t)).toMonoidHom := by
+  refine sup_le ?_ (Submonoid.closure_le.mpr ?_)
+  · rw [Submonoid.map_le_iff_le_comap]
+    intro k hk
+    simp only [Submonoid.mem_comap, IsUnit.mem_submonoid_iff, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass, eq_intCast, map_intCast, isUnit_iff_ne_zero, ne_eq, Int.cast_eq_zero]
+    exact nonZeroDivisors.ne_zero hk
+  · rintro _ ⟨j, rfl⟩
+    simp only [SetLike.mem_coe, Submonoid.mem_comap, IsUnit.mem_submonoid_iff,
+      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_comp, Function.comp_apply]
+    have hj : rel344_89_padicPolynomial p t (((toricAmbient p e).lambda.adams p.val)^[j]
+        (algebraMap S Pₚ[e] (qInt p.val))) = p.val := by
+      induction j with
+      | zero => exact rel344_89_padicPolynomial_qInt p t
+      | succ j ih => rw [Function.iterate_succ_apply', rel344_89_padicPolynomial_adams p t ht, ih]
+    rw [hj, isUnit_iff_ne_zero, map_natCast, ne_eq, Nat.cast_eq_zero]
+    exact p.property.ne_zero
+
+/-- `P_loc → ℚ_p`, `xᵢ ↦ t`, `q ↦ 1`. -/
+private def rel344_89_padicLocalization (t : ℤ_[p.val]) (ht : t ^ p.val = t) : Ploc[e] →+* ℚ_[p.val] :=
+  IsLocalization.lift (M := ADII.Ambient.denoms (toricAmbient p e) p)
+    (g := PadicInt.Coe.ringHom.comp (rel344_89_padicPolynomial p t)) fun s ↦ rel344_89_padicPolynomial_denoms p t ht s.2
+
+private theorem rel344_89_padicLocalization_algebraMap (t : ℤ_[p.val]) (ht : t ^ p.val = t) (x : Pₚ[e]) :
+    rel344_89_padicLocalization p t ht (algebraMap Pₚ[e] Ploc[e] x) = (rel344_89_padicPolynomial p t x : ℚ_[p.val]) :=
+  IsLocalization.lift_eq _ _
+
+private theorem rel344_89_padicLocalization_frobenius (t : ℤ_[p.val]) (ht : t ^ p.val = t) (z : Ploc[e]) :
+    letI := (toricAmbient p e).localizationDelta p
+    rel344_89_padicLocalization p t ht (DeltaRing.frobenius p.val Ploc[e] z) = rel344_89_padicLocalization p t ht z := by
+  let := (toricAmbient p e).deltaRing p
+  let := (toricAmbient p e).localizationDelta p
+  suffices H : (rel344_89_padicLocalization p t ht).comp (DeltaRing.frobenius p.val Ploc[e]) = rel344_89_padicLocalization p t ht from
+    RingHom.congr_fun H z
+  refine IsLocalization.ringHom_ext (ADII.Ambient.denoms (toricAmbient p e) p) (RingHom.ext fun x ↦ ?_)
+  simp only [RingHom.coe_comp, Function.comp_apply]
+  rw [← ((toricAmbient p e).localizationCoeff_isDeltaMap p).map_frobenius, rel344_89_padicLocalization_algebraMap,
+    rel344_89_padicLocalization_algebraMap, ADII.Ambient.frobenius_deltaRing, rel344_89_padicPolynomial_adams p t ht]
+
+private theorem rel344_89_padicLocalization_fraction (t : ℤ_[p.val]) (ht : t ^ p.val = t) (x : Pₚ[e]) :
+    rel344_89_padicLocalization p t ht ((toricAmbient p e).fraction p x) * p.val = (rel344_89_padicPolynomial p t x : ℚ_[p.val]) := by
+  have hmk := IsLocalization.mk'_spec (Localization (ADII.Ambient.denoms (toricAmbient p e) p))
+    ((toricAmbient p e).lambda.adams p.val x)
+    (⟨algebraMap S Pₚ[e] (qInt p.val), (le_sup_right : Submonoid.closure _ ≤ _)
+      (Submonoid.subset_closure ⟨0, rfl⟩)⟩ : ADII.Ambient.denoms (toricAmbient p e) p)
+  dsimp only at hmk
+  have hd : rel344_89_padicLocalization p t ht (algebraMap Pₚ[e] Ploc[e] (algebraMap S Pₚ[e] (qInt p.val))) =
+      p.val := by
+    rw [rel344_89_padicLocalization_algebraMap, rel344_89_padicPolynomial_qInt, PadicInt.coe_natCast]
+  rw [← hd, ← map_mul, ADII.Ambient.fraction, Localization.mk_eq_mk', hmk, rel344_89_padicLocalization_algebraMap,
+    rel344_89_padicPolynomial_adams p t ht]
+
+private theorem rel344_89_padic_integral (I : Ideal Pₚ[e])
+    (hI : ∀ x ∈ I, rel344_89_padicPolynomial p 1 x = 0) (z : envelopeAlg p I) :
+    ∃ r : ℤ_[p.val], rel344_89_padicLocalization p 1 (one_pow _) (z : Ploc[e]) = r := by
+  let := (toricAmbient p e).localizationDelta p
+  let Θ := rel344_89_padicLocalization (e := e) p 1 (one_pow _)
+  let A : Subring Ploc[e] := PadicInt.Coe.ringHom.range.comap Θ
+  have hA (w : Ploc[e]) : w ∈ A ↔ ∃ r : ℤ_[p.val], Θ w = r := by
+    simp only [A, Subring.mem_comap, RingHom.mem_range, PadicInt.Coe.ringHom_apply, eq_comm]
+  refine (hA z).mp (envelopeAlg_le p I A (fun x ↦ ?_) (fun x hx ↦ ?_) (fun w hw ↦ ?_) z.2)
+  · exact (hA _).mpr ⟨_, rel344_89_padicLocalization_algebraMap p _ _ x⟩
+  · refine (hA _).mpr ⟨0, ?_⟩
+    have h := rel344_89_padicLocalization_fraction p (1 : ℤ_[p.val]) (one_pow _) x
+    rw [hI x hx, PadicInt.coe_zero] at h
+    rw [PadicInt.coe_zero]
+    exact (mul_eq_zero.mp h).resolve_right (Nat.cast_ne_zero.mpr p.property.ne_zero)
+  · obtain ⟨r, hr⟩ := (hA w).mp hw
+    obtain ⟨s, hs⟩ := rel344_89_padic_fermat p r
+    refine (hA _).mpr ⟨s, ?_⟩
+    have h := congrArg Θ (DeltaRing.frobenius_apply (p := p.val) w)
+    rw [rel344_89_padicLocalization_frobenius, map_add, map_mul, map_pow, map_natCast, hr] at h
+    have h2 : (p.val : ℚ_[p.val]) * Θ (DeltaRing.delta p.val w) = p.val * (s : ℚ_[p.val]) := by
+      have h3 := congrArg (fun r : ℤ_[p.val] ↦ (r : ℚ_[p.val])) hs
+      simp only [PadicInt.coe_sub, PadicInt.coe_pow, PadicInt.coe_mul, PadicInt.coe_natCast] at h3
+      rw [← h3]
+      linear_combination -h
+    exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr p.property.ne_zero) h2
+
+private theorem rel344_89_residue (I : Ideal Pₚ[e])
+    (hI : ∀ x ∈ I, rel344_89_padicPolynomial p 1 x = 0) (m : ℕ) (hm : 0 < m) :
+    ∃ ψ : envelopeHPrec p I m →+* (ℤ_[p.val] ⧸ Ideal.span {(p.val : ℤ_[p.val]) ^ 2}),
+      ψ (algebraMap S _ (qInt p.val)) = Ideal.Quotient.mk _ (p.val : ℤ_[p.val]) := by
+  let Θ := rel344_89_padicLocalization (e := e) p 1 (one_pow _)
+  let E := envelopeAlg p I
+  let φ : E →+* ℤ_[p.val] :=
+    { toFun := fun z ↦ (rel344_89_padic_integral p I hI z).choose
+      map_zero' := PadicInt.ext (by rw [← (rel344_89_padic_integral p I hI 0).choose_spec]; exact map_zero Θ)
+      map_one' := PadicInt.ext (by rw [← (rel344_89_padic_integral p I hI 1).choose_spec]; exact map_one Θ)
+      map_add' := fun x y ↦ PadicInt.ext (by
+        rw [PadicInt.coe_add, ← (rel344_89_padic_integral p I hI (x + y)).choose_spec,
+          ← (rel344_89_padic_integral p I hI x).choose_spec,
+          ← (rel344_89_padic_integral p I hI y).choose_spec]
+        exact map_add Θ (x : Ploc[e]) (y : Ploc[e]))
+      map_mul' := fun x y ↦ PadicInt.ext (by
+        rw [PadicInt.coe_mul, ← (rel344_89_padic_integral p I hI (x * y)).choose_spec,
+          ← (rel344_89_padic_integral p I hI x).choose_spec,
+          ← (rel344_89_padic_integral p I hI y).choose_spec]
+        exact map_mul Θ (x : Ploc[e]) (y : Ploc[e])) }
+  have hφ (x : Pₚ[e]) : φ (algebraMap Pₚ[e] E x) = rel344_89_padicPolynomial p 1 x := by
+    apply PadicInt.ext
+    change ((rel344_89_padic_integral p I hI (algebraMap Pₚ[e] E x)).choose : ℚ_[p.val]) = _
+    rw [← (rel344_89_padic_integral p I hI (algebraMap Pₚ[e] E x)).choose_spec,
+      Subalgebra.coe_algebraMap, rel344_89_padicLocalization_algebraMap]
+  have hh : φ (algebraMap S E h) = 0 := by
+    rw [IsScalarTower.algebraMap_apply S Pₚ[e] E, hφ, rel344_89_padicPolynomial_algebraMap, h,
+      Polynomial.eval₂_sub, Polynomial.eval₂_X, Polynomial.eval₂_one, sub_self]
+  let J : Ideal ℤ_[p.val] := Ideal.span {(p.val : ℤ_[p.val]) ^ 2}
+  let mk := Ideal.Quotient.mk J
+  have hJ : rectIdeal p E 2 m ≤ RingHom.ker (mk.comp φ) := by
+    rw [rectIdeal, Ideal.span_le, Set.pair_subset_iff]
+    constructor
+    · change mk (φ ((p.val : E) ^ 2)) = 0
+      rw [map_pow, map_natCast, Ideal.Quotient.eq_zero_iff_mem]
+      exact Ideal.mem_span_singleton_self _
+    · change mk (φ ((algebraMap S E h) ^ m)) = 0
+      rw [map_pow, hh, zero_pow hm.ne', map_zero]
+  let g := Ideal.Quotient.lift (rectIdeal p E 2 m) (mk.comp φ) hJ
+  refine ⟨g.comp (hPrecToRect p I m 2), ?_⟩
+  change mk (φ (algebraMap S E (qInt p.val))) = _
+  rw [IsScalarTower.algebraMap_apply S Pₚ[e] E, hφ, rel344_89_padicPolynomial_qInt]
+
+private theorem rel344_89_prime_residue_ne_zero :
+    Ideal.Quotient.mk (Ideal.span {(p.val : ℤ_[p.val]) ^ 2}) (p.val : ℤ_[p.val]) ≠ 0 := by
+  intro hz
+  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp (Ideal.Quotient.eq_zero_iff_mem.mp hz)
+  have hp : (p.val : ℤ_[p.val]) ≠ 0 := Nat.cast_ne_zero.mpr p.property.ne_zero
+  have e : a * (p.val : ℤ_[p.val]) = 1 := by
+    apply mul_right_cancel₀ hp
+    rw [mul_assoc, ← pow_two, ha, one_mul]
+  have h := congrArg (PadicInt.toZMod (p := p.val)) e
+  rw [map_mul, map_natCast, map_one, ZMod.natCast_self, mul_zero] at h
+  exact zero_ne_one h
+
+end PadicSpecialization
+
+section RelativeNonvanishing
+
+variable (p : Nat.Primes)
+local notation "Pₚ[" e "]" => MvPolynomial (Fin e) (Sp p)
+
+private theorem rel344_89_jackson_envX {e : ℕ} (I : Ideal Pₚ[e]) (m : ℕ) (i : Fin e) :
+    jacksonHPrec p I m i (envX p m I i) = 1 := by
+  have hden : primeToDenoms p ≤ nonZeroDivisors S := by
+    rw [primeToDenoms, Submonoid.map_le_iff_le_comap, Submonoid.closure_le]
+    intro n hn
+    apply mem_nonZeroDivisors_of_ne_zero
+    simpa only [Int.coe_castRingHom, ne_eq, Int.cast_eq_zero] using
+      (fun he : n = 0 ↦ hn (he ▸ dvd_zero _))
+  letI : IsDomain (Sp p) := IsLocalization.isDomain_of_le_nonZeroDivisors _ hden
+  have hh : algebraMap S Pₚ[e] h ≠ 0 := by
+    rw [IsScalarTower.algebraMap_apply S (Sp p) Pₚ[e], MvPolynomial.algebraMap_apply,
+      ne_eq, MvPolynomial.C_eq_zero, Algebra.algebraMap_self_apply, map_eq_zero_iff _ (IsLocalization.injective _ hden)]
+    exact Polynomial.X_sub_C_ne_zero (1 : ℤ)
+  have hJ : polyJackson p i (MvPolynomial.X i) = 1 := by
+    apply mul_left_cancel₀ (mul_ne_zero hh (MvPolynomial.X_ne_zero i))
+    rw [polyJackson_spec, scaling, MvPolynomial.aeval_X, ite_eq_left rfl, mul_one, h,
+      map_sub, map_one, sub_mul, one_mul]
+  refine Subtype.ext (funext fun a ↦ ?_)
+  rw [jacksonHPrec_spec p I m i _ a _ (by rfl), jackson_algebraMap, hJ, map_one, map_one]
+  rfl
+
+private theorem rel344_89_d_zero {e : ℕ} {M : Type} [AddCommGroup M] [Module S M]
+    (D : Fin e → M →ₗ[S] M) (hcomm : ∀ i j, Function.Commute (D i) (D j))
+    (h0 : (ADII.jacksonComplex D hcomm).d 0 1 = 0) (J : Fin 1 ↪o Fin e) (x : M) :
+    D (J 0) x = 0 := by
+  have h := CochainComplex.of_d (fun b ↦ ModuleCat.of S ((Fin b ↪o Fin e) → M))
+    (fun b ↦ ModuleCat.ofHom (ADII.jacksonDifferential D b)) 0
+  have he : CochainComplex.of.d (fun b ↦ ModuleCat.of S ((Fin b ↪o Fin e) → M))
+      (fun b ↦ ModuleCat.ofHom (ADII.jacksonDifferential D b)) 0 (0 + 1) = 0 := h0
+  rw [h] at he
+  have hv := congrFun (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom he) (fun _ ↦ x)) J
+  simp only [ModuleCat.hom_ofHom, ModuleCat.hom_zero, ADII.jacksonDifferential,
+    LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.zero_apply,
+    Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero, Fin.val_zero, pow_zero,
+    one_smul] at hv
+  exact hv
+
+end RelativeNonvanishing
+
+section RelativeNonzero
+
+local notation "A" => MvPolynomial (Fin 1) ℤ
+local notation "U" => MvPolynomial (Fin 1) A
+
+variable (p : Nat.Primes)
+
+private theorem rel344_89_relativeIdeal_eval :
+    ∀ x ∈ rel344_89_relativeLine.idealAt p, rel344_89_padicPolynomial p 1 x = 0 := by
+  let P := rel344_89_relativeLine
+  let ε₀ : A →ₐ[ℤ] ℤ_[p.val] := MvPolynomial.aeval fun _ : Fin 1 ↦ 1
+  let ε : U →ₐ[ℤ] ℤ_[p.val] :=
+    ε₀.comp ((MvPolynomial.aeval fun _ : Fin 1 ↦ (1 : A)).restrictScalars ℤ)
+  have hε (i : Fin (1 + P.n)) : ε (P.ε (MvPolynomial.X i)) = 1 := by
+    fin_cases i
+    · change ε (rel344_89_splitVariables (MvPolynomial.X (Fin.castAdd 1 (0 : Fin 1)))) = 1
+      rw [rel344_89_split_base]
+      simp only [ε, AlgHom.comp_apply, AlgHom.restrictScalars_apply, MvPolynomial.aeval_C,
+        Algebra.algebraMap_self_apply, ε₀, MvPolynomial.aeval_X]
+    · change ε (rel344_89_splitVariables (MvPolynomial.X (Fin.natAdd 1 (0 : Fin 1)))) = 1
+      rw [rel344_89_split_fiber]
+      simp only [ε, AlgHom.comp_apply, AlgHom.restrictScalars_apply, MvPolynomial.aeval_X, map_one]
+  letI : Algebra (Sp p) ℤ_[p.val] := (rel344_89_padicBase p).toAlgebra
+  letI : Algebra S ℤ_[p.val] :=
+    ((rel344_89_padicBase p).comp (algebraMap S (Sp p))).toAlgebra
+  let : IsScalarTower S (Sp p) ℤ_[p.val] := IsScalarTower.of_algebraMap_eq' rfl
+  let : IsScalarTower ℤ S ℤ_[p.val] := IsScalarTower.of_algebraMap_eq' (RingHom.ext_int _ _)
+  let g₀ : S ⊗[ℤ] U →ₐ[S] ℤ_[p.val] := AlgHom.liftEquiv ℤ S U ℤ_[p.val] ε
+  let g : Sp p ⊗[S] (S ⊗[ℤ] U) →ₐ[Sp p] ℤ_[p.val] :=
+    AlgHom.liftEquiv S (Sp p) (S ⊗[ℤ] U) ℤ_[p.val] g₀
+  have hg : (g.comp (P.augAt p)).toRingHom = rel344_89_padicPolynomial p 1 := by
+    refine MvPolynomial.ringHom_ext (fun a ↦ ?_) (fun i ↦ ?_)
+    · rw [rel344_89_padicPolynomial, MvPolynomial.eval₂Hom_C]
+      exact (g.comp (P.augAt p)).commutes a
+    · change g (P.augAt p (MvPolynomial.X i)) = rel344_89_padicPolynomial p 1 (MvPolynomial.X i)
+      rw [rel344_89_padicPolynomial, MvPolynomial.eval₂Hom_X', RelPres.augAt, MvPolynomial.aeval_X]
+      dsimp only [g, g₀]
+      rw [AlgHom.liftEquiv_tmul, one_smul, AlgHom.liftEquiv_tmul, one_smul]
+      exact hε i
+  intro x hx
+  rw [← hg]
+  change g (P.augAt p x) = 0
+  have hx' : P.augAt p x = 0 := hx
+  rw [hx', map_zero]
+
+private theorem rel344_89_relative_nontrivial :
+    Nontrivial (envelopeHPrec p (rel344_89_relativeLine.idealAt p) 2) := by
+  obtain ⟨ψ, hψ⟩ := rel344_89_residue p (rel344_89_relativeLine.idealAt p)
+    (rel344_89_relativeIdeal_eval p) 2 (by decide)
+  refine nontrivial_of_ne (algebraMap S _ (qInt p.val)) 0 (fun h0 ↦ ?_)
+  exact rel344_89_prime_residue_ne_zero p (hψ.symm.trans (by rw [h0, map_zero]))
+
+private theorem rel344_89_relative_ops :
+    (relEntry p 2 rel344_89_relativeLine).d 0 1 ≠ 0 ∧
+    relBaseOp p 2 rel344_89_relativeLine 0 ≠ 0 := by
+  let P := rel344_89_relativeLine
+  let := rel344_89_relative_nontrivial p
+  refine ⟨fun hd ↦ ?_, fun hb ↦ ?_⟩
+  · let J : Fin 1 ↪o Fin P.n := OrderEmbedding.ofStrictMono id strictMono_id
+    let i := Fin.natAdd 1 (J 0)
+    have hz := rel344_89_d_zero
+      (fun k ↦ jacksonHPrec p (P.idealAt p) 2 (Fin.natAdd 1 k))
+      (fun i j ↦ jacksonHPrec_commute p (P.idealAt p) 2 _ _) hd J (envX p 2 (P.idealAt p) i)
+    exact one_ne_zero ((rel344_89_jackson_envX p (P.idealAt p) 2 i).symm.trans hz)
+  · let J : Fin 0 ↪o Fin P.n := OrderEmbedding.ofStrictMono Fin.elim0 (fun i ↦ i.elim0)
+    let i := Fin.castAdd P.n (0 : Fin 1)
+    have hv := relBaseOp_spec p 2 P 0 0 (fun _ ↦ envX p 2 (P.idealAt p) i) J
+    rw [hb, HomologicalComplex.zero_f_apply, ModuleCat.hom_zero] at hv
+    change 0 = jacksonHPrec p (P.idealAt p) 2 i (envX p 2 (P.idealAt p) i) at hv
+    exact one_ne_zero ((rel344_89_jackson_envX p (P.idealAt p) 2 i).symm.trans hv.symm)
+
+end RelativeNonzero
+end RelativeCoefficients
+
+section OrdinaryDifferential
+
+local notation "A" => MvPolynomial (Fin 1) ℤ
+local notation "U" => MvPolynomial (Fin 1) A
+local notation "C" => A ⊗[ℤ] Sm 2
+local notation "V" => U ⊗[ℤ] Sm 2
+
+private theorem rel344_89_fiber_derivation :
+    letI := (relRingHom (ZFrame.polynomial 1) rel344_89_relativeLine.E 2).toAlgebra
+    ∃ D : Derivation C V V, D ((MvPolynomial.X (0 : Fin 1) : U) ⊗ₜ[ℤ] (1 : Sm 2)) = 1 := by
+  letI : Algebra C V := (relRingHom (ZFrame.polynomial 1) rel344_89_relativeLine.E 2).toAlgebra
+  let δ := MvPolynomial.pderiv (R := A) (0 : Fin 1)
+  let L : V →ₗ[ℤ] V := TensorProduct.map (δ.toLinearMap.restrictScalars ℤ) LinearMap.id
+  have hL (u : U) (s : Sm 2) : L (u ⊗ₜ[ℤ] s) = δ u ⊗ₜ[ℤ] s := TensorProduct.map_tmul _ _ _ _
+  have hmul (x y : V) : L (x * y) = x * L y + y * L x := by
+    induction x using TensorProduct.inductionOn with
+    | add x x' hx hx' =>
+      rw [add_mul, map_add, hx, hx', add_mul, map_add, mul_add, add_add_add_comm]
+    | tmul u s =>
+      induction y using TensorProduct.inductionOn with
+      | add y y' hy hy' =>
+        rw [mul_add, map_add, hy, hy', map_add, mul_add, add_mul, add_add_add_comm]
+      | tmul v t =>
+        simp only [Algebra.TensorProduct.tmul_mul_tmul, hL, δ, Derivation.leibniz,
+          smul_eq_mul, TensorProduct.add_tmul, mul_comm t s]
+  have hz (x : C) : L (algebraMap C V x) = 0 := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
+    | tmul r s =>
+      change L (relRingHom (ZFrame.polynomial 1) rel344_89_relativeLine.E 2 (r ⊗ₜ[ℤ] s)) = 0
+      rw [rel344_89_relativeRing_map, hL, show MvPolynomial.C r = algebraMap A U r from rfl,
+        δ.map_algebraMap, TensorProduct.zero_tmul]
+  let D : Derivation C V V :=
+    { toFun := L
+      map_add' := L.map_add
+      map_smul' := fun c v ↦ by
+        rw [RingHom.id_apply, Algebra.smul_def, Algebra.smul_def, hmul, hz, mul_zero, add_zero]
+      map_one_eq_zero' := by
+        change L 1 = 0
+        exact (congrArg L (map_one (algebraMap C V))).symm.trans (hz 1)
+      leibniz' := fun a b ↦ hmul a b }
+  refine ⟨D, ?_⟩
+  change L ((MvPolynomial.X (0 : Fin 1) : U) ⊗ₜ[ℤ] (1 : Sm 2)) = (1 : V)
+  rw [hL, MvPolynomial.pderiv_X_self]
+  rfl
+
+private theorem rel344_89_ordinary_d :
+    (relOrdinary (ZFrame.polynomial 1) rel344_89_relativeLine.E 2).d 0 1 ≠ 0 := by
+  letI : Algebra C V := (relRingHom (ZFrame.polynomial 1) rel344_89_relativeLine.E 2).toAlgebra
+  let x : V := (MvPolynomial.X (0 : Fin 1) : U) ⊗ₜ[ℤ] (1 : Sm 2)
+  obtain ⟨D, hx⟩ := rel344_89_fiber_derivation
+  let : Nontrivial V := by
+    let ev : Sm 2 →+* ℤ := Ideal.Quotient.lift (Ideal.span {h ^ 2})
+      (Polynomial.evalRingHom (1 : ℤ)) (by
+        intro s hs
+        obtain ⟨t, rfl⟩ := Ideal.mem_span_singleton.mp hs
+        rw [map_mul, map_pow, h]
+        simp only [map_sub, map_one, Polynomial.coe_evalRingHom, Polynomial.eval_X,
+          sub_self, zero_pow (by decide : 2 ≠ 0), zero_mul])
+    let e : U →ₐ[ℤ] ℤ :=
+      (MvPolynomial.constantCoeff (R := ℤ) (σ := Fin 1)).toIntAlgHom.comp
+        ((MvPolynomial.constantCoeff (R := A) (σ := Fin 1)).toIntAlgHom)
+    exact (Algebra.TensorProduct.lift e ev.toIntAlgHom (fun _ _ ↦ Commute.all _ _)).toRingHom.domain_nontrivial
+  intro hd
+  have hzero := KaehlerDifferential.deRhamComplex_d_smul_ιMulti_D («A» := C) (B := V) 0 (fun _ ↦ x)
+  have hd' : (KaehlerDifferential.deRhamComplex C V).d 0 1 = 0 := hd
+  rw [hd', ModuleCat.hom_zero] at hzero
+  change 0 = exteriorPower.ιMulti V 1 (fun _ ↦ KaehlerDifferential.D C V x) at hzero
+  have hdX := congrArg (exteriorPower.oneEquiv V (KaehlerDifferential C V)) hzero
+  rw [map_zero, exteriorPower.oneEquiv_ιMulti] at hdX
+  have e := congrArg D.liftKaehlerDifferential hdX
+  rw [map_zero, Derivation.liftKaehlerDifferential_comp_D, hx] at e
+  exact zero_ne_one e
+
+end OrdinaryDifferential
+
+/-- Paper: ADI Definitions 7.3.2–7.3.4 and Lemmas 7.3.3, 7.3.11, pp. 90–93. Joint witness: the relative
+affine line over the polynomial base, framed, with an endomorphism over the identity inducing a
+quasi-isomorphism, nonzero relative differential, base operator and ordinary relative differential. -/
+theorem relativeWitness :
+    ∃ (P : RelPres (ZFrame.polynomial 1)) (p : Nat.Primes) (f : P.Hom P),
+      P.Framed ∧ f.base = 𝟙 P.E ∧ QuasiIso (relFace p 2 f) ∧
+      (relEntry p 2 P).d 0 1 ≠ 0 ∧ relBaseOp p 2 P 0 ≠ 0 ∧
+      (relOrdinary (ZFrame.polynomial 1) P.E 2).d 0 1 ≠ 0 := by
+  have h := rel344_89_relative_ops primeTwo
+  refine ⟨rel344_89_relativeLine, primeTwo, rel344_89_relativeLineId,
+    rel344_89_relativeLine_framed, rfl, ?_, h.1, h.2, rel344_89_ordinary_d⟩
+  rw [rel344_89_relativeFaceId]
+  infer_instance
+
+end RelativeWitnessHelpers
+
+section GraphWitnessHelpers
+
+local notation "A" => MvPolynomial (Fin 1) ℤ
+local notation "B" => MvPolynomial (Fin 2) ℤ
+
+private def graph1903_coord : Fin 1 ↪ Fin 2 := Fin.castAddEmb 1
+
+private def graph1903_aug : B →ₐ[ℤ] A :=
+  MvPolynomial.aeval (Fin.append (fun i : Fin 1 ↦ MvPolynomial.X i) (fun _ : Fin 1 ↦ 1))
+
+private theorem graph1903_aug_coord :
+    graph1903_aug.comp (MvPolynomial.rename graph1903_coord) = AlgHom.id ℤ A := by
+  apply MvPolynomial.algHom_ext
+  intro i
+  rw [AlgHom.comp_apply, MvPolynomial.rename_X, graph1903_aug, MvPolynomial.aeval_X]
+  exact Fin.append_left _ _ i
+
+private theorem graph1903_aug_aux : graph1903_aug (MvPolynomial.X 1) = 1 := by
+  rw [graph1903_aug, MvPolynomial.aeval_X]
+  exact Fin.append_right _ _ (0 : Fin 1)
+
+@[reducible] private def graph1903_pres : ZPres where
+  R := ⟨CommRingCat.of A, ⟨1, ⟨ZFrame.polynomial 1⟩⟩⟩
+  n := 2
+  ε := graph1903_aug
+  surj x := ⟨MvPolynomial.rename graph1903_coord x,
+    AlgHom.congr_fun graph1903_aug_coord x⟩
+
+private theorem graph1903_kernel :
+    RingHom.ker graph1903_aug.toRingHom = Ideal.span {(MvPolynomial.X 1 : B) - 1} := by
+  let I : Ideal B := Ideal.span {(MvPolynomial.X 1 : B) - 1}
+  let q := Ideal.Quotient.mkₐ ℤ I
+  have hq : q (MvPolynomial.X 1) = 1 := by
+    have h : q (MvPolynomial.X 1 - 1) = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)
+    rw [map_sub, map_one, sub_eq_zero] at h
+    exact h
+  have he : q = (q.comp (MvPolynomial.rename graph1903_coord)).comp graph1903_aug := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    fin_cases i
+    · have hc := AlgHom.congr_fun graph1903_aug_coord (MvPolynomial.X (0 : Fin 1))
+      rw [AlgHom.comp_apply, MvPolynomial.rename_X] at hc
+      change graph1903_aug (MvPolynomial.X 0) = MvPolynomial.X 0 at hc
+      change q (MvPolynomial.X 0) = q (MvPolynomial.rename graph1903_coord (graph1903_aug (MvPolynomial.X 0)))
+      rw [hc, MvPolynomial.rename_X]
+      rfl
+    · change q (MvPolynomial.X 1) = q (MvPolynomial.rename graph1903_coord (graph1903_aug (MvPolynomial.X 1)))
+      rw [graph1903_aug_aux, map_one, map_one, hq]
+  apply le_antisymm
+  · intro x hx
+    have hx' : graph1903_aug x = 0 := hx
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    change q x = 0
+    rw [he, AlgHom.comp_apply, hx', map_zero]
+  · rw [Ideal.span_le, Set.singleton_subset_iff]
+    change graph1903_aug (MvPolynomial.X 1 - 1) = 0
+    rw [map_sub, graph1903_aug_aux, map_one, sub_self]
+
+private theorem graph1903_framed : graph1903_pres.IsFramed := by
+  let c := graph1903_coord
+  let aux : Fin 1 ≃ {j : Fin 2 // j ∉ Set.range c} := Equiv.ofBijective
+    (fun _ ↦ ⟨1, by rintro ⟨i, hi⟩; fin_cases i; exact (by decide : (0 : Fin 2) ≠ 1) hi⟩)
+    ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun j ↦ by
+      refine ⟨0, Subtype.ext ?_⟩
+      have hj := j.property
+      have hn : j.val ≠ 0 := fun he ↦ hj ⟨0, he.symm⟩
+      exact (Fin.eq_last_of_not_lt (by omega : ¬ j.val.val < 1)).symm⟩
+  let r : B := MvPolynomial.X 1 - 1
+  refine ⟨1, 1, c, aux, fun _ ↦ r, ?_, ?_, by decide, ?_, ?_⟩
+  · change (graph1903_aug.comp (MvPolynomial.rename graph1903_coord)).toRingHom.Etale
+    rw [graph1903_aug_coord]
+    exact RingHom.Etale.of_bijective Function.bijective_id
+  · rw [show Set.range (fun _ : Fin 1 ↦ r) = {r} from Set.range_const]
+    exact graph1903_kernel
+  · rw [List.ofFn_succ, List.ofFn_zero, RingTheory.Sequence.isRegular_iff,
+      RingTheory.Sequence.isWeaklyRegular_singleton_iff, Ideal.ofList_singleton]
+    refine ⟨IsSMulRegular.of_ne_zero ?_, ?_⟩
+    · intro hr
+      have he := congrArg (MvPolynomial.constantCoeff (σ := Fin 2) (R := ℤ)) hr
+      simp only [r, map_sub, MvPolynomial.constantCoeff_X, map_one, map_zero, zero_sub] at he
+      omega
+    · change (⊤ : Ideal B) ≠ Ideal.span {r} * ⊤
+      rw [Ideal.mul_top, ← graph1903_kernel]
+      intro he
+      have hz : (1 : B) ∈ RingHom.ker graph1903_aug.toRingHom := he ▸ Submodule.mem_top
+      exact one_ne_zero ((map_one graph1903_aug).symm.trans hz)
+  · rw [Matrix.det_fin_one]
+    change IsUnit (graph1903_aug (MvPolynomial.pderiv 1 r))
+    dsimp only [r]
+    rw [map_sub, MvPolynomial.pderiv_X_self, Derivation.map_one_eq_zero, sub_zero, map_one]
+    exact isUnit_one
+
+section Residues
+
+local instance graph1903_primeFact (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
+
+private theorem graph1903_ideal_eval (p : Nat.Primes) (P : ZPres) (ε : P.R.ring →ₐ[ℤ] ℤ_[p.val])
+    (hε : ∀ i, ε (P.ε (MvPolynomial.X i)) = 1) :
+    ∀ x ∈ P.idealAt p, rel344_89_padicPolynomial p 1 x = 0 := by
+  letI : Algebra (Sp p) ℤ_[p.val] := (rel344_89_padicBase p).toAlgebra
+  letI : Algebra S ℤ_[p.val] := ((rel344_89_padicBase p).comp (algebraMap S (Sp p))).toAlgebra
+  let : IsScalarTower S (Sp p) ℤ_[p.val] := IsScalarTower.of_algebraMap_eq' rfl
+  let : IsScalarTower ℤ S ℤ_[p.val] := IsScalarTower.of_algebraMap_eq' (RingHom.ext_int _ _)
+  let g₀ : S ⊗[ℤ] P.R.ring →ₐ[S] ℤ_[p.val] := AlgHom.liftEquiv ℤ S P.R.ring ℤ_[p.val] ε
+  let g : Sp p ⊗[S] (S ⊗[ℤ] P.R.ring) →ₐ[Sp p] ℤ_[p.val] :=
+    AlgHom.liftEquiv S (Sp p) (S ⊗[ℤ] P.R.ring) ℤ_[p.val] g₀
+  have hg : (g.comp (P.augAt p)).toRingHom = rel344_89_padicPolynomial p 1 := by
+    refine MvPolynomial.ringHom_ext (fun a ↦ ?_) (fun i ↦ ?_)
+    · rw [rel344_89_padicPolynomial, MvPolynomial.eval₂Hom_C]
+      exact (g.comp (P.augAt p)).commutes a
+    · change g (P.augAt p (MvPolynomial.X i)) = rel344_89_padicPolynomial p 1 (MvPolynomial.X i)
+      rw [rel344_89_padicPolynomial, MvPolynomial.eval₂Hom_X', ZPres.augAt, MvPolynomial.aeval_X,
+        ZPres.augS, MvPolynomial.aeval_X]
+      dsimp only [g, g₀]
+      rw [AlgHom.liftEquiv_tmul, one_smul, AlgHom.liftEquiv_tmul, one_smul]
+      exact hε i
+  intro x hx
+  rw [← hg]
+  change g (P.augAt p x) = 0
+  have hx' : P.augAt p x = 0 := hx
+  rw [hx', map_zero]
+
+private theorem graph1903_qInt_nonzero (p : Nat.Primes) (P : ZPres) (ε : P.R.ring →ₐ[ℤ] ℤ_[p.val])
+    (hε : ∀ i, ε (P.ε (MvPolynomial.X i)) = 1) :
+    algebraMap S (envelopeHPrec p (P.idealAt p) 2) (qInt p.val) ≠ 0 := by
+  obtain ⟨ψ, hψ⟩ := rel344_89_residue p (P.idealAt p) (graph1903_ideal_eval p P ε hε) 2 (by decide)
+  intro h0
+  exact rel344_89_prime_residue_ne_zero p (hψ.symm.trans (by rw [h0, map_zero]))
+
+private theorem graph1903_pres_eval (p : Nat.Primes) :
+    ∃ ε : graph1903_pres.R.ring →ₐ[ℤ] ℤ_[p.val], ∀ i, ε (graph1903_pres.ε (MvPolynomial.X i)) = 1 := by
+  refine ⟨MvPolynomial.aeval (fun _ : Fin 1 ↦ 1), ?_⟩
+  intro i
+  fin_cases i
+  · have hc := AlgHom.congr_fun graph1903_aug_coord (MvPolynomial.X (0 : Fin 1))
+    rw [AlgHom.comp_apply, MvPolynomial.rename_X] at hc
+    change graph1903_aug (MvPolynomial.X 0) = MvPolynomial.X 0 at hc
+    change (MvPolynomial.aeval (fun _ : Fin 1 ↦ (1 : ℤ_[p.val]))) (graph1903_aug (MvPolynomial.X 0)) = 1
+    rw [hc, MvPolynomial.aeval_X]
+  · change (MvPolynomial.aeval (fun _ : Fin 1 ↦ (1 : ℤ_[p.val]))) (graph1903_aug (MvPolynomial.X 1)) = 1
+    rw [graph1903_aug_aux, map_one]
+
+private theorem graph1903_tensor_eval {D : Type} [CommRing D] (P : ZPres) (ε : P.R.ring →ₐ[ℤ] D)
+    (hε : ∀ i, ε (P.ε (MvPolynomial.X i)) = 1) :
+    ∃ η : (P.tensor P).R.ring →ₐ[ℤ] D, ∀ i, η ((P.tensor P).ε (MvPolynomial.X i)) = 1 := by
+  let η : P.R.ring ⊗[ℤ] P.R.ring →ₐ[ℤ] D := Algebra.TensorProduct.lift ε ε (fun _ _ ↦ Commute.all _ _)
+  refine ⟨η, ?_⟩
+  intro i
+  change Fin (P.n + P.n) at i
+  let v : Fin (P.n + P.n) → (P.tensor P).R.ring :=
+    Fin.append (fun i ↦ P.ε (MvPolynomial.X i) ⊗ₜ[ℤ] (1 : P.R.ring))
+      (fun j ↦ (1 : P.R.ring) ⊗ₜ[ℤ] P.ε (MvPolynomial.X j))
+  have hval : (P.tensor P).ε (MvPolynomial.X i) = v i := MvPolynomial.aeval_X v i
+  calc
+    η ((P.tensor P).ε (MvPolynomial.X i)) = η (v i) := congrArg η hval
+    _ = 1 := by
+      change η (Fin.append (fun i ↦ P.ε (MvPolynomial.X i) ⊗ₜ[ℤ] (1 : P.R.ring))
+        (fun j ↦ (1 : P.R.ring) ⊗ₜ[ℤ] P.ε (MvPolynomial.X j)) i) = 1
+      induction i using Fin.addCases with
+      | left i => rw [Fin.append_left, Algebra.TensorProduct.lift_tmul, hε, map_one, mul_one]
+      | right i => rw [Fin.append_right, Algebra.TensorProduct.lift_tmul, hε, map_one, mul_one]
+
+end Residues
+
+end GraphWitnessHelpers
+
 /-- Paper: ADI Definition 7.1.2 and Lemmas 7.1.3, 7.2.2–7.2.3, pp. 85–88. Joint witness: a framed
 generated presentation with two variables (`z ↦ 1` beside a free variable) over a nonzero ring, a
 prime with `p ∤ −1`, and an endomorphism over the identity whose primewise map is a
@@ -2410,17 +3141,52 @@ theorem graphWitness :
         f.base = 𝟙 P.R ∧ QuasiIso (primeMap p 2 f) ∧
         (primeEntry p 2 P).d 0 1 ≠ 0 ∧ primeExt p 2 P P 1 1 ≠ 0 ∧
         graphFrob p 2 P 1 ≠ 0 ∧ graphParam p P (-1) ha 1 ≠ 0 := by
-  sorry
-
-/-- Paper: ADI Definitions 7.3.2–7.3.4 and Lemmas 7.3.3, 7.3.11, pp. 90–93. Joint witness: the relative
-affine line over the polynomial base, framed, with an endomorphism over the identity inducing a
-quasi-isomorphism, nonzero relative differential, base operator and ordinary relative differential. -/
-theorem relativeWitness :
-    ∃ (P : RelPres (ZFrame.polynomial 1)) (p : Nat.Primes) (f : P.Hom P),
-      P.Framed ∧ f.base = 𝟙 P.E ∧ QuasiIso (relFace p 2 f) ∧
-      (relEntry p 2 P).d 0 1 ≠ 0 ∧ relBaseOp p 2 P 0 ≠ 0 ∧
-      (relOrdinary (ZFrame.polynomial 1) P.E 2).d 0 1 ≠ 0 := by
-  sorry
+  classical
+  let P := graph1903_pres
+  have hfr : P.IsFramed := graph1903_framed
+  let p := primeTwo
+  have hpa : ¬ ((p : ℕ) : ℤ) ∣ (-1 : ℤ) := by decide
+  obtain ⟨ε, hε⟩ := graph1903_pres_eval p
+  obtain ⟨η, hη⟩ := graph1903_tensor_eval P ε hε
+  have hq := graph1903_qInt_nonzero p P ε hε
+  have hqt := graph1903_qInt_nonzero p (P.tensor P) η hη
+  let : Nontrivial (envelopeHPrec p (P.idealAt p) 2) := nontrivial_of_ne _ _ hq
+  let : Nontrivial (envelopeHPrec p ((P.tensor P).idealAt p) 2) := nontrivial_of_ne _ _ hqt
+  let : Nontrivial (envelopeComplete p (P.idealAt p)) := (completeToHPrec p (P.idealAt p) 2).domain_nontrivial
+  let J : Fin 1 ↪o Fin P.n := Fin.castLEOrderEmb (by decide : 1 ≤ 2)
+  refine ⟨P, hfr, ZPres.Generated.framed hfr, rfl, inferInstanceAs (Nontrivial (MvPolynomial (Fin 1) ℤ)), p, hpa, 𝟙 P, rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [(primeMap_functorial p 2).1]
+    infer_instance
+  · intro hz
+    have h0 := rel344_89_d_zero (fun i ↦ jacksonHPrec p (P.idealAt p) 2 i)
+      (fun i j ↦ jacksonHPrec_commute p (P.idealAt p) 2 i j) hz J (envX p 2 (P.idealAt p) (J 0))
+    rw [rel344_89_jackson_envX] at h0
+    exact one_ne_zero h0
+  · intro hz
+    have hv := congrFun (DFunLike.congr_fun (DFunLike.congr_fun hz (fun _ ↦ 1)) (fun _ ↦ 1)) (concatEmb J J)
+    change primeExt p 2 P P 1 1 (fun _ ↦ 1) (fun _ ↦ 1) (concatEmb J J) = 0 at hv
+    have he := extForm_concat
+      (envelopeHPrecMap p (P.idealAt p) (Fin.castAddEmb P.n) ((P.tensor P).idealAt p)
+        (idealAt_le_tensor_left p P P) 2)
+      (envelopeHPrecMap p (P.idealAt p) (Fin.natAddEmb P.n) ((P.tensor P).idealAt p)
+        (idealAt_le_tensor_right p P P) 2) (fun _ ↦ 1) (fun _ ↦ 1) J J
+    have he' : primeExt p 2 P P 1 1 (fun _ ↦ 1) (fun _ ↦ 1) (concatEmb J J) = 1 :=
+      he.trans (by rw [map_one, map_one, one_mul]; rfl)
+    exact one_ne_zero (he'.symm.trans hv)
+  · intro hz
+    have hv := congrFun (DFunLike.congr_fun hz (fun _ ↦ 1)) J
+    change frobCoeff p 2 P 1 J * envFrob p 2 (P.idealAt p) 1 = 0 at hv
+    rw [map_one, mul_one, frobCoeff, pow_one, Fin.prod_univ_one] at hv
+    have hp2 : (p : ℕ) - 1 = 1 := rfl
+    rw [hp2, pow_one] at hv
+    have h := congrArg (jacksonHPrec p (P.idealAt p) 2 (J 0)) hv
+    change jacksonHPrec p (P.idealAt p) 2 (J 0) ((qInt p.val) • envX p 2 (P.idealAt p) (J 0)) = _ at h
+    rw [map_smul, rel344_89_jackson_envX, map_zero, Algebra.smul_def, mul_one] at h
+    exact hq h
+  · intro hz
+    have h : graphParam p P (-1) hpa 1 (fun _ ↦ 1) = graphParam p P (-1) hpa 1 0 := by
+      rw [hz, AddMonoidHom.zero_apply, AddMonoidHom.zero_apply]
+    exact one_ne_zero (congrFun ((graphParam_bijective p P (-1) hpa 1).injective h) J)
 
 /-- Paper: ADI Definition 7.2.5 and Lemmas 7.2.6, 7.4.5 and Proposition 7.4.6, pp. 89–96. Joint witness:
 on the rank-one object over the rational datum of `ℤ[t]`, the scaling difference, the logarithmic
@@ -2568,7 +3334,7 @@ theorem operationsWitness :
           ∃ (R : SmoothZ) (hR : IsUnit ((-1 : ℤ) : R.obj)) (I : FintypeCat.{0})
             (x : (((Φ ⋙ IAlgebra.presentation.functor).obj R).level I).X 0),
             (G R hR).app I 0 x ≠ x := by
-  obtain ⟨Φ, D, hScholze, c, hFrob, hParam⟩ := scholze_operations
+  obtain ⟨Φ, D, hScholze, c, -, hFrob, hParam⟩ := scholze_operations
   obtain ⟨G, hBij, _, hChart⟩ := hParam (-1) (by decide)
   refine ⟨Φ, D, hScholze, c, hFrob, G, hBij, hChart, ?_⟩
   by_contra hall
@@ -2721,6 +3487,62 @@ theorem operationsWitness :
   change (2 : ℤ) = 0 at hc1
   omega
 
+section KanWitnessHelpers
+
+open scoped ChangeOfRings
+
+private theorem kan1903_rankZero_degree_zero {R : Type} [CommRing R] [Nontrivial R]
+    (g : Chart S (S ⊗[ℤ] R) 0) : ¬ IsZero ((lComplex 2 g).X 0) := by
+  let M := (Fin 0 ↪o Fin 0) → Ah(R)
+  let v : M := fun _ ↦ 1
+  let w : (lComplex 2 g).X 0 := (1 : Sm 2) ⊗ₜ[S, algebraMap S (Sm 2)] v
+  intro hz
+  have hsub := ModuleCat.subsingleton_of_isZero hz
+  have hw : w = 0 := @Subsingleton.elim _ hsub _ _
+  let I : Ideal S := Ideal.span {h ^ 2}
+  let E := TensorProduct.quotTensorEquivQuotSMul M I
+  have hw' : (1 : S ⧸ I) ⊗ₜ[S] v = 0 := hw
+  have hmem := congrArg E hw'
+  dsimp only [E] at hmem
+  rw [TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul, map_zero, Submodule.Quotient.mk_eq_zero] at hmem
+  obtain ⟨e, heh, _⟩ := relBase_powerSeries R
+  let J : Fin 0 ↪o Fin 0 := OrderEmbedding.ofIsEmpty
+  have hzero : PowerSeries.constantCoeff (e (v J)) = 0 := by
+    refine Submodule.smul_induction_on hmem (fun s hs f _ ↦ ?_) (fun x y hx hy ↦ ?_)
+    · obtain ⟨t, rfl⟩ := Ideal.mem_span_singleton.mp hs
+      have hm : ((h ^ 2 * t) • f) J = algebraMap S Ah(R) (h ^ 2 * t) * f J := by
+        change (h ^ 2 * t) • f J = _
+        rw [Algebra.smul_def]
+      rw [hm]
+      simp only [map_mul, map_pow, heh, PowerSeries.constantCoeff_X,
+        zero_pow (by decide : (2 : ℕ) ≠ 0), zero_mul]
+    · change PowerSeries.constantCoeff (e (x J + y J)) = 0
+      rw [map_add, map_add, hx, hy, add_zero]
+  change PowerSeries.constantCoeff (e 1) = 0 at hzero
+  rw [map_one, map_one] at hzero
+  exact one_ne_zero hzero
+
+private theorem kan1903_rankZero_nonzero {R : Type} [CommRing R] [Nontrivial R] {a : ℕ}
+    (g : Chart S (S ⊗[ℤ] R) a) (ha : a = 0) :
+    ¬ IsZero (DerivedCategory.Q.obj ((extZ 2).obj (lComplex 2 g))) := by
+  subst a
+  let K := lComplex 2 g
+  have hsub : Subsingleton (g.complex.X 1) := ⟨fun x y ↦ funext fun I ↦ Fin.elim0 (I 0)⟩
+  have hz1 : IsZero (K.X 1) := (ModuleCat.extendScalars (algebraMap S (Sm 2))).map_isZero
+    (ModuleCat.isZero_iff_subsingleton.mpr hsub)
+  have hD : K.d 0 1 = 0 := hz1.eq_of_tgt _ _
+  have hI : IsIso (K.iCycles 0) := K.isIso_iCycles 0 1 (by simp) hD
+  let i : K.X 0 ≅ K.homology 0 := (asIso (K.iCycles 0)).symm ≪≫ asIso (K.homologyπ 0)
+  intro hz
+  have hzH : IsZero (((extZ 2).obj K).homology 0) :=
+    IsZero.of_iso ((DerivedCategory.homologyFunctor (ModuleCat.{0} (Sm 2)) 0).map_isZero hz)
+      ((DerivedCategory.homologyFunctorFactors (ModuleCat.{0} (Sm 2)) 0).app _).symm
+  have hK : IsZero (K.homology 0) := hzH.of_iso
+    (K.extendHomologyIso ComplexShape.embeddingUpNat (rfl : ComplexShape.embeddingUpNat.f 0 = 0)).symm
+  exact kan1903_rankZero_degree_zero g (hK.of_iso i)
+
+end KanWitnessHelpers
+
 /-- Paper: Complete Lemma A.7.1.5, p. 571. Joint witness: a coherent Kan model and an algebra-valued functor at
 precision `h²` with the common value, whose value on the constant family of `ℤ` is nonzero. -/
 theorem kanWitness :
@@ -2728,7 +3550,26 @@ theorem kanWitness :
       (Φ : ZAff ⥤ ChainAlgebra (CommRingCat.of (Sm 2))),
       common (Φ ⋙ ChainAlgebra.evaluation _) (constFamily ⋙ K.G 2) ∧
       ¬ IsZero ((qm K 2).obj (constFamily.obj ZAff.int)) := by
-  sorry
+  classical
+  let Ch₀ := Classical.choice choices_nonempty
+  let R₀ := constFamily.obj ZAff.int
+  let data : ∀ R : AffObj, Σ a : ℕ, Chart S R.ring a := fun R ↦
+    if he : R = R₀ then he.symm ▸ ⟨0, constChart zframe_int.some⟩ else ⟨Ch₀.dim R, Ch₀.chart R⟩
+  let Ch : Choices :=
+    { dim := fun R ↦ (data R).1
+      chart := fun R ↦ (data R).2
+      pres := fun R hR ↦ by
+        let := hR
+        exact (FramedPresentation.exists_of_chart (data R).2).choose }
+  have hd : Ch.dim R₀ = 0 := by
+    simp only [Ch, data, dite_eq_left rfl]
+  obtain ⟨K, ⟨H⟩⟩ := kan Ch
+  obtain ⟨Φ, hΦ, _⟩ := products_kan K H 2
+  refine ⟨Ch, K, H, Φ, hΦ, ?_⟩
+  obtain ⟨e⟩ := qm_obj_iso K 2 R₀
+  intro hz
+  have hnon := kan1903_rankZero_nonzero (R := ℤ) (Ch.chart R₀) hd
+  exact hnon (hz.of_iso e.symm)
 
 /-- Paper: Complete Lemma A.7.4.2 and Proposition A.7.4.3, p. 582. Joint witness on `ℤ[x^{±1}]`: the dilation of the
 unit object is a torus scaling, `x^{−1}` is the monomial change by `−1`, and the tensor square of the

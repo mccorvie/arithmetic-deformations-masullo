@@ -3,6 +3,9 @@ module
 public import Masullo.PartI.Chapter3.FrameChange.CrystalBridge
 import Masullo.PartI.Chapter3.FrameChange.Coherence
 import Masullo.PartI.Chapter3.FrameChange.CrystalBridge_Imports
+import Masullo.PartI.Chapter3.FrameChange.Equivalence.MixedTriple
+import Masullo.PartI.Chapter3.FrameChange.Equivalence.TaylorCrystal.ScalarIntegral
+import Masullo.PartI.Chapter3.FrameChange.Equivalence.PrecisionDetection.Integral
 import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.CategoryTheory.Monoidal.Braided.Transport
@@ -179,5 +182,162 @@ theorem exists_siteFrameChange_cocycle (R : Type) [CommRing R] :
     fun F₁ F₂ F₃ F₄ X =>
       sec9i_conjIso_cocycle (toSiteEquiv F₁) (toSiteEquiv F₂) (toSiteEquiv F₃) (toSiteEquiv F₄)
         (c F₁ F₂ F₃) (c F₁ F₃ F₄) (c F₂ F₃ F₄) (c F₁ F₂ F₄) (fun Y => hc F₁ F₂ F₃ F₄ Y) X⟩
+
+section P28i3561Canonicity
+
+open QObj
+
+variable {d' : ℕ} {F : ZFrame d R} {F' : ZFrame d' R}
+
+/-- The integral input of the composition comparison, available for every triple of
+canonical changes (scalar descent on the mixed triple). -/
+private theorem p28i3561_integral {d₁ d₂ d₃ : ℕ} {F₁ : ZFrame d₁ R} {F₂ : ZFrame d₂ R}
+    {F₃ : ZFrame d₃ R} (P : CanonicalFrameChange F₁ F₂) (Q : CanonicalFrameChange F₂ F₃)
+    (T : CanonicalFrameChange F₁ F₃) (X : QObj F₁) (m : ℕ)
+    (v : (Q.equiv.functor.obj (P.equiv.functor.obj X)).M) :
+    ∃ w : (T.equiv.functor.obj X).M, T.precIso m X (precOf m w) =
+      P.precIso m X (Q.precIso m (P.equiv.functor.obj X) (precOf m v)) :=
+  CanonicalFrameChange.comp_integral_of_mixed P Q T
+    (fun m _ _p _ _ => TaylorCrystal.scalar_integral _ m) X m v
+
+/-- Paper: Complete Theorem I.3.5.6.1, p. 110. A morphism `P X ⟶ Q X` between the targets of
+two canonical changes of frame is determined by its open comparison with the two
+`precIso` identifications: if `Q.precIso m X ∘ precOf m ∘ u = P.precIso m X ∘ precOf m` for
+all `m`, this fixes `u`. -/
+theorem CanonicalFrameChange.precIso_hom_unique (P Q : CanonicalFrameChange F F') (X : QObj F)
+    (u u' : P.equiv.functor.obj X ⟶ Q.equiv.functor.obj X)
+    (hu : ∀ (m : ℕ) (v : (P.equiv.functor.obj X).M),
+      Q.precIso m X (precOf m (u.f v)) = P.precIso m X (precOf m v))
+    (hu' : ∀ (m : ℕ) (v : (P.equiv.functor.obj X).M),
+      Q.precIso m X (precOf m (u'.f v)) = P.precIso m X (precOf m v)) : u = u' :=
+  hom_ext (LinearMap.ext fun v => (Q.equiv.functor.obj X).precOf_ext fun m =>
+    (Q.precIso m X).injective ((hu m v).trans (hu' m v).symm))
+
+/-- Paper: Complete Theorem I.3.5.6.1, p. 110. Objectwise comparison morphisms `P X ⟶ Q X`
+compatible with the open identifications `precIso` are automatically natural. -/
+theorem CanonicalFrameChange.precIso_hom_natural (P Q : CanonicalFrameChange F F')
+    (c : ∀ X : QObj F, P.equiv.functor.obj X ⟶ Q.equiv.functor.obj X)
+    (hc : ∀ (m : ℕ) (X : QObj F) (v : (P.equiv.functor.obj X).M),
+      Q.precIso m X (precOf m ((c X).f v)) = P.precIso m X (precOf m v))
+    {X Y : QObj F} (f : X ⟶ Y) :
+    P.equiv.functor.map f ≫ c Y = c X ≫ Q.equiv.functor.map f := by
+  apply hom_ext
+  refine LinearMap.ext fun v => (Q.equiv.functor.obj Y).precOf_ext fun m => ?_
+  apply (Q.precIso m Y).injective
+  rw [comp_f, comp_f, LinearMap.comp_apply, LinearMap.comp_apply, hc,
+    CanonicalFrameChange.precIso_map_precOf P, CanonicalFrameChange.precIso_map_precOf Q, hc]
+
+/-- Paper: Complete Theorem I.3.5.6.1, p. 110. Canonicity of the change of frame: any two
+canonical changes of frame `P, Q : 𝒬_x(R) ≃ 𝒬_y(R)` are related by a *unique* natural
+isomorphism `α : P ≅ Q` of functors compatible with the open-precision identifications,
+`Q.precIso m X (1 ⊗ α_X v) = P.precIso m X (1 ⊗ v)` for all `m`, `X`, `v`. -/
+theorem CanonicalFrameChange.exists_frameChange_unique (P Q : CanonicalFrameChange F F') :
+    ∃! α : P.equiv.functor ≅ Q.equiv.functor,
+      ∀ (m : ℕ) (X : QObj F) (v : (P.equiv.functor.obj X).M),
+        Q.precIso m X (precOf m ((α.hom.app X).f v)) = P.precIso m X (precOf m v) := by
+  obtain ⟨I⟩ := exists_frameChange F F
+  obtain ⟨c₁, hc₁, -⟩ := CanonicalFrameChange.existsUnique_comp_iso I P P
+    (fun X m v => p28i3561_integral I P P X m v)
+  obtain ⟨c₂, hc₂, -⟩ := CanonicalFrameChange.existsUnique_comp_iso I P Q
+    (fun X m v => p28i3561_integral I P Q X m v)
+  have key : ∀ (m : ℕ) (X : QObj F) (v : (P.equiv.functor.obj X).M),
+      Q.precIso m X (precOf m (((c₁.symm ≪≫ c₂).hom.app X).f v)) =
+        P.precIso m X (precOf m v) := by
+    intro m X v
+    have h1 : (c₁.hom.app X).f ((c₁.inv.app X).f v) = v :=
+      congrArg (fun g => g.f v) (c₁.inv_hom_id_app X)
+    have h2 := hc₁ m X ((c₁.inv.app X).f v)
+    rw [h1] at h2
+    have h3 := hc₂ m X ((c₁.inv.app X).f v)
+    have h4 : ((c₁.symm ≪≫ c₂).hom.app X).f v = (c₂.hom.app X).f ((c₁.inv.app X).f v) := rfl
+    rw [h4, h2]
+    exact h3
+  refine ⟨c₁.symm ≪≫ c₂, key, fun α' hα' => ?_⟩
+  exact Iso.ext (NatTrans.ext (funext fun X =>
+    CanonicalFrameChange.precIso_hom_unique P Q X _ _ (hα' · X) (key · X)))
+
+/-- Paper: Complete Theorem I.3.5.6.1, p. 110. The canonical isomorphism between two canonical
+changes of frame induces the identity on the special fibre modulo `h`:
+`Q.fiberIso X (α_X v) ≡ P.fiberIso X v (mod h)`. -/
+theorem CanonicalFrameChange.fiberIso_frameChange_iso (P Q : CanonicalFrameChange F F')
+    (α : P.equiv.functor ≅ Q.equiv.functor)
+    (hα : ∀ (m : ℕ) (X : QObj F) (v : (P.equiv.functor.obj X).M),
+      Q.precIso m X (precOf m ((α.hom.app X).f v)) = P.precIso m X (precOf m v))
+    (X : QObj F) (v : (P.equiv.functor.obj X).M) :
+    Q.fiberIso X ((α.hom.app X).f v) - P.fiberIso X v ∈
+      (hIdeal(Ah(R))) • (⊤ : Submodule Ah(R) X.M) := by
+  have e := hα 1 X v
+  rw [CanonicalFrameChange.precIso_one, CanonicalFrameChange.precIso_one, precOf_eq_iff,
+    pow_one] at e
+  exact e
+
+/-- Conjugation of functors by the bridges `toSiteEquiv`: sends a functor
+`𝒬_x(R) ⥤ 𝒬_y(R)` to the corresponding functor of framed connection categories. It is an
+equivalence of functor categories. -/
+@[expose] def CanonicalFrameChange.siteConj (F : ZFrame d R) (F' : ZFrame d' R) :
+    (QObj F ⥤ QObj F') ⥤ (F.toSiteFrame.Connection ⥤ F'.toSiteFrame.Connection) :=
+  (Equivalence.congrRight (toSiteEquiv F')).functor ⋙
+    (Equivalence.congrLeft (toSiteEquiv F)).functor
+
+/-- The conjugation functor is an equivalence of functor categories. -/
+instance instIsEquivalenceSiteConjSiteEquivalence (F : ZFrame d R) (F' : ZFrame d' R) :
+    (CanonicalFrameChange.siteConj F F').IsEquivalence :=
+  inferInstanceAs ((Equivalence.congrRight (toSiteEquiv F')).functor ⋙
+    (Equivalence.congrLeft (toSiteEquiv F)).functor).IsEquivalence
+
+/-- The transported functor of a canonical change of frame is the conjugate of its
+`QObj`-functor. -/
+theorem CanonicalFrameChange.siteConj_obj_equiv (P : CanonicalFrameChange F F') :
+    (CanonicalFrameChange.siteConj F F').obj P.equiv.functor = P.toSite.functor := by
+  rfl
+
+/-- The conjugated functor, explicitly. -/
+theorem CanonicalFrameChange.siteConj_obj (G : QObj F ⥤ QObj F') :
+    (CanonicalFrameChange.siteConj F F').obj G =
+      (toSiteEquiv F).inverse ⋙ G ⋙ (toSiteEquiv F').functor := by
+  rfl
+
+/-- Transport of a natural isomorphism `P ≅ Q` of `QObj`-functors to the framed site. -/
+@[expose] def CanonicalFrameChange.toSiteIso (P Q : CanonicalFrameChange F F')
+    (α : P.equiv.functor ≅ Q.equiv.functor) : P.toSite.functor ≅ Q.toSite.functor :=
+  (CanonicalFrameChange.siteConj F F').mapIso α
+
+/-- Inverse of `toSiteIso`: pull a natural isomorphism of the framed-site functors back to
+the `QObj`-functors. -/
+@[expose] def CanonicalFrameChange.siteUnconj (P Q : CanonicalFrameChange F F')
+    (β : P.toSite.functor ≅ Q.toSite.functor) : P.equiv.functor ≅ Q.equiv.functor :=
+  (CanonicalFrameChange.siteConj F F').preimageIso β
+
+/-- `siteUnconj` is a left inverse of `toSiteIso`. -/
+theorem CanonicalFrameChange.siteUnconj_toSiteIso (P Q : CanonicalFrameChange F F')
+    (α : P.equiv.functor ≅ Q.equiv.functor) :
+    CanonicalFrameChange.siteUnconj P Q (CanonicalFrameChange.toSiteIso P Q α) = α :=
+  Functor.preimageIso_mapIso _ _
+
+/-- `siteUnconj` is a right inverse of `toSiteIso`. -/
+theorem CanonicalFrameChange.toSiteIso_siteUnconj (P Q : CanonicalFrameChange F F')
+    (β : P.toSite.functor ≅ Q.toSite.functor) :
+    CanonicalFrameChange.toSiteIso P Q (CanonicalFrameChange.siteUnconj P Q β) = β :=
+  Iso.ext (Functor.map_preimage (CanonicalFrameChange.siteConj F F') β.hom)
+
+/-- Paper: Complete Theorem I.3.5.6.1, p. 110. Canonicity of the transported change of frame
+on the framed site: any two canonical changes of frame `P, Q` induce functors
+`F.toSiteFrame.Connection ⥤ F'.toSiteFrame.Connection` related by a *unique* natural
+isomorphism whose pull-back to `𝒬_x(R)` (`siteUnconj`) is compatible with the open-precision
+identifications `precIso`. -/
+theorem CanonicalFrameChange.exists_siteFrameChange_unique (P Q : CanonicalFrameChange F F') :
+    ∃! β : P.toSite.functor ≅ Q.toSite.functor,
+      ∀ (m : ℕ) (X : QObj F) (v : (P.equiv.functor.obj X).M),
+        Q.precIso m X (precOf m (((CanonicalFrameChange.siteUnconj P Q β).hom.app X).f v)) =
+          P.precIso m X (precOf m v) := by
+  obtain ⟨α, hα, huniq⟩ := CanonicalFrameChange.exists_frameChange_unique P Q
+  refine ⟨CanonicalFrameChange.toSiteIso P Q α, ?_, fun β hβ => ?_⟩
+  · beta_reduce
+    rw [CanonicalFrameChange.siteUnconj_toSiteIso]
+    exact hα
+  · have := huniq _ hβ
+    rw [← CanonicalFrameChange.toSiteIso_siteUnconj P Q β, this]
+
+end P28i3561Canonicity
 
 end Masullo.ADII.Scholze

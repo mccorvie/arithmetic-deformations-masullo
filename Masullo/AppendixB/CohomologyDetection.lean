@@ -839,9 +839,12 @@ variable (F Ω : Type) [Field F] [NumberField F] [Field Ω] [Algebra F Ω] [IsAl
 variable (ℓ : ℕ) [Fact ℓ.Prime]
 
 /-- Paper: Complete Proposition B.4.1.1 (`B:prop:abelian`), p. 610 (second assertion).
-With the specialization and pullback comparisons in `CohomologyRealization` and `RealizesB4`,
-the operator `ψ_v^*` on `V_ℓ^i` agrees with geometric Frobenius at every prime `Q ∣ v` of
-`𝓞_Ω` for each finite prime `v ∤ ℓ`. -/
+For the cohomological data in `CohomologyRealization`, identified with the geometric fibres by
+`RealizesB4`, the operator `ψ_v^*` on `V_ℓ^i` agrees with geometric Frobenius at every prime
+`Q ∣ v` of `𝓞_Ω` for each finite prime `v ∤ ℓ`. As in the print, `ψ_v^*` specializes to the pullback
+along the reduction of `ψ_v`, which is `(Frob_{q_v})^*` by the full `Λ` congruence, and geometric
+Frobenius specializes to the geometric Frobenius of `k̄_v / k_v`, which acts as `(Frob_{q_v})^*`.
+The identifications in `RealizesB4` fix the meaning of `V_ℓ^i`. The proof does not use them. -/
 theorem etaleCoh_psiPullback_eq_geomFrob {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -851,8 +854,14 @@ theorem etaleCoh_psiPullback_eq_geomFrob {PHT : PadicHodgeTheory F Ω ℓ}
     (v : HeightOneSpectrum (𝓞 F)) (hv : ¬ v.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}))
     (Q : Ideal (𝓞 Ω)) (σ : Gal(Ω/F)) (hσ : IsGeomFrobAt F Ω v Q σ) :
     ((coh.etaleCoh i).action σ).toLinearMap = coh.psiPullback i (primeIdeal v) := by
-  obtain ⟨sp, hψ, hFrob⟩ := coh.specialization_iso i v hv Q hσ.1 hσ.2.1
-  exact LinearMap.ext fun x ↦ sp.injective ((hFrob σ hσ x).trans (hψ x).symm)
+  obtain ⟨g, hg⟩ := exists_isGeomFrobGaloisMap F 𝒳.scheme v
+  refine LinearMap.ext fun x ↦
+    (coh.specializationIso i v hv Q hσ.1 hσ.2.1).injective ?_
+  have hG := coh.specializationIso_galois i v hv Q σ hσ g hg x
+  have hψ := coh.specializationIso_psiPullback i v hv Q hσ.1 hσ.2.1 (primeIdeal v) x
+  rw [coh.specialPullback_geomFrob_eq_specialFrob v i hg] at hG
+  rw [coh.specialPullback_lift_eq_specialFrob v i] at hψ
+  exact hG.trans hψ.symm
 
 /-- Paper: Complete Proposition B.4.1.1 (`B:prop:abelian`), p. 610 (first assertion).
 Given the cohomological data and geometric identifications in `CohomologyRealization` and
@@ -880,7 +889,8 @@ theorem etaleCoh_galoisAction_abelian {PHT : PadicHodgeTheory F Ω ℓ}
 /-- Paper: Complete Proposition B.4.1.1 (`B:prop:abelian`), p. 610 (third assertion).
 Given the specialization and special-fibre purity inputs in `CohomologyRealization`, with
 the geometric identifications in `RealizesB4`, all complex eigenvalues of `ψ_v^*` on `V_ℓ^i`
-have absolute value `q_v^{i/2}` for every finite prime `v ∤ ℓ` ([Del2, Theorem 1.6]). -/
+have absolute value `q_v^{i/2}` for every finite prime `v ∤ ℓ` ([Del2, Theorem 1.6]). Purity is
+assumed for `(Frob_{q_v})^*` and reaches `ψ_v^*` through the full `Λ` congruence. -/
 theorem etaleCoh_psiPullback_pure {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -890,7 +900,11 @@ theorem etaleCoh_psiPullback_pure {PHT : PadicHodgeTheory F Ω ℓ}
     (v : HeightOneSpectrum (𝓞 F)) (hv : ¬ v.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)})) :
     IsPureOfWeight (Ideal.absNorm v.asIdeal) i (coh.psiPullback i (primeIdeal v)) := by
   obtain ⟨Q, σ, hσ⟩ := exists_geomFrobAt (Ω := Ω) v
-  obtain ⟨sp, hψ, _⟩ := coh.specialization_iso i v hv Q hσ.1 hσ.2.1
+  let sp := coh.specializationIso i v hv Q hσ.1 hσ.2.1
+  have hψ (x : (coh.etaleCoh i).carrier) :
+      sp (coh.psiPullback i (primeIdeal v) x) = coh.specialFrob v i (sp x) := by
+    rw [← coh.specialPullback_lift_eq_specialFrob v i]
+    exact coh.specializationIso_psiPullback i v hv Q hσ.1 hσ.2.1 (primeIdeal v) x
   have hconj : sp.conj (coh.psiPullback i (primeIdeal v)) = coh.specialFrob v i := by
     apply LinearMap.ext
     intro x
@@ -1097,6 +1111,147 @@ private theorem exists_prime_over_rational_prime (F : Type) [Field F] [NumberFie
 
 end HodgeWeightHelpers
 
+/-! ### Characters whose infinity type is a power of the norm -/
+
+section NormInfinityType
+
+variable {F Ω : Type u} [Field F] [NumberField F] [Field Ω] [Algebra F Ω] [IsAlgClosure F Ω]
+variable {ℓ : ℕ} [Fact ℓ.Prime]
+variable {L : Type*} [NormedField L] [NormedAlgebra ℚ_[ℓ] L]
+
+/-- Paper: Complete Theorem B.4.2.1, proof, p. 611. The quotient `ψ · χ_ℓ^s` of a character
+`ψ : Gal(Ω/F) → Lˣ` by the Tate power `χ_ℓ^{-s}`. -/
+@[expose] def tatePowerQuotient (F Ω : Type u) [Field F] [NumberField F] [Field Ω] [Algebra F Ω]
+    (ℓ : ℕ) [Fact ℓ.Prime] {L : Type*} [NormedField L] [NormedAlgebra ℚ_[ℓ] L]
+    (ψ : Gal(Ω/F) →* Lˣ) (s : ℤ) : Gal(Ω/F) →* Lˣ :=
+  ψ * ((Units.map (algebraMap ℚ_[ℓ] L).toMonoidHom).comp
+    ((zpowGroupHom s).comp (galoisCyclotomicChar F Ω ℓ)))
+
+/-- Paper: Complete Theorem B.4.2.1, proof, p. 611. The value of `ψ · χ_ℓ^s` at `σ`. -/
+theorem tatePowerQuotient_apply (ψ : Gal(Ω/F) →* Lˣ) (s : ℤ) (σ : Gal(Ω/F)) :
+    (tatePowerQuotient F Ω ℓ ψ s σ : L) =
+      (ψ σ : L) * algebraMap ℚ_[ℓ] L ((galoisCyclotomicChar F Ω ℓ σ ^ s : ℚ_[ℓ]ˣ) : ℚ_[ℓ]) := by
+  rfl
+
+/-- Paper: Complete Theorem B.4.2.1, proof, p. 611. If a continuous character `ψ` has the `s`-th
+power of the norm as infinity type, its quotient by the Tate power factors through a ray class
+group: for some finite modulus `𝔪`, `ψ · χ_ℓ^s` is trivial on the Galois group of the ray class
+field of `𝔪` and all real places. -/
+theorem HasNormInfinityType.exists_rayClassField_le_ker {ψ : Gal(Ω/F) →* Lˣ} {s : ℤ}
+    (hcont : Continuous fun σ : Gal(Ω/F) ↦ (ψ σ : L)) (h : HasNormInfinityType F Ω ψ s) :
+    ∃ 𝔪 : (Ideal (𝓞 F))⁰,
+      (rayClassField F Ω 𝔪 Set.univ).fixingSubgroup ≤ (tatePowerQuotient F Ω ℓ ψ s).ker := by
+  obtain ⟨𝔪, Φ, hΦ, hray⟩ := h
+  refine ⟨𝔪, fun g hg ↦ ?_⟩
+  let ε := tatePowerQuotient F Ω ℓ ψ s
+  have hε : Continuous fun σ : Gal(Ω/F) ↦ (ε σ : L) :=
+    hcont.mul ((continuous_algebraMap ℚ_[ℓ] L).comp
+      (galoisCyclotomicChar_pow_continuous F Ω ℓ s))
+  by_contra hne
+  have hgε : (ε g : L) ≠ 1 := fun h1 ↦ hne (MonoidHom.mem_ker.mpr (Units.ext h1))
+  -- The inequality persists on a coset of the Galois group of a finite normal extension.
+  have hW : IsOpen {τ : Gal(Ω/F) | (ε (g * τ) : L) ≠ 1} :=
+    isOpen_ne_fun (hε.comp (continuous_const_mul g)) continuous_const
+  obtain ⟨E₀, hE₀, hnormal, hEW⟩ := (krullTopology_mem_nhds_one_iff_of_normal F Ω _).mp
+    (hW.mem_nhds (show (ε (g * 1) : L) ≠ 1 by rwa [mul_one]))
+  let H := rayClassField F Ω 𝔪 Set.univ
+  have : FiniteDimensional F H := (rayClassField_spec F Ω 𝔪 Set.univ).1
+  have : IsAbelianGalois F H := (rayClassField_spec F Ω 𝔪 Set.univ).2.1
+  have : IsGalois F E₀ := {}
+  let E := H ⊔ E₀
+  have hℓ : (ℓ : 𝓞 F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero
+  obtain ⟨v, Q, σ, hv, hQ, hover, hf, hk⟩ := periodic_frobenius E g
+    ((Ideal.finite_factors (nonZeroDivisors.coe_ne_zero 𝔪)).union
+      (Ideal.finite_factors (Ideal.span_singleton_eq_bot.not.mpr hℓ)))
+  have hv𝔪 : ¬ v.asIdeal ∣ 𝔪.val := fun h ↦ hv (Or.inl h)
+  have hvℓ : ¬ v.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}) := fun h ↦
+    hv (Or.inr (Ideal.dvd_span_singleton.mpr (by
+      simpa only [eq_intCast, Int.cast_natCast] using
+        (Ideal.liesOver_span_iff v.isPrime.ne_top
+          (Nat.prime_iff_prime_int.mp Fact.out)).mp h)))
+  have hσH : σ ∈ H.fixingSubgroup := by
+    have h := IntermediateField.fixingSubgroup_antitone (show H ≤ E from le_sup_left) hk
+    simpa only [mul_inv_cancel_left] using H.fixingSubgroup.mul_mem hg h
+  -- The prime `v` is trivial in the ray class group, so its norm computes the value of `ψ`.
+  have hprinc : IsRayPrincipal 𝔪 (Set.univ : Set {τ : InfinitePlace F // τ.IsReal})
+      (FractionalIdeal.mk0 F (primeIdeal v)) := by
+    obtain ⟨hker, hact⟩ := (existsUnique_deligneRibetGaloisHom F Ω 𝔪 Set.univ).exists.choose_spec
+    have h := hact v hv𝔪 Q hQ hover σ hf
+    rw [MonoidHom.mem_ker.mp (hker.symm ▸ hσH), Units.val_one] at h
+    obtain ⟨D, J, a', b', -, hD, hI, ha, hb, hr⟩ :=
+      (DeligneRibet.mk_eq_mk_iff 𝔪 Set.univ _ _).mp (h.symm.trans (map_one _).symm)
+    obtain rfl : D = 1 := Subtype.ext (by
+      rw [hD, OneMemClass.coe_one, Ideal.one_eq_top, top_sup_eq])
+    rw [one_mul] at hI ha hb
+    rw [← hb, map_one, div_one, ← ha, ← hI] at hr
+    exact hr
+  have hgeom : IsGeomFrobAt F Ω v Q σ⁻¹ := ⟨hQ, hover, by rwa [inv_inv]⟩
+  have hψσ : (ψ σ⁻¹ : L) = (Ideal.absNorm v.asIdeal : L) ^ s :=
+    (hΦ v hv𝔪 Q σ⁻¹ hgeom).trans (hray (primeIdeal v) hprinc)
+  have hχ := galoisCyclotomicChar_geomFrob F Ω ℓ v hvℓ Q σ⁻¹ hgeom
+  have hq : (Ideal.absNorm v.asIdeal : L) ≠ 0 := by
+    have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] L).injective
+    exact Nat.cast_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr v.ne_bot)
+  have hεσ : ε σ⁻¹ = 1 := by
+    refine Units.ext ((tatePowerQuotient_apply ψ s σ⁻¹).trans ?_)
+    have hχs : ((galoisCyclotomicChar F Ω ℓ σ⁻¹ ^ s : ℚ_[ℓ]ˣ) : ℚ_[ℓ]) =
+        (Ideal.absNorm v.asIdeal : ℚ_[ℓ]) ^ (-s) := by
+      rw [← hχ, ← Units.val_zpow_eq_zpow_val, ← zpow_mul, neg_one_mul, neg_neg]
+    rw [hψσ, hχs, map_zpow₀, map_natCast, ← zpow_add₀ hq, add_neg_cancel, zpow_zero, Units.val_one]
+  have hmem : (ε (g * (g⁻¹ * σ)) : L) ≠ 1 :=
+    hEW (IntermediateField.fixingSubgroup_antitone (show E₀ ≤ E from le_sup_right) hk)
+  rw [mul_inv_cancel_left] at hmem
+  exact hmem (by rw [← inv_inv σ, map_inv, hεσ, inv_one, Units.val_one])
+
+/-- Paper: Complete Theorem B.4.2.1, proof, p. 611. A continuous character whose infinity type is
+the `s`-th power of the norm differs from the Tate power `χ_ℓ^{-s}` by a character of finite
+order, since the quotient factors through a finite ray class group. -/
+theorem HasNormInfinityType.tatePowerQuotient_finiteOrder {ψ : Gal(Ω/F) →* Lˣ} {s : ℤ}
+    (hcont : Continuous fun σ : Gal(Ω/F) ↦ (ψ σ : L)) (h : HasNormInfinityType F Ω ψ s) :
+    ∃ n : ℕ, 0 < n ∧ ∀ σ : Gal(Ω/F), tatePowerQuotient F Ω ℓ ψ s σ ^ n = 1 := by
+  obtain ⟨𝔪, h𝔪⟩ := h.exists_rayClassField_le_ker (ℓ := ℓ) hcont
+  let H := rayClassField F Ω 𝔪 Set.univ
+  have : FiniteDimensional F H := (rayClassField_spec F Ω 𝔪 Set.univ).1
+  have : IsAbelianGalois F H := (rayClassField_spec F Ω 𝔪 Set.univ).2.1
+  refine ⟨Nat.card Gal(H/F), Nat.card_pos, fun σ ↦ ?_⟩
+  rw [← map_pow]
+  refine MonoidHom.mem_ker.mp (h𝔪 ?_)
+  rw [← H.restrictNormalHom_ker, MonoidHom.mem_ker, map_pow]
+  exact pow_card_eq_one'
+
+/-- Paper: Complete Theorem B.4.2.1, proof, p. 611. When `F` contains no CM subfield, any
+continuous abelian `ℚ_ℓ`-representation of `Gal(Ω/F)` that is de Rham at all `w ∣ ℓ` has, over a
+finite extension `L / ℚ_ℓ`, character constituents `ε_j · χ_ℓ^{-s_j}` with each `ε_j` of finite
+order and each `s_j ∈ ℤ`, realizing the Hodge–Tate weight multiplicities at every `w ∣ ℓ`.
+Local algebraicity and the theorem of Weil and Artin are the inputs in `PadicHodgeTheory`. The
+finite order of `ε_j` is derived from them. -/
+theorem PadicHodgeTheory.abelian_deRham_noCM_constituents (PHT : PadicHodgeTheory F Ω ℓ)
+    (hnoCM : ¬ ContainsCMSubfield F) (ρ : LAdicGaloisRep F Ω ℓ) (hab : IsAbelianRep ρ)
+    (hdR : ∀ (w : HeightOneSpectrum (𝓞 F)) (hw : w.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)})),
+      PHT.IsDeRhamAt w hw ρ) :
+    ∃ (L : Type) (_ : Field L) (_ : Algebra ℚ_[ℓ] L) (_ : FiniteDimensional ℚ_[ℓ] L)
+      (s : Fin (Module.finrank ℚ_[ℓ] ρ.carrier) → ℤ)
+      (ε : Fin (Module.finrank ℚ_[ℓ] ρ.carrier) → (Gal(Ω/F) →* Lˣ)),
+      (∀ j, ∃ n : ℕ, 0 < n ∧ ∀ σ : Gal(Ω/F), (ε j σ) ^ n = 1) ∧
+      (∀ σ : Gal(Ω/F),
+        (LinearMap.charpoly (ρ.action σ).toLinearMap).map (algebraMap ℚ_[ℓ] L) =
+          ∏ j : Fin (Module.finrank ℚ_[ℓ] ρ.carrier),
+            (Polynomial.X - Polynomial.C
+              ((ε j σ : L) *
+                algebraMap ℚ_[ℓ] L
+                  ((galoisCyclotomicChar F Ω ℓ σ ^ (-(s j)) : ℚ_[ℓ]ˣ) : ℚ_[ℓ])))) ∧
+      (∀ (w : HeightOneSpectrum (𝓞 F)) (hw : w.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}))
+        (k : ℤ), PHT.htWeightMult w hw ρ k = (Finset.univ.filter fun j ↦ s j = k).card) := by
+  obtain ⟨L, _, _, hL, s, ψ, hcont, hinf, hchar, hweights⟩ :=
+    PHT.abelian_deRham_noCM_normInfinityType hnoCM ρ hab hdR
+  refine ⟨L, inferInstance, inferInstance, hL, s, fun j ↦ tatePowerQuotient F Ω ℓ (ψ j) (s j),
+    fun j ↦ (hinf j).tatePowerQuotient_finiteOrder (hcont j), fun σ ↦ (hchar σ).trans ?_, hweights⟩
+  refine Finset.prod_congr rfl fun j _ ↦ congrArg (Polynomial.X - Polynomial.C ·) ?_
+  rw [tatePowerQuotient_apply, mul_assoc, ← map_mul, ← Units.val_mul, ← zpow_add,
+    add_neg_cancel, zpow_zero, Units.val_one, map_one, mul_one]
+
+end NormInfinityType
+
 section HodgeTateAndCycles
 
 variable (F Ω : Type) [Field F] [NumberField F] [Field Ω] [Algebra F Ω] [IsAlgClosure F Ω]
@@ -1181,6 +1336,25 @@ theorem hodge_vanishing_of_jointInputs (F Ω : Type) [Field F] [NumberField F] [
   obtain ⟨hfinite, hdim⟩ := hc.hodge a b
   exact Module.finrank_zero_iff.mp
     (hdim.symm.trans (diagonalHodgeNumbers_of_noCMSubfield F Ω ℓ coh hc hnoCM a b hab))
+
+/-- Paper: Complete Theorem B.4.2.1 (`B:thm:hodge`), p. 611. Unconditional form of the diagonal Hodge
+statement: for a number field `F` with no CM subfield and `X` a smooth projective full-`Λ`-scheme over
+`F`, the coherent cohomology `H^b(V_ℂ, Ω^a)` vanishes for `a ≠ b`. Same conclusion as
+`hodge_vanishing_of_jointInputs`, without the auxiliary prime `ℓ`, the cohomology theory `H`, or the
+joint geometric inputs `hJ`.
+Forward proof: the geometric inputs of `JointGeometricInputs` are supplied by the paper's proof
+(Proposition B.4.1.1 and the `ℓ`-adic comparison theorems); this statement is derived from
+`hodge_vanishing_of_jointInputs` once they are available. -/
+theorem hodge_vanishing_of_noCMSubfield (F Ω : Type) [Field F] [NumberField F] [Field Ω]
+    [Algebra F Ω] [IsAlgClosure F Ω] (ι : Ω →+* ℂ)
+    (hnoCM : ¬ ContainsCMSubfield F) (X : SmoothProjectiveFullLambdaScheme F) (a b : ℕ)
+    (hab : a ≠ b) :
+    let p := complexGenericFiberMap F Ω X ι
+    Subsingleton ((ModuleCat.restrictScalars.{0}
+      ((Scheme.ΓSpecIso (CommRingCat.of ℂ)).inv ≫ p.appTop).hom).obj
+      (((Stacks.Cohomology.sectionsFunctor _ ⊤).rightDerived b).obj
+        (p.relativeDifferentialForms (a : ℤ)))) := by
+  sorry
 
 section OddDegree
 

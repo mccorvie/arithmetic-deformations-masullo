@@ -2,7 +2,7 @@
 
 [All chapters](README.md) · [Priorities](PRIORITIES.md)
 
-Source revision `dd216358e65f`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
+Source revision `496b03317417`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
 
 <a id="r-gb-2-1-1"></a>
 
@@ -130,7 +130,7 @@ This result belongs to the separate paper on general bases.
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`GlobalCris.hartshornethm`](../../Masullo/GeneralBases/Sec6.lean#L4646) | No gap found |
+| [`GlobalCris.hartshornethm`](../../Masullo/GeneralBases/Sec6.lean#L4652) | No gap found |
 
 <a id="r-gb-6-2-4"></a>
 
@@ -140,13 +140,13 @@ This result belongs to the separate paper on general bases.
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`GlobalCris.proper_forms_finite`](../../Masullo/GeneralBases/Sec6.lean#L835) | No gap found |
-| [`GlobalCris.proper_form_bounds`](../../Masullo/GeneralBases/Sec6.lean#L860) | No gap found |
-| [`GlobalCris.proper_forms_vanishing`](../../Masullo/GeneralBases/Sec6.lean#L878) | No gap found |
-| [`GlobalCris.globalaffbase_directImage`](../../Masullo/GeneralBases/Sec6.lean#L3789) | No gap found |
-| [`GlobalCris.globalaffbase`](../../Masullo/GeneralBases/Sec6.lean#L4665) | No gap found |
-| [`GlobalCris.globalaffbase_finite`](../../Masullo/GeneralBases/Sec6.lean#L4707) | No gap found |
-| [`GlobalCris.globalaffbase_vanishing`](../../Masullo/GeneralBases/Sec6.lean#L4745) | No gap found |
+| [`GlobalCris.proper_forms_finite`](../../Masullo/GeneralBases/Sec6.lean#L841) | No gap found |
+| [`GlobalCris.proper_form_bounds`](../../Masullo/GeneralBases/Sec6.lean#L866) | No gap found |
+| [`GlobalCris.proper_forms_vanishing`](../../Masullo/GeneralBases/Sec6.lean#L884) | No gap found |
+| [`GlobalCris.globalaffbase_directImage`](../../Masullo/GeneralBases/Sec6.lean#L3795) | No gap found |
+| [`GlobalCris.globalaffbase`](../../Masullo/GeneralBases/Sec6.lean#L4671) | No gap found |
+| [`GlobalCris.globalaffbase_finite`](../../Masullo/GeneralBases/Sec6.lean#L4713) | No gap found |
+| [`GlobalCris.globalaffbase_vanishing`](../../Masullo/GeneralBases/Sec6.lean#L4751) | No gap found |
 | [`GlobalCris.TwistedDeRham.isZero_of_fiber_dim`](../../Masullo/GeneralBases/Sec6_Forms.lean#L122) | No gap found |
 | [`GlobalCris.TwistedDeRham.term_cohomology`](../../Masullo/GeneralBases/Sec6_Forms.lean#L504) | No gap found |
 | [`GlobalCris.twistedDeRham_exists`](../../Masullo/GeneralBases/Sec6b.lean#L1946) | No gap found |
@@ -163,7 +163,7 @@ This result belongs to the separate paper on general bases.
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`GlobalCris.derivedLimit_commutes`](../../Masullo/GeneralBases/Sec6.lean#L902) | No gap found |
+| [`GlobalCris.derivedLimit_commutes`](../../Masullo/GeneralBases/Sec6.lean#L908) | No gap found |
 
 <a id="r-gb-6-2-7"></a>
 
@@ -173,10 +173,10 @@ This result belongs to the separate paper on general bases.
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`GlobalCris.tower_acyclic`](../../Masullo/GeneralBases/Sec6.lean#L1190) | No gap found |
-| [`GlobalCris.termwise_limit`](../../Masullo/GeneralBases/Sec6.lean#L1337) | No gap found |
-| [`GlobalCris.termwise_limit_of_affine`](../../Masullo/GeneralBases/Sec6.lean#L1389) | No gap found |
-| [`GlobalCris.tensor_basis_acyclic`](../../Masullo/GeneralBases/Sec6.lean#L1810) | No gap found |
+| [`GlobalCris.tower_acyclic`](../../Masullo/GeneralBases/Sec6.lean#L1196) | No gap found |
+| [`GlobalCris.termwise_limit`](../../Masullo/GeneralBases/Sec6.lean#L1343) | No gap found |
+| [`GlobalCris.termwise_limit_of_affine`](../../Masullo/GeneralBases/Sec6.lean#L1395) | No gap found |
+| [`GlobalCris.tensor_basis_acyclic`](../../Masullo/GeneralBases/Sec6.lean#L1816) | No gap found |
 | [`GlobalCris.AffineTests.acyclic`](../../Masullo/GeneralBases/Sec6_Affine.lean#L281) | No gap found |
 | [`GlobalCris.TensorTower.principal_cover`](../../Masullo/GeneralBases/Sec6b.lean#L6657) | No gap found |
 
@@ -188,11 +188,11 @@ This result belongs to the separate paper on general bases.
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`GlobalCris.resolution_on_tower`](../../Masullo/GeneralBases/Sec6.lean#L2619) | No gap found |
-| [`GlobalCris.row_edge_modules`](../../Masullo/GeneralBases/Sec6.lean#L2994) | No gap found |
-| [`GlobalCris.affine_slice_restriction`](../../Masullo/GeneralBases/Sec6.lean#L3303) | No gap found |
-| [`GlobalCris.affine_restriction_edge`](../../Masullo/GeneralBases/Sec6.lean#L3334) | No gap found |
-| [`GlobalCris.diagonal_augmentations`](../../Masullo/GeneralBases/Sec6.lean#L4253) | No gap found |
+| [`GlobalCris.resolution_on_tower`](../../Masullo/GeneralBases/Sec6.lean#L2625) | No gap found |
+| [`GlobalCris.row_edge_modules`](../../Masullo/GeneralBases/Sec6.lean#L3000) | No gap found |
+| [`GlobalCris.affine_slice_restriction`](../../Masullo/GeneralBases/Sec6.lean#L3309) | No gap found |
+| [`GlobalCris.affine_restriction_edge`](../../Masullo/GeneralBases/Sec6.lean#L3340) | No gap found |
+| [`GlobalCris.diagonal_augmentations`](../../Masullo/GeneralBases/Sec6.lean#L4259) | No gap found |
 | [`GlobalCris.DiagonalEvaluation.descend`](../../Masullo/GeneralBases/Sec6_Evaluation.lean#L322) | No gap found |
 | [`GlobalCris.appendLast_monotone`](../../Masullo/GeneralBases/Sec6c.lean#L69) | No gap found |
 | [`GlobalCris.cechind`](../../Masullo/GeneralBases/Sec6c.lean#L1738) | No gap found |
@@ -213,12 +213,12 @@ This result belongs to the separate paper on general bases.
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`GlobalCris.linear_positive_forms`](../../Masullo/GeneralBases/Sec6.lean#L2265) | No gap found |
-| [`GlobalCris.linear_forms_projection`](../../Masullo/GeneralBases/Sec6.lean#L2280) | No gap found |
-| [`GlobalCris.linear_forms_restriction`](../../Masullo/GeneralBases/Sec6.lean#L3470) | No gap found |
-| [`GlobalCris.localmain`](../../Masullo/GeneralBases/Sec6.lean#L3529) | No gap found |
-| [`GlobalCris.localmain_indep`](../../Masullo/GeneralBases/Sec6.lean#L3591) | No gap found |
-| [`GlobalCris.globalaffbase_directImage`](../../Masullo/GeneralBases/Sec6.lean#L3789) | No gap found |
+| [`GlobalCris.linear_positive_forms`](../../Masullo/GeneralBases/Sec6.lean#L2271) | No gap found |
+| [`GlobalCris.linear_forms_projection`](../../Masullo/GeneralBases/Sec6.lean#L2286) | No gap found |
+| [`GlobalCris.linear_forms_restriction`](../../Masullo/GeneralBases/Sec6.lean#L3476) | No gap found |
+| [`GlobalCris.localmain`](../../Masullo/GeneralBases/Sec6.lean#L3535) | No gap found |
+| [`GlobalCris.localmain_indep`](../../Masullo/GeneralBases/Sec6.lean#L3597) | No gap found |
+| [`GlobalCris.globalaffbase_directImage`](../../Masullo/GeneralBases/Sec6.lean#L3795) | No gap found |
 | [`GlobalCris.ADIVComparison.evaluateSelf`](../../Masullo/PartII/Chapter3/Crystals/CoefficientComparison/GBComparison/Evaluation.lean#L1402) | No gap found |
 | [`GlobalCris.ADIVComparison.selfDirect`](../../Masullo/PartII/Chapter3/Crystals/CoefficientComparison/GBComparison/Evaluation.lean#L1456) | No gap found |
 | [`GlobalCris.ADIVComparison.linear_positive_forms`](../../Masullo/PartII/Chapter3/Crystals/CoefficientComparison/GBComparison/Projection.lean#L273) | No gap found |

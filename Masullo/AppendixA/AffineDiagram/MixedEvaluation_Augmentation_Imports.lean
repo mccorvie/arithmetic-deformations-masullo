@@ -1,0 +1,5 @@
+module
+
+public import Masullo.AppendixA.AffineDiagram.MixedEvaluation_Completion
+public import Masullo.AppendixA.AffineDiagram.MixedEvaluation_DegreeZero
+public import Masullo.AppendixA.AffineDiagram.MixedEvaluation_Scalar

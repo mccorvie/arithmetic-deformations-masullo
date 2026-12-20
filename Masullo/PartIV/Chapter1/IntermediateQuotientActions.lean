@@ -1235,13 +1235,123 @@ private theorem level_open (Δ : Level D) (S : Subgroup (unitGroup Δ)) [S.Finit
 
 end
 
-/-- Paper: Complete proof of Lemma IV.1.8.3.1, p. 399. Even before
-specifying a discrete action one can lift an open subgroup continuously
-and arrange that this lift centralizes the deck transformations. -/
-theorem open_lift (T : Cover M (cyclic a B))
-    (hB : B = generic D ∨ (∃ A : ClosureData D, B = geometric A) ∨ B = special D) :
-    ∃ (U : OpenSubgroup D.units) (τ : Lift T U.toSubgroup.subtype),
-      τ.ContinuousAction ∧ ∀ h : Aut T, Intertwines τ τ h.asIso.hom := by sorry
+section
+
+private theorem initial_lift_special (T : Cover M (cyclic a (special D))) :
+    ∃ (U : OpenSubgroup D.units) (τ : Lift T U.toSubgroup.subtype), τ.ContinuousAction := by
+  obtain ⟨t⟩ := towerParameter_nonempty D.w M
+  obtain ⟨_, W, _, _, _, _, _, hinit, _⟩ := special_point (D := D) t
+  let I : InitialTest M (special D) := ⟨W, hinit⟩
+  obtain ⟨U, ⟨op⟩⟩ := I.localOperators_nonempty T
+  let p {Y Z : X M (special D)} (u : U) (f : LiftArrow a U.toSubgroup.subtype u Y Z) :=
+    op.operator u f.arrow.a f.allowed
+  let τ : Lift T U.toSubgroup.subtype :=
+    { pull := fun u f ↦ I.pull T f.arrow (p u f).toRingHom (op.operator_over u f.arrow.a f.allowed)
+      cartesian := fun u f ↦ I.pull_cartesian T f.arrow _ _ (p u f).bijective
+      mul := fun u v f h j ha hφ ↦ I.pull_comp T f.arrow h.arrow j.arrow hφ _ _ _ _ _ _
+        (congrArg RingEquiv.toRingHom (op.operator_mul u v f.arrow.a h.arrow.a j.arrow.a
+          f.allowed h.allowed j.allowed ha))
+      cyclicPull := fun f h ha hφ ↦ I.pull_cyclic T h f.arrow hφ _ _
+        (op.operator_cyclic f.arrow.a f.allowed ⟨h.a, h.allowed⟩ ha) }
+  refine ⟨U, τ, fun V S f ha _ _ hbase y ↦ ?_⟩
+  have hc (x : (T.alg I.test).obj) : letI := moduleTopology I.test.test.carrier (T.alg I.test).obj;
+      Continuous (fun u : S ↦ p u.val (f u) x) := by
+    let := moduleTopology I.test.test.carrier (T.alg I.test).obj
+    exact ((op.continuous x).comp continuous_subtypeVal).congr fun u ↦
+      congrArg (fun e : RingAut (T.alg I.test).obj ↦ e x)
+        (op.operator_pure u.val (f u).arrow.a (f u).allowed (ha u)).symm
+  exact I.pull_continuous T (fun u ↦ (f u).arrow) (fun u ↦ (p u.val (f u)).toRingHom)
+    (fun u ↦ op.operator_over u.val (f u).arrow.a (f u).allowed) hbase hc y
+
+end
+
+section
+
+open Filter Topology TauCeti TauCeti.ValuationSpectrum
+
+-- One stable test above a point of the connected quotient detects equality of maps.
+private theorem unit_comparison_cocycle (T : Cover M (cyclic a B))
+    {t : TowerParameter D.w M} (Q : OrbitAtlas a t B) [ConnectedSpace Q.space]
+    (U : OpenSubgroup D.units) (C : UnitComparison T U) :
+    ∃ (V : OpenSubgroup D.units) (τ : Lift T V.toSubgroup.subtype), τ.ContinuousAction := by
+  classical
+  obtain ⟨A, x, _⟩ := Q.cover (Classical.choice (inferInstance : Nonempty Q.space))
+  obtain ⟨O⟩ := unitOrbit_nonempty (D := D) A.chart
+  let W := O.test
+  let j : LocalCompletion.Arrow (cyclic a B) W A.chart :=
+    ⟨(O.eval 1).a, (O.eval_scalar 1).symm ▸ (cyclic a B).scalars.one_mem,
+      (O.eval 1).φ, (O.eval 1).coeff, (O.eval 1).point⟩
+  have hdetect (h : T ⟶ T) (hh : h.app W = Cover.Hom.app (𝟙 T) W) : h = 𝟙 T := by
+    have he := cartesian_detection h (𝟙 T) j hh
+    apply agreementAt_atlas Q h (𝟙 T) (x := x)
+    let P := (T.alg A.chart).obj ⧸ disagreementIdeal (h.app A.chart) (Cover.Hom.app (𝟙 T) A.chart)
+    have : Subsingleton P := (disagreement_eq_zero_iff _ _).mpr he
+    exact congrFun (Module.rankAtStalk_eq_zero_of_subsingleton (R := A.chart.test.carrier) (M := P)) _
+  let : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+  have : NonarchimedeanGroup D.units := inferInstance
+  have : ZeroDimensionalSpace D.units := inferInstance
+  let : CompactSpace U := isCompact_iff_compactSpace.mp U.isClosed.isCompact
+  let f (u : U) := O.act u.val
+  have hallowed (u : U) : (f u).a * u.val.val⁻¹ ∈ (cyclic a B).scalars := by
+    rw [show (f u).a = u.val.val from O.scalar u.val, mul_inv_cancel]
+    exact (cyclic a B).scalars.one_mem
+  let p (u : U) := comparisonPull (C.iso u) (f u) (hallowed u)
+  have hp1 : p 1 = RingHom.id _ := by
+    obtain ⟨k, hk, hk'⟩ := (arrow_laws (Q := cyclic a B) W).1
+    exact (C.identity (f 1) k (hallowed 1) ((O.scalar 1).trans hk.symm)
+      (O.one.trans hk'.symm)).trans (T.descent.identity k hk hk')
+  let P := (T.alg W).obj
+  have : Module.FinitePresentation W.test.carrier P := Module.FinitePresentation.of_finite_of_finitePresentation _ _
+  have : Module.Projective W.test.carrier P := Module.Flat.projective_of_finitePresentation
+  have hc : letI := moduleTopology W.test.carrier P; ∀ y, Continuous (fun u : U ↦ p u y) := by
+    let := moduleTopology W.test.carrier P
+    exact C.continuous id continuous_id f (fun u ↦ O.scalar u.val) hallowed
+      (fun b ↦ (O.continuous b).comp continuous_subtypeVal)
+  have he := affine_cocycle_near W.test P (fun u : U ↦ (f u).φ)
+    (fun u v ↦ O.mul u.val v.val) (fun b ↦ (O.continuous b).comp continuous_subtypeVal)
+    p hp1 (fun u b ↦ comparisonPull_over (C.iso u) (f u) (hallowed u) b) hc
+  rw [nhds_prod_eq] at he
+  obtain ⟨s₁, hs₁, s₂, hs₂, hprod⟩ := Filter.mem_prod_iff.mp he
+  obtain ⟨V, hVU, hV⟩ := smaller_open_subgroup (inter_mem hs₁ hs₂)
+  let i := Subgroup.inclusion hVU
+  have hdef (u v : V) : comparisonDiscrepancy (C.iso (i u)) (C.iso (i v))
+      (C.iso (i u * i v)) = 𝟙 T := by
+    apply hdetect
+    apply AlgHom.ext
+    intro y
+    have hsurj : Function.Surjective (p (i u * i v)) := by
+      apply comparisonPull_surjective (C.iso (i u * i v)) (f (i u * i v)) (hallowed (i u * i v))
+      intro z
+      let b := (i u * i v).val
+      refine ⟨(O.act b⁻¹).φ.toRingHom z, ?_⟩
+      have hm := O.mul b⁻¹ b
+      rw [inv_mul_cancel, O.one] at hm
+      exact congrArg (fun k : W.test ⟶ W.test ↦ k.toRingHom z) hm.symm
+    obtain ⟨x, rfl⟩ := hsurj y
+    have hspec := comparisonDiscrepancy_spec (C.iso (i u)) (C.iso (i v)) (C.iso (i u * i v))
+      (f (i u)) (f (i v)) (f (i u * i v)) (hallowed (i u)) (hallowed (i v)) (hallowed (i u * i v))
+      (by rw [show (f (i u * i v)).a = (i u * i v).val.val from O.scalar _,
+        show (f (i u)).a = (i u).val.val from O.scalar _,
+        show (f (i v)).a = (i v).val.val from O.scalar _]; rfl)
+      (O.mul (i u).val (i v).val) x
+    exact hspec.trans (@hprod (i u, i v) ⟨(hV u).1, (hV v).2⟩ x).symm
+  let τ : Lift T V.toSubgroup.subtype :=
+    { pull := fun u f ↦ comparisonPull (C.iso (i u)) f.arrow f.allowed
+      cartesian := fun u f ↦ comparisonPull_cartesian (C.iso (i u)) f.arrow f.allowed
+      mul := fun u v f h j ha hφ ↦ RingHom.ext fun x ↦
+        (congrArg (fun k : T ⟶ T ↦ k.app _ (comparisonPull (C.iso (i u * i v)) j.arrow j.allowed x))
+          (hdef u v).symm).trans
+          (comparisonDiscrepancy_spec (C.iso (i u)) (C.iso (i v)) (C.iso (i u * i v))
+            f.arrow h.arrow j.arrow f.allowed h.allowed j.allowed ha hφ x)
+      cyclicPull := fun f h ha hφ ↦ C.identity f.arrow h f.allowed ha hφ }
+  refine ⟨V, τ, fun Z S g ha _ _ hbase z ↦ ?_⟩
+  let : CompactSpace V := isCompact_iff_compactSpace.mp V.isClosed.isCompact
+  let : CompactSpace S := isCompact_iff_compactSpace.mp S.isClosed.isCompact
+  let θ (s : S) : U := i s.val
+  have hθ : Continuous θ := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  exact C.continuous θ hθ (fun s ↦ (g s).arrow) ha (fun s ↦ (g s).allowed) hbase z
+
+end
 
 /-- Paper: Complete (IV.1.8.3.2) (iv:unitformula), p. 399. On every
 representative u of the second coordinate use τ(xu⁻¹)ρ(u). Pullbacks of
@@ -1725,6 +1835,86 @@ private theorem combined_continuous (hU : L N ≤ U.toSubgroup)
     _ (fun _ ↦ rfl) (mixed_slice ρ τ he hU)
 
 end
+
+section
+
+open Topology Filter
+
+private theorem centralize_lift [Finite (T ⟶ T)]
+    (U : OpenSubgroup D.units) (τ : Lift T U.toSubgroup.subtype) (hc : τ.ContinuousAction) :
+    ∃ (V : OpenSubgroup D.units) (σ : Lift T V.toSubgroup.subtype),
+      σ.ContinuousAction ∧ ∀ h : Aut T, Intertwines σ σ h.asIso.hom := by
+  classical
+  choose S hS hfix using fun h : T ⟶ T ↦ fixed_subgroup τ τ h
+  let P : Subgroup U := ⨅ h : T ⟶ T, S h
+  have : P.FiniteIndex := Subgroup.finiteIndex_iInf hS
+  let V₀ := P.map U.toSubgroup.subtype
+  have hp := unit_powers D (U : Set D.units) U.isOpen U.one_mem P.index_ne_zero
+  have hv : IsOpen (V₀ : Set D.units) := by
+    apply V₀.isOpen_of_mem_nhds (g := 1)
+    apply Filter.mem_of_superset hp
+    rintro _ ⟨u, hu, rfl⟩
+    exact ⟨(⟨u, hu⟩ : U) ^ P.index, P.pow_index_mem _, rfl⟩
+  let V : OpenSubgroup D.units := ⟨V₀, hv⟩
+  have hVU : V.toSubgroup ≤ U.toSubgroup := by
+    rintro _ ⟨u, _, rfl⟩
+    exact u.prop
+  let i := Subgroup.inclusion hVU
+  let σ := reindexLift τ i V.toSubgroup.subtype fun _ ↦ rfl
+  have hi : IsOpenEmbedding i := IsOpenEmbedding.of_comp i
+    U.isOpen.isOpenEmbedding_subtypeVal V.isOpen.isOpenEmbedding_subtypeVal
+  refine ⟨V, σ, ?_, ?_⟩
+  · exact continuous_via_open τ hc (MonoidHom.id V) i IsOpenEmbedding.id hi σ
+      (fun _ ↦ rfl) (by
+        intro k Y Z f g he
+        exact pull_congr τ rfl (congrArg LocalCompletion.Arrow.a he)
+          (congrArg LocalCompletion.Arrow.φ he))
+  · intro h X Y u f x
+    have hu : i u ∈ P := by
+      obtain ⟨v, hv, he⟩ := u.prop
+      exact (Subtype.ext he : v = i u) ▸ hv
+    have hu' : i u ∈ S h.asIso.hom := (Subgroup.mem_iInf.mp hu) _
+    exact (hfix _ _).mp hu' ⟨f.arrow, f.allowed⟩ x
+
+end
+
+section
+
+/-- The special-fibre case, with its prescribed cyclic lift and deck transformations. -/
+private theorem open_lift_special (T : Cover M (cyclic a (special D))) :
+    ∃ (U : OpenSubgroup D.units) (τ : Lift T U.toSubgroup.subtype),
+      τ.ContinuousAction ∧ ∀ h : Aut T, Intertwines τ τ h.asIso.hom := by
+  have := hom_finite_special T T
+  obtain ⟨U, τ, hc⟩ := initial_lift_special T
+  exact centralize_lift U τ hc
+
+end
+
+/-- Paper: Complete proof of Lemma IV.1.8.3.1, p. 399. Even before
+specifying a discrete action one can lift an open subgroup continuously
+and arrange that this lift centralizes the deck transformations. -/
+theorem open_lift (T : Cover M (cyclic a B))
+    (hB : B = generic D ∨ (∃ A : ClosureData D, B = geometric A) ∨ B = special D) :
+    ∃ (U : OpenSubgroup D.units) (τ : Lift T U.toSubgroup.subtype),
+      τ.ContinuousAction ∧ ∀ h : Aut T, Intertwines τ τ h.asIso.hom := by
+  by_cases h : B = special D
+  · subst B
+    exact open_lift_special T
+  · have hg : B = generic D ∨ ∃ A : ClosureData D, B = geometric A :=
+      hB.elim Or.inl (fun hr ↦ Or.inr (hr.resolve_right h))
+    have := hom_finite_generic T T hg
+    obtain ⟨t⟩ := towerParameter_nonempty D.w M
+    obtain ⟨Q⟩ := orbitAtlas_nonempty a t hg
+    have := orbit_connected a t Q hg
+    have := orbit_compact a t Q hg
+    have := orbit_separated a t Q hg
+    let : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+    obtain ⟨U, hC⟩ := product_comparison_generic T hg Q (productComparisonAt_nonempty T)
+    let : CompactSpace U := isCompact_iff_compactSpace.mp U.isClosed.isCompact
+    obtain ⟨C⟩ := hC
+    obtain ⟨P⟩ := naturalProduct_to_comparison C
+    obtain ⟨V, τ, hc⟩ := unit_comparison_cocycle T Q U P
+    exact centralize_lift V τ hc
 
 /-- Paper: Complete proof of Lemma IV.1.8.3.1, p. 399. The comparison
 action can centralize every deck transformation. The subgroup is exactly

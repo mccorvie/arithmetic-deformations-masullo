@@ -1,6 +1,7 @@
 module
 
 public import Masullo.AppendixA.Primewise.GraphComplex
+public import Masullo.AppendixA.CoordinateChange.PullbackRestriction
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Masullo.AppendixA.Primewise.LastAlgebraComparison_Imports
 
@@ -947,6 +948,75 @@ theorem coeffComplete_spec
       x.val r = 0 → (coeffComplete p T ι I hI x).val n = 0 :=
   (exists_coeffComplete p T ι I hI).exists.choose_spec
 
+section CoeffJackson
+
+private theorem s4e_polyJackson_toSp (i : Fin e) (b : P[e]) :
+    polyJackson p i (toSp p e b) = toSp p e (ADII.jacksonPolynomial i b) := by
+  have hden : primeToDenoms p ≤ nonZeroDivisors S := by
+    rw [primeToDenoms, Submonoid.map_le_iff_le_comap, Submonoid.closure_le]
+    intro n hn
+    refine mem_nonZeroDivisors_of_ne_zero ?_
+    simp only [Int.coe_castRingHom, ne_eq, Int.cast_eq_zero]
+    rintro rfl
+    exact hn (dvd_zero _)
+  have : IsDomain (Sp p) := IsLocalization.isDomain_of_le_nonZeroDivisors (Sp p) hden
+  have hne : algebraMap S Pₚ[e] h * MvPolynomial.X i ≠ 0 := by
+    refine mul_ne_zero ?_ (MvPolynomial.X_ne_zero i)
+    rw [MvPolynomial.algebraMap_apply, ne_eq, MvPolynomial.C_eq_zero,
+      map_eq_zero_iff _ (IsLocalization.injective (Sp p) hden)]
+    simpa only [h, Polynomial.C_1] using Polynomial.X_sub_C_ne_zero (1 : ℤ)
+  have hX (j : Fin e) : toSp p e (MvPolynomial.X j) = MvPolynomial.X j := by
+    rw [toSp, MvPolynomial.mapAlgHom_apply, MvPolynomial.map_X]
+  have hC (s : S) : toSp p e (MvPolynomial.C s) = algebraMap S Pₚ[e] s :=
+    (toSp p e).commutes s
+  have hs : ((scaling p i).restrictScalars S).comp (toSp p e) =
+      (toSp p e).comp (ADII.jacksonShift i) := by
+    refine MvPolynomial.algHom_ext fun j ↦ ?_
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply, hX,
+      scaling, ADII.jacksonShift, MvPolynomial.aeval_X, MvPolynomial.aeval_X]
+    split_ifs
+    · rw [map_mul, hC, hX]
+    · rw [hX]
+  have hb := AlgHom.congr_fun hs b
+  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgHom.comp_apply] at hb
+  apply mul_left_cancel₀ hne
+  rw [polyJackson_spec, hb, ← map_sub, ← ADII.jacksonPolynomial_difference, map_mul, map_mul, hC, hX]
+
+private theorem s4ePsi_factor (b : P[T.vars]) :
+    s4ePsi p T ι I b = envelopeAlgMap p ⊥ ι.toEmbedding I bot_le
+      (algebraMap Pₚ[T.vars] (envelopeAlg p (⊥ : Ideal Pₚ[T.vars])) (toSp p _ b)) := by
+  exact (envelopeAlgMap_algebraMap p ⊥ ι.toEmbedding I bot_le (toSp p T.vars b)).symm
+
+local notation "H" => AdicCompletion T.ordinaryIdeal P[T.vars]
+
+/-- Pass a polynomial Jackson identity to the two completions. A polynomial approximant
+must work both before and after the ordinary derivative, which can lose precision. -/
+private theorem s4e_coeff_jackson
+    (hI : ∀ b ∈ RingHom.ker T.data.ε.toRingHom, MvPolynomial.rename ι (toSp p _ b) ∈ I)
+    (j : Fin e) (D : H →ₗ[S] H)
+    (hD : ∀ r, ∃ s, ∀ x : H, x.val s = 0 → (D x).val r = 0)
+    (hpoly : ∀ b : P[T.vars], coeffComplete p T ι I hI (D (algebraMap _ H b)) =
+      (diagSystem p (envelopeAlg p I)).of (jackson p I j (s4ePsi p T ι I b))) (x : H) :
+    coeffComplete p T ι I hI (D x) = jacksonComplete p I j (coeffComplete p T ι I hI x) := by
+  refine Subtype.ext (funext fun n ↦ ?_)
+  obtain ⟨r, hr⟩ := (coeffComplete_spec p T ι I hI).2 n
+  obtain ⟨s, hs⟩ := hD r
+  obtain ⟨c, rfl⟩ := AdicCompletion.mk_surjective _ _ x
+  let b := c.val (max r s)
+  have hd : (AdicCompletion.mk _ _ c - algebraMap _ H b).val (max r s) = 0 := by
+    rw [AdicCompletion.val_sub_apply, AdicCompletion.algebraMap_apply,
+      Algebra.algebraMap_self_apply, AdicCompletion.of_apply, sub_eq_zero]
+    rfl
+  have hx := hr _ (s4e_val_eq_zero_of_le T (le_max_left r s) hd)
+  have hy := hr _ (hs _ (s4e_val_eq_zero_of_le T (le_max_right r s) hd))
+  rw [RingHom.map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply, sub_eq_zero,
+    (coeffComplete_spec p T ι I hI).1] at hx
+  rw [map_sub, RingHom.map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply, sub_eq_zero, hpoly] at hy
+  rw [hy, jacksonComplete_spec p I j _ n (s4ePsi p T ι I b) hx]
+  rfl
+
+end CoeffJackson
+
 /-- Paper: Complete Lemma A.4.1.10, p. 509. The coefficient map gives a strict map from the ordinary Jackson
 complex of the presentation to `J_p(P, I)`, keeping each wedge along the inclusion of variables.
 It commutes with the Jackson operators by formal étaleness as in Proposition 3.4.6. -/
@@ -955,7 +1025,28 @@ theorem exists_kComplete
     ∃ k : T.ordinaryComplex ⟶ completeComplex p I,
       (∀ r x (J : Fin r ↪o Fin T.vars), k.f r x (J.trans ι) = coeffComplete p T ι I hI (x J)) ∧
       ∀ r x (K : Fin r ↪o Fin e), (∀ J : Fin r ↪o Fin T.vars, K ≠ J.trans ι) → k.f r x K = 0 := by
-  sorry
+  have hh : coeffComplete p T ι I hI (algebraMap S (AdicCompletion T.ordinaryIdeal P[T.vars]) h) =
+      algebraMap S (envelopeComplete p I) h := by
+    rw [IsScalarTower.algebraMap_apply S P[T.vars] (AdicCompletion T.ordinaryIdeal P[T.vars]),
+      (coeffComplete_spec p T ι I hI).1, ← s4ePsi_apply, s4ePsi_h]
+    rfl
+  refine s4e_exists_relabelHom ι T.ordinaryPartial T.ordinaryPartial_commute
+    (jacksonComplete p I) (jacksonComplete_commute p I)
+    (s4eLin (coeffComplete p T ι I hI) hh) ?_ ?_
+  · intro i x
+    refine s4e_coeff_jackson p T ι I hI (ι.toEmbedding i) (T.ordinaryPartial i)
+      (T.ordinaryPartial_cont i) (fun b ↦ ?_) x
+    rw [T.ordinaryPartial_algebraMap, (coeffComplete_spec p T ι I hI).1, ← s4ePsi_apply,
+      s4ePsi_factor, s4ePsi_factor, ← envelopeAlgMap_jackson p ⊥ ι.toEmbedding I bot_le i,
+      jackson_algebraMap, s4e_polyJackson_toSp]
+  · intro j hj x
+    have he := s4e_coeff_jackson p T ι I hI j 0
+      (fun _ ↦ ⟨0, fun _ _ ↦ rfl⟩) (fun b ↦ by
+        rw [s4ePsi_factor, envelopeAlgMap_jackson_new p ⊥ ι.toEmbedding I bot_le j hj,
+          LinearMap.zero_apply, map_zero, map_zero]
+        rfl) x
+    rw [LinearMap.zero_apply, map_zero] at he
+    exact he.symm
 
 /-- Paper: Complete Lemma A.4.1.10, p. 509. The strict map from the ordinary Jackson complex to `J_p(P, I)`. -/
 def kComplete
@@ -1000,19 +1091,242 @@ theorem presIdeal_mem (b : P[T.vars]) (hb : b ∈ RingHom.ker T.data.ε.toRingHo
   rw [MvPolynomial.rename_id_apply, s4e_epsAt_toSp]
   rw [show T.data.ε b = 0 from hb, TensorProduct.tmul_zero]
 
-/-- Paper: Complete Lemma A.4.1.10, p. 509. For the presentation at `R` itself (a string of length zero),
-`j_{R,p,m} : L_{p,m} → J_{p,m}(P, I)` is a quasi-isomorphism for every `m`. -/
-theorem quasiIso_jHPrec_presentation (m : ℕ) :
-    IsIso ((overApMod p m).map
-      (jHPrec p T (RelEmbedding.refl (α := Fin T.vars) (· ≤ ·)) (presIdeal p T) m (presIdeal_mem p T))) := by
-  sorry
+section PrecisionLimit
 
-/-- Paper: Complete Lemma A.4.1.10, p. 509. For the presentation at `R` itself (a string of length zero),
-`j_{R,p} : L_p → J_p(P, I)` is a quasi-isomorphism. -/
-theorem quasiIso_jComplete_presentation :
-    IsIso ((overAp p).map
-      (jComplete p T (RelEmbedding.refl (α := Fin T.vars) (· ≤ ·)) (presIdeal p T) (presIdeal_mem p T))) := by
-  sorry
+open Limits HomologicalComplex CountableMilnorTower
+open scoped Pointwise
+
+local notation "ApH" => AdicCompletion (phIdeal p S) S
+local notation "upZ" => ComplexShape.up ℤ
+
+private def s4e_cut (m : ℕ) : 𝟭 (ModuleCat.{0} S) ⟶ hReduction m :=
+  (ModuleCat.extendRestrictScalarsAdj (Ideal.Quotient.mk (Ideal.span {h ^ m}))).unit
+
+private theorem s4e_cut_spec (m : ℕ) (M : ModuleCat.{0} S) :
+    Function.Surjective ((s4e_cut m).app M) ∧
+      ∀ x : M, (s4e_cut m).app M x = 0 ↔ ∃ y : M, h ^ m • y = x := by
+  let J := Ideal.span {h ^ m}
+  let e : ((hReduction m).obj M) ≃ₗ[S] M ⧸ (J • (⊤ : Submodule S M)) :=
+    TensorProduct.quotTensorEquivQuotSMul M J
+  have he (x : M) : e ((s4e_cut m).app M x) = Submodule.Quotient.mk x :=
+    TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul J x
+  constructor
+  · intro y
+    obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ (e y)
+    exact ⟨x, e.injective ((he x).trans hx)⟩
+  · intro x
+    rw [← e.injective.eq_iff, map_zero, he, Submodule.Quotient.mk_eq_zero]
+    dsimp only [J]
+    rw [Submodule.ideal_span_singleton_smul]
+    exact ⟨fun ⟨y, _, hy⟩ ↦ ⟨y, hy⟩, fun ⟨y, hy⟩ ↦ ⟨y, Submodule.mem_top, hy⟩⟩
+
+private theorem s4e_cut_epi (m : ℕ) (M : ModuleCat.{0} S) : Epi ((s4e_cut m).app M) :=
+  (ModuleCat.epi_iff_surjective _).mpr (s4e_cut_spec m M).1
+
+private theorem s4e_step_exists (m : ℕ) :
+    ∃ t : hReduction (m + 1) ⟶ hReduction m, ∀ M,
+      (s4e_cut (m+1)).app M ≫ t.app M = (s4e_cut m).app M := by
+  have H (M : ModuleCat.{0} S) :
+      LinearMap.ker ((s4e_cut (m+1)).app M).hom ≤ LinearMap.ker ((s4e_cut m).app M).hom := by
+    intro x hx
+    obtain ⟨y, rfl⟩ := ((s4e_cut_spec (m+1) M).2 x).mp hx
+    exact ((s4e_cut_spec m M).2 _).mpr ⟨h • y, by rw [pow_succ, mul_smul]⟩
+  let t (M : ModuleCat.{0} S) := ModuleCat.ofHom
+    (((s4e_cut (m+1)).app M).hom.liftOfSurjective (s4e_cut_spec (m+1) M).1
+      ⟨((s4e_cut m).app M).hom, H M⟩)
+  have ht (M) : (s4e_cut (m+1)).app M ≫ t M = (s4e_cut m).app M :=
+    ModuleCat.hom_ext (LinearMap.ext fun _ ↦ LinearMap.equivOfSurjective_apply _ (H M))
+  refine ⟨⟨t, fun X Y f ↦ ?_⟩, ht⟩
+  have := s4e_cut_epi (m+1) X
+  apply (cancel_epi ((s4e_cut (m+1)).app X)).mp
+  rw [← Category.assoc, ← (s4e_cut (m+1)).naturality, Category.assoc, ht, ← Category.assoc, ht]
+  exact (s4e_cut m).naturality f
+
+private theorem s4e_val_inj {M N : ModuleCat.{0} S} (m : ℕ) (q : M ⟶ N)
+    (hs : Function.Surjective q) (hk : ∀ x : M, q x = 0 → ∃ y : M, h ^ m • y = x)
+    (x y : AdicCompletion (phIdeal p S) M)
+    (he : AdicCompletion.map (phIdeal p S) q.hom x = AdicCompletion.map (phIdeal p S) q.hom y) :
+    x.val m = y.val m := by
+  let J := phIdeal p S ^ m
+  have hi : Function.Injective (q.hom.reduceModIdeal J) := by
+    refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
+    obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ a
+    rw [LinearMap.reduceModIdeal_apply, Submodule.Quotient.mk_eq_zero] at ha
+    have hmap : Submodule.map q.hom (J • ⊤ : Submodule S M) = J • ⊤ := by
+      rw [Submodule.map_smul'', Submodule.map_top, LinearMap.range_eq_top.mpr hs]
+    obtain ⟨w, hw, hwv⟩ := hmap.ge ha
+    obtain ⟨z, hz⟩ := hk (v - w) (by rw [map_sub, hwv, sub_self])
+    have hh : h ∈ phIdeal p S := Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
+    rw [Submodule.Quotient.mk_eq_zero, ← sub_add_cancel v w, ← hz]
+    exact Submodule.add_mem _ (Submodule.smul_mem_smul (Ideal.pow_mem_pow hh m)
+      Submodule.mem_top) hw
+  exact hi (congrArg (fun z : AdicCompletion (phIdeal p S) N ↦ z.val m) he)
+
+private def s4e_leg (K : CochainComplex (ModuleCat.{0} S) ℤ) (m : ℕ) :
+    ((phCompletion p).mapHomologicalComplex upZ).obj K ⟶
+      ((hReduction m ⋙ phCompletion p).mapHomologicalComplex upZ).obj K where
+  f i := (phCompletion p).map ((s4e_cut m).app (K.X i))
+  comm' i j _ := by
+    exact ((phCompletion p).map_comp _ _).symm.trans (((phCompletion p).congr_map
+      ((s4e_cut m).naturality (K.d i j)).symm).trans ((phCompletion p).map_comp _ _))
+
+private def s4e_step (K : CochainComplex (ModuleCat.{0} S) ℤ) (m : ℕ) :
+    ((hReduction (m+1) ⋙ phCompletion p).mapHomologicalComplex upZ).obj K ⟶
+      ((hReduction m ⋙ phCompletion p).mapHomologicalComplex upZ).obj K where
+  f i := (phCompletion p).map ((s4e_step_exists m).choose.app (K.X i))
+  comm' i j _ := by
+    exact ((phCompletion p).map_comp _ _).symm.trans (((phCompletion p).congr_map
+      ((s4e_step_exists m).choose.naturality (K.d i j)).symm).trans ((phCompletion p).map_comp _ _))
+
+private def s4e_tower (K : CochainComplex (ModuleCat.{0} S) ℤ) : ℕᵒᵖ ⥤ CochainComplex (ModuleCat.{0} ApH) ℤ :=
+  Functor.ofOpSequence (X := fun m ↦
+    ((hReduction m ⋙ phCompletion p).mapHomologicalComplex upZ).obj K) (s4e_step p K)
+
+private def s4e_cone (K : CochainComplex (ModuleCat.{0} S) ℤ) : Cone (s4e_tower p K) where
+  pt := ((phCompletion p).mapHomologicalComplex upZ).obj K
+  π := NatTrans.ofOpSequence (s4e_leg p K) (by
+    intro m
+    simp only [Functor.const_obj_map, s4e_tower,
+      Functor.ofOpSequence_map_homOfLE_succ]
+    exact HomologicalComplex.hom_ext _ _ fun i ↦
+      (((phCompletion p).map_comp _ _).symm.trans
+        ((phCompletion p).congr_map ((s4e_step_exists m).choose_spec (K.X i)))).symm)
+
+private theorem s4e_leg_surj (M : ModuleCat.{0} S) (m : ℕ) :
+    Function.Surjective ((phCompletion p).map ((s4e_cut m).app M)) :=
+  AdicCompletion.map_surjective (phIdeal p S) (f := ((s4e_cut m).app M).hom)
+    (s4e_cut_spec m M).1
+
+private def s4e_lim (K : CochainComplex (ModuleCat.{0} S) ℤ) : IsLimit (s4e_cone p K) := by
+  apply HomologicalComplex.isLimitOfEval (s4e_tower p K) (s4e_cone p K)
+  intro i
+  let E := HomologicalComplex.eval (ModuleCat.{0} ApH) upZ i
+  let U := CategoryTheory.forget (ModuleCat.{0} ApH)
+  let : ReflectsLimit (s4e_tower p K ⋙ E) U := reflectsLimit_of_reflectsIsomorphisms _ _
+  apply isLimitOfReflects U
+  apply Classical.choice
+  let s := U.mapCone (E.mapCone (s4e_cone p K))
+  apply (Types.isLimit_iff s).mpr
+  intro u hu
+  let M := K.X i
+  let A := AdicCompletion (phIdeal p S) M
+  have hs (m : ℕ) : Function.Surjective (s.π.app ⟨m⟩) := s4e_leg_surj p M m
+  choose z hz using fun m : ℕ ↦ hs m (u ⟨m⟩)
+  have hh {m n : ℕ} (hmn : m ≤ n) : s.π.app ⟨m⟩ (z n) = u ⟨m⟩ := by
+    let f := (homOfLE hmn).op
+    exact (ConcreteCategory.congr_hom (s.w f) (z n)).symm.trans
+      ((congrArg (((s4e_tower p K ⋙ E) ⋙ U).map f) (hz n)).trans (hu f))
+  have hev (m : ℕ) (x y : A) (he : s.π.app ⟨m⟩ x = s.π.app ⟨m⟩ y) : x.val m = y.val m :=
+    s4e_val_inj p m ((s4e_cut m).app M) (s4e_cut_spec m M).1
+      (fun x ↦ ((s4e_cut_spec m M).2 x).mp) x y he
+  let a : A := ⟨fun m ↦ (z m : A).val m, fun {m n} hmn ↦
+    ((z n : A).property hmn).trans (hev m (z n) (z m) ((hh hmn).trans (hz m).symm))⟩
+  have ha (m : ℕ) : s.π.app ⟨m⟩ a = u ⟨m⟩ := by
+    rw [← hz m]
+    apply AdicCompletion.ext
+    intro j
+    let n := max j m
+    have hj : a.val j = (z n : A).val j :=
+      hev j (z j) (z n) ((hz j).trans (hh (le_max_left j m)).symm)
+    have he : s.π.app ⟨m⟩ (z n) = s.π.app ⟨m⟩ (z m) :=
+      (hh (le_max_right j m)).trans (hz m).symm
+    exact (congrArg (((s4e_cut m).app M).hom.reduceModIdeal (phIdeal p S ^ j)) hj).trans
+      (congrArg (fun b : AdicCompletion (phIdeal p S) ((hReduction m).obj M) ↦ b.val j) he)
+  exact ⟨a, fun j ↦ ha j.unop, fun y hy ↦ AdicCompletion.ext fun m ↦ hev m y a
+    ((hy ⟨m⟩).trans (ha m).symm)⟩
+
+private theorem s4e_augmentation (K : CochainComplex (ModuleCat.{0} S) ℤ) :
+    QuasiIso (TowerAugmentation.augmentationMap (TowerAugmentation.ofCone (s4e_cone p K))) := by
+  have (m : ℕ) : Epi ((s4e_cone p K).π.app ⟨m⟩) :=
+    HomologicalComplex.epi_of_epi_f _ (fun i ↦
+      (ModuleCat.epi_iff_surjective _).mpr (s4e_leg_surj p (K.X i) m))
+  have (m : ℕ) : Epi ((s4e_tower p K).map (homOfLE (Nat.le_succ m)).op) :=
+    epi_of_epi_fac ((s4e_cone p K).w (homOfLE (Nat.le_succ m)).op)
+  exact quasiIso_augmentationMap_ofCone _ (s4e_lim p K)
+
+/-- A degreewise completed map is a quasi-isomorphism if all its completed reductions are.
+The two surjective towers compute their derived limits by the Milnor sequence. -/
+private theorem s4e_milnor {K L : CochainComplex (ModuleCat.{0} S) ℤ} (f : K ⟶ L)
+    (hf : ∀ m, QuasiIso (((hReduction m ⋙ phCompletion p).mapHomologicalComplex upZ).map f)) :
+    QuasiIso (((phCompletion p).mapHomologicalComplex upZ).map f) := by
+  let t : s4e_tower p K ⟶ s4e_tower p L := NatTrans.ofOpSequence
+    (fun m ↦ ((hReduction m ⋙ phCompletion p).mapHomologicalComplex upZ).map f) (by
+      intro m
+      simp only [s4e_tower, Functor.ofOpSequence_map_homOfLE_succ]
+      exact HomologicalComplex.hom_ext _ _ fun i ↦
+        ((phCompletion p).map_comp _ _).symm.trans (((phCompletion p).congr_map
+          ((s4e_step_exists m).choose.naturality (f.f i)).symm).trans
+            ((phCompletion p).map_comp _ _)))
+  have hq := map_quasiIso_and_milnor_triangle.1 t hf
+  have hk := s4e_augmentation p K
+  have hl := s4e_augmentation p L
+  have hw := TowerAugmentation.augmentationMap_naturality
+    (TowerAugmentation.ofCone (s4e_cone p K)) (TowerAugmentation.ofCone (s4e_cone p L))
+    (((phCompletion p).mapHomologicalComplex upZ).map f) t (fun n ↦
+      HomologicalComplex.hom_ext _ _ fun i ↦
+        ((phCompletion p).map_comp _ _).symm.trans (((phCompletion p).congr_map
+          ((s4e_cut n).naturality (f.f i))).trans ((phCompletion p).map_comp _ _)))
+  apply (quasiIso_iff_comp_right _ _ (hφ' := hl)).mp
+  exact (congrArg (fun u ↦ QuasiIso u) hw).mpr (quasiIso_comp _ _ (hφ := hk) (hφ' := hq))
+
+private theorem s4e_extend_iff (E : ModuleCat.{0} S ⥤ ModuleCat.{0} ApH)
+    [E.PreservesZeroMorphisms] {K L : CochainComplex (ModuleCat.{0} S) ℕ} (f : K ⟶ L) :
+    IsIso (DerivedCategory.Q.map
+      (extendMap ((E.mapHomologicalComplex (.up ℕ)).map f) ComplexShape.embeddingUpNat)) ↔
+    QuasiIso ((E.mapHomologicalComplex upZ).map (extendMap f ComplexShape.embeddingUpNat)) := by
+  rw [DerivedCategory.isIso_Q_map_iff_quasiIso]
+  let e := ComplexShape.embeddingUpNat
+  exact (quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk
+    (mapHomologicalComplexExtendIso E K e).symm (mapHomologicalComplexExtendIso E L e).symm
+    (mapHomologicalComplexExtendIso_inv_naturality E K f e).symm)).symm
+
+private theorem s4e_reduce_iso (m : ℕ) {M N : ModuleCat.{0} S} (v : M ⟶ N)
+    (hs : Function.Surjective v) (hk : ∀ x : M, v x = 0 → ∃ y : M, h ^ m • y = x) :
+    IsIso ((hReduction m).map v) := by
+  let a := (s4e_cut m).app M
+  let b := (s4e_cut m).app N
+  let w := (hReduction m).map v
+  have he (x : M) : w (a x) = b (v x) :=
+    ConcreteCategory.congr_hom ((s4e_cut m).naturality v).symm x
+  apply (ConcreteCategory.isIso_iff_bijective w).mpr
+  constructor
+  · refine (injective_iff_map_eq_zero w.hom).mpr fun z hz ↦ ?_
+    have ha : ∃ x : M, a x = z := (s4e_cut_spec m M).1 z
+    obtain ⟨x, rfl⟩ := ha
+    obtain ⟨y, hy⟩ := ((s4e_cut_spec m N).2 (v x)).mp ((he x).symm.trans hz)
+    obtain ⟨t, rfl⟩ := hs y
+    have hv : v.hom (x - h ^ m • t) = 0 :=
+      (map_sub v.hom _ _).trans (sub_eq_zero.mpr (hy.symm.trans (map_smul v.hom _ _).symm))
+    obtain ⟨u, hu⟩ := hk (x - h ^ m • t) hv
+    exact ((s4e_cut_spec m M).2 x).mpr ⟨u + t, by rw [smul_add, hu, sub_add_cancel]⟩
+  · intro y
+    obtain ⟨t, rfl⟩ := (s4e_cut_spec m N).1 y
+    obtain ⟨x, rfl⟩ := hs t
+    exact ⟨a x, he x⟩
+
+private theorem s4e_precision_iso {e : ℕ} (I : Ideal Pₚ[e]) (m : ℕ)
+    (hs : Function.Surjective (completeToHPrec p I m))
+    (hk : RingHom.ker (completeToHPrec p I m) =
+      Ideal.span {algebraMap S (envelopeComplete p I) h ^ m}) :
+    IsIso ((overApMod p m).map (toHPrecComplex p I m)) := by
+  let E := (hReduction m).mapHomologicalComplex (.up ℕ)
+  let v := toHPrecComplex p I m
+  have (r : ℕ) : IsIso ((E.map v).f r) := by
+    refine s4e_reduce_iso m (v.f r) (fun y ↦ ?_) (fun x hx ↦ ?_)
+    · choose z hz using fun J ↦ hs (y J)
+      exact ⟨z, funext fun J ↦ (toHPrecComplex_apply p I m r z J).trans (hz J)⟩
+    · have hdiv (J : Fin r ↪o Fin e) : ∃ z, h ^ m • z = x J := by
+        have he : x J ∈ RingHom.ker (completeToHPrec p I m) :=
+          (toHPrecComplex_apply p I m r x J).symm.trans (congrFun hx J)
+        rw [hk, Ideal.mem_span_singleton] at he
+        obtain ⟨z, hz⟩ := he
+        exact ⟨z, by rw [Algebra.smul_def, map_pow, ← hz]⟩
+      choose z hz using hdiv
+      exact ⟨z, funext hz⟩
+  have := HomologicalComplex.Hom.isIso_of_components (E.map v)
+  exact (overAp p).map_isIso (E.map v)
+
+end PrecisionLimit
 
 variable {R₁ : Type} [CommRing R₁] [Algebra S R₁] {d₁ : ℕ} {g₁ : Chart S R₁ d₁}
   (T₁ : FramedPresentation g₁) (f : R₁ →ₐ[S] R)
@@ -1060,32 +1374,377 @@ theorem quasiIso_jHPrec_graph (m : ℕ) :
 theorem quasiIso_jComplete_graph :
     IsIso ((overAp p).map
       (jComplete p T (Fin.natAddOrderEmb T₁.vars) (graphIdeal p T₁ T f) (graph_target_mem p T T₁ f))) := by
-  sorry
+  let j := jComplete p T (Fin.natAddOrderEmb T₁.vars) (graphIdeal p T₁ T f)
+    (graph_target_mem p T T₁ f)
+  apply (s4e_extend_iff p (phCompletion p) j).mpr
+  refine s4e_milnor p _ fun m ↦ (s4e_extend_iff p (hReduction m ⋙ phCompletion p) j).mp ?_
+  obtain ⟨hs, hk⟩ := envelope_quotient_h p T₁ T f m
+  have := s4e_precision_iso p _ m hs hk
+  have hq := quasiIso_jHPrec_graph p T T₁ f m
+  rw [jHPrec, Functor.map_comp] at hq
+  exact IsIso.of_isIso_comp_right ((overApMod p m).map j)
+    ((overApMod p m).map (toHPrecComplex p (graphIdeal p T₁ T f) m))
+
+section EmptySource
+
+private def s4e_empty_pres : Presentation P[0] P[0] where
+  lambda := (toric_polynomial (Fin 0)).choose
+  special := (toric_polynomial (Fin 0)).choose_spec.1
+  adams_q := fun _ hn ↦ (toric_polynomial (Fin 0)).choose_spec.2.1.adams_eq_pow hn
+  flat := inferInstance
+  finiteType := inferInstance
+  smooth := (inferInstance : Algebra.Smooth S P[0])
+  ε := AlgHom.id S P[0]
+  onto := Function.surjective_id
+  arity := 0
+  equation := Fin.elim0
+  generates := by
+    rw [Set.range_eq_empty, Ideal.span_empty]
+    exact ((RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id).symm
+
+private def s4e_empty_frame : FramedPresentation (Graph.identityChart 0) where
+  toPolynomialPresentation := ⟨0, s4e_empty_pres, (toric_polynomial (Fin 0)).choose_spec.2.2⟩
+  coord := Function.Embedding.refl _
+  auxiliary := @Equiv.equivOfIsEmpty _ _ (inferInstanceAs (IsEmpty (Fin 0)))
+    ⟨fun j ↦ j.2 ⟨j.1, rfl⟩⟩
+  extendsChart := by
+    change (AlgHom.id S P[0]).comp (MvPolynomial.rename id) = (Graph.identityChart 0).map
+    rw [MvPolynomial.rename_id, Graph.identityChart_map]
+    rfl
+  regular := by
+    change RingTheory.Sequence.IsRegular P[0] (List.ofFn (Fin.elim0 : Fin 0 → P[0]))
+    rw [List.ofFn_zero]
+    exact RingTheory.Sequence.IsRegular.nil _ _
+  jacobian := by
+    have : IsEmpty (Fin s4e_empty_pres.arity) := inferInstanceAs (IsEmpty (Fin 0))
+    rw [Matrix.det_isEmpty]
+    exact isUnit_one
+
+/-- A graph with no source variables is exactly the presentation of the target. -/
+private theorem s4e_pres_of_graph
+    (C : ∀ n, (Fin T.vars ↪o Fin n) → Ideal Pₚ[n] → Prop)
+    (hc : ∀ (U : FramedPresentation (Graph.identityChart 0)) (u : P[0] →ₐ[S] R),
+      C (U.vars + T.vars) (Fin.natAddOrderEmb U.vars) (graphIdeal p U T u)) :
+    C T.vars (RelEmbedding.refl (α := Fin T.vars) (· ≤ ·)) (presIdeal p T) := by
+  have H (n : ℕ) (hn : n = T.vars) (ι : Fin T.vars ↪o Fin n)
+      (hi : ∀ i, (ι i).val = i.val) (a : Pₚ[n] →ₐ[Sp p] Sp p ⊗[S] R)
+      (ha : ∀ b, a (MvPolynomial.rename ι b) = epsAt p T.toPolynomialPresentation b)
+      (hC : C n ι (RingHom.ker a.toRingHom)) :
+      C T.vars (RelEmbedding.refl (α := Fin T.vars) (· ≤ ·)) (presIdeal p T) := by
+    subst n
+    have hid : ι = RelEmbedding.refl (α := Fin T.vars) (· ≤ ·) :=
+      RelEmbedding.ext fun i ↦ Fin.ext (hi i)
+    subst ι
+    have he : a = epsAt p T.toPolynomialPresentation := AlgHom.ext fun b ↦
+      (congrArg a (MvPolynomial.rename_id_apply b)).symm.trans (ha b)
+    subst a
+    exact hC
+  let u : P[0] →ₐ[S] R := MvPolynomial.aeval Fin.elim0
+  exact H (0 + T.vars) (Nat.zero_add _) (Fin.natAddOrderEmb 0) (fun i ↦ Nat.zero_add i.val)
+    (graphAug p s4e_empty_frame T u) (s4e_graphAug_target p s4e_empty_frame T u)
+    (hc s4e_empty_frame u)
+
+end EmptySource
+
+/-- Paper: Complete Lemma A.4.1.10, p. 509. For the presentation at `R` itself (a string of length zero),
+`j_{R,p,m} : L_{p,m} → J_{p,m}(P, I)` is a quasi-isomorphism for every `m`. -/
+theorem quasiIso_jHPrec_presentation (m : ℕ) :
+    IsIso ((overApMod p m).map
+      (jHPrec p T (RelEmbedding.refl (α := Fin T.vars) (· ≤ ·)) (presIdeal p T) m (presIdeal_mem p T))) := by
+  refine s4e_pres_of_graph p T (fun n ι I ↦ ∀ hI, IsIso ((overApMod p m).map
+    (jHPrec p T ι I m hI))) (fun U u _ ↦ ?_) (presIdeal_mem p T)
+  exact quasiIso_jHPrec_graph p T U u m
+
+/-- Paper: Complete Lemma A.4.1.10, p. 509. For the presentation at `R` itself (a string of length zero),
+`j_{R,p} : L_p → J_p(P, I)` is a quasi-isomorphism. -/
+theorem quasiIso_jComplete_presentation :
+    IsIso ((overAp p).map
+      (jComplete p T (RelEmbedding.refl (α := Fin T.vars) (· ≤ ·)) (presIdeal p T) (presIdeal_mem p T))) := by
+  refine s4e_pres_of_graph p T (fun n ι I ↦ ∀ hI, IsIso ((overAp p).map
+    (jComplete p T ι I hI))) (fun U u _ ↦ ?_) (presIdeal_mem p T)
+  exact quasiIso_jComplete_graph p T U u
+
+section FaceSection
+
+local notation "idVars" => RelEmbedding.refl (α := Fin T.vars) (· ≤ ·)
+
+/-- The coefficient map for a block factors through the presentation by uniqueness. -/
+private theorem s4e_coeff_face
+    (hi : presIdeal p T ≤ I.comap (MvPolynomial.rename ι : Pₚ[T.vars] →ₐ[Sp p] Pₚ[e]))
+    (hI : ∀ b ∈ RingHom.ker T.data.ε.toRingHom, MvPolynomial.rename ι (toSp p _ b) ∈ I) :
+    (envelopeCompleteMap p (presIdeal p T) ι.toEmbedding I hi).comp
+      (coeffComplete p T idVars (presIdeal p T) (presIdeal_mem p T)) =
+      coeffComplete p T ι I hI := by
+  refine s4e_kappa_unique p T I _ _ (fun b ↦ ?_) (fun n ↦ ?_)
+    (coeffComplete_spec p T ι I hI).2
+  · rw [RingHom.comp_apply, (coeffComplete_spec p T idVars _ (presIdeal_mem p T)).1,
+      (coeffComplete_spec p T ι I hI).1]
+    have hid : MvPolynomial.rename idVars (toSp p T.vars b) = toSp p T.vars b :=
+      MvPolynomial.rename_id_apply _
+    rw [hid]
+    refine Subtype.ext (funext fun n ↦ ?_)
+    let y := algebraMap Pₚ[T.vars] (envelopeAlg p (presIdeal p T)) (toSp p T.vars b)
+    exact (s4e_envelopeCompleteMap_val p _ ι.toEmbedding I hi
+      ((diagSystem p (envelopeAlg p (presIdeal p T))).of y) n y rfl).trans
+        (congrArg (Ideal.Quotient.mk (rectIdeal p (envelopeAlg p I) n n))
+          (envelopeAlgMap_algebraMap p _ ι.toEmbedding I hi (toSp p T.vars b)))
+  · obtain ⟨r, hr⟩ := (coeffComplete_spec p T idVars _ (presIdeal_mem p T)).2 n
+    refine ⟨r, fun x hx ↦ ?_⟩
+    rw [RingHom.comp_apply, s4e_envelopeCompleteMap_val p _ ι.toEmbedding I hi _ n 0
+      ((hr x hx).trans (map_zero _).symm), map_zero, map_zero]
+
+private theorem s4e_j_face
+    (hi : presIdeal p T ≤ I.comap (MvPolynomial.rename ι : Pₚ[T.vars] →ₐ[Sp p] Pₚ[e]))
+    (hI : ∀ b ∈ RingHom.ker T.data.ε.toRingHom, MvPolynomial.rename ι (toSp p _ b) ∈ I) :
+    jComplete p T idVars (presIdeal p T) (presIdeal_mem p T) ≫
+      faceComplete p (presIdeal p T) ι I hi = jComplete p T ι I hI := by
+  rw [jComplete, jComplete, Category.assoc]
+  apply congrArg (T.ell ≫ ·)
+  refine HomologicalComplex.hom_ext _ _ fun r ↦ ModuleCat.hom_ext
+    (LinearMap.ext fun x ↦ funext fun K ↦ ?_)
+  rw [HomologicalComplex.comp_f, ModuleCat.comp_apply]
+  by_cases hK : ∃ J : Fin r ↪o Fin T.vars, K = J.trans ι
+  · obtain ⟨J, rfl⟩ := hK
+    rw [(faceComplete_spec p _ ι I hi).1, (kComplete_spec p T ι I hI).1]
+    have hj : (kComplete p T idVars _ (presIdeal_mem p T)).f r x J =
+        coeffComplete p T idVars _ (presIdeal_mem p T) (x J) :=
+      (kComplete_spec p T idVars _ (presIdeal_mem p T)).1 r x J
+    rw [hj]
+    exact RingHom.congr_fun (s4e_coeff_face p T ι I hi hI) (x J)
+  · have hn : ∀ J : Fin r ↪o Fin T.vars, K ≠ J.trans ι := fun J h ↦ hK ⟨J, h⟩
+    rw [(faceComplete_spec p _ ι I hi).2 r _ K hn, (kComplete_spec p T ι I hI).2 r x K hn]
+
+private theorem s4e_face_proj
+    (hi : presIdeal p T ≤ I.comap (MvPolynomial.rename ι : Pₚ[T.vars] →ₐ[Sp p] Pₚ[e])) (m : ℕ) :
+    toHPrecComplex p (presIdeal p T) m ≫ faceHPrec p (presIdeal p T) ι I m hi =
+      faceComplete p (presIdeal p T) ι I hi ≫ toHPrecComplex p I m := by
+  refine HomologicalComplex.hom_ext _ _ fun r ↦ ModuleCat.hom_ext
+    (LinearMap.ext fun x ↦ funext fun K ↦ ?_)
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.comp_apply,
+    ModuleCat.comp_apply, toHPrecComplex_apply p I]
+  by_cases hK : ∃ J : Fin r ↪o Fin T.vars, K = J.trans ι
+  · obtain ⟨J, rfl⟩ := hK
+    rw [(faceHPrec_spec p _ ι I m hi).1, toHPrecComplex_apply,
+      (faceComplete_spec p _ ι I hi).1, envelopeCompleteMap_proj]
+  · have hn : ∀ J : Fin r ↪o Fin T.vars, K ≠ J.trans ι := fun J h ↦ hK ⟨J, h⟩
+    rw [(faceHPrec_spec p _ ι I m hi).2 r _ K hn, (faceComplete_spec p _ ι I hi).2 r x K hn,
+      map_zero]
+
+private theorem s4e_jHPrec_face
+    (hi : presIdeal p T ≤ I.comap (MvPolynomial.rename ι : Pₚ[T.vars] →ₐ[Sp p] Pₚ[e]))
+    (hI : ∀ b ∈ RingHom.ker T.data.ε.toRingHom, MvPolynomial.rename ι (toSp p _ b) ∈ I) (m : ℕ) :
+    jHPrec p T idVars (presIdeal p T) m (presIdeal_mem p T) ≫
+      faceHPrec p (presIdeal p T) ι I m hi = jHPrec p T ι I m hI := by
+  rw [jHPrec, jHPrec, Category.assoc, s4e_face_proj, ← Category.assoc,
+    s4e_j_face p T ι I hi hI]
+
+end FaceSection
 
 /-- Paper: Complete Lemma A.4.1.10, p. 509. Consequently the face inclusion of the presentation at `R` into
 the graph of `f`, which induces the identity on the last algebra `R`, acts by a
 quasi-isomorphism on the graph complexes `J_p`. -/
 theorem quasiIso_faceComplete_target :
     IsIso ((overAp p).map (faceComplete p (presIdeal p T) (Fin.natAddOrderEmb T₁.vars)
-      (graphIdeal p T₁ T f) (presIdeal_le_graph p T T₁ f))) := by sorry
+      (graphIdeal p T₁ T f) (presIdeal_le_graph p T T₁ f))) := by
+  have := quasiIso_jComplete_presentation p T
+  have := quasiIso_jComplete_graph p T T₁ f
+  have he := congrArg (overAp p).map (s4e_j_face p T (Fin.natAddOrderEmb T₁.vars)
+    (graphIdeal p T₁ T f) (presIdeal_le_graph p T T₁ f) (graph_target_mem p T T₁ f))
+  rw [Functor.map_comp] at he
+  exact IsIso.of_isIso_fac_left he
 
 /-- Paper: Complete Lemma A.4.1.10, p. 509. The same face inclusion acts by a quasi-isomorphism on the graph
 complexes `J_{p,m}` for every `m`. -/
 theorem quasiIso_faceHPrec_target (m : ℕ) :
     IsIso ((overApMod p m).map (faceHPrec p (presIdeal p T) (Fin.natAddOrderEmb T₁.vars)
-      (graphIdeal p T₁ T f) m (presIdeal_le_graph p T T₁ f))) := by sorry
+      (graphIdeal p T₁ T f) m (presIdeal_le_graph p T T₁ f))) := by
+  have := quasiIso_jHPrec_presentation p T m
+  have := quasiIso_jHPrec_graph p T T₁ f m
+  have he := congrArg (overApMod p m).map (s4e_jHPrec_face p T (Fin.natAddOrderEmb T₁.vars)
+    (graphIdeal p T₁ T f) (presIdeal_le_graph p T T₁ f) (graph_target_mem p T T₁ f) m)
+  rw [Functor.map_comp] at he
+  exact IsIso.of_isIso_fac_left he
 
 -- Lemma 4.1.9 for the graph of an arbitrary string ending at `R`, and for every face inclusion
 -- inducing the identity on the last algebra, is stated as `AffineDiagram.quasiIso_jHPrec_string`,
 -- `AffineDiagram.quasiIso_jComplete_string` (the completed map `L_p → J_p` of (4.1.14)) and
 -- `AffineDiagram.quasiIso_faceHPrecStr_of_last` in `Sec4g` (§4.2, Definitions 4.2.2–4.2.3).
 
+section LineSection
+
+/-- A point of the closed fibre with values in the prime field detects the unit of
+the completed divided power envelope. -/
+private theorem s4e_pd_point (φ : Pₚ[e] ⧸ specialIdeal p e →+* ZMod p.val)
+    (hφ : (I.map (Ideal.Quotient.mk (specialIdeal p e))).map φ ≤ ⊥) :
+    Nontrivial (pAdicSystem p (reducedEnvelope p I).object).limit := by
+  let E := reducedEnvelope p I
+  let a := Crystalline.dpMorphismToBot
+    (Crystalline.botDPRing (Pₚ[e] ⧸ specialIdeal p e)).dividedPowers φ
+    (fun z hz ↦ by rw [Ideal.mem_bot.mp hz]; exact map_zero φ)
+  let gOver : Crystalline.IdealPair.HomOver (Crystalline.IdealPair.Hom.ofRingHom
+      (RingHom.id (Pₚ[e] ⧸ specialIdeal p e))
+      ((Ideal.map_bot (f := RingHom.id _)).le.trans bot_le))
+      (Crystalline.IdealPair.Hom.ofDPMorphism a) :=
+    ⟨Crystalline.IdealPair.Hom.ofRingHom φ hφ, Crystalline.IdealPair.Hom.ext_toRingHom _ _ rfl⟩
+  let ψ : E.object →+* ZMod p.val :=
+    ((E.homEquiv (Crystalline.botDPRing (ZMod p.val)) a).symm gOver).val.toRingHom
+  refine nontrivial_of_ne 1 0 fun h10 ↦ ?_
+  have h1 := congrArg (fun z ↦ z.val 1) h10
+  simp only [OneMemClass.coe_one, ZeroMemClass.coe_zero, Pi.one_apply, Pi.zero_apply] at h1
+  rw [← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem] at h1
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp
+    (show (1 : E.object) ∈ Ideal.span {(p.val : E.object) ^ 1} from h1)
+  have hψ := congrArg ψ hc
+  rw [map_mul, map_pow, map_natCast, ZMod.natCast_self, map_one, pow_one, mul_zero] at hψ
+  exact zero_ne_one hψ
+
+private theorem s4e_special_point (f : Pₚ[e] →ₐ[S] Sp p) (hf : I ≤ RingHom.ker f.toRingHom) :
+    Nontrivial (pAdicSystem p (reducedEnvelope p I).object).limit := by
+  have hu : ∀ s : primeToDenoms p, IsUnit (s4eChi p.val s) := by
+    rintro ⟨_, n, hn, rfl⟩
+    have hle : Submonoid.closure {n : ℤ | ¬ (p.val : ℤ) ∣ n} ≤
+        (IsUnit.submonoid (ZMod p.val)).comap (Int.castRingHom (ZMod p.val)) := by
+      refine Submonoid.closure_le.mpr fun k hk ↦ ?_
+      simp only [SetLike.mem_coe, Submonoid.mem_comap, IsUnit.mem_submonoid_iff]
+      refine isUnit_iff_ne_zero.mpr fun hk0 ↦ hk ?_
+      rwa [eq_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd] at hk0
+    have hunit := hle hn
+    simp only [Submonoid.mem_comap, IsUnit.mem_submonoid_iff, eq_intCast] at hunit
+    simpa only [eq_intCast, map_intCast] using hunit
+  let χ : Sp p →+* ZMod p.val := IsLocalization.lift (M := primeToDenoms p) hu
+  have hzero : ∀ z ∈ specialIdeal p e, χ (f z) = 0 := by
+    intro z hz
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hz
+    have hχ : χ (algebraMap S (Sp p) h) = s4eChi p.val h := IsLocalization.lift_eq hu h
+    rw [map_mul, f.commutes, map_mul, hχ, s4eChi_h, mul_zero]
+  refine s4e_pd_point p I (Ideal.Quotient.lift _ (χ.comp f.toRingHom) hzero) ?_
+  rw [Ideal.map_map, Ideal.map_le_iff_le_comap]
+  intro z hz
+  rw [Ideal.mem_comap, Ideal.mem_bot, RingHom.comp_apply, Ideal.Quotient.lift_mk,
+    RingHom.comp_apply, RingHom.mem_ker.mp (hf hz), map_zero]
+
+private theorem s4e_graph_line (U : FramedPresentation (Graph.identityChart 1)) :
+    Nontrivial (envelopeComplete p (graphIdeal p U U (AlgHom.id S _))) := by
+  let f := AlgHom.id S P[1]
+  let ev : Sp p ⊗[S] P[1] →ₐ[S] Sp p := Algebra.TensorProduct.productMap
+    (AlgHom.id S (Sp p)) (MvPolynomial.aeval fun _ ↦ 0)
+  have := s4e_special_point p (graphIdeal p U U f)
+    (ev.comp ((graphAug p U U f).restrictScalars S)) (by
+      intro z hz
+      have hzero : graphAug p U U f z = 0 := hz
+      rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply,
+        AlgHom.restrictScalars_apply, hzero, map_zero])
+  obtain ⟨E, -⟩ := envelope_special p U U f
+  exact (E.toRingHom.comp (completeToHPrec p (graphIdeal p U U f) 1)).domain_nontrivial
+
+private theorem s4e_j_ne_zero [Nontrivial (envelopeComplete p I)]
+    (hI : ∀ b ∈ RingHom.ker T.data.ε.toRingHom, MvPolynomial.rename ι (toSp p _ b) ∈ I) :
+    jComplete p T ι I hI ≠ 0 := by
+  classical
+  let J : Fin 0 ↪o Fin d := OrderEmbedding.ofIsEmpty
+  let K : Fin 0 ↪o Fin T.vars := OrderEmbedding.ofIsEmpty
+  let x : (Fin 0 ↪o Fin d) → AdicCompletion (hIdeal R) R := fun L ↦ if L = J then 1 else 0
+  have he : T.ell.f 0 x K = 1 := by
+    simpa only [Matrix.det_isEmpty, one_smul, map_one] using T.ell_apply 0 J K 1
+  have hj : (jComplete p T ι I hI).f 0 x (K.trans ι) = 1 := by
+    exact ((kComplete_spec p T ι I hI).1 0 (T.ell.f 0 x) K).trans
+      ((congrArg (coeffComplete p T ι I hI) he).trans (map_one _))
+  intro hz
+  rw [hz] at hj
+  exact zero_ne_one hj
+
+/-- A nonzero cycle in the first term survives extension by zero and localization. -/
+private theorem s4e_cycle_nonzero {A : Type} [CommRing A] (K : CochainComplex (ModuleCat.{0} A) ℕ)
+    (x : K.X 0) (hx : x ≠ 0) (hdx : (K.d 0 1).hom x = 0) :
+    ¬ Limits.IsZero (DerivedCategory.Q.obj (K.extend ComplexShape.embeddingUpNat)) := by
+  intro hz
+  have h1 := (DerivedCategory.homologyFunctor (ModuleCat.{0} A) 0).map_isZero hz
+  have h2 := h1.of_iso ((DerivedCategory.homologyFunctorFactors (ModuleCat.{0} A) 0).app
+    (K.extend ComplexShape.embeddingUpNat)).symm
+  have h3 : (K.extend ComplexShape.embeddingUpNat).ExactAt (0 : ℤ) :=
+    (HomologicalComplex.exactAt_iff_isZero_homology _ _).2 h2
+  have h4 : K.ExactAt 0 :=
+    (HomologicalComplex.extend_exactAt_iff K ComplexShape.embeddingUpNat (j := 0) (j' := (0 : ℤ))
+      rfl).1 h3
+  have h5 := (HomologicalComplex.exactAt_iff' K 0 0 1
+    (ComplexShape.prev_eq_self _ _ (by simp)) (by simp)).1 h4
+  obtain ⟨y, hy⟩ := (ShortComplex.moduleCat_exact_iff _).1 h5 x hdx
+  apply hx
+  rw [← hy]
+  change (K.d 0 0).hom y = 0
+  rw [K.shape 0 0 (by simp)]
+  rfl
+
+private theorem s4e_of_one_ne_zero (A : Type) [CommRing A] [Algebra S A]
+    (f : A →+* ZMod p.val) (hf : f (algebraMap S A h) = 0) :
+    AdicCompletion.of (phIdeal p S) A 1 ≠ 0 := by
+  intro hz
+  have h1 := congrArg (AdicCompletion.eval (phIdeal p S) A 1) hz
+  rw [AdicCompletion.eval_of, map_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h1
+  have hk : phIdeal p S ≤ RingHom.ker (f.comp (algebraMap S A)) := by
+    rw [phIdeal, Ideal.span_le]
+    rintro r (rfl | rfl)
+    · rw [SetLike.mem_coe, RingHom.mem_ker, map_natCast, ZMod.natCast_self]
+    · exact hf
+  have hu : f 1 = 0 := by
+    refine Submodule.smul_induction_on h1 (fun r hr y _ ↦ ?_) (fun a b ha hb ↦ ?_)
+    · have hr' : f (algebraMap S A r) = 0 := hk (by rwa [pow_one] at hr)
+      rw [Algebra.smul_def, map_mul, hr', zero_mul]
+    · rw [map_add, ha, hb, add_zero]
+  exact one_ne_zero ((map_one f).symm.trans hu)
+
+private theorem s4e_line_nonzero :
+    ¬ Limits.IsZero ((overAp p).obj (Graph.identityChart 1).complex) := by
+  let g := Graph.identityChart 1
+  let A := AdicCompletion (hIdeal P[1]) P[1]
+  let ω : g.complex.X 0 := fun _ ↦ (1 : A)
+  refine s4e_cycle_nonzero (((phCompletion p).mapHomologicalComplex (.up ℕ)).obj g.complex)
+    (AdicCompletion.of (phIdeal p S) (g.complex.X 0) ω) ?_ ?_
+  · let ev : P[1] →ₐ[S] S := MvPolynomial.aeval fun _ ↦ 0
+    let φ := (s4eChi p.val).comp ev.toRingHom
+    have he : ∀ b ∈ hIdeal P[1], φ b = 0 := by
+      intro b hb
+      obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hb
+      have hφ : φ (algebraMap S P[1] h) = 0 := by
+        exact (congrArg (s4eChi p.val) (ev.commutes h)).trans (s4eChi_h p.val)
+      rw [map_mul, hφ, mul_zero]
+    let f : A →+* ZMod p.val :=
+      (Ideal.Quotient.lift _ φ he).comp (AdicCompletion.evalOneₐ (hIdeal P[1])).toRingHom
+    have hf : f (algebraMap S A h) = 0 := by
+      rw [IsScalarTower.algebraMap_apply S P[1] A]
+      exact he (algebraMap S P[1] h) (Ideal.mem_span_singleton_self _)
+    let π : g.complex.X 0 →ₗ[S] A := LinearMap.proj OrderEmbedding.ofIsEmpty
+    intro hz
+    apply s4e_of_one_ne_zero p A f hf
+    exact (AdicCompletion.map_of (phIdeal p S) π ω).symm.trans
+      ((congrArg (AdicCompletion.map (phIdeal p S) π) hz).trans (map_zero _))
+  · have hd : ∀ r, g.complex.d r (r + 1) = ModuleCat.ofHom (g.differential r) := fun r ↦ by
+      simp only [Chart.complex, CochainComplex.of_d]
+    have hω : g.differential 0 ω = 0 := by
+      funext J
+      rw [g.differential_apply 0 ω J]
+      refine Finset.sum_eq_zero fun a _ ↦ ?_
+      have ht := g.jackson_mul (J a) 1 1
+      rw [mul_one, map_one (g.scaling (J a)), mul_one, one_mul] at ht
+      have hzero : g.jackson (J a) 1 = 0 := add_left_cancel (ht.symm.trans (add_zero _).symm)
+      exact (congrArg ((-1 : S) ^ a.val • ·) hzero).trans (smul_zero _)
+    have hz : (g.complex.d 0 1).hom ω = 0 := by rw [hd 0]; exact hω
+    exact (AdicCompletion.map_of (phIdeal p S) (g.complex.d 0 1).hom ω).trans
+      ((congrArg (AdicCompletion.of (phIdeal p S) (g.complex.X 1)) hz).trans (map_zero _))
+
+end LineSection
+
 /-- Paper: Complete Lemma A.4.1.10, p. 509. Joint non-vacuity on the polynomial line: the section into the
 completed complex of its own presentation is a nonzero map and its source is nonzero in
 `D(A_p)`. -/
 theorem jComplete_witness : ∃ T : FramedPresentation (Graph.identityChart 1),
     jComplete p T (RelEmbedding.refl (α := Fin T.vars) (· ≤ ·)) (presIdeal p T) (presIdeal_mem p T) ≠ 0 ∧
-      ¬ Limits.IsZero ((overAp p).obj (Graph.identityChart 1).complex) := by sorry
+      ¬ Limits.IsZero ((overAp p).obj (Graph.identityChart 1).complex) := by
+  obtain ⟨U, -⟩ := FramedPresentation.exists_of_chart (Graph.identityChart 1)
+  have := s4e_graph_line p U
+  have := (envelopeCompleteMap p (presIdeal p U) (Fin.natAddOrderEmb U.vars).toEmbedding
+    (graphIdeal p U U (AlgHom.id S _)) (presIdeal_le_graph p U U (AlgHom.id S _))).domain_nontrivial
+  exact ⟨U, s4e_j_ne_zero p U _ _ (presIdeal_mem p U), s4e_line_nonzero p⟩
 
 end LastVertex
 
@@ -1099,9 +1758,209 @@ variable {R₁ R₂ : Type} [CommRing R₁] [Algebra S R₁] [CommRing R₂] [Al
   {d₁ d₂ : ℕ} {g₁ : Chart S R₁ d₁} {g₂ : Chart S R₂ d₂}
   (T₁ : FramedPresentation g₁) (T₂ : FramedPresentation g₂) (f : R₁ →ₐ[S] R₂)
 
+section JointCompletion
+
+open RingTheory.Sequence ADII.Scholze
+open scoped Pointwise
+local notation "Ih" => Ideal.span (Set.singleton h)
+local notation "Sh" => AdicCompletion Ih S
+local notation "HC" => Functor.mapHomologicalComplex ADII.ToricPresentation.hCompletion (ComplexShape.up ℕ)
+local notation "PC" => Functor.mapHomologicalComplex (modulePrimeCompletion p) (ComplexShape.up ℕ)
+local notation "JC" => Functor.mapHomologicalComplex (phCompletion p) (ComplexShape.up ℕ)
+local notation "resP" => ModuleCat.restrictScalars (algebraMap S Sh)
+local notation "resJ" => ModuleCat.restrictScalars (algebraMap S (AdicCompletion (phIdeal p S) S))
+
+/-- Factorial shrinking retains regularity of the prime on the PD completion. -/
+private theorem s4e_pd_regular {A : Type} [CommRing A] {D : Ideal A} (γ : DividedPowers D)
+    (ha : IsLeftRegular (p.val : A)) : IsSMulRegular (pdSystem γ).limit p.val := by
+  let F : System A := ⟨γ.pdFiltration, γ.pdFiltration_antitone⟩
+  have hr := F.factorial.regular (p.val : A) ha (F.factorial_shrinks p.val p.property.pos)
+  rw [map_natCast] at hr
+  exact isLeftRegular_natCast.mp (show IsLeftRegular (p.val : F.factorial.limit) from hr)
+
+/-- The classical envelope of the reduction is the special fibre from Part I at level one.
+Its embedding into the rationalized polynomial algebra detects multiplication by p. -/
+private theorem s4e_classical_regular :
+    IsLeftRegular (p.val : T₂.data.classicalEnvelope.object) := by
+  let V : ADII.Presentation P[T₂.vars] R₂ :=
+    { toAmbient := T₂.data.toAmbient
+      indSmooth := ObjectProperty.le_ind (fun A : CommAlgCat S ↦ Algebra.Smooth S A) _
+        (inferInstance : Algebra.Smooth S P[T₂.vars])
+      smooth := T₂.data.smooth
+      ε := T₂.data.ε
+      onto := T₂.data.onto }
+  obtain ⟨ψ, hinj, -⟩ := ADII.local_integral_fiber_embedding V
+    ⟨T₂.vars, ⟨AlgEquiv.refl⟩⟩
+  have hr : IsLeftRegular (p.val : V.C) := by
+    have hu : IsUnit (ψ (p.val : V.C)) := by
+      rw [map_natCast, ← map_natCast (algebraMap ℚ _)]
+      exact (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr p.property.ne_zero)).map _
+    intro x y he
+    apply hinj
+    exact hu.isRegular.left (((map_mul ψ _ _).symm.trans (congrArg ψ he)).trans (map_mul ψ _ _))
+  let prop (J : Ideal P[T₂.vars]) := IsLeftRegular (p.val :
+    (ordinaryEnvelope (Crystalline.botDPRing (P[T₂.vars] ⧸ J)) (RingHom.id _)
+      (V.J.map (Ideal.Quotient.mk J)) ((Ideal.map_bot (f := RingHom.id _)).le.trans bot_le)).object)
+  have hl : prop (Ideal.span {algebraMap S P[T₂.vars] h} ^ 1) := hr
+  rw [pow_one] at hl
+  exact hl
+
+private theorem s4e_target_pair (n : ℕ) :
+    IsWeaklyRegular (T₂.complex.X n) [h, (p.val : S)] := by
+  let M := T₂.data.completedModule
+  have hh : IsSMulRegular M h :=
+    (isSMulRegular_algebraMap_iff P[T₂.vars]).mp (T₂.data.completed_regular T₂.regular)
+  obtain ⟨ρ, -, hk, -⟩ := T₂.data.completed_special T₂.regular
+  have hp := s4e_pd_regular p T₂.data.classicalEnvelope.object.dividedPowers
+    (s4e_classical_regular p T₂)
+  have div (x y : M) (he : h • y = (p.val : S) • x) : ∃ z : M, x = h • z := by
+    have hu : ρ (h • y) = 0 := (hk _).mpr ⟨y, (IsScalarTower.algebraMap_smul P[T₂.vars] h y).symm⟩
+    rw [he, Nat.cast_smul_eq_nsmul, map_nsmul] at hu
+    obtain ⟨z, hz⟩ := (hk x).mp (hp (hu.trans (smul_zero _).symm))
+    exact ⟨z, hz.trans (IsScalarTower.algebraMap_smul P[T₂.vars] h z)⟩
+  suffices IsWeaklyRegular ((Fin n ↪o Fin T₂.vars) → M) [h, (p.val : S)] from this
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff, TauCeti.isSMulRegular_quotSMulTop_iff]
+  refine ⟨IsSMulRegular.pi fun _ ↦ hh, fun x y he ↦ ?_⟩
+  choose z hz using fun j ↦ div (x j) (y j) (congrFun he j)
+  exact ⟨z, Submodule.mem_top, (funext hz).symm⟩
+
+private theorem s4e_chart_pair (g₂ : Chart S R₂ d₂) (n : ℕ) :
+    IsWeaklyRegular (g₂.complex.X n) [h, (p.val : S)] := by
+  let H := AdicCompletion (hIdeal R₂) R₂
+  have := g₂.smooth
+  have : IsNoetherianRing R₂ := Algebra.FiniteType.isNoetherianRing S R₂
+  have : Module.Flat S H := Module.Flat.trans S R₂ H
+  have hr : IsWeaklyRegular H [h, (p.val : S)] :=
+    (isWeaklyRegular_map_algebraMap_iff H H _).mp (FramedCompletion.base_regular p).of_flat
+  suffices IsWeaklyRegular ((Fin n ↪o Fin d₂) → H) [h, (p.val : S)] from this
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff,
+    TauCeti.isSMulRegular_quotSMulTop_iff] at hr ⊢
+  refine ⟨IsSMulRegular.pi fun _ ↦ hr.1, fun x y he ↦ ?_⟩
+  choose z _ hz using fun j ↦ hr.2 (x j) (y j) (congrFun he j)
+  exact ⟨z, Submodule.mem_top, funext hz⟩
+
+variable {M N : ModuleCat.{0} S}
+
+private theorem s4e_mod_regular (hr : IsWeaklyRegular M [h, (p.val : S)]) (n : ℕ) :
+    IsSMulRegular (M ⧸ (Ih ^ n • ⊤ : Submodule S M)) (p.val : S) := by
+  suffices IsSMulRegular (M ⧸ (Ideal.span {h} ^ n • ⊤ : Submodule S M)) (p.val : S) from this
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+  simpa only [pow_one] using hr.isSMulRegular_quotSMulTop_pow n 1
+
+private theorem s4e_hat_regular (hr : IsWeaklyRegular M [h, (p.val : S)]) :
+    IsSMulRegular (AdicCompletion Ih M) (p.val : Sh) := by
+  have h₁ := AdicCompletion.isSMulRegular_of_forall_isSMulRegular_quotient (s4e_mod_regular p hr)
+  simpa only [map_natCast] using (isSMulRegular_algebraMap_iff Sh).mpr h₁
+
+/-- First complete at h, then at p over the completed base. Regularity modulo each h-power
+identifies the result with joint completion, compatibly with the original coefficients. -/
+private theorem s4e_double (hr : IsWeaklyRegular M [h, (p.val : S)])
+    (J : Ideal Sh) (hJ : (Ideal.span {(p.val : S)}).map (algebraMap S Sh) = J) :
+    ∃ e : AdicCompletion (phIdeal p S) M ≃ₗ[S] AdicCompletion J (AdicCompletion Ih M),
+      ∀ x : M, e (AdicCompletion.of _ _ x) = AdicCompletion.of J _ (AdicCompletion.of Ih M x) := by
+  subst J
+  rw [phIdeal, Algebra.algebraMap_self_apply, Ideal.span_insert]
+  let u := AdicCompletion.iteratedEquivSup M (s4e_mod_regular p hr)
+  refine ⟨u.symm.trans (AdicCompletion.mapAlgebraMapLinearEquiv _ Sh _), fun x ↦ ?_⟩
+  have hu : u (AdicCompletion.of (Ideal.span {(p.val : S)}) _ (AdicCompletion.of Ih M x)) =
+      AdicCompletion.of _ M x := by
+    rw [AdicCompletion.iteratedEquivSup_apply, AdicCompletion.iteratedToSup_of_of]
+  exact (congrArg (AdicCompletion.mapAlgebraMapLinearEquiv _ Sh _)
+    (u.symm_apply_eq.mpr hu.symm)).trans (AdicCompletion.mapAlgebraMapLinearEquiv_of _ _ _ _)
+
+local notation "Jp" => Ideal.span (Set.singleton (p.val : Sh))
+local notation "iter" => ADII.ToricPresentation.hCompletion ⋙ modulePrimeCompletion p
+
+private def s4e_equiv (hr : IsWeaklyRegular M [h, (p.val : S)]) :
+    AdicCompletion (phIdeal p S) M ≃ₗ[S] AdicCompletion Jp (AdicCompletion Ih M) :=
+  (s4e_double p hr Jp (by rw [Ideal.map_span, Set.image_singleton, map_natCast]; rfl)).choose
+
+private theorem s4e_equiv_of (hr : IsWeaklyRegular M [h, (p.val : S)]) (x : M) :
+    s4e_equiv p hr (AdicCompletion.of _ _ x) =
+      AdicCompletion.of Jp _ (AdicCompletion.of Ih M x) :=
+  (s4e_double p hr Jp (by rw [Ideal.map_span, Set.image_singleton, map_natCast]; rfl)).choose_spec x
+
+private def s4e_compare (hr : IsWeaklyRegular M [h, (p.val : S)]) :
+    (resJ).obj ((phCompletion p).obj M) ⟶ (resP).obj ((iter).obj M) :=
+  ModuleCat.ofHom (X := (resJ).obj ((phCompletion p).obj M)) (Y := (resP).obj ((iter).obj M))
+    { toFun := s4e_equiv p hr
+      map_add' := map_add (s4e_equiv p hr)
+      map_smul' := fun r x ↦
+        (congrArg (s4e_equiv p hr) (IsScalarTower.algebraMap_smul
+          (M := AdicCompletion (phIdeal p S) M) (AdicCompletion (phIdeal p S) S) r x)).trans
+            (((s4e_equiv p hr).map_smul r x).trans
+            (IsScalarTower.algebraMap_smul (M := AdicCompletion Jp (AdicCompletion Ih M))
+              Sh r (s4e_equiv p hr x)).symm) }
+
+/-- Both maps on the completions agree on the dense image of the original module. -/
+private theorem s4e_compare_natural (f : M ⟶ N)
+    (hm : IsWeaklyRegular M [h, (p.val : S)]) (hn : IsWeaklyRegular N [h, (p.val : S)]) :
+    (resJ).map ((phCompletion p).map f) ≫ s4e_compare p hn =
+      s4e_compare p hm ≫ (resP).map ((iter).map f) := by
+  let F := (AdicCompletion.map (phIdeal p S) f.hom).restrictScalars S
+  let G := ((AdicCompletion.map Jp (AdicCompletion.map Ih f.hom)).restrictScalars Sh).restrictScalars S
+  have hfg := (phIdeal p S).fg_of_isNoetherianRing
+  have : IsAdicComplete (phIdeal p S) (AdicCompletion (phIdeal p S) N) :=
+    AdicCompletion.isAdicComplete hfg
+  have : IsAdicComplete (phIdeal p S) (AdicCompletion Jp (AdicCompletion Ih N)) :=
+    IsAdicComplete.of_linearEquiv (s4e_equiv p hn)
+  have hnat := AdicCompletion.linearMap_ext_of hfg ((s4e_equiv p hn).toLinearMap.comp F)
+    (G.comp (s4e_equiv p hm).toLinearMap) (fun x ↦ by
+      have hF := AdicCompletion.map_of (phIdeal p S) f.hom x
+      have hG := (AdicCompletion.map_of Jp (AdicCompletion.map Ih f.hom)
+        (AdicCompletion.of Ih M x)).trans
+          (congrArg (AdicCompletion.of Jp _) (AdicCompletion.map_of Ih f.hom x))
+      exact ((congrArg (s4e_equiv p hn) hF).trans (s4e_equiv_of p hn (f.hom x))).trans
+        ((congrArg G (s4e_equiv_of p hm x)).trans hG).symm)
+  exact ModuleCat.hom_ext (LinearMap.ext fun x ↦ LinearMap.congr_fun hnat x)
+
+local notation "jointC" => JC ⋙ Functor.mapHomologicalComplex resJ (ComplexShape.up ℕ)
+local notation "iterC" => HC ⋙ PC ⋙ Functor.mapHomologicalComplex resP (ComplexShape.up ℕ)
+
+private def s4e_comparison (K : CochainComplex (ModuleCat.{0} S) ℕ)
+    (hK : ∀ n, IsWeaklyRegular (K.X n) [h, (p.val : S)]) :
+    (jointC).obj K ⟶ (iterC).obj K where
+  f i := s4e_compare p (hK i)
+  comm' i j _ := (s4e_compare_natural p (K.d i j) (hK i) (hK j)).symm
+
+private theorem s4e_comparison_iso (K : CochainComplex (ModuleCat.{0} S) ℕ)
+    (hK : ∀ n, IsWeaklyRegular (K.X n) [h, (p.val : S)]) :
+    IsIso (s4e_comparison p K hK) := by
+  have hc (i : ℕ) : IsIso ((s4e_comparison p K hK).f i) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (s4e_equiv p (hK i)).bijective
+  exact HomologicalComplex.Hom.isIso_of_components _
+
+/-- Check the quasi-isomorphism after restriction of scalars to S. The iterated model
+allows us to use preservation of quasi-isomorphisms under principal completion. -/
+private theorem s4e_joint_quasiIso {K L : CochainComplex (ModuleCat.{0} S) ℕ} (f : K ⟶ L)
+    (hK : ∀ n, IsWeaklyRegular (K.X n) [h, (p.val : S)])
+    (hL : ∀ n, IsWeaklyRegular (L.X n) [h, (p.val : S)])
+    (hf : IsIso (overHat.map f)) : IsIso ((overAp p).map f) := by
+  have hh : QuasiIso ((HC).map f) :=
+    (HomologicalComplex.quasiIso_extendMap_iff _ ComplexShape.embeddingUpNat).mp
+      ((DerivedCategory.isIso_Q_map_iff_quasiIso (φ := _)).mp hf)
+  have hp := AffineCompletion.quasiIso p ((HC).map f)
+    (fun n ↦ s4e_hat_regular p (hK n)) (fun n ↦ s4e_hat_regular p (hL n)) hh
+  have hi : QuasiIso ((iterC).map f) :=
+    (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _ (resP)).mpr hp
+  have hu := s4e_comparison_iso p K hK
+  have hv := s4e_comparison_iso p L hL
+  have hs : (jointC).map f ≫ s4e_comparison p L hL = s4e_comparison p K hK ≫ (iterC).map f :=
+    HomologicalComplex.hom_ext _ _ fun i ↦ s4e_compare_natural p (f.f i) (hK i) (hL i)
+  apply (DerivedCategory.isIso_Q_map_iff_quasiIso (φ :=
+    HomologicalComplex.extendMap ((JC).map f) ComplexShape.embeddingUpNat)).mpr
+  apply (HomologicalComplex.quasiIso_extendMap_iff _ ComplexShape.embeddingUpNat).mpr
+  apply (HomologicalComplex.quasiIso_map_iff_of_preservesHomology ((JC).map f) (resJ)).mp
+  suffices QuasiIso ((jointC).map f) from this
+  rw [← quasiIso_iff_comp_right _ (s4e_comparison p L hL), hs]
+  infer_instance
+
+end JointCompletion
+
 /-- Paper: Complete Proposition A.4.1.11, p. 510. The target comparison `j₂` of Proposition 3.4.6 remains
 invertible after `(p, h)`-completion. -/
-theorem isIso_overAp_j : IsIso ((overAp p).map T₂.j) := by sorry
+theorem isIso_overAp_j : IsIso ((overAp p).map T₂.j) := by
+  exact s4e_joint_quasiIso p T₂.j (s4e_chart_pair p g₂) (s4e_target_pair p T₂) T₂.isIso_j
 
 /-- Paper: Complete Proposition A.4.1.11, p. 510, display (A.4.1.16). The `(p, h)`-completion `(f*_int)_p` of the
 integral pullback (3.4.13), `j₂⁻¹ k₂ J(Φ) ℓ₁`, for a parameter lift `l` into a framed presentation
@@ -1141,8 +2000,507 @@ theorem completedPullback_eq (T₁' : FramedPresentation g₁) (U : FramedPresen
       (overAp p).map (sourceEndpoint p T₁ T₂ f) ≫ inv ((overAp p).map (targetEndpoint p T₁ T₂ f)) := by
   sorry
 
--- TODO(later): needs §4.2 (Definition 4.2.13) and §5.7. Proposition 4.1.10 also claims that the
--- comparisons commute with inherited étale restriction.
+/-! ### Detecting equality of maps out of a jointly completed chart
+
+Compare scalar extension with joint completion by their effect modulo the regular pair.
+The transpose argument of ToricNerve applies here with density modulo both parameters. -/
+
+section Detection
+
+open ADII.Scholze HomologicalComplex RingTheory.Sequence
+open scoped Pointwise
+attribute [local instance] Stacks.DerivedProducts.hasProductsOfShape_nat
+local notation "upN" => ComplexShape.up ℕ
+local notation "emb" => ComplexShape.embeddingUpNat
+local notation "Ih" => Ideal.span (Set.singleton h)
+
+section Transpose
+open ModuleCat ADII.Scholze.PrimeAction
+variable {R A : Type} [CommRing R] [CommRing A] (f : R →+* A) (t a : R)
+local notation "ExtB" => extendScalars f
+local notation "inclB" => Adjunction.unit (extendRestrictScalarsAdj f)
+
+private theorem s4e_regular_extend (hf : f.Flat) (M : ModuleCat.{0} R) (hM : PairRegular t a M) :
+    PairRegular (f t) (f a) ((ExtB).obj M) := by
+  let := f.toAlgebra
+  have : Module.Flat R A := hf
+  have hr : IsWeaklyRegular M [t, a] := by
+    rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff,
+      TauCeti.isSMulRegular_quotSMulTop_iff]
+    refine ⟨hM.regular, fun x y he => ?_⟩
+    obtain ⟨z, hz⟩ := hM.cancel x y he.symm
+    exact ⟨z, Submodule.mem_top, hz.symm⟩
+  have he : IsWeaklyRegular (A ⊗[R] M) [f t, f a] :=
+    hr.of_flat_of_isBaseChange (TensorProduct.isBaseChange R M A)
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff,
+    TauCeti.isSMulRegular_quotSMulTop_iff] at he
+  refine ⟨he.1, fun x y h => ?_⟩
+  obtain ⟨z, _, hz⟩ := he.2 x y h.symm
+  exact ⟨z, hz.symm⟩
+
+private def s4e_inc (M : ModuleCat.{0} R) (m : M) : (ExtB).obj M :=
+  (inclB).app M m
+
+private theorem s4e_inc_add (M : ModuleCat.{0} R) (x y : M) :
+    s4e_inc f M (x + y) = s4e_inc f M x + s4e_inc f M y := map_add ((inclB).app M).hom x y
+
+private theorem s4e_inc_smul (M : ModuleCat.{0} R) (s : R) (x : M) :
+    s4e_inc f M (s • x) = f s • s4e_inc f M x := map_smul ((inclB).app M).hom s x
+
+private theorem s4e_dense_extend (hd : ∀ y : A, ∃ x b c, y = f x + (f t * b + f a * c))
+    (M : ModuleCat.{0} R) (x : (ExtB).obj M) :
+    ∃ (y : M) (b c : (ExtB).obj M), x = s4e_inc f M y + (f t • b + f a • c) := by
+  let := f.toAlgebra
+  induction (show A ⊗[R] M from x) using TensorProduct.inductionOn with
+  | tmul r m =>
+    obtain ⟨s, b, c, rfl⟩ := hd r
+    refine ⟨s • m, b ⊗ₜ[R] m, c ⊗ₜ[R] m, ?_⟩
+    change (f s + (f t * b + f a * c)) ⊗ₜ[R] m =
+      (1 : A) ⊗ₜ[R] (s • m) + (f t • (b ⊗ₜ[R] m) + f a • (c ⊗ₜ[R] m))
+    rw [TensorProduct.add_tmul, TensorProduct.add_tmul, ← TensorProduct.smul_tmul,
+      Algebra.smul_def, mul_one]
+    rfl
+  | add x y hx hy =>
+    obtain ⟨m, b, c, hb⟩ := hx
+    obtain ⟨n, u, v, hc⟩ := hy
+    refine ⟨m+n, b+u, c+v,?_⟩
+    erw [s4e_inc_add, smul_add, smul_add, hb, hc]
+    abel
+
+/-- If the adjoint is a comparison modulo the pair, so is the map from scalar extension. -/
+private theorem s4e_transpose_pair (hf : f.Flat) (hd : ∀ y : A, ∃ x b c, y = f x + (f t * b + f a * c))
+    {M : ModuleCat.{0} R} {N : ModuleCat.{0} A} (g : (ExtB).obj M ⟶ N)
+    (h : PairComparison t a ((extendRestrictScalarsAdj f).homEquiv M N g)) :
+    PairComparison (f t) (f a) g := by
+  refine ⟨s4e_regular_extend f t a hf M h.source, ⟨h.target.regular, h.target.cancel⟩, ?_, ?_⟩
+  · intro y
+    obtain ⟨x, b, c, e⟩ := h.lift y
+    exact ⟨(inclB).app M x, b, c, e⟩
+  · intro x b c e
+    obtain ⟨m, z, w, rfl⟩ := s4e_dense_extend f t a hd M x
+    have he : g (s4e_inc f M m) = f t • (b - g z) + f a • (c - g w) := by
+      erw [map_add, map_add, map_smul, map_smul] at e
+      rw [smul_sub, smul_sub, ← add_sub_add_comm, ← e, add_sub_cancel_right]
+    obtain ⟨u, v, hm⟩ := h.reflect m (b - g z) (c - g w) he
+    refine ⟨s4e_inc f M u + z, s4e_inc f M v + w, ?_⟩
+    rw [hm, s4e_inc_add, s4e_inc_smul, s4e_inc_smul, smul_add, smul_add, add_add_add_comm]
+
+end Transpose
+
+variable (I : Ideal S)
+local notation "B" => AdicCompletion I S
+local notation "Res" => ModuleCat.restrictScalars (algebraMap S B)
+local notation "E" => ModuleCat.extendScalars (algebraMap S B)
+local notation "Qb" => Functor.comp
+  (ComplexShape.Embedding.extendFunctor emb (ModuleCat B)) DerivedCategory.Q
+
+private def s4e_baseCompletion : ModuleCat.{0} S ⥤ ModuleCat.{0} B where
+  obj M := ModuleCat.of _ (AdicCompletion I M)
+  map f := ModuleCat.ofHom (AdicCompletion.map I f.hom)
+  map_id M := congrArg ModuleCat.ofHom (AdicCompletion.map_id I M)
+  map_comp f g := congrArg ModuleCat.ofHom (AdicCompletion.map_comp I f.hom g.hom).symm
+
+private instance s4e_baseZero : (s4e_baseCompletion I).PreservesZeroMorphisms where
+  map_zero X Y := congrArg ModuleCat.ofHom (map_zero (AdicCompletion.map I (M := X) (N := Y)))
+
+local notation "F" => Functor.mapHomologicalComplex (s4e_baseCompletion I) upN
+local notation "FI" => F ⋙ Qb
+
+private def s4e_underlying (M : ModuleCat.{0} S) :
+    (ToricNerve.complete I).obj M ⟶ (Res).obj ((s4e_baseCompletion I).obj M) :=
+  ModuleCat.ofHom (X := (ToricNerve.complete I).obj M) (Y := (Res).obj ((s4e_baseCompletion I).obj M))
+    { toFun := id
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun r x ↦ (IsScalarTower.algebraMap_smul (M := AdicCompletion I M) B r x).symm }
+
+private theorem s4e_derived_complete (K : CochainComplex (ModuleCat.{0} S) ℕ) :
+    _root_.IsDerivedComplete (I.map (algebraMap S B)) ((FI).obj K) := by
+  refine FramedCompletion.derived_of_terms (I.map (algebraMap S B)) ((F).obj K) fun n ↦ ?_
+  have hc : IsAdicComplete (I.map (algebraMap S B)) (AdicCompletion I (K.X n)) :=
+    (IsAdicComplete.map_algebraMap_iff I («S» := B) (AdicCompletion I (K.X n))).mpr
+      (AdicCompletion.isAdicComplete I.fg_of_isNoetherianRing)
+  exact hc
+
+private theorem s4e_pair_complete {M : ModuleCat.{0} S} {t a : S}
+    (hr : IsWeaklyRegular M [t, a]) (ha : IsSMulRegular M a)
+    (hc : IsAdicComplete (Ideal.span {t}) M) :
+    PrimeAction.PairRegular t a ((ToricNerve.complete (Ideal.span {t, a})).obj M) := by
+  have hs : Ideal.span {t, a} = Ideal.span {a} ⊔ Ideal.span {t} := by
+    rw [Ideal.span_insert, sup_comm]
+  rw [hs]
+  let e := (AdicCompletion.congr (Ideal.span {a})
+    (AdicCompletion.ofLinearEquiv (Ideal.span {t}) M)).restrictScalars S
+  have hp (n : ℕ) : IsSMulRegular (M ⧸ (Ideal.span {t} ^ n • ⊤ : Submodule S M)) a := by
+    rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+    simpa only [pow_one] using hr.isSMulRegular_quotSMulTop_pow n 1
+  let u := e.trans (AdicCompletion.iteratedEquivSup M hp)
+  exact ToricNerve.regular_iso t a u.toModuleIso.symm (FramedCompletion.completed_pair_regular hr ha)
+
+private def s4e_coreUnit : 𝟭 (ModuleCat.{0} S) ⟶ s4e_baseCompletion I ⋙ Res where
+  app M := (ToricNerve.unit I).app M ≫ s4e_underlying I M
+  naturality _ _ f := ModuleCat.hom_ext (LinearMap.ext fun x ↦ (AdicCompletion.map_of I f.hom x).symm)
+
+private def s4e_baseUnit : E ⟶ s4e_baseCompletion I where
+  app M := ((ModuleCat.extendRestrictScalarsAdj (algebraMap S B)).homEquiv M
+    ((s4e_baseCompletion I).obj M)).symm ((s4e_coreUnit I).app M)
+  naturality M N f :=
+    (ModuleCat.extendRestrictScalarsAdj (algebraMap S B)).homEquiv_naturality_right_square f
+      ((s4e_coreUnit I).app N) ((s4e_coreUnit I).app M) ((s4e_baseCompletion I).map f)
+      ((s4e_coreUnit I).naturality f)
+
+private theorem s4e_dense_pair {t a : S} (hI : I = Ideal.span {t, a}) (y : B) :
+    ∃ x b c, y = algebraMap S B x + (algebraMap S B t * b + algebraMap S B a * c) := by
+  obtain ⟨x, hx⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow I.fg_of_isNoetherianRing 1 y
+  have hm : I.map (algebraMap S B) =
+      Ideal.span {algebraMap S B t} ⊔ Ideal.span {algebraMap S B a} := by
+    exact (congrArg (Ideal.map (algebraMap S B)) hI).trans (by
+      rw [Ideal.span_insert, Ideal.map_sup, Ideal.map_span, Ideal.map_span,
+        Set.image_singleton, Set.image_singleton])
+  rw [pow_one, hm] at hx
+  obtain ⟨b, hb, c, hc, he⟩ := Submodule.mem_sup.mp hx
+  obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp hb
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hc
+  exact ⟨x, b, c, sub_eq_iff_eq_add'.mp he.symm⟩
+
+private theorem s4e_baseUnit_pair {t a : S} (hI : I = Ideal.span {t, a})
+    (M : ModuleCat.{0} S) (hr : IsWeaklyRegular M [t, a]) (ha : IsSMulRegular M a)
+    (hc : IsAdicComplete (Ideal.span {t}) M) :
+    PrimeAction.PairComparison (algebraMap S B t) (algebraMap S B a) ((s4e_baseUnit I).app M) := by
+  refine s4e_transpose_pair _ _ _
+    (RingHom.flat_algebraMap_iff.mpr (AdicCompletion.flat_of_isNoetherian I))
+    (s4e_dense_pair I hI) (M := M) (N := (s4e_baseCompletion I).obj M) _ ?_
+  have he : (ModuleCat.extendRestrictScalarsAdj (algebraMap S B)).homEquiv M _
+      ((s4e_baseUnit I).app M) = (s4e_coreUnit I).app M := Equiv.apply_symm_apply _ _
+  rw [he]
+  have hi : IsIso (s4e_underlying I M) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr Function.bijective_id
+  refine ToricNerve.pair_post t a ((ToricNerve.unit I).app M) (asIso (s4e_underlying I M)) ?_
+  subst I
+  exact ToricNerve.unit_pair t a M (FramedCompletion.unit_comparison hr ha).source
+    (s4e_pair_complete hr ha hc)
+
+/-- The target is derived complete. Thus it suffices to test on the scalar extension
+of the original source complex by the universal property of joint completion. -/
+private theorem s4e_baseUnit_inj {t a : S} (hI : I = Ideal.span {t, a})
+    {K L : CochainComplex (ModuleCat.{0} S) ℕ}
+    (hr : ∀ n, IsWeaklyRegular (K.X n) [t, a]) (ha : ∀ n, IsSMulRegular (K.X n) a)
+    (hc : ∀ n, IsAdicComplete (Ideal.span {t}) (K.X n))
+    {x y : (FI).obj K ⟶ (FI).obj L}
+    (he : (Qb).map (((s4e_baseUnit I).mapHomologicalComplex upN).app K) ≫ x =
+      (Qb).map (((s4e_baseUnit I).mapHomologicalComplex upN).app K) ≫ y) : x = y := by
+  have hL := s4e_derived_complete I L
+  have hm : I.map (algebraMap S B) = Ideal.span {algebraMap S B t, algebraMap S B a} := by
+    exact (congrArg (Ideal.map (algebraMap S B)) hI).trans (by
+      rw [Ideal.map_span, Set.image_insert_eq, Set.image_singleton])
+  rw [hm] at hL
+  exact (PrimeAction.universal_joint _ _ (((s4e_baseUnit I).mapHomologicalComplex upN).app K)
+    (fun n ↦ s4e_baseUnit_pair I hI _ (hr n) (ha n) (hc n)) _ hL).injective he
+
+private theorem s4e_complete_pi_of {ι : Type} [Finite ι] (M : ι → Type) [∀ i, AddCommGroup (M i)]
+    [∀ i, Module S (M i)] (hm : ∀ i, IsAdicComplete Ih (M i)) : IsAdicComplete Ih (∀ i, M i) := by
+  classical
+  let := Fintype.ofFinite ι
+  let e₀ := AdicCompletion.piEquivOfFintype Ih M
+  have he (x : ∀ i, M i) (i : ι) : e₀ (AdicCompletion.of Ih (∀ i, M i) x) i =
+      AdicCompletion.of Ih (M i) (x i) := by
+    rw [AdicCompletion.piEquivOfFintype_apply]
+    exact AdicCompletion.map_of Ih (LinearMap.proj i : (∀ i, M i) →ₗ[S] M i) x
+  apply (AdicCompletion.of_bijective_iff (I := Ih) (M := ∀ i, M i)).1
+  constructor
+  · intro x y hxy
+    funext i
+    apply ((AdicCompletion.of_bijective_iff (I := Ih) (M := M i)).2 (hm i)).1
+    rw [← he, ← he, hxy]
+  · intro y
+    choose x hx using fun i ↦
+      ((AdicCompletion.of_bijective_iff (I := Ih) (M := M i)).2 (hm i)).2 (e₀ y i)
+    exact ⟨x, e₀.injective (funext fun i ↦ (he x i).trans (hx i))⟩
+
+private theorem s4e_chart_complete (g₂ : Chart S R₂ d₂) (n : ℕ) :
+    IsAdicComplete Ih (g₂.complex.X n) := by
+  refine s4e_complete_pi_of (fun _ : Fin n ↪o Fin d₂ ↦ AdicCompletion (hIdeal R₂) R₂) fun _ ↦ ?_
+  have hI : Ideal.map (algebraMap S R₂) Ih = hIdeal R₂ := by
+    rw [hIdeal, Ideal.map_span]
+    exact congrArg Ideal.span Set.image_singleton
+  refine (IsAdicComplete.map_algebraMap_iff Ih («S» := R₂) (AdicCompletion (hIdeal R₂) R₂)).mp ?_
+  rw [hI]
+  exact AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _)
+
+private theorem s4e_chart_prime (g₂ : Chart S R₂ d₂) (n : ℕ) :
+    IsSMulRegular (g₂.complex.X n) (p.val : S) := by
+  let H := AdicCompletion (hIdeal R₂) R₂
+  have := g₂.smooth
+  have : IsNoetherianRing R₂ := Algebra.FiniteType.isNoetherianRing S R₂
+  have : Module.Flat S H := Module.Flat.trans S R₂ H
+  have hp : IsSMulRegular H (p.val : S) :=
+    Module.Flat.isSMulRegular_of_isRegular (IsRegular.of_ne_zero
+      (Nat.cast_ne_zero.mpr p.property.ne_zero))
+  suffices IsSMulRegular ((Fin n ↪o Fin d₂) → H) (p.val : S) from this
+  exact IsSMulRegular.pi fun _ ↦ hp
+
+end Detection
+
+/-! ### Transporting commutative squares of roofs
+
+Restrict from the h-completed base, using completeness of the bottom right chart.
+Then extend scalars to the jointly completed base and test on the top left chart. -/
+
+section RoofTransport
+
+open HomologicalComplex CategoryTheory.Limits
+local notation "upN" => ComplexShape.up ℕ
+local notation "emb" => ComplexShape.embeddingUpNat
+local notation "Qn(" A ")" => Functor.comp
+  (ComplexShape.Embedding.extendFunctor emb (ModuleCat A)) DerivedCategory.Q
+
+/-- An exact change of scalars commutes with extension by zero and localization. -/
+private def s4e_exchange {A B : Type} [CommRing A] [CommRing B]
+    (H : ModuleCat.{0} A ⥤ ModuleCat.{0} B) [H.Additive]
+    [PreservesFiniteLimits H] [PreservesFiniteColimits H] :
+    (Qn(A) ⋙ H.mapDerivedCategory) ≅ (H.mapHomologicalComplex upN ⋙ Qn(B)) :=
+  NatIso.ofComponents (fun K ↦
+    H.mapDerivedCategoryFactors.app (K.extend emb) ≪≫
+      DerivedCategory.Q.mapIso (mapHomologicalComplexExtendIso H K emb).symm) (by
+    intro K L v
+    let Q := DerivedCategory.Q (C := ModuleCat.{0} B)
+    suffices H.mapDerivedCategory.map (DerivedCategory.Q.map (extendMap v emb)) ≫
+        H.mapDerivedCategoryFactors.hom.app (L.extend emb) ≫
+          Q.map (mapHomologicalComplexExtendIso H L emb).inv =
+        (H.mapDerivedCategoryFactors.hom.app (K.extend emb) ≫
+          Q.map (mapHomologicalComplexExtendIso H K emb).inv) ≫
+          Q.map (extendMap ((H.mapHomologicalComplex upN).map v) emb) from this
+    rw [← Category.assoc, Functor.mapDerivedCategoryFactors_hom_naturality, Category.assoc,
+      Category.assoc, ← Q.map_comp, ← Q.map_comp, mapHomologicalComplexExtendIso_inv_naturality])
+
+section Squares
+
+variable {C D D' : Type*} [Category* C] [Category* D] [Category* D']
+    (F G : C ⥤ D) (η : F ⟶ G) {X Y X' Y' Z Z' : C} (a : X ⟶ Z) (j : Y ⟶ Z)
+    (v : X ⟶ X') (u : Y ⟶ Y') (b : X' ⟶ Z') (k : Y' ⟶ Z')
+
+/-- The two horizontal arrows are roofs with denominators j and k. -/
+private def s4e_square [IsIso (F.map j)] [IsIso (F.map k)] : Prop :=
+  (F.map a ≫ inv (F.map j)) ≫ F.map u = F.map v ≫ F.map b ≫ inv (F.map k)
+
+private theorem s4e_square_map [IsIso (F.map j)] [IsIso (F.map k)] (H : D ⥤ D')
+    [IsIso ((F ⋙ H).map j)] [IsIso ((F ⋙ H).map k)]
+    (hs : s4e_square F a j v u b k) : s4e_square (F ⋙ H) a j v u b k := by
+  dsimp only [s4e_square] at hs ⊢
+  simpa only [Functor.comp_map, Functor.map_comp, Functor.map_inv] using congrArg H.map hs
+
+@[reassoc] private theorem s4e_inv_nat [IsIso (F.map j)] [IsIso (G.map j)] :
+    inv (F.map j) ≫ η.app Y = η.app Z ≫ inv (G.map j) := by
+  rw [IsIso.inv_comp_eq, ← Category.assoc, η.naturality, Category.assoc,
+    IsIso.hom_inv_id, Category.comp_id]
+
+private theorem s4e_square_nat [IsIso (F.map j)] [IsIso (F.map k)]
+    [IsIso (G.map j)] [IsIso (G.map k)] :
+    (((F.map a ≫ inv (F.map j)) ≫ F.map u) ≫ η.app Y' =
+      (F.map v ≫ F.map b ≫ inv (F.map k)) ≫ η.app Y') ↔
+    (η.app X ≫ (G.map a ≫ inv (G.map j)) ≫ G.map u =
+      η.app X ≫ G.map v ≫ G.map b ≫ inv (G.map k)) := by
+  simp only [Category.assoc, η.naturality, η.naturality_assoc,
+    s4e_inv_nat_assoc F G η j, s4e_inv_nat F G η k]
+
+private theorem s4e_square_back [IsIso (F.map j)] [IsIso (F.map k)]
+    [IsIso (G.map j)] [IsIso (G.map k)] (hm : Mono (η.app Y'))
+    (hs : s4e_square G a j v u b k) : s4e_square F a j v u b k :=
+  (cancel_mono (η.app Y')).mp ((s4e_square_nat F G η a j v u b k).mpr
+    (congrArg (η.app X ≫ ·) hs))
+
+private theorem s4e_square_fwd [IsIso (F.map j)] [IsIso (F.map k)]
+    [IsIso (G.map j)] [IsIso (G.map k)]
+    (hi : ∀ x y : G.obj X ⟶ G.obj Y', η.app X ≫ x = η.app X ≫ y → x = y)
+    (hs : s4e_square F a j v u b k) : s4e_square G a j v u b k :=
+  hi _ _ ((s4e_square_nat F G η a j v u b k).mp (congrArg (· ≫ η.app Y') hs))
+
+end Squares
+
+local notation "Ih" => Ideal.span (Set.singleton h)
+local notation "QS" => Qn(S)
+local notation "Sh" => AdicCompletion Ih S
+local notation "Rh" => ModuleCat.restrictScalars (algebraMap S Sh)
+local notation "hC" => Functor.mapHomologicalComplex (s4e_baseCompletion Ih) upN
+local notation "Cp(" I ")" => Functor.mapHomologicalComplex (s4e_baseCompletion I) upN ⋙
+  Qn(AdicCompletion I S)
+local notation "CS" => CochainComplex (ModuleCat S) ℕ
+
+private def s4e_hatUnit : QS ⟶ (Cp(Ih) ⋙ (Rh).mapDerivedCategory) :=
+  Functor.whiskerRight ((s4e_coreUnit Ih).mapHomologicalComplex upN) (QS) ≫
+    Functor.whiskerLeft (hC) (s4e_exchange Rh).inv
+
+private theorem s4e_hatUnit_iso (K : CS) (hc : ∀ n, IsAdicComplete Ih (K.X n)) :
+    IsIso (s4e_hatUnit.app K) := by
+  let m := ((s4e_coreUnit Ih).mapHomologicalComplex upN).app K
+  have h (i : ℕ) : IsIso (m.f i) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr
+      ((AdicCompletion.of_bijective_iff (I := Ih) (M := K.X i)).mpr (hc i))
+  have : IsIso m := HomologicalComplex.Hom.isIso_of_components _
+  suffices IsIso ((QS).map m ≫ (s4e_exchange Rh).inv.app ((hC).obj K)) from this
+  infer_instance
+
+variable {X Y X' Y' Z Z' : CS} (a : X ⟶ Z) (j : Y ⟶ Z)
+    (v : X ⟶ X') (u : Y ⟶ Y') (b : X' ⟶ Z') (k : Y' ⟶ Z')
+
+private theorem s4e_square_underlying [IsIso ((QS).map j)] [IsIso ((QS).map k)]
+    [IsIso ((Cp(Ih)).map j)] [IsIso ((Cp(Ih)).map k)]
+    (hc : ∀ n, IsAdicComplete Ih (Y'.X n))
+    (hs : s4e_square (Cp(Ih)) a j v u b k) : s4e_square (QS) a j v u b k := by
+  have := s4e_hatUnit_iso Y' hc
+  have : IsIso ((Cp(Ih) ⋙ (Rh).mapDerivedCategory).map j) :=
+    (Rh).mapDerivedCategory.map_isIso ((Cp(Ih)).map j)
+  have : IsIso ((Cp(Ih) ⋙ (Rh).mapDerivedCategory).map k) :=
+    (Rh).mapDerivedCategory.map_isIso ((Cp(Ih)).map k)
+  exact s4e_square_back _ _ s4e_hatUnit a j v u b k (by infer_instance)
+    (s4e_square_map _ a j v u b k (Rh).mapDerivedCategory hs)
+
+section Joint
+open RingTheory.Sequence
+variable (I : Ideal S)
+local notation "B" => AdicCompletion I S
+local notation "E" => ModuleCat.extendScalars (algebraMap S B)
+
+private theorem s4e_square_complete [IsIso ((QS).map j)] [IsIso ((QS).map k)]
+    [IsIso ((Cp(I)).map j)] [IsIso ((Cp(I)).map k)] {t r : S} (hI : I = Ideal.span {t, r})
+    (hr : ∀ n, IsWeaklyRegular (X.X n) [t, r]) (ha : ∀ n, IsSMulRegular (X.X n) r)
+    (hc : ∀ n, IsAdicComplete (Ideal.span {t}) (X.X n))
+    (hs : s4e_square (QS) a j v u b k) : s4e_square (Cp(I)) a j v u b k := by
+  let hf : (algebraMap S B).Flat := RingHom.flat_algebraMap_iff.mpr
+    (AdicCompletion.flat_of_isNoetherian I)
+  let := ModuleCat.preservesFiniteLimits_extendScalars_of_flat hf
+  let : (E).Additive := (ModuleCat.extendRestrictScalarsAdj (algebraMap S B)).left_adjoint_additive
+  have : IsIso ((QS ⋙ (E).mapDerivedCategory).map j) := (E).mapDerivedCategory.map_isIso ((QS).map j)
+  have : IsIso ((QS ⋙ (E).mapDerivedCategory).map k) := (E).mapDerivedCategory.map_isIso ((QS).map k)
+  let η : (QS ⋙ (E).mapDerivedCategory) ⟶ Cp(I) :=
+    (s4e_exchange E).hom ≫
+      Functor.whiskerRight ((s4e_baseUnit I).mapHomologicalComplex upN) (Qn(B))
+  refine s4e_square_fwd _ _ η a j v u b k ?_
+    (s4e_square_map _ a j v u b k (E).mapDerivedCategory hs)
+  intro x y he
+  apply s4e_baseUnit_inj I hI hr ha hc
+  apply (cancel_epi ((s4e_exchange E).hom.app X)).mp
+  rw [← Category.assoc, ← Category.assoc]
+  exact he
+
+end Joint
+
+private theorem s4e_Q_iso {K L : CS} (m : K ⟶ L) (hm : QuasiIso m) :
+    IsIso ((QS).map m) := by
+  exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ (extendMap m emb)).mpr
+    ((quasiIso_extendMap_iff m emb).mpr hm)
+
+/-- Transfer an equality over the h-completed base between two composites of roofs
+and restrictions. Only the two outside vertices need to be chart complexes. -/
+private theorem s4e_square_transfer (g₁ : Chart S R₁ d₁) (g₂ : Chart S R₂ d₂)
+    {U V W Z : CS} (a : g₁.complex ⟶ W) (j : U ⟶ W) (v : g₁.complex ⟶ V)
+    (u : U ⟶ g₂.complex) (b : V ⟶ Z) (k : g₂.complex ⟶ Z)
+    [IsIso (overHat.map j)] [IsIso (overHat.map k)]
+    [IsIso ((overAp p).map j)] [IsIso ((overAp p).map k)]
+    (hj : QuasiIso j) (hk : QuasiIso k)
+    (hs : s4e_square overHat a j v u b k) : s4e_square (overAp p) a j v u b k := by
+  have := s4e_Q_iso j hj
+  have := s4e_Q_iso k hk
+  have : IsIso ((Cp(Ih)).map j) := inferInstanceAs (IsIso (overHat.map j))
+  have : IsIso ((Cp(Ih)).map k) := inferInstanceAs (IsIso (overHat.map k))
+  have : IsIso ((Cp(phIdeal p S)).map j) := inferInstanceAs (IsIso ((overAp p).map j))
+  have : IsIso ((Cp(phIdeal p S)).map k) := inferInstanceAs (IsIso ((overAp p).map k))
+  have hI : phIdeal p S = Ideal.span {h, (p.val : S)} := by
+    rw [phIdeal, Algebra.algebraMap_self_apply, Set.pair_comm]
+  exact s4e_square_complete a j v u b k _ hI (s4e_chart_pair p g₁) (s4e_chart_prime p g₁)
+    (s4e_chart_complete g₁) (s4e_square_underlying a j v u b k (s4e_chart_complete g₂) hs)
+
+private theorem s4e_pullback_transfer {R₃ R₄ : Type} [CommRing R₃] [Algebra S R₃]
+    [CommRing R₄] [Algebra S R₄] {d₃ d₄ : ℕ} {g₃ : Chart S R₃ d₃} {g₄ : Chart S R₄ d₄}
+    (U : FramedPresentation g₂) (l : ParameterLift T₁.toPolynomialPresentation U.toPolynomialPresentation f)
+    (f' : R₃ →ₐ[S] R₄) (T' : FramedPresentation g₃) (U' : FramedPresentation g₄)
+    (l' : ParameterLift T'.toPolynomialPresentation U'.toPolynomialPresentation f')
+    (v : g₁.complex ⟶ g₃.complex) (u : g₂.complex ⟶ g₄.complex)
+    (hs : T₁.pullback U l ≫ overHat.map u = overHat.map v ≫ T'.pullback U' l') :
+    completedPullback p T₁ f U l ≫ (overAp p).map u =
+      (overAp p).map v ≫ completedPullback p T' f' U' l' := by
+  have := U.isIso_j
+  have := U'.isIso_j
+  have := isIso_overAp_j p U
+  have := isIso_overAp_j p U'
+  exact s4e_square_transfer p g₁ g₄ (T₁.ell ≫ l.map ≫ U.k) U.j v u
+    (T'.ell ≫ l'.map ≫ U'.k) U'.j U.quasiIso_j U'.quasiIso_j hs
+
+private theorem s4e_chart_square {X Y X' Y' : AffineChart} (φ : X.ring →ₐ[S] Y.ring)
+    (ψ : X'.ring →ₐ[S] Y'.ring) (w : X.ring →ₐ[S] X'.ring) (z : Y.ring →ₐ[S] Y'.ring)
+    (he : ψ.comp w = z.comp φ)
+    {α : X.object ⟶ Y.object} {β : X'.object ⟶ Y'.object}
+    {v : X.object ⟶ X'.object} {u : Y.object ⟶ Y'.object}
+    (hα : AffineChart.map (X := X) (Y := Y) φ = α)
+    (hβ : AffineChart.map (X := X') (Y := Y') ψ = β)
+    (hv : AffineChart.map (X := X) (Y := X') w = v)
+    (hu : AffineChart.map (X := Y) (Y := Y') z = u) : α ≫ u = v ≫ β := by
+  rw [← hα, ← hβ, ← hv, ← hu, ← AffineChart.map_comp, ← AffineChart.map_comp, he]
+
+end RoofTransport
+
+/-- Paper: Complete Proposition A.4.1.11, p. 510. "The comparisons commute with inherited étale
+restriction": for étale maps `u₁ : R₁ → R₁'`, `u₂ : R₂ → R₂'` and `f' : R₁' → R₂'` with
+`f' ∘ u₁ = u₂ ∘ f`, the `(p, h)`-completed pullbacks of `f` at the charts `g₁, g₂` and of `f'` at
+the inherited charts `u₁ ∘ g₁, u₂ ∘ g₂` (Definition A.3.5.4) commute with the restrictions
+`ρ_{u₁}`, `ρ_{u₂}` (A.3.5.2): `(f*_int)_p ≫ (ρ_{u₂})_p = (ρ_{u₁})_p ≫ (f'*_int)_p` in `D(A_p)`.
+The two pullbacks are computed from independently chosen framed presentations and parameter
+lifts, which is allowed since `completedPullback` does not depend on them
+(`completedPullback_eq`). -/
+theorem completedPullback_restriction {R₁' R₂' : Type} [CommRing R₁'] [Algebra S R₁']
+    [CommRing R₂'] [Algebra S R₂'] (u₁ : R₁ →ₐ[S] R₁') (hu₁ : u₁.toRingHom.Etale)
+    (u₂ : R₂ →ₐ[S] R₂') (hu₂ : u₂.toRingHom.Etale) (f' : R₁' →ₐ[S] R₂')
+    (hf : f'.comp u₁ = u₂.comp f) (U : FramedPresentation g₂)
+    (l : ParameterLift T₁.toPolynomialPresentation U.toPolynomialPresentation f)
+    (T₁' : FramedPresentation (g₁.inherit u₁ hu₁)) (U' : FramedPresentation (g₂.inherit u₂ hu₂))
+    (l' : ParameterLift T₁'.toPolynomialPresentation U'.toPolynomialPresentation f') :
+    completedPullback p T₁ f U l ≫ (overAp p).map (g₂.restriction u₂ hu₂) =
+      (overAp p).map (g₁.restriction u₁ hu₁) ≫ completedPullback p T₁' f' U' l' := by
+  let X : AffineChart := ⟨CommAlgCat.of S R₁, d₁, g₁⟩
+  let Y : AffineChart := ⟨CommAlgCat.of S R₂, d₂, g₂⟩
+  let X' : AffineChart := ⟨CommAlgCat.of S R₁', d₁, g₁.inherit u₁ hu₁⟩
+  let Y' : AffineChart := ⟨CommAlgCat.of S R₂', d₂, g₂.inherit u₂ hu₂⟩
+  exact s4e_pullback_transfer p T₁ f U l f' T₁' U' l'
+    (g₁.restriction u₁ hu₁) (g₂.restriction u₂ hu₂)
+    (s4e_chart_square (X := X) (Y := Y) (X' := X') (Y' := Y') f f' u₁ u₂ hf
+      (AffineChart.map_of_lift (X := X) (Y := Y) f T₁ U l)
+      (AffineChart.map_of_lift (X := X') (Y := Y') f' T₁' U' l')
+      (AffineChart.map_eq_restriction (R := CommAlgCat.of S R₁) (R' := CommAlgCat.of S R₁') g₁ u₁ hu₁)
+      (AffineChart.map_eq_restriction (R := CommAlgCat.of S R₂) (R' := CommAlgCat.of S R₂') g₂ u₂ hu₂))
+
+section IdentityLift
+
+open scoped Classical
+
+private def s4e_idLift (T : PolynomialPresentation R₁) : ParameterLift T T (AlgHom.id S R₁) :=
+  ⟨Function.Embedding.refl _, by
+    rw [show ⇑(Function.Embedding.refl (Fin T.vars)) = id from rfl, MvPolynomial.rename_id,
+      AlgHom.comp_id, AlgHom.id_comp]⟩
+
+private theorem s4e_map_id {A : Type} [CommRing A] [Algebra S A] {J : Ideal A}
+    (φ : A →ₐ[S] A) (hφ : J ≤ J.comap φ) (he : φ = AlgHom.id S A) (b : AdicCompletion J A) :
+    AdicCompletion.mapₐ φ hφ b = b := by
+  subst he
+  rw [AdicCompletion.mapₐ_id, AlgHom.id_apply]
+
+private theorem s4e_id_map (T : PolynomialPresentation R₁) : (s4e_idLift T).map = 𝟙 _ := by
+  have hΦ (b : AdicCompletion T.ordinaryIdeal P[T.vars]) : (s4e_idLift T).ordinaryMap b = b :=
+    s4e_map_id _ _ MvPolynomial.rename_id b
+  refine HomologicalComplex.hom_ext _ _ fun r ↦ ModuleCat.hom_ext ?_
+  let A := AdicCompletion T.ordinaryIdeal P[T.vars]
+  have key (φ : ((Fin r ↪o Fin T.vars) → A) →ₗ[S] ((Fin r ↪o Fin T.vars) → A))
+      (hφ : ∀ J b, φ (fun K ↦ if K = J then b else 0) = fun K ↦ if K = J then b else 0) :
+      φ = LinearMap.id := by
+    refine LinearMap.pi_ext fun J b ↦ ?_
+    have hs : (Pi.single J b : (Fin r ↪o Fin T.vars) → A) = fun K ↦ if K = J then b else 0 := by
+      funext K
+      rw [Pi.single_apply]
+    rw [LinearMap.id_apply, hs]
+    exact hφ J b
+  refine key ((s4e_idLift T).map.f r).hom fun J b ↦ ?_
+  exact (funext fun I ↦ (s4e_idLift T).map_apply r J I b).trans
+    ((congrArg (wedgeForm J) (hΦ b)).trans (wedgeForm_orderEmb J b))
+
+end IdentityLift
 
 /-- Paper: Complete Proposition A.4.1.11, p. 510. Joint non-vacuity on the polynomial line: for the identity
 map there is a parameter lift (e.g. the identity lift) for which the completed pullback is the
@@ -1152,7 +2510,13 @@ theorem completedPullback_witness :
       (l : ParameterLift T.toPolynomialPresentation T.toPolynomialPresentation (AlgHom.id S _)),
       completedPullback p T (AlgHom.id S _) T l = 𝟙 _ ∧
         sourceEndpoint p T T (AlgHom.id S _) ≠ 0 ∧
-        ¬ Limits.IsZero ((overAp p).obj (Graph.identityChart 1).complex) := by sorry
+        ¬ Limits.IsZero ((overAp p).obj (Graph.identityChart 1).complex) := by
+  obtain ⟨T, -⟩ := FramedPresentation.exists_of_chart (Graph.identityChart 1)
+  have := s4e_graph_line p T
+  refine ⟨T, s4e_idLift T.toPolynomialPresentation, ?_,
+    s4e_j_ne_zero p T _ _ (graph_source_mem p T T (AlgHom.id S _)), s4e_line_nonzero p⟩
+  rw [completedPullback, s4e_id_map, Category.id_comp, ← FramedPresentation.j]
+  exact @IsIso.hom_inv_id _ _ _ _ _ (isIso_overAp_j p T)
 
 end PrimeComparison
 

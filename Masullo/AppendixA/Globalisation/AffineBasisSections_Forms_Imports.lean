@@ -1,0 +1,21 @@
+module
+
+public import Masullo.PartI.Chapter3.EtaleDescent.Sheaves.FormsAcyclic
+public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
+public import Mathlib.Algebra.Homology.Factorizations.CM5a
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+public import Mathlib.CategoryTheory.Sites.Adjunction
+public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+public import Mathlib.RingTheory.Polynomial.Quotient
+public import StacksFrontier.Algebra.Homology.DerivedCategory.InverseLimitHelpers
+public import StacksFrontier.Algebra.Homology.DerivedCategory.KInjective.AdjointAndProducts
+public import StacksFrontier.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlusResolution
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.ExtensionByZero.Exactness
+public import StacksFrontier.AlgebraicGeometry.Topologies.SmallEtaleAbelianSheaves
+public import StacksFrontier.CategoryTheory.Abelian.RightDerivedPostcompose
+public import StacksFrontier.CategoryTheory.Sites.Cohomology.DerivedSections.RightDerivedSectionsEssentiallySmall
+public import StacksFrontier.Homology.ExtendScalars.Flat
+public import StacksFrontier.Homology.Injectives.KInjective.RealizeDerivedIso
+public import StacksFrontier.Homology.Injectives.Spaltenstein.RightDerivedFunctor
+
+/-! Proof-only dependencies for AffineBasisSections_Forms. -/

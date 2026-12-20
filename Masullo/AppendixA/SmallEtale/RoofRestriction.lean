@@ -14,6 +14,7 @@ open CategoryTheory AlgebraicGeometry Opposite
 open Masullo.ADII (h)
 attribute [local instance] HasDerivedCategory.standard
 local notation "S" => Polynomial ℤ
+local notation "Ih" => Ideal.span (Set.singleton h)
 local notation "Sh" => AdicCompletion (Ideal.span (Set.singleton h)) S
 
 /-- Paper: Complete Proposition A.3.6.9, p. 503. Étale morphisms of schemes are closed under composition. -/
@@ -102,7 +103,7 @@ theorem compose_continuous {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
 
 /-- Paper: Complete Proposition A.3.6.9, p. 503. Inverse image of sheaves along an étale arrow
 is restriction of the underlying presheaves by the étale composition functor. -/
-def restrictSheaf {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
+@[expose] def restrictSheaf {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
     Sheaf U.smallEtaleTopology (ModuleCat.{0} Sh) ⥤ Sheaf V.smallEtaleTopology (ModuleCat.{0} Sh) :=
   letI := compose_continuous a ha
   (composeEtale a ha).sheafPushforwardContinuous (ModuleCat.{0} Sh) V.smallEtaleTopology U.smallEtaleTopology
@@ -116,16 +117,15 @@ theorem restrict_zero {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
   rfl
 
 /-- Paper: Complete Proposition A.3.6.9, p. 503. Termwise small étale restriction on actual complexes. -/
-def restrictComplex {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
+@[expose] def restrictComplex {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
     CochainComplex (Sheaf U.smallEtaleTopology (ModuleCat.{0} Sh)) ℕ ⥤
       CochainComplex (Sheaf V.smallEtaleTopology (ModuleCat.{0} Sh)) ℕ :=
   letI := restrict_zero a ha
   (restrictSheaf a ha).mapHomologicalComplex (.up ℕ)
 
-section FormsHelpers
-
-/-- Composition with an étale arrow on the small affine étale sites. -/
-private def affineCompose {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
+/-- Paper: Complete Proposition A.3.6.9, p. 503 ("an affine étale object `W₀` of `V₀` is also étale over `U₀`").
+Composition with an étale arrow on the small affine étale sites. -/
+@[expose] def affineCompose {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
     V.AffineEtale ⥤ U.AffineEtale where
   obj W :=
     haveI := etale_stable
@@ -137,7 +137,10 @@ private def affineCompose {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) :
   map_id W := rfl
   map_comp u v := rfl
 
-end FormsHelpers
+/-- Paper: Complete Proposition A.3.6.9, p. 503. The affine object obtained by composition has the same
+ring and the composite structure map. -/
+theorem affineCompose_obj_hom {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) (W : V.AffineEtale) :
+    ((affineCompose a ha).obj W).hom = W.hom ≫ a := rfl
 
 /-- Paper: Complete Proposition A.3.6.9, p. 503. Restriction of the ordinary de Rham augmentation
 complex again represents ordinary de Rham forms. -/
@@ -148,7 +151,7 @@ theorem restrict_forms {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) (Ω : Ord
 
 /-- Paper: Complete Proposition A.3.6.9, p. 503. The inverse image functor on augmented complexes
 uses the identification of the restricted ordinary forms on V. -/
-def restrictOver {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a)
+@[expose] def restrictOver {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a)
     {Ω : OrdinaryForms U} {Ω' : OrdinaryForms V} (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex) :
     Over Ω.complex ⥤ Over Ω'.complex :=
   Over.post (X := Ω.complex) (restrictComplex a ha) ⋙ Over.map e.hom
@@ -238,9 +241,70 @@ theorem restrict_localization {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a)
   exact ⟨Localization.Construction.lift _ hinv,
     ⟨eqToIso (Localization.Construction.fac _ hinv)⟩⟩
 
-/-- Paper: Complete Proposition A.3.6.9, p. 503. The localized frame change on U restricts to
-the change between the inherited frames on V. Both horizontal maps represent the affine
-changes on global sections via common augmented roofs. -/
+/-- Paper: Complete Proposition A.3.6.9, p. 503. The identification `a₀⁻¹ Ω^•_{U₀} ≅ Ω^•_{V₀}` is the usual one:
+on every affine étale object `W` of `V₀`, which is also an affine étale object of `U₀`, it is the
+identity of the ordinary de Rham complex of the ring of `W`. -/
+@[expose] def IsFormsRestriction {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a)
+    {Ω : OrdinaryForms U} {Ω' : OrdinaryForms V}
+    (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex) : Prop :=
+  ∀ (W : V.AffineEtale) (r : ℕ)
+      (x : (Ω.complex.X r).obj.obj (op ((Scheme.AffineEtale.Spec U).obj ((affineCompose a ha).obj W)))),
+    (Ω'.atAffine W).hom.f r ((e.hom.f r).hom.app (op ((Scheme.AffineEtale.Spec V).obj W)) x) =
+      (Ω.atAffine ((affineCompose a ha).obj W)).hom.f r x
+
+/-- Paper: Complete Proposition A.3.6.9, p. 503. The ordinary forms of `U₀` restrict to ordinary forms of `V₀`
+with the usual identification. -/
+theorem exists_formsRestriction {V U : Scheme.{0}} (a : V ⟶ U) (ha : Etale a) (Ω : OrdinaryForms U) :
+    ∃ (Ω' : OrdinaryForms V) (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex),
+      IsFormsRestriction a ha e :=
+  ⟨⟨(restrictComplex a ha).obj Ω.complex, fun W ↦ Ω.atAffine ((affineCompose a ha).obj W),
+    fun _ _ u r ↦ Ω.natural _ _ ((affineCompose a ha).map u) r⟩, Iso.refl _, fun _ _ _ ↦ rfl⟩
+
+/-- Paper: Complete Proposition A.3.6.9, p. 503 ("using the systems of étale coordinates they induce on `V`").
+A map from the restriction to `V₀` of the chart sheaf of `(R, g)` to the chart sheaf of `(R', g')`
+is the usual identification if, on every affine étale object `W` of `V₀`, it applies to every
+exterior coefficient the map of marked lifts of `W` over `φ : R → R'` which induces the identity
+on residues. The basis forms `dt_J` of the two frames correspond. -/
+@[expose] def IsChartRestriction {R R' : CommAlgCat.{0} S} (φ : R →ₐ[S] R') {d : ℕ}
+    {g : Chart S R d} {g' : Chart S R' d} (a : fibre ⟨R',d,g'⟩ ⟶ fibre ⟨R,d,g⟩) (ha : Etale a)
+    {Ω : OrdinaryForms (fibre ⟨R,d,g⟩)} {Ω' : OrdinaryForms (fibre ⟨R',d,g'⟩)}
+    (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex)
+    (L : NaturalChart ⟨R,d,g⟩ Ω) (M : NaturalChart ⟨R',d,g'⟩ Ω')
+    (c : (restrictOver a ha e).obj L.object ⟶ M.object) : Prop :=
+  ∀ (W : (fibre ⟨R',d,g'⟩).AffineEtale)
+      (D : FormalLift ⟨R,d,g⟩ ((Scheme.AffineEtale.Spec _).obj ((affineCompose a ha).obj W)))
+      (D' : FormalLift ⟨R',d,g'⟩ ((Scheme.AffineEtale.Spec _).obj W)),
+    ∃ ρ : D.A →ₐ[S] D'.A,
+      (∀ x, ρ (D.fromRing x) = D'.fromRing (φ x)) ∧
+      (∀ b, FormalLift.residue W D' (ρ b) = FormalLift.residue ((affineCompose a ha).obj W) D b) ∧
+      ∀ r (x : D.complex.X r),
+        (c.left.f r).hom.app (op ((Scheme.AffineEtale.Spec _).obj W))
+            ((L.affine ((affineCompose a ha).obj W) D).hom.f r (AdicCompletion.of Ih _ x)) =
+          (M.affine W D').hom.f r (AdicCompletion.of Ih (D'.complex.X r) (fun J ↦ ρ (x J)))
+
+/-- Paper: Complete Proposition A.3.6.9, p. 503. For an étale arrow of affine charts with the inherited
+coordinates, the restriction of the chart sheaf is the chart sheaf, by exactly one isomorphism of the
+form `IsChartRestriction`. (The closed fibres are those of one fixed pair of frames `g₀`, `g₀'`, so
+that the statement applies to several frames on the same arrow.) -/
+theorem existsUnique_chartRestriction {R R' : CommAlgCat.{0} S} (φ : R →ₐ[S] R') {d₀ d : ℕ}
+    (g₀ : Chart S R d₀) (g₀' : Chart S R' d₀) (g : Chart S R d) (g' : Chart S R' d)
+    (hc₀ : Inherited ⟨R,d₀,g₀⟩ ⟨R',d₀,g₀'⟩ φ) (hc : Inherited ⟨R,d,g⟩ ⟨R',d,g'⟩ φ) :
+    let a := fibreMap (X := ⟨R,d₀,g₀⟩) (Y := ⟨R',d₀,g₀'⟩) φ
+    let ha := etale_fibreMap (X := ⟨R,d₀,g₀⟩) (Y := ⟨R',d₀,g₀'⟩) φ hc₀
+    ∀ (Ω : OrdinaryForms (fibre ⟨R,d₀,g₀⟩)) (Ω' : OrdinaryForms (fibre ⟨R',d₀,g₀'⟩))
+      (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex) (_ : IsFormsRestriction a ha e)
+      (L : NaturalChart ⟨R,d,g⟩ Ω) (M : NaturalChart ⟨R',d,g'⟩ Ω'),
+      ∃! c : (restrictOver a ha e).obj L.object ≅ M.object,
+        IsChartRestriction (g := g) (g' := g') φ a ha e L M c.hom := by
+  sorry
+
+/-- Paper: Complete Proposition A.3.6.9, p. 503 (first sentence). The change `T_{g,g'}` between two systems of
+étale coordinates on `U` is compatible with restriction along `a₀`: for the functor `F` on
+localized categories induced by restriction (`restrict_localization`),
+`F(T_{g₀,g₁}) = T_{g₀',g₁'}`, where `gᵢ'` are the coordinates induced on `V`, under the usual
+identifications `c i` of the restricted chart sheaves (`IsChartRestriction`). Both changes are those
+of `sheafChange`. The equation holds for every model of the forms and of the chart sheaves, and for every
+`F` with its comparison `η`. -/
 theorem restrict_change {R R' : CommAlgCat.{0} S}
     (φ : R →ₐ[S] R') {d : Fin 2 → ℕ} (g : ∀ i, Chart S R (d i)) (g' : ∀ i, Chart S R' (d i))
     (hc : ∀ i, Inherited ⟨R,d i,g i⟩ ⟨R',d i,g' i⟩ φ) :
@@ -248,20 +312,77 @@ theorem restrict_change {R R' : CommAlgCat.{0} S}
     let Y := fun i ↦ (⟨R',d i,g' i⟩ : AffineChart)
     let a := fibreMap (X := X 0) (Y := Y 0) φ
     let ha := etale_fibreMap (X := X 0) (Y := Y 0) φ (hc 0)
-    let sectionsU := eval (Scheme.Etale.mk (𝟙 (fibre (X 0))))
-    let sectionsV := eval (Scheme.Etale.mk (𝟙 (fibre (Y 0))))
-    let Q := ComplexShape.embeddingUpNat.extendFunctor (ModuleCat.{0} Sh) ⋙ DerivedCategory.Q
-    ∃ (Ω : OrdinaryForms (fibre (X 0))) (Ω' : OrdinaryForms (fibre (Y 0)))
-      (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex)
-      (L : ∀ i, AugmentedChart (X i) Ω) (M : ∀ i, AugmentedChart (Y i) Ω')
-      (B : Over Ω.complex) (b : ∀ i, (L i).object ⟶ B)
-      (c : ∀ i, (restrictOver a ha e).obj (L i).object ≅ (M i).object),
-      (∀ i, augmentedEquivalences Ω (b i) ∧ augmentedEquivalences Ω' ((restrictOver a ha e).map (b i))) ∧
-      (AffineChart.change (g 0) (g 1) ≫ Q.map (L 1).atGlobal.hom ≫ Q.map (sectionsU.map (b 1).left) =
-        Q.map (L 0).atGlobal.hom ≫ Q.map (sectionsU.map (b 0).left)) ∧
+    ∀ (Ω : OrdinaryForms (fibre (X 0))) (Ω' : OrdinaryForms (fibre (Y 0)))
+      (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex) (_ : IsFormsRestriction a ha e)
+      (L : ∀ i, NaturalChart (X i) Ω) (M : ∀ i, NaturalChart (Y i) Ω')
+      (c : ∀ i, (restrictOver a ha e).obj (L i).object ≅ (M i).object)
+      (_ : ∀ i, IsChartRestriction (g := g i) (g' := g' i) φ a ha e (L i) (M i) (c i).hom)
+      (F : (augmentedEquivalences Ω).Localization ⥤ (augmentedEquivalences Ω').Localization)
+      (η : localize Ω ⋙ F ≅ restrictOver a ha e ⋙ localize Ω'),
+      η.inv.app (L 0).object ≫ F.map (sheafChange (L 0) (L 1)) ≫ η.hom.app (L 1).object ≫
+          (localize Ω').map (c 1).hom =
+        (localize Ω').map (c 0).hom ≫ sheafChange (M 0) (M 1) := by sorry
+
+section RoofTransport
+
+/-- Transport of a represented morphism along a functor of localizations. -/
+private theorem rf2A_transport {C C' D D' : Type*} [Category C] [Category C'] [Category D]
+    [Category D'] (Q : C ⥤ D) (Q' : C' ⥤ D') (F : D ⥤ D') (G : C ⥤ C') (η : Q ⋙ F ≅ G ⋙ Q')
+    {L₀ L₁ B : C} {M₀ M₁ : C'} (c₀ : G.obj L₀ ≅ M₀) (c₁ : G.obj L₁ ≅ M₁)
+    (T : Q.obj L₀ ⟶ Q.obj L₁) (T' : Q'.obj M₀ ⟶ Q'.obj M₁) (b₀ : L₀ ⟶ B) (b₁ : L₁ ⟶ B)
+    (key : η.inv.app L₀ ≫ F.map T ≫ η.hom.app L₁ ≫ Q'.map c₁.hom = Q'.map c₀.hom ≫ T')
+    (hT : T ≫ Q.map b₁ = Q.map b₀) :
+    T' ≫ Q'.map (c₁.inv ≫ G.map b₁) = Q'.map (c₀.inv ≫ G.map b₀) := by
+  have h₁ : F.map (Q.map b₁) ≫ η.hom.app B = η.hom.app L₁ ≫ Q'.map (G.map b₁) := η.hom.naturality b₁
+  have h₀ : F.map (Q.map b₀) ≫ η.hom.app B = η.hom.app L₀ ≫ Q'.map (G.map b₀) := η.hom.naturality b₀
+  have h2 : Q'.map c₁.hom ≫ Q'.map (c₁.inv ≫ G.map b₁) = Q'.map (G.map b₁) := by
+    rw [← CategoryTheory.Functor.map_comp, Iso.hom_inv_id_assoc]
+  have h3 : η.inv.app L₀ ≫ η.hom.app L₀ = 𝟙 (Q'.obj (G.obj L₀)) := η.inv_hom_id_app L₀
+  rw [← cancel_epi (Q'.map c₀.hom), ← Category.assoc, ← key, ← CategoryTheory.Functor.map_comp,
+    Iso.hom_inv_id_assoc]
+  simp only [Category.assoc]
+  rw [h2, ← h₁, ← Category.assoc (F.map T), ← CategoryTheory.Functor.map_comp, hT, h₀,
+    ← Category.assoc, h3]
+  exact Category.id_comp _
+
+/-- An isomorphism followed by a quasi-isomorphism of sheaf complexes is a quasi-isomorphism. -/
+private theorem rf2A_quasiIso_comp {V : Scheme.{0}}
+    {K L M : CochainComplex (Sheaf V.smallEtaleTopology (ModuleCat.{0} Sh)) ℕ} (f : K ⟶ L) (g : L ⟶ M)
+    (hf : IsIso f) (hg : QuasiIso g) : QuasiIso (f ≫ g) := inferInstance
+
+end RoofTransport
+
+/-- Paper: Complete Proposition A.3.6.9, p. 503. Restriction of a common roof: if `b₀, b₁` are arrows from
+the two chart sheaves on `U` to one augmented complex which represent the change `T_{g₀,g₁}`, then
+their restrictions to `V` represent the change `T_{g₀',g₁'}` between the inherited coordinates. With
+`overlap_common_roof` this restricts the roofs of the affine frame changes. -/
+theorem restrict_common_roof {R R' : CommAlgCat.{0} S}
+    (φ : R →ₐ[S] R') {d : Fin 2 → ℕ} (g : ∀ i, Chart S R (d i)) (g' : ∀ i, Chart S R' (d i))
+    (hc : ∀ i, Inherited ⟨R,d i,g i⟩ ⟨R',d i,g' i⟩ φ) :
+    let X := fun i ↦ (⟨R,d i,g i⟩ : AffineChart)
+    let Y := fun i ↦ (⟨R',d i,g' i⟩ : AffineChart)
+    let a := fibreMap (X := X 0) (Y := Y 0) φ
+    let ha := etale_fibreMap (X := X 0) (Y := Y 0) φ (hc 0)
+    ∀ (Ω : OrdinaryForms (fibre (X 0))) (Ω' : OrdinaryForms (fibre (Y 0)))
+      (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex) (_ : IsFormsRestriction a ha e)
+      (L : ∀ i, NaturalChart (X i) Ω) (M : ∀ i, NaturalChart (Y i) Ω')
+      (c : ∀ i, (restrictOver a ha e).obj (L i).object ≅ (M i).object)
+      (_ : ∀ i, IsChartRestriction (g := g i) (g' := g' i) φ a ha e (L i) (M i) (c i).hom)
+      (B : Over Ω.complex) (b : ∀ i, (L i).object ⟶ B),
+      (∀ i, augmentedEquivalences Ω (b i)) →
+      sheafChange (L 0) (L 1) ≫ (localize Ω).map (b 1) = (localize Ω).map (b 0) →
       let b' := fun i ↦ (c i).inv ≫ (restrictOver a ha e).map (b i)
-      AffineChart.change (g' 0) (g' 1) ≫ Q.map (M 1).atGlobal.hom ≫ Q.map (sectionsV.map (b' 1).left) =
-        Q.map (M 0).atGlobal.hom ≫ Q.map (sectionsV.map (b' 0).left) := by sorry
+      (∀ i, augmentedEquivalences Ω' (b' i)) ∧
+        sheafChange (M 0) (M 1) ≫ (localize Ω').map (b' 1) = (localize Ω').map (b' 0) := by
+  intro X Y a ha Ω Ω' e he L M c hcr B b hb hT b'
+  obtain ⟨F, ⟨η⟩⟩ := restrict_localization a ha e
+  have key := restrict_change φ g g' hc Ω Ω' e he L M c hcr F η
+  refine ⟨fun i ↦ ?_, ?_⟩
+  · exact rf2A_quasiIso_comp (c i).inv.left ((restrictComplex a ha).map (b i).left)
+      ((Over.forget Ω'.complex).mapIso (c i).symm).isIso_hom
+      (restrictComplex_quasiIso a ha (b i).left (hb i))
+  · exact rf2A_transport (localize Ω) (localize Ω') F (restrictOver a ha e) η (c 0) (c 1)
+      (sheafChange (L 0) (L 1)) (sheafChange (M 0) (M 1)) (b 0) (b 1) key hT
 
 section WitnessHelpers
 
@@ -298,5 +419,44 @@ theorem restriction_witness :
   have ha : Etale a := inferInstance
   refine ⟨ha, Ω, ⟨(restrictComplexIdIso (fibre X) ha).app Ω.complex⟩, hd, ?_⟩
   exact Functor.isEquivalence_of_iso (composeEtaleIdIso (fibre X) ha).symm
+
+/-- Paper: Complete Proposition A.3.6.9, p. 503. The hypotheses of `restrict_change` hold together on the
+line, for the two different frames `X` and `X + 1` and the identity arrow. The restricted forms have nonzero
+differential and the two chart sheaves have nonzero augmentations. -/
+theorem restrict_change_witness :
+    let R := CommAlgCat.of S (MvPolynomial (Fin 1) S)
+    let φ := AlgHom.id S R
+    ∃ (g : Fin 2 → Chart S R 1) (hc : ∀ i, Inherited ⟨R,1,g i⟩ ⟨R,1,g i⟩ φ),
+      let a := fibreMap (X := ⟨R,1,g 0⟩) (Y := ⟨R,1,g 0⟩) φ
+      let ha := etale_fibreMap (X := ⟨R,1,g 0⟩) (Y := ⟨R,1,g 0⟩) φ (hc 0)
+      ∃ (Ω Ω' : OrdinaryForms (fibre ⟨R,1,g 0⟩))
+        (e : (restrictComplex a ha).obj Ω.complex ≅ Ω'.complex)
+        (L : ∀ i, NaturalChart ⟨R,1,g i⟩ Ω) (M : ∀ i, NaturalChart ⟨R,1,g i⟩ Ω')
+        (c : ∀ i, (restrictOver a ha e).obj (L i).object ≅ (M i).object)
+        (F : (augmentedEquivalences Ω).Localization ⥤ (augmentedEquivalences Ω').Localization),
+        (g 0).map (MvPolynomial.X 0) = MvPolynomial.X 0 ∧
+        (g 1).map (MvPolynomial.X 0) = MvPolynomial.X 0 + 1 ∧
+        IsFormsRestriction a ha e ∧
+        (∀ i, IsChartRestriction (g := g i) (g' := g i) φ a ha e (L i) (M i) (c i).hom) ∧
+        Nonempty (localize Ω ⋙ F ≅ restrictOver a ha e ⋙ localize Ω') ∧
+        Ω.complex.d 0 1 ≠ 0 ∧ (∀ i, (L i).object.hom ≠ 0) := by
+  intro R φ
+  obtain ⟨g, g', Ω, L, L', hg, hg', hL, hL', hd, -, -⟩ := sheafChange_line_witness
+  let G : Fin 2 → Chart S R 1 := fun i ↦ match i with | 0 => g | 1 => g'
+  have hc (i : Fin 2) : Inherited ⟨R,1,G i⟩ ⟨R,1,G i⟩ φ :=
+    ⟨RingHom.Etale.of_bijective Function.bijective_id, rfl, fun _ ↦ rfl⟩
+  let a := fibreMap (X := ⟨R,1,G 0⟩) (Y := ⟨R,1,G 0⟩) φ
+  let ha := etale_fibreMap (X := ⟨R,1,G 0⟩) (Y := ⟨R,1,G 0⟩) φ (hc 0)
+  obtain ⟨Ω', e, he⟩ := exists_formsRestriction a ha Ω
+  let Ls : ∀ i, NaturalChart ⟨R,1,G i⟩ Ω := fun i ↦ match i with | 0 => L | 1 => L'
+  choose M _ using fun i ↦ (⟨Classical.choice (naturalChart_nonempty ⟨R,1,G i⟩ Ω'), trivial⟩ :
+    ∃ _ : NaturalChart ⟨R,1,G i⟩ Ω', True)
+  choose c hcr _ using fun i ↦
+    existsUnique_chartRestriction φ (G 0) (G 0) (G i) (G i) (hc 0) (hc i) Ω Ω' e he (Ls i) (M i)
+  obtain ⟨F, hF⟩ := restrict_localization a ha e
+  refine ⟨G, hc, Ω, Ω', e, Ls, M, c, F, hg, hg', he, hcr, hF, hd, fun i ↦ ?_⟩
+  match i with
+  | 0 => exact hL
+  | 1 => exact hL'
 
 end Masullo.ADI.EtaleSite

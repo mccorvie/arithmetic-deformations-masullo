@@ -139,6 +139,22 @@ def overSpecBRestrictAlgHom (T : Over (specB H)) {V' V : T.left.Opens} (h : V' �
   letI : Algebra (𝓞 H) Γ(T.left, V') := (overSpecBAlgMap V').toAlgebra
   { (T.left.presheaf.map (homOfLE h).op).hom with commutes' := overSpecBRestrictAlgHom_comm T h }
 
+/-- The ring map underlying the section algebra homomorphism is the map on sections. -/
+theorem overSpecBAlgHom_toRingHom {T₁ T₂ : Over (specB H)} (f : T₁ ⟶ T₂)
+    (V : T₂.left.Opens) :
+    letI : Algebra (𝓞 H) Γ(T₂.left, V) := (overSpecBAlgMap V).toAlgebra
+    letI : Algebra (𝓞 H) Γ(T₁.left, f.left ⁻¹ᵁ V) := (overSpecBAlgMap (f.left ⁻¹ᵁ V)).toAlgebra
+    (overSpecBAlgHom f V).toRingHom = (f.left.app V).hom := by
+  rfl
+
+/-- The ring map underlying the restriction algebra homomorphism is restriction of sections. -/
+theorem overSpecBRestrictAlgHom_toRingHom (T : Over (specB H))
+    {V' V : T.left.Opens} (h : V' ≤ V) :
+    letI : Algebra (𝓞 H) Γ(T.left, V) := (overSpecBAlgMap V).toAlgebra
+    letI : Algebra (𝓞 H) Γ(T.left, V') := (overSpecBAlgMap V').toAlgebra
+    (overSpecBRestrictAlgHom T h).toRingHom = (T.left.presheaf.map (homOfLE h).op).hom := by
+  rfl
+
 /-- Paper: Complete III.4.2.3.2, p. 316. An object `(U ↪ T, γ)` of the ramified crystalline site
 `Cris_A(X/B)`: a closed immersion `i : U ↪ T` over `B` with `U` étale over `X`, equipped with
 compatible `A`-divided powers on the ideal sheaf `ker(𝒪_T → i_* 𝒪_U)` satisfying `c_r I^{⟨r⟩} = 0`
@@ -892,6 +908,32 @@ def ramifiedCrisStructureSheaf (X : Over (specB H)) :
     Sheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H))) :=
   ⟨ramifiedCrisStructurePresheaf M X, ramifiedCrisStructurePresheaf_isSheaf M X⟩
 
+/-- The structure sheaf takes global sections of the ambient thickening. -/
+theorem ramifiedCrisStructureSheaf_obj_def (X : Over (specB H))
+    (T : (RamifiedCrisObj M X)ᵒᵖ) :
+    (ramifiedCrisStructureSheaf M X).obj.obj T =
+      letI : Algebra (𝓞 H) Γ(T.unop.T.left, ⊤) :=
+        (overSpecBAlgMap (T := T.unop.T) ⊤).toAlgebra
+      letI : Module (𝓞 H) Γ(T.unop.T.left, ⊤) := Algebra.toModule
+      (moduleCatLift (𝓞 H)).obj (ModuleCat.of (𝓞 H) Γ(T.unop.T.left, ⊤)) := by
+  rfl
+
+/-- The structure sheaf acts by pullback along the ambient morphism. -/
+theorem ramifiedCrisStructureSheaf_map_def (X : Over (specB H))
+    {T₁ T₂ : (RamifiedCrisObj M X)ᵒᵖ} (f : T₁ ⟶ T₂) :
+    letI : Algebra (𝓞 H) Γ(T₁.unop.T.left, ⊤) :=
+      (overSpecBAlgMap (T := T₁.unop.T) ⊤).toAlgebra
+    letI : Algebra (𝓞 H) Γ(T₂.unop.T.left, ⊤) :=
+      (overSpecBAlgMap (T := T₂.unop.T) ⊤).toAlgebra
+    letI : Module (𝓞 H) Γ(T₁.unop.T.left, ⊤) := Algebra.toModule
+    letI : Module (𝓞 H) Γ(T₂.unop.T.left, ⊤) := Algebra.toModule
+    HEq ((ramifiedCrisStructureSheaf M X).obj.map f)
+      ((moduleCatLift (𝓞 H)).map
+        (ModuleCat.ofHom (R := 𝓞 H) (X := ModuleCat.of (𝓞 H) Γ(T₁.unop.T.left, ⊤))
+          (Y := ModuleCat.of (𝓞 H) Γ(T₂.unop.T.left, ⊤))
+          ((overSpecBAlgHomTop f.unop.t).toLinearMap))) := by
+  rfl
+
 section CohomologyDefs
 
 attribute [local instance] HasDerivedCategory.standard
@@ -929,11 +971,29 @@ def ramifiedCrisSheafCohomology (X : Over (specB H))
   DerivedCategory.Q.obj (((Γ.mapHomologicalComplex (ComplexShape.up ℕ)).obj I).extend
     ComplexShape.embeddingUpNat)
 
+/-- Evaluate derived global sections using the chosen injective resolution. -/
+theorem ramifiedCrisSheafCohomology_eq (X : Over (specB H))
+    (ℱ : Sheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H))))
+    [(sheafToPresheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
+      lim).PreservesZeroMorphisms] :
+    let Γ := sheafToPresheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙ lim
+    let I := (exists_ramifiedCris_injectiveResolution M X ℱ).choose
+    ramifiedCrisSheafCohomology M X ℱ =
+      DerivedCategory.Q.obj (((Γ.mapHomologicalComplex (ComplexShape.up ℕ)).obj I).extend
+        ComplexShape.embeddingUpNat) := by
+  rfl
+
 /-- Paper: Complete III.4.2.3.2, p. 316. Ramified crystalline cohomology over general bases
 `RΓ(Cris_A(X/B), 𝒪)` in `D(B)`. -/
 def ramifiedCrisCohomology (X : Over (specB H)) :
     DerivedCategory (ModuleCat.{1} (ULift.{1} (𝓞 H))) :=
   ramifiedCrisSheafCohomology M X (ramifiedCrisStructureSheaf M X)
+
+/-- Characterizing equation of `ramifiedCrisCohomology`. -/
+theorem ramifiedCrisCohomology_eq (X : Over (specB H)) :
+    ramifiedCrisCohomology M X =
+      ramifiedCrisSheafCohomology M X (ramifiedCrisStructureSheaf M X) := by
+  rfl
 
 /-- Paper: Complete Theorem III.4.2.3.1 (Comparison with ramified crystalline cohomology),
 (III.4.2.3.3), p. 316. For smooth `X/B`, `C_Ad(X) ⊗ᴸ_S B ≃ RΓ(Cris_A(X/B), 𝒪)` in `D(B)`. -/

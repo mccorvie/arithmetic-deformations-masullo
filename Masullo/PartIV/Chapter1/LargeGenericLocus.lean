@@ -23,7 +23,9 @@ variable {F H : Type u} [Field F] [NumberField F] [Field H] [NumberField H] [Alg
 from the larger generic locus to the arithmetic generic fibre induces an
 equivalence on finite étale covers. -/
 theorem restrictLargeToGeneric_isEquivalence :
-    (restrictLargeToGeneric M).IsEquivalence := by sorry
+    (restrictLargeToGeneric M).IsEquivalence :=
+  (restrictLargeToGeneric_isEquivalence_iff_horizontal M).2
+    (restrictLargeToHorizontal_isEquivalence M)
 
 variable (Ω : Type u) [Field Ω] [IsSepClosed Ω]
   [Algebra (HorizontalField (AlgebraicClosure H)) Ω]

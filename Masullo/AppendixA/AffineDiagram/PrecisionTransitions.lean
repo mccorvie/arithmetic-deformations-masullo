@@ -805,7 +805,7 @@ theorem lastObjectToSource_step (σ : Str) (hσ : SpecialNonempty (last.obj σ))
         (resStepN m).map (lastObjectToSource m Ch σ hσ) := by
   sorry
 
-/-- Paper: Complete Lemma A.4.2.11 and Proposition A.4.2.18, pp. 516, 521 and 51. The canonical cochain maps
+/-- Paper: Complete Proposition A.4.2.18, p. 521. The canonical cochain maps
 `L_m(t σ, g) → F_m(σ)` commute strictly with the transitions and the reduction
 `L_{m+1}(R, g) → L_m(R, g)`. -/
 theorem lastObjectMap_step (σ : Str) (hσ : SpecialNonempty (last.obj σ)) :
@@ -830,7 +830,7 @@ theorem lastObjectMap_step (σ : Str) (hσ : SpecialNonempty (last.obj σ)) :
     ((extZ (m + 1)).map (lastObjectToSource (m + 1) Ch σ hσ))
     (lStep m (Ch.chart (last.obj σ))) _ _ hsq
 
-/-- Paper: Complete Lemma A.4.2.11 and Proposition A.4.2.18, pp. 516, 521 and 51. `η` intertwines the transitions
+/-- Paper: Complete Proposition A.4.2.18, p. 521. `η` intertwines the transitions
 `F_{m+1} → F_m` with the reduction `L_{m+1} → L_m`. -/
 theorem lastObjectIso_step (σ : Str) (hσ : SpecialNonempty (last.obj σ)) :
     (lastObjectIso (m + 1) Ch σ hσ).hom ≫ DerivedCategory.Q.map
@@ -863,6 +863,186 @@ theorem fiberStep_witness : ∃ R : AffObj,
   sorry
 
 end Precision
+
+section Pt318Helpers
+
+/-! Lemma 4.1.3 for a polynomial ring whose variables are split into the block of the last
+presentation and a complement, reduced to the two-endpoint lemmas of `Primewise`: the source
+endpoint is the polynomial ring on the complementary variables. -/
+
+/-- The polynomial ring on `n` variables, presented by itself with no equations. -/
+private def pt318_pres (n : ℕ) : Presentation (MvPolynomial (Fin n) S) (MvPolynomial (Fin n) S) where
+  lambda := (toric_polynomial (Fin n)).choose
+  special := (toric_polynomial (Fin n)).choose_spec.1
+  adams_q := fun _ hn ↦ (toric_polynomial (Fin n)).choose_spec.2.1.adams_eq_pow hn
+  flat := inferInstance
+  finiteType := inferInstance
+  smooth := (inferInstance : Algebra.Smooth S (MvPolynomial (Fin n) S))
+  ε := AlgHom.id S (MvPolynomial (Fin n) S)
+  onto := Function.surjective_id
+  arity := 0
+  equation := Fin.elim0
+  generates := by
+    rw [Set.range_eq_empty, Ideal.span_empty]
+    exact ((RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id).symm
+
+private theorem pt318_isEmptyArity (n : ℕ) : IsEmpty (Fin (pt318_pres n).arity) :=
+  inferInstanceAs (IsEmpty (Fin 0))
+
+private theorem pt318_isEmptyAux (n : ℕ) :
+    IsEmpty {j : Fin n // j ∉ Set.range (Function.Embedding.refl (Fin n))} :=
+  ⟨fun j ↦ j.2 ⟨j.1, rfl⟩⟩
+
+/-- The framed presentation of the polynomial ring on `n` variables with no normal variable. -/
+private def pt318_frame (n : ℕ) : FramedPresentation (Graph.identityChart n) where
+  toPolynomialPresentation := ⟨n, pt318_pres n, (toric_polynomial (Fin n)).choose_spec.2.2⟩
+  coord := Function.Embedding.refl _
+  auxiliary := @Equiv.equivOfIsEmpty _ _ (pt318_isEmptyArity n) (pt318_isEmptyAux n)
+  extendsChart := by
+    change (AlgHom.id S (MvPolynomial (Fin n) S)).comp (MvPolynomial.rename id) =
+      (Graph.identityChart n).map
+    rw [MvPolynomial.rename_id, Graph.identityChart_map]
+    rfl
+  regular := by
+    change RingTheory.Sequence.IsRegular (MvPolynomial (Fin n) S)
+      (List.ofFn (Fin.elim0 : Fin 0 → MvPolynomial (Fin n) S))
+    rw [List.ofFn_zero]
+    exact RingTheory.Sequence.IsRegular.nil _ _
+  jacobian := by
+    have := pt318_isEmptyArity n
+    rw [Matrix.det_isEmpty]
+    exact isUnit_one
+
+/-- For every `n` there is a framed presentation with exactly `n` variables, whose algebra maps
+to any `S`-algebra with prescribed images of the variables. -/
+private theorem pt318_exists_frame (n : ℕ) :
+    ∃ (R : Type) (_ : CommRing R) (_ : Algebra S R) (d : ℕ) (g : Chart S R d)
+      (T : FramedPresentation g), T.vars = n ∧
+        ∀ (R₂ : Type) [CommRing R₂] [Algebra S R₂] (w : Fin T.vars → R₂),
+          ∃ f : R →ₐ[S] R₂, ∀ j, f (T.data.ε (MvPolynomial.X j)) = w j :=
+  ⟨MvPolynomial (Fin n) S, inferInstance, inferInstance, n, Graph.identityChart n, pt318_frame n,
+    rfl, fun _ _ _ w ↦ ⟨MvPolynomial.aeval w, fun j ↦ MvPolynomial.aeval_X w j⟩⟩
+
+/-- Two injective families with complementary ranges concatenate to a bijection. -/
+private theorem pt318_append_bijective {n m N : ℕ} (κ : Fin n ↪o Fin N) (β : Fin m ↪o Fin N)
+    (split : ∀ j, j ∈ Set.range κ ↔ j ∉ Set.range β) :
+    Function.Bijective (Fin.append κ β) := by
+  refine ⟨Fin.append_injective_iff.mpr ⟨κ.injective, β.injective, fun i j hij ↦ ?_⟩, fun k ↦ ?_⟩
+  · exact (split _).mp ⟨i, rfl⟩ ⟨j, hij.symm⟩
+  · by_cases hk : k ∈ Set.range β
+    · obtain ⟨j, rfl⟩ := hk
+      exact ⟨Fin.natAdd n j, Fin.append_right _ _ _⟩
+    · obtain ⟨i, rfl⟩ := (split k).mpr hk
+      exact ⟨Fin.castAdd m i, Fin.append_left _ _ _⟩
+
+/-- On the block of the last position the augmentation of the string graph is the chosen last
+presentation. -/
+private theorem pt318_aug_lastBlock (Ch : Choices) (σ : Str) (hs : SpecialNonempty (last.obj σ))
+    (j : Fin (posVars Ch σ hs (Fin.last σ.len))) :
+    aug Ch σ hs (MvPolynomial.X (blockEmb Ch σ hs (Fin.last σ.len) j)) =
+      (posPres Ch σ hs (Fin.last σ.len)).data.ε (MvPolynomial.X j) := by
+  rw [blockEmb_apply]
+  refine (MvPolynomial.aeval_X _ _).trans ?_
+  refine (congrArg (fun s : (Σ i, Fin (posVars Ch σ hs i)) ↦
+    toAlg (σ.arr.map (homOfLE (Fin.le_last s.1)))
+      ((posPres Ch σ hs s.1).data.ε (MvPolynomial.X s.2)))
+    (Equiv.symm_apply_apply finSigmaFinEquiv ⟨Fin.last σ.len, j⟩)).trans ?_
+  have hid : σ.arr.map (homOfLE (Fin.le_last (Fin.last σ.len))) = 𝟙 _ := σ.arr.map_id _
+  exact congrArg (fun F ↦ toAlg F ((posPres Ch σ hs (Fin.last σ.len)).data.ε
+    (MvPolynomial.X j))) hid
+
+/-- Koszul regularity modulo an ideal is transported by a ring isomorphism. -/
+private theorem pt318_koszul_transport {A B : Type} [CommRing A] [CommRing B] (E : A ≃+* B)
+    (I : Ideal A) (J : Ideal B) (hIJ : J = I.map (E : A →+* B)) {r : ℕ} (u : Fin r → A)
+    (hu : Koszul.IsKoszulRegular fun i ↦ Ideal.Quotient.mk I (u i)) :
+    Koszul.IsKoszulRegular fun i ↦ Ideal.Quotient.mk J (E (u i)) := by
+  let F : A ⧸ I ≃+* B ⧸ J := Ideal.quotientEquiv I J E hIJ
+  let : Algebra (A ⧸ I) (B ⧸ J) := F.toRingHom.toAlgebra
+  have : Module.Flat (A ⧸ I) (B ⧸ J) := RingHom.Flat.of_bijective F.bijective
+  exact Koszul.isKoszulRegular_map_of_flat (fun i ↦ Ideal.Quotient.mk I (u i)) hu
+
+/-- The list of Lemma A.4.1.3 for a polynomial ring over `S_(p)` whose variables are split into
+a block `β` carrying a framed presentation and a complementary block `κ`, with arbitrary lifts
+of the images of the `κ`-variables. -/
+private theorem pt318_split_list (p : Nat.Primes) {R₂ : Type} [CommRing R₂] [Algebra S R₂] {d : ℕ}
+    {g : Chart S R₂ d} (T : FramedPresentation g) {N n : ℕ} (κ : Fin n → Fin N)
+    (β : Fin T.vars → Fin N) (hb : Function.Bijective (Fin.append κ β))
+    (ψ : MvPolynomial (Fin N) (Sp p) →ₐ[Sp p] Sp p ⊗[S] R₂)
+    (hβ : ∀ j, ψ (MvPolynomial.X (β j)) = (1 : Sp p) ⊗ₜ[S] T.data.ε (MvPolynomial.X j))
+    (w : Fin n → R₂) (hκ : ∀ j, ψ (MvPolynomial.X (κ j)) = (1 : Sp p) ⊗ₜ[S] w j)
+    (a : Fin n → MvPolynomial (Fin T.vars) (Sp p))
+    (ha : ∀ j, epsAt p T.toPolynomialPresentation (a j) = (1 : Sp p) ⊗ₜ[S] w j)
+    (v : Fin (T.data.arity + n) → MvPolynomial (Fin N) (Sp p))
+    (hv : v = Fin.append (fun i ↦ MvPolynomial.rename β (toSp p _ (T.data.equation i)))
+      (fun j ↦ MvPolynomial.X (κ j) - MvPolynomial.rename β (a j))) :
+    Ideal.span (Set.range v) = RingHom.ker ψ.toRingHom ∧
+    RingTheory.Sequence.IsRegular (MvPolynomial (Fin N) (Sp p)) (List.ofFn v) ∧
+    Koszul.IsKoszulRegular (fun i ↦ Ideal.Quotient.mk
+      (Ideal.span {algebraMap S (MvPolynomial (Fin N) (Sp p)) h}) (v i)) ∧
+    Koszul.IsKoszulRegular (fun i ↦ Ideal.Quotient.mk
+      (phIdeal p (MvPolynomial (Fin N) (Sp p))) (v i)) := by
+  obtain ⟨R₁, _, _, d₁, g₁, T₁, rfl, hT₁⟩ := pt318_exists_frame n
+  obtain ⟨f, hf⟩ := hT₁ R₂ w
+  have hlift : ∀ i, epsAt p T.toPolynomialPresentation (a i) =
+      (1 : Sp p) ⊗ₜ[S] f (T₁.data.ε (MvPolynomial.X i)) := fun i ↦ by rw [ha, hf]
+  let E : MvPolynomial (Fin (T₁.vars + T.vars)) (Sp p) ≃ₐ[Sp p] MvPolynomial (Fin N) (Sp p) :=
+    MvPolynomial.renameEquiv (Sp p) (Equiv.ofBijective _ hb)
+  have hEX : ∀ k, E (MvPolynomial.X k) = MvPolynomial.X (Fin.append κ β k) := fun k ↦
+    MvPolynomial.rename_X _ _
+  have hEt : ∀ b, E (targetInclusion p T₁ T b) = MvPolynomial.rename β b := by
+    have : E.toAlgHom.comp (targetInclusion p T₁ T) = MvPolynomial.rename β := by
+      refine MvPolynomial.algHom_ext fun j ↦ ?_
+      change E (MvPolynomial.rename (Fin.natAdd T₁.vars) (MvPolynomial.X j)) = _
+      rw [MvPolynomial.rename_X, hEX, Fin.append_right, MvPolynomial.rename_X]
+    exact fun b ↦ AlgHom.congr_fun this b
+  have hvE : ∀ k, v k = E (graphList p T₁ T a k) := by
+    intro k
+    rw [hv, graphList]
+    refine Fin.addCases (fun k ↦ ?_) (fun i ↦ ?_) k
+    · rw [Fin.append_left, Fin.append_left, hEt]
+    · rw [Fin.append_right, Fin.append_right, map_sub, hEt, hEX, Fin.append_left]
+  have hψ : ∀ z, ψ (E z) = graphAug p T₁ T f z := by
+    have : ψ.comp E.toAlgHom = graphAug p T₁ T f := by
+      refine MvPolynomial.algHom_ext fun k ↦ ?_
+      change ψ (E (MvPolynomial.X k)) = _
+      rw [hEX, graphAug, MvPolynomial.aeval_X]
+      refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k
+      · rw [Fin.append_left, Fin.append_left, hκ, hf]
+      · rw [Fin.append_right, Fin.append_right, hβ]
+    exact fun z ↦ AlgHom.congr_fun this z
+  obtain ⟨hspan, hreg⟩ := graphList_regular p T₁ T f a hlift
+  have hmapS : ∀ s : S, E (algebraMap S _ s) = algebraMap S _ s := fun s ↦ by
+    rw [IsScalarTower.algebraMap_apply S (Sp p) (MvPolynomial (Fin (T₁.vars + T.vars)) (Sp p)),
+      AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply]
+  obtain rfl : v = fun k ↦ E (graphList p T₁ T a k) := funext hvE
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have hr : Ideal.span (Set.range fun k ↦ E (graphList p T₁ T a k)) =
+        Ideal.map E (graphIdeal p T₁ T f) := by
+      rw [← hspan, Ideal.map_span, ← Set.range_comp]
+      rfl
+    ext z
+    rw [hr, Ideal.mem_map_of_equiv]
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact (hψ x).trans hx
+    · intro hz
+      obtain ⟨x, rfl⟩ := E.surjective z
+      exact ⟨x, (hψ x).symm.trans hz, rfl⟩
+  · have hl : List.ofFn (fun k ↦ E (graphList p T₁ T a k)) =
+        (List.ofFn (graphList p T₁ T a)).map E := List.map_ofFn.symm
+    rw [hl]
+    exact (E.toAddEquiv.isRegular_congr (List.forall₂_map_right_iff.mpr
+      (List.forall₂_same.mpr fun r _ x ↦ map_mul E r x))).mp hreg
+  · refine pt318_koszul_transport E.toRingEquiv _ _ ?_ _
+      (graphList_koszul_mod_h p T₁ T f a hlift)
+    rw [Ideal.map_span, Set.image_singleton]
+    exact congrArg (fun z ↦ Ideal.span {z}) (hmapS h).symm
+  · refine pt318_koszul_transport E.toRingEquiv _ _ ?_ _
+      (graphList_koszul_mod_ph p T₁ T f a hlift)
+    rw [phIdeal, phIdeal, Ideal.map_span, Set.image_pair]
+    exact congrArg₂ (fun y z ↦ Ideal.span {y, z}) (map_natCast E _).symm (hmapS h).symm
+
+end Pt318Helpers
 
 /-! ### Compatibility of the evaluations with the precision transitions; string extensions of
 Lemmas 4.1.3 and 4.1.9 -/
@@ -907,7 +1087,13 @@ theorem regularWithLifts (σ : Str) (hs : SpecialNonempty (last.obj σ))
       (Ideal.span {algebraMap S Pₚ[vars Ch σ hs] h}) (v i)) ∧
     Koszul.IsKoszulRegular (fun i ↦ Ideal.Quotient.mk
       (phIdeal p Pₚ[vars Ch σ hs]) (v i)) := by
-  sorry
+  have hX : ∀ k, augAt Ch p σ hs (MvPolynomial.X k) =
+      (1 : Sp p) ⊗ₜ[S] aug Ch σ hs (MvPolynomial.X k) := fun k ↦ MvPolynomial.aeval_X _ k
+  exact pt318_split_list p (posPres Ch σ hs (Fin.last σ.len)) κ
+    (blockEmb Ch σ hs (Fin.last σ.len)) (pt318_append_bijective κ _ split) (augAt Ch p σ hs)
+    (fun j ↦ (hX _).trans (congrArg _ (pt318_aug_lastBlock Ch σ hs j)))
+    (fun j ↦ aug Ch σ hs (MvPolynomial.X (κ j))) (fun j ↦ hX _) a (fun j ↦ (ha j).trans (hX _))
+    _ rfl
 
 /-- Paper: Complete Lemma A.4.1.10, p. 509, `lem:primeaff-lastvertex`, applied to the
 faces of Definition 4.2.3, p. 45. A face `ι : τ → σ` of strings inducing the identity on the last

@@ -144,10 +144,12 @@ theorem qInt_unit_mod (p m : ℕ) (_ : p.Prime) (_ : m + 1 < p) :
     exact Ideal.Quotient.eq_zero_iff_mem.mpr
       (Ideal.mem_span_singleton.mpr (dvd_mul_right _ _))
 
--- TODO(later): Lemma 9.5.1 (p. 29): the canonical continuous evaluation
--- `E → J_s[1/p][h]/h^m` of the mixed completed `q`-PD envelope of `(h, I)` in `P⁰⟦h⟧`,
--- its compatibilities, and its integrality for `s = 0`, `p > m + 1` and for
--- `m = 1, s = 0`. Needs the mixed envelope over the `p`-completed tensor powers of `R`.
+-- Lemma 9.5.1 (p. 29): the canonical continuous evaluation `E → J_s[1/p][h]/h^m` of the
+-- mixed completed `q`-PD envelope of `(h, I)` in `P⁰⟦h⟧`, its compatibilities and its
+-- integrality for `s = 0`, `p > m + 1` and for `m = 1, s = 0`, is now stated via `MixedTriple`:
+-- `Masullo.ADII.Scholze.MixedTriple.jet_exists` (`MixedTriple/Jets.lean`), `jet_diagonal`
+-- (`MixedTriple/Truncation.lean`) and `diagonal_integral`
+-- (`MixedTriple/Integral.lean`).
 
 /-! ### Example 9.5.1 -/
 

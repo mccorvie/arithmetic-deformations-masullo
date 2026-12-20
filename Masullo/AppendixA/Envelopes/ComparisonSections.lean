@@ -1402,21 +1402,590 @@ theorem ell_apply (r : ℕ) (J : Fin r ↪o Fin d) (I : Fin r ↪o Fin T.vars) (
 /-- Paper: Complete Definition A.3.4.1, p. 484. The comparison from chart to envelope complex. -/
 @[expose] def j : g.complex ⟶ T.complex := T.ell ≫ T.k
 
+section
+open KaehlerDifferential MvPolynomial RingTheory.Sequence
+
+/-- In the transitivity sequence the isomorphism on differentials kills both
+relative cotangent groups. Smoothness then gives flatness. -/
+private theorem exChart_flat {B V A : Type} [CommRing B] [CommRing V] [CommRing A]
+    [Algebra B V] [Algebra B A] [Algebra V A] [IsScalarTower B V A]
+    [Algebra.FiniteType B V] [Algebra.Smooth B A]
+    (h : Function.Bijective (mapBaseChange B V A)) : Module.Flat V A := by
+  have hh : Subsingleton (Algebra.H1Cotangent V A) := subsingleton_of_forall_eq 0 fun z => by
+    obtain ⟨w, hw⟩ := (Algebra.H1Cotangent.exact_map_δ B V A z).mp <| h.1 <| by
+      rw [map_zero]
+      exact (Algebra.H1Cotangent.exact_δ_mapBaseChange B V A).apply_apply_eq_zero z
+    rw [← hw, Subsingleton.elim w 0, map_zero]
+  have : Subsingleton Ω[A⁄V] := subsingleton_of_forall_eq 0 fun z => by
+    obtain ⟨x, rfl⟩ := map_surjective B V A z
+    obtain ⟨y, rfl⟩ := h.2 x
+    exact (exact_mapBaseChange_map B V A).apply_apply_eq_zero y
+  have : Algebra.Smooth V A := ⟨⟨inferInstance, hh⟩,
+    Algebra.FinitePresentation.of_restrict_scalars_finitePresentation B V A⟩
+  infer_instance
+
+variable {B A : Type} [CommRing B] [CommRing A] {n : ℕ}
+local notation "Z" => MvPolynomial (Fin n) B
+
+private theorem exChart_weak [Algebra B A] [Algebra.Smooth B A]
+    (b : Module.Basis (Fin n) A Ω[A⁄B]) (a : Fin n → A)
+    (hu : IsUnit (Matrix.of fun i j ↦ b.repr (D B A (a j)) i).det) :
+    IsWeaklyRegular A (List.ofFn a) := by
+  let φ := (aeval (R := B) a).toRingHom
+  let : Algebra Z A := φ.toAlgebra
+  let : IsScalarTower B Z A := IsScalarTower.of_algebraMap_eq fun x ↦ (aeval_C a x).symm
+  have he (j : Fin n) : algebraMap Z A (X j) = a j := aeval_X a j
+  let c := (mvPolynomialBasis B (Fin n)).baseChange A
+  have hd : IsUnit (LinearMap.toMatrix c b (mapBaseChange B Z A)).det := by
+    suffices h : LinearMap.toMatrix c b (mapBaseChange B Z A) =
+        Matrix.of (fun i j ↦ b.repr (D B A (a j)) i) by rwa [h]
+    ext i j
+    rw [LinearMap.toMatrix_apply, Module.Basis.baseChange_apply, mvPolynomialBasis_apply,
+      mapBaseChange_tmul, one_smul, map_D, he, Matrix.of_apply]
+  have : Module.Flat Z A := exChart_flat (B := B) (LinearEquiv.ofIsUnitDet hd).bijective
+  have hr := (isWeaklyRegular_map_X (R := B) _ (List.nodup_finRange n)).of_flat («S» := A)
+  simpa only [List.map_map, Function.comp_def, he, List.ofFn_eq_map] using hr
+
+private theorem exChart_local [Algebra B A] [Algebra Z A] [IsScalarTower B Z A]
+    (f : Fin n → Z) (s : Z) [IsLocalization.Away s A]
+    (hs : s = (Matrix.of fun i j ↦ pderiv i (f j)).det) :
+    IsWeaklyRegular A (List.ofFn fun i ↦ algebraMap Z A (f i)) := by
+  have : Algebra.Etale Z A := Algebra.Etale.of_isLocalizationAway s
+  have : Algebra.Smooth B A := Algebra.Smooth.comp B Z A
+  let b := ((mvPolynomialBasis B (Fin n)).baseChange A).map
+    (tensorKaehlerEquivOfFormallyEtale B Z A)
+  apply exChart_weak b
+  have hu := IsLocalization.Away.algebraMap_isUnit («S» := A) s
+  rw [hs, RingHom.map_det] at hu
+  suffices h : Matrix.of (fun i j ↦ b.repr (D B A (algebraMap Z A (f j))) i) =
+      (Matrix.of fun i j ↦ pderiv i (f j)).map (algebraMap Z A) by rwa [h]
+  ext i j
+  simp only [b, Matrix.of_apply, Matrix.map_apply, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    tensorKaehlerEquivOfFormallyEtale_symm_D_algebraMap, Module.Basis.baseChange_repr_tmul,
+    mvPolynomialBasis_repr_apply, Algebra.smul_def, mul_one]
+
+end
+
+section
+open MvPolynomial RingTheory.Sequence
+variable {B R : Type} [CommRing B] [CommRing R] [Algebra B R] {n : ℕ}
+local notation "Z" => MvPolynomial (Fin n) B
+
+/-- In relative dimension zero the relation map is bijective. Reindex the
+variables along it to use the same indices for variables and equations. -/
+private theorem exChart_square [Algebra.Etale B R] :
+    ∃ (k : ℕ) (f : Fin k → MvPolynomial (Fin k) B)
+      (ε : MvPolynomial (Fin k) B →ₐ[B] R), Function.Surjective ε ∧
+      Ideal.span (Set.range f) = RingHom.ker ε.toRingHom ∧
+      IsUnit (ε (Matrix.of fun i j ↦ pderiv i (f j)).det) := by
+  obtain ⟨ι, σ, _, _, Q, hQ⟩ :=
+    (Algebra.Etale.iff_isStandardSmoothOfRelativeDimension_zero (R := B) («S» := R)).mp
+      inferInstance |>.out
+  have he : Nat.card σ = Nat.card ι := by
+    have hle := Q.card_relations_le_card_vars_of_isFinite
+    have hdim : Nat.card ι - Nat.card σ = 0 := hQ
+    omega
+  let e := Equiv.ofBijective Q.map ((Nat.bijective_iff_injective_and_card _).2 ⟨Q.map_inj, he⟩)
+  let d := (Finite.equivFin σ).symm
+  let W := Q.reindex (d.trans e) d
+  have hw (i) : W.map i = i := by
+    change d.symm (e.symm (e (d i))) = i
+    rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+  refine ⟨_, W.relation, aeval W.val, ?_, ?_, ?_⟩
+  · intro r
+    obtain ⟨p, hp⟩ := W.algebraMap_surjective r
+    exact ⟨p, (W.algebraMap_apply p).symm.trans hp⟩
+  · exact W.span_range_relation_eq_ker.trans W.ker_eq_ker_aeval_val
+  · have hu := W.jacobian_isUnit
+    have h : W.jacobiMatrix = Matrix.of fun i j ↦ pderiv i (W.relation j) := by
+      ext i j
+      rw [Algebra.PreSubmersivePresentation.jacobiMatrix_apply, hw, Matrix.of_apply]
+    rwa [Algebra.PreSubmersivePresentation.jacobian_eq_jacobiMatrix_det, h,
+      Algebra.Generators.algebraMap_apply] at hu
+
+private theorem exChart_transport {A C : Type} [CommRing A] [CommRing C]
+    (e : A ≃+* C) (φ : C →+* R) (v : Fin n → A)
+    (hk : Ideal.span (Set.range (e ∘ v)) = RingHom.ker φ)
+    (hr : IsWeaklyRegular C (List.ofFn (e ∘ v))) :
+    Ideal.span (Set.range v) = RingHom.ker (φ.comp e.toRingHom) ∧
+      IsWeaklyRegular A (List.ofFn v) := by
+  constructor
+  · rw [← (Ideal.span (Set.range v)).comap_map_of_bijective e e.bijective,
+      Ideal.map_span, ← Set.range_comp, hk]
+    rfl
+  · rw [← List.map_ofFn] at hr
+    exact (e.toAddEquiv.isWeaklyRegular_congr (List.forall₂_map_right_iff.mpr
+      (List.forall₂_same.mpr fun r _ x ↦ map_mul e r x))).mpr hr
+
+open Polynomial in
+private theorem exChart_kernel {A : Type} [CommRing A] (ε : A →+* R)
+    (f : Fin n → A) (hk : Ideal.span (Set.range f) = RingHom.ker ε)
+    (s t : A) (ht : ε (s * t) = 1) :
+    Ideal.span (Set.range (Fin.cons (Polynomial.C s * Polynomial.X - 1) (Polynomial.C ∘ f) :
+      Fin (n+1) → Polynomial A)) = RingHom.ker (ε.comp (evalRingHom t)) := by
+  let v : Fin (n+1) → Polynomial A := Fin.cons (Polynomial.C s * Polynomial.X - 1) (Polynomial.C ∘ f)
+  let I := Ideal.span (Set.range v)
+  have hv (i) : v i ∈ I := Ideal.subset_span (Set.mem_range_self i)
+  have hc : RingHom.ker ε ≤ I.comap Polynomial.C := by
+    rw [← hk, Ideal.span_le]
+    rintro _ ⟨i, rfl⟩
+    change Polynomial.C (f i) ∈ I
+    simpa only [v, Fin.cons_succ, Function.comp_apply] using hv i.succ
+  have hx : Polynomial.X - Polynomial.C t ∈ I := by
+    have h1 : Polynomial.C (s * t - 1) ∈ I :=
+      hc (show s * t - 1 ∈ RingHom.ker ε by rw [RingHom.mem_ker, map_sub, ht, map_one, sub_self])
+    have h0 : Polynomial.C s * Polynomial.X - 1 ∈ I := hv 0
+    convert I.sub_mem (I.mul_mem_left (Polynomial.C t) h0) (I.mul_mem_left Polynomial.X h1) using 1
+    rw [map_sub, map_one, map_mul]
+    ring
+  apply le_antisymm
+  · rw [Ideal.span_le]
+    rintro _ ⟨i, rfl⟩
+    apply RingHom.mem_ker.mpr
+    rw [RingHom.comp_apply, coe_evalRingHom]
+    cases i using Fin.cases with
+    | zero =>
+      rw [Fin.cons_zero, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C,
+        Polynomial.eval_X, Polynomial.eval_one, map_sub, ht, map_one, sub_self]
+    | succ i =>
+      rw [Fin.cons_succ, Function.comp_apply, Polynomial.eval_C]
+      apply RingHom.mem_ker.mp
+      rw [← hk]
+      exact Ideal.subset_span (Set.mem_range_self i)
+  · intro p hp
+    have h : Polynomial.C (Polynomial.eval t p) ∈ I := hc hp
+    exact (I.sub_mem_iff_left h).mp (I.mem_of_dvd X_sub_C_dvd_sub_C_eval hx)
+
+open scoped Pointwise in
+/-- Modulo the first equation the ambient polynomial ring is the localization
+where the remaining equations form a system of smooth coordinates. -/
+private theorem exChart_regular [IsDomain B] (f : Fin n → Z) (s : Z)
+    (hs : s = (Matrix.of fun i j ↦ pderiv i (f j)).det) :
+    IsWeaklyRegular (Polynomial Z) (List.ofFn (Fin.cons (Polynomial.C s * Polynomial.X - 1)
+      (Polynomial.C ∘ f) : Fin (n+1) → Polynomial Z)) := by
+  let p := Polynomial.C s * Polynomial.X - 1
+  rw [List.ofFn_cons, isWeaklyRegular_cons_iff]
+  constructor
+  · have h : p ≠ 0 := by
+      intro h
+      have := congrArg (Polynomial.eval 0) h
+      simp only [p, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X,
+        mul_zero, Polynomial.eval_one, zero_sub, Polynomial.eval_zero, neg_eq_zero,
+        one_ne_zero] at this
+    exact mul_right_injective₀ h
+  · have : IsLocalization.Away s (AdjoinRoot p) := IsLocalization.adjoin_inv s
+    have hr := exChart_local (A := AdjoinRoot p) f s hs
+    have he : p • (⊤ : Submodule (Polynomial Z) (Polynomial Z)) = Ideal.span {p} := by
+      rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_eq_mul, Ideal.mul_top]
+    let e := Submodule.quotEquivOfEq _ _ he
+    apply (e.isWeaklyRegular_congr _).mpr
+    apply (isWeaklyRegular_map_algebraMap_iff (Polynomial Z ⧸ Ideal.span {p}) _ _).mp
+    rw [List.map_ofFn]
+    exact hr
+
+end
+
+section
+open MvPolynomial RingTheory.Sequence
+variable {B R : Type} [CommRing B] [CommRing R] [Algebra B R] {n : ℕ}
+local notation "Z" => MvPolynomial (Fin n) B
+local notation "W" => MvPolynomial (Fin (n+1)) B
+
+private theorem exChart_det (f : Fin n → Z) (s : Z)
+    (hs : s = (Matrix.of fun i j ↦ pderiv i (f j)).det)
+    (v : Fin (n+1) → W) (h0 : v 0 = rename Fin.succ s * X 0 - 1)
+    (hv : ∀ i : Fin n, v i.succ = rename Fin.succ (f i)) :
+    (Matrix.of fun i j ↦ pderiv i (v j)).det = rename Fin.succ s * rename Fin.succ s := by
+  have hz (p : Z) : pderiv 0 (rename Fin.succ p) = 0 := by
+    apply pderiv_eq_zero_of_notMem_vars
+    intro hm
+    obtain ⟨i, -, hi⟩ := Finset.mem_image.mp (vars_rename _ _ hm)
+    exact i.succ_ne_zero hi
+  rw [Matrix.det_succ_row_zero, Finset.sum_eq_single 0]
+  · simp only [Fin.val_zero, pow_zero, one_mul, Matrix.of_apply, h0, map_sub, pderiv_mul,
+      hz, pderiv_X_self, mul_one, zero_mul, zero_add, Derivation.map_one_eq_zero,
+      sub_zero, Fin.succAbove_zero]
+    congr 1
+    conv_rhs => rw [hs, AlgHom.map_det]
+    congr 1
+    apply Matrix.ext
+    intro i j
+    simp only [Matrix.submatrix_apply, Matrix.of_apply, hv, pderiv_rename (Fin.succ_injective n)]
+    rfl
+  · intro i _ hi
+    obtain ⟨j, rfl⟩ := Fin.exists_succ_eq_of_ne_zero hi
+    rw [Matrix.of_apply, hv, hz, mul_zero, zero_mul]
+  · exact fun hn ↦ (hn (Finset.mem_univ _)).elim
+
+/-- Adjoin an inverse of the determinant. Its equation comes first, even when
+the starting square presentation has no variables. -/
+private theorem exChart_augment [IsDomain B] (f : Fin n → Z)
+    (ε : Z →ₐ[B] R) (ho : Function.Surjective ε)
+    (hk : Ideal.span (Set.range f) = RingHom.ker ε.toRingHom)
+    (hu : IsUnit (ε (Matrix.of fun i j ↦ pderiv i (f j)).det)) :
+    ∃ (v : Fin (n+1) → W) (ψ : W →ₐ[B] R), Function.Surjective ψ ∧
+      Ideal.span (Set.range v) = RingHom.ker ψ.toRingHom ∧ IsWeaklyRegular W (List.ofFn v) ∧
+      IsUnit (ψ (Matrix.of fun i j ↦ pderiv i (v j)).det) := by
+  let s := (Matrix.of fun i j ↦ pderiv i (f j)).det
+  obtain ⟨t, ht⟩ := ho (↑hu.unit⁻¹)
+  let e := MvPolynomial.finSuccEquiv B n
+  let φ := ε.comp ((Polynomial.aeval (R := Z) t).restrictScalars B)
+  let v : Fin (n+1) → W := Fin.cons (rename Fin.succ s * X 0 - 1) (rename Fin.succ ∘ f)
+  have hc (p : Z) : e (rename Fin.succ p) = Polynomial.C p := by
+    induction p using MvPolynomial.induction_on with
+    | C a => simp only [e, rename_C, finSuccEquiv_apply, eval₂Hom_C, RingHom.comp_apply]
+    | add p q hp hq => rw [map_add, map_add, hp, hq, map_add]
+    | mul_X p i hp => rw [map_mul, map_mul, hp, rename_X, finSuccEquiv_X_succ, map_mul]
+  have he : e.toRingEquiv ∘ v = (Fin.cons (Polynomial.C s * Polynomial.X - 1)
+      (Polynomial.C ∘ f) : Fin (n+1) → Polynomial Z) := by
+    funext i
+    cases i using Fin.cases <;>
+      simp only [Function.comp_apply, AlgEquiv.coe_toRingEquiv, v, Fin.cons_zero,
+        Fin.cons_succ, map_sub, map_mul, map_one, hc,
+        show e (X 0) = Polynomial.X from finSuccEquiv_X_zero]
+  have hφ (p : Z) : φ (Polynomial.C p) = ε p := by
+    simp only [φ, AlgHom.comp_apply, AlgHom.restrictScalars_apply, Polynomial.aeval_C,
+      Algebra.algebraMap_self, RingHom.id_apply]
+  have hst : ε (s * t) = 1 := by
+    rw [map_mul, ht]
+    exact hu.mul_val_inv
+  obtain ⟨hk', hr⟩ := exChart_transport e.toRingEquiv φ.toRingHom v
+    (by rw [he]; exact exChart_kernel ε.toRingHom f hk s t hst)
+    (by rw [he]; exact exChart_regular f s rfl)
+  refine ⟨v, φ.comp e.toAlgHom, ?_, hk', hr, ?_⟩
+  · intro r
+    obtain ⟨x, rfl⟩ := ho r
+    exact ⟨rename Fin.succ x, (congrArg φ (hc x)).trans (hφ x)⟩
+  · rw [exChart_det f s rfl v (Fin.cons_zero _ _) (fun i ↦ Fin.cons_succ _ _ _), map_mul]
+    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hc, hφ]
+    exact hu.mul hu
+
+end
+
+section
+open MvPolynomial RingTheory.Sequence
+variable {n d : ℕ}
+local notation "B" => P[d]
+local notation "Z" => MvPolynomial (Fin n) B
+
+private def exChart_aux (n d : ℕ) :
+    Fin n ≃ {j : Fin (n+d) // j ∉ Set.range (Fin.natAdd n : Fin d → Fin (n+d))} :=
+  Equiv.ofBijective (fun i ↦ ⟨Fin.castAdd d i, by
+    rintro ⟨k, hk⟩
+    have := congrArg Fin.val hk
+    simp only [Fin.val_natAdd, Fin.val_castAdd] at this
+    omega⟩) (by
+      refine ⟨fun i j h ↦ Fin.castAdd_injective n d (congrArg Subtype.val h), ?_⟩
+      rintro ⟨j, hj⟩
+      by_cases h : j.val < n
+      · exact ⟨⟨j.val, h⟩, Subtype.ext (Fin.ext rfl)⟩
+      · exact (hj ⟨⟨j.val - n, by omega⟩, Fin.ext (by simp only [Fin.val_natAdd]; omega)⟩).elim)
+
+private def exChart_split (n d : ℕ) : P[n+d] ≃ₐ[S] MvPolynomial (Fin n) P[d] :=
+  (renameEquiv S finSumFinEquiv.symm).trans (sumAlgEquiv S (Fin n) (Fin d))
+
+private theorem exChart_partial (i : Fin n) (p : P[n+d]) :
+    exChart_split n d (pderiv (Fin.castAdd d i) p) = pderiv i (exChart_split n d p) := by
+  simp only [exChart_split, AlgEquiv.trans_apply, renameEquiv_apply, pderiv_sumAlgEquiv,
+    ← pderiv_rename finSumFinEquiv.symm.injective, finSumFinEquiv_symm_apply_castAdd]
+
+variable {R : Type} [CommRing R] [Algebra S R]
+
+private theorem exChart_jacobian [Algebra B R] [IsScalarTower S B R]
+    (v : Fin n → Z) (ψ : Z →ₐ[B] R)
+    (hu : IsUnit (ψ (Matrix.of fun i j ↦ pderiv i (v j)).det)) :
+    let e := exChart_split n d
+    let w := e.symm ∘ v
+    let ε := (ψ.restrictScalars S).comp e.toAlgHom
+    IsUnit (Matrix.of fun i j ↦ ε (pderiv (Fin.castAdd d j) (w i))).det := by
+  intro e w ε
+  rw [AlgHom.map_det] at hu
+  rw [← Matrix.det_transpose]
+  convert hu using 2
+  apply Matrix.ext
+  intro i j
+  simp only [Matrix.transpose_apply, Matrix.of_apply, ε, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, e, w, Function.comp_apply,
+    exChart_partial, AlgEquiv.apply_symm_apply]
+  rfl
+
+/-- Flatten the tower with the auxiliary variables first and the retained chart
+variables last. Nontriviality gives properness of the final ideal. -/
+private theorem exChart_frame [Nontrivial R] (g : Chart S R d) [Algebra B R] [IsScalarTower S B R]
+    (hg : ∀ x, algebraMap B R x = g.map x)
+    (v : Fin n → Z) (ψ : Z →ₐ[B] R) (ho : Function.Surjective ψ)
+    (hk : Ideal.span (Set.range v) = RingHom.ker ψ.toRingHom)
+    (hr : IsWeaklyRegular Z (List.ofFn v))
+    (hu : IsUnit (ψ (Matrix.of fun i j ↦ pderiv i (v j)).det)) :
+    ∃ T : FramedPresentation g, T.data.arity = n ∧ T.vars = n+d := by
+  let e := exChart_split n d
+  let w := e.symm ∘ v
+  have hw : e.toRingEquiv ∘ w = v := funext fun i ↦ e.apply_symm_apply (v i)
+  obtain ⟨hk', hr'⟩ := exChart_transport e.toRingEquiv ψ.toRingHom w
+    (by rwa [hw]) (by rwa [hw])
+  let ε := (ψ.restrictScalars S).comp e.toAlgHom
+  have he : ε.comp (rename (Fin.natAdd n : Fin d → Fin (n+d))) = g.map := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    simp only [ε, e, exChart_split, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+      AlgEquiv.coe_toAlgHom, AlgEquiv.trans_apply, rename_X, renameEquiv_apply,
+      finSumFinEquiv_symm_apply_natAdd, sumAlgEquiv_X_inr]
+    exact (ψ.commutes _).trans (hg _)
+  have hj := exChart_jacobian v ψ hu
+  let V : Presentation P[n+d] R :=
+    { lambda := (toric_polynomial (Fin (n+d))).choose
+      special := (toric_polynomial (Fin (n+d))).choose_spec.1
+      adams_q := fun _ hn ↦ (toric_polynomial (Fin (n+d))).choose_spec.2.1.adams_eq_pow hn
+      flat := inferInstance
+      finiteType := inferInstance
+      smooth := g.smooth
+      ε := ε
+      onto := ho.comp e.surjective
+      arity := n
+      equation := w
+      generates := hk' }
+  have hreg : IsRegular P[n+d] (List.ofFn w) := by
+    refine ⟨hr', ?_⟩
+    rw [Ideal.smul_eq_mul, Ideal.mul_top, show Ideal.ofList (List.ofFn w) =
+        Ideal.span (Set.range w) by simp only [Ideal.ofList, List.mem_ofFn, Set.range], hk']
+    exact (RingHom.ker_ne_top _).symm
+  exact ⟨{ toPolynomialPresentation := ⟨n+d, V, (toric_polynomial (Fin (n+d))).choose_spec.2.2⟩
+           coord := ⟨Fin.natAdd n, Fin.natAdd_injective d n⟩
+           auxiliary := exChart_aux n d
+           extendsChart := he
+           regular := hreg
+           jacobian := hj }, rfl, rfl⟩
+
+end
+
 /-- Paper: Complete Lemma A.3.4.2, p. 484. Every nonzero smooth algebra with a chart admits such
 a presentation. The auxiliary coordinates consist of Z₁,…,Zₙ and one inverse variable. -/
 theorem exists_of_chart (g : Chart S R d) [Nontrivial R] :
-    ∃ T : FramedPresentation g, 0 < T.data.arity := by sorry
+    ∃ T : FramedPresentation g, 0 < T.data.arity := by
+  let : Algebra P[d] R := g.map.toRingHom.toAlgebra
+  let : IsScalarTower S P[d] R := IsScalarTower.of_algHom g.map
+  let : Algebra.Etale P[d] R := g.etale.toAlgebra
+  obtain ⟨n, f, ε, ho, hk, hu⟩ := exChart_square (B := P[d]) (R := R)
+  obtain ⟨v, ψ, ho', hk', hr, hu'⟩ := exChart_augment f ε ho hk hu
+  obtain ⟨T, ht, -⟩ := exChart_frame g (fun _ ↦ rfl) v ψ ho' hk' hr hu'
+  exact ⟨T, ht.symm ▸ Nat.succ_pos n⟩
+
+section
+
+local notation "M" => T.data.completedModule
+local notation "L" => LinearMap.comp (T.coeffMap.restrictScalars S) T.sectionMap.toLinearMap
+
+/-- Sum the basis-wedge formula over all source coordinates. The determinant
+accounts for the order of the image even when the chart embedding is unsorted. -/
+private theorem j_entry (r : ℕ) (x : (Fin r ↪o Fin d) → Rhat) (I : Fin r ↪o Fin T.vars) :
+    T.j.f r x I = ∑ J : Fin r ↪o Fin d,
+      (Matrix.of fun s t : Fin r ↦ if I s = T.coord (J t) then (1 : S) else 0).det • (L) (x J) := by
+  let v (J : Fin r ↪o Fin d) : (Fin r ↪o Fin d) → Rhat := fun K ↦ if K = J then x J else 0
+  have hv : x = ∑ J, v J := by
+    funext K
+    simp only [Finset.sum_apply, v, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  let f : ((Fin r ↪o Fin d) → Rhat) →ₗ[S] M :=
+    (LinearMap.proj I).comp (T.j.f r).hom
+  refine (congrArg f hv).trans ((map_sum f v _).trans (Finset.sum_congr rfl fun J _ ↦ ?_))
+  have hK := T.ordinary_maps_spec.2.2 r (T.ell.f r (v J)) I
+  refine hK.trans ?_
+  have he : T.ell.f r (v J) I =
+      (Matrix.of fun s t : Fin r ↦ if I s = T.coord (J t) then (1 : S) else 0).det • T.sectionMap (x J) :=
+    T.ell_apply r J I (x J)
+  rw [he]
+  exact map_smul (T.coeffMap.restrictScalars S) _ _
+
+private theorem j_aux (x : Rhat) (i : Fin T.vars) (hi : i ∉ Set.range T.coord) :
+    T.partialOp i ((L) x) = 0 := by
+  refine (PolynomialPresentation.sec3g_coeffMap_partial T.toPolynomialPresentation i
+    (T.partialOp_spec i) (T.sectionMap x)).symm.trans ?_
+  rw [T.sec3g_partial_section_aux i hi, map_zero]
+
+end
 
 /-- Paper: Complete Lemma A.3.4.2, p. 484. The section is a quasi-isomorphism for the regular
 presentation with invertible relative Jacobian. -/
-theorem quasiIso_j : QuasiIso T.j := by sorry
+theorem quasiIso_j : QuasiIso T.j := by
+  let σ := T.sectionMap.comp (IsScalarTower.toAlgHom S R Rhat)
+  obtain ⟨htf, ρ, f, hs, hk, hc, hcont, hf, hp⟩ :=
+    Normal.exists_reduction T.toPolynomialPresentation g T.coord T.auxiliary
+      T.extendsChart T.regular σ T.sectionMap_spec.1 T.sectionMap_spec.2
+      T.coeffMap T.ordinary_maps_spec.1
+  exact Normal.of_polynomials T.toPolynomialPresentation g T.coord T.auxiliary T.regular
+    ((T.coeffMap.restrictScalars S).comp T.sectionMap.toLinearMap) T.j T.j_aux T.j_entry
+    sec3g_h_dvd_qInt (fun i ↦ PolynomialPresentation.sec3g_coeff_partial
+      T.toPolynomialPresentation i (T.partialOp_spec i)) ρ hs hk hc hcont f hf hp
+
+section
+open scoped TensorProduct Pointwise
+variable {A : Type} [CommRing A] [Algebra S A]
+
+/-- Evaluate the rational special fibre at the origin of the line. -/
+private theorem exChart_point (U : Presentation A P[1]) :
+    ∃ ρ : Localization (scalarDenoms A) →+* ℚ,
+      ρ (algebraMap A _ (algebraMap S A h)) = 0 ∧
+      ∀ ν, ν ≠ (fun _ ↦ 0) → ρ (U.mixed ν) = 0 := by
+  let ev := (Int.castRingHom ℚ).comp ((Polynomial.evalRingHom (1 : ℤ)).comp
+    ((MvPolynomial.eval (fun _ : Fin 1 ↦ (0 : S))).comp U.ε.toRingHom))
+  have hh : ev (algebraMap S A h) = 0 := by
+    simp only [ev, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      AlgHom.commutes, MvPolynomial.algebraMap_eq, MvPolynomial.eval_C,
+      Polynomial.coe_evalRingHom, h, Polynomial.eval_sub, Polynomial.eval_X,
+      Polynomial.eval_one, sub_self, map_zero]
+  have hk : hIdeal A ≤ RingHom.ker ev := by
+    rw [hIdeal, Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker]
+    exact hh
+  let g := Ideal.Quotient.lift (hIdeal A) ev (fun _ hb ↦ RingHom.mem_ker.mp (hk hb))
+  let e := Algebra.TensorProduct.lift g.toIntAlgHom (AlgHom.id ℤ ℚ) (fun _ _ ↦ mul_comm _ _)
+  have he (a : A) : e (Ideal.Quotient.mk (hIdeal A) a ⊗ₜ[ℤ] (1 : ℚ)) = ev a := by
+    exact (Algebra.TensorProduct.lift_tmul g.toIntAlgHom (AlgHom.id ℤ ℚ)
+      (fun _ _ ↦ mul_comm _ _) _ _).trans (mul_one (ev a))
+  let ρ : Localization (scalarDenoms A) →+* ℚ :=
+    e.toRingHom.comp ((specialize A).comp (algebraMap _ _))
+  refine ⟨ρ, ?_, fun ν hν ↦ ?_⟩
+  · change e (specialize A (algebraMap _ _ (algebraMap A _ (algebraMap S A h)))) = 0
+    rw [specialize_numerator, he, hh]
+  · obtain ⟨i, hi⟩ : ∃ i, ν i ≠ 0 := by
+      by_contra! hz
+      exact hν (funext hz)
+    have hf : U.equation i ∈ RingHom.ker U.ε.toRingHom :=
+      U.generates ▸ Ideal.subset_span (Set.mem_range_self i)
+    have hz : ev (U.equation i) = 0 := by
+      simp only [ev, RingHom.comp_apply, RingHom.mem_ker.mp hf, map_zero]
+    rw [Presentation.mixed, map_prod]
+    refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
+    change e (specialize A (algebraMap _ _ (U.power (ν i) (algebraMap A _ (U.equation i))))) = 0
+    rw [U.specialize_power _ hf, rationalGamma, map_mul, map_pow, he, hz, zero_pow hi, zero_mul]
+
+private theorem exChart_unit (U : Presentation A P[1]) :
+    U.toCompleted (U.generator (fun _ ↦ 0)) ≠ 0 := by
+  obtain ⟨ρ, hh, hg⟩ := exChart_point U
+  have ht : ∀ t ∈ U.tail 1, ρ t.val = 0 := by
+    intro t ht
+    rw [Presentation.tail] at ht
+    induction ht using Submodule.span_induction with
+    | mem t ht =>
+      obtain ⟨ν, hν, rfl⟩ := ht
+      refine hg ν ?_
+      rintro rfl
+      exact Nat.not_succ_le_zero 0
+        (by simpa only [Set.mem_ofPred_eq, Finset.sum_const_zero] using hν)
+    | zero => exact map_zero ρ
+    | add x y _ _ hx hy => rw [Submodule.coe_add, map_add, hx, hy, add_zero]
+    | smul c x _ hx => rw [Submodule.coe_smul, Algebra.smul_def, map_mul, hx, mul_zero]
+  intro hz
+  have h0 := congrArg (fun x : U.completedModule ↦ x.val 0) hz
+  have hm : U.generator (fun _ ↦ 0) ∈ U.level 1 1 := (Submodule.Quotient.mk_eq_zero _).mp h0
+  rw [Presentation.level] at hm
+  obtain ⟨x, hx, y, hy, he⟩ := Submodule.mem_sup.mp hm
+  obtain ⟨x', -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
+  obtain ⟨t, ht', rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
+  have he' := congrArg (fun z : U.mixedSpan ↦ ρ z.val) he
+  have hu : (U.generator (fun _ ↦ 0)).val = 1 := U.mixed_zero
+  simp only [Submodule.coe_add, Submodule.coe_smul, Algebra.smul_def, map_add, map_mul,
+    ht t ht', pow_one, hh, zero_mul, mul_zero, add_zero, hu, map_one, zero_ne_one] at he'
+
+end
+
+section
+
+/-- The empty presentation of the identity chart acquires just the inverse variable. -/
+private theorem exChart_line :
+    ∃ T : FramedPresentation (Graph.identityChart 1), T.data.arity = 1 ∧ T.vars = 2 := by
+  let e := MvPolynomial.isEmptyAlgEquiv P[1] (Fin 0)
+  let f : Fin 0 → MvPolynomial (Fin 0) P[1] := Fin.elim0
+  have hk : Ideal.span (Set.range f) = RingHom.ker e.toAlgHom.toRingHom := by
+    rw [Set.range_eq_empty, Ideal.span_empty]
+    exact ((RingHom.injective_iff_ker_eq_bot _).mp e.injective).symm
+  obtain ⟨v, ψ, ho, hk', hr, hu⟩ := exChart_augment f e.toAlgHom e.surjective hk
+    (by rw [Matrix.det_isEmpty, map_one]; exact isUnit_one)
+  exact exChart_frame (Graph.identityChart 1) (fun x ↦ by
+    rw [Graph.identityChart_map, Algebra.algebraMap_self]; rfl) v ψ ho hk' hr hu
+
+variable (T : FramedPresentation (Graph.identityChart 1))
+
+private theorem exChart_coeff : T.coeffMap 1 ≠ 0 := by
+  have hc := T.ordinary_maps_spec.1 1
+  rw [map_one, PolynomialPresentation.coeff, one_smul] at hc
+  rw [hc]
+  exact exChart_unit T.data
+
+private theorem exChart_composite : T.j ≠ 0 := by
+  let J : Fin 0 ↪o Fin 1 := OrderEmbedding.ofIsEmpty
+  let I : Fin 0 ↪o Fin T.vars := OrderEmbedding.ofIsEmpty
+  let x : (Fin 0 ↪o Fin 1) → AdicCompletion (hIdeal P[1]) P[1] :=
+    fun K ↦ if K = J then 1 else 0
+  have he : T.ell.f 0 x I = 1 := by
+    simpa only [Matrix.det_isEmpty, one_smul, map_one] using T.ell_apply 0 J I 1
+  have hj : T.j.f 0 x I = T.coeffMap 1 :=
+    (T.ordinary_maps_spec.2.2 0 (T.ell.f 0 x) I).trans (congrArg T.coeffMap he)
+  intro hz
+  rw [hz] at hj
+  exact exChart_coeff T hj.symm
+
+private theorem exChart_diff {V : Type} [AddCommGroup V] [Module S V] {m : ℕ}
+    (D : Fin m → V →ₗ[S] V) (hc : ∀ i j, Function.Commute (D i) (D j))
+    (i : Fin m) (hne : D i ≠ 0) : (jacksonComplex D hc).d 0 1 ≠ 0 := by
+  intro hd
+  have hd0 : (jacksonComplex D hc).d 0 1 = ModuleCat.ofHom (Masullo.ADII.jacksonDifferential D 0) :=
+    CochainComplex.of_d (fun b ↦ ModuleCat.of S ((Fin b ↪o Fin m) → V))
+      (fun b ↦ ModuleCat.ofHom (Masullo.ADII.jacksonDifferential D b)) 0
+  rw [hd0] at hd
+  have hz : Masullo.ADII.jacksonDifferential D 0 = 0 := congrArg ModuleCat.Hom.hom hd
+  let I : Fin 1 ↪o Fin m := OrderEmbedding.ofStrictMono (fun _ ↦ i)
+    (fun a b hab ↦ absurd (Subsingleton.elim a b) hab.ne)
+  apply hne
+  apply LinearMap.ext
+  intro x
+  have h' := congrFun (LinearMap.congr_fun hz (fun _ ↦ x)) I
+  simp only [Masullo.ADII.jacksonDifferential, LinearMap.pi_apply, LinearMap.comp_apply,
+    LinearMap.proj_apply, LinearMap.zero_apply, Pi.zero_apply, Fin.sum_univ_succ,
+    Fin.sum_univ_zero, add_zero, Fin.val_zero, pow_zero, one_smul] at h'
+  exact h'
+
+private theorem exChart_line_partial :
+    T.ordinaryPartial (T.coord 0) (T.sectionMap ((Graph.identityChart 1).coord 0)) = 1 := by
+  rw [T.sectionMap_spec.1, T.ordinary_maps_spec.2.1]
+  have hx := Masullo.ADII.jacksonPolynomial_X_pow (T.coord 0) 1
+  simp only [pow_one, Nat.sub_self, pow_zero, mul_one, Masullo.ADII.qInt_eq_sum,
+    Finset.sum_range_one, MvPolynomial.C_1] at hx
+  rw [hx, map_one]
+
+private theorem exChart_ideal : T.ordinaryIdeal ≠ ⊥ := by
+  intro hi
+  have hm : MvPolynomial.C h ∈ T.ordinaryIdeal :=
+    Ideal.mem_sup_left (Ideal.subset_span (Set.mem_singleton _))
+  rw [hi, Ideal.mem_bot, MvPolynomial.C_eq_zero] at hm
+  exact Polynomial.X_sub_C_ne_zero (1 : ℤ) (by rw [Polynomial.C_1]; exact hm)
+
+end
 
 /-- Paper: Complete Lemma A.3.4.2, p. 484. The polynomial line admits a presentation with a genuine
 normal variable. Both steps of its comparison and both differentials act nontrivially. -/
 theorem line_witness : ∃ T : FramedPresentation (Graph.identityChart 1),
     T.data.arity = 1 ∧ T.vars = 2 ∧ T.k ≠ 0 ∧ T.ell ≠ 0 ∧ T.j ≠ 0 ∧
       T.sectionMap ((Graph.identityChart 1).coord 0) ≠ 0 ∧ T.coeffMap 1 ≠ 0 ∧
-      T.ordinaryPartial (T.coord 0) ≠ 0 ∧ T.ordinaryComplex.d 0 1 ≠ 0 ∧ T.ordinaryIdeal ≠ ⊥ := by sorry
+      T.ordinaryPartial (T.coord 0) ≠ 0 ∧ T.ordinaryComplex.d 0 1 ≠ 0 ∧ T.ordinaryIdeal ≠ ⊥ := by
+  obtain ⟨T, ha, hv⟩ := exChart_line
+  have hj := exChart_composite T
+  have hc := exChart_coeff T
+  have h1 : (1 : AdicCompletion T.ordinaryIdeal P[T.vars]) ≠ 0 := by
+    intro h0
+    exact hc ((congrArg T.coeffMap h0).trans (map_zero _))
+  have hp := exChart_line_partial T
+  have hD : T.ordinaryPartial (T.coord 0) ≠ 0 := by
+    intro h0
+    rw [h0, LinearMap.zero_apply] at hp
+    exact h1 hp.symm
+  refine ⟨T, ha, hv, ?_, ?_, hj, ?_, hc, hD,
+    exChart_diff T.ordinaryPartial T.ordinaryPartial_commute _ hD, exChart_ideal T⟩
+  · intro h0
+    exact hj (by rw [j, h0, Limits.comp_zero])
+  · intro h0
+    exact hj (by rw [j, h0, Limits.zero_comp])
+  · intro h0
+    rw [h0, map_zero] at hp
+    exact h1 hp.symm
 
 end FramedPresentation
 end Masullo.ADI

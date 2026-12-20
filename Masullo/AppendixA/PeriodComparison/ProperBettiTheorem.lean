@@ -11,23 +11,26 @@ ADI v1, §7.6 "The comparison over the period ring", Part 2 (capstone of Chapter
 (TeX lines 7742–7919; stopping before Appendix A at line 7920):
 * prismatic cohomology functors on smooth `ℤ`-algebras (`IsPrismCohFunctor`,
   `exists_prismCohFunctor_aux`, and specializations to `(D_p, (d))`, `(A_inf, (ξ̃))`, `(A_inf, (ξ))`),
-* deferrals (`-- TODO(later):`) for Lemma 7.6.8 (7.6.11), Lemma 7.6.9 (7.6.12), Definition 7.6.10
-  (7.6.13), Lemma 7.6.11 and Proposition 7.6.12 pending relative test-prism restriction and the
-  analytic pro-étale site / `AΩ_Y` sheaf construction,
+* the geometric base change (7.6.11) (Lemma A.7.6.9), the two completed scalar extensions (7.6.12)
+  (Lemma A.7.6.10), the complex `AΩ` (Definition A.7.6.11, display (7.6.13)) and Lemma A.7.6.12 are
+  stated in `GeometricBaseChange` (`BaseChange`, `ProEtale`, `AOmega`); there `AΩ` is defined on the
+  stand-in formal Zariski site on affines, not on the analytic pro-étale site. The remaining
+  deferrals (`-- TODO(later):`) are the `E∞`-algebra and Frobenius structure of `RΓ(Y, AΩ_Y)` and
+  the geometric Bhatt–Scholze comparison `[BS, Theorem 17.2]`,
 * Example 7.6.2 (point décalage `leta_single_zero` using `Masullo.ADII.Hab.IsLEta`, the finite
   étale ring splitting `finiteEtale_period`, and the `U = Fin 2` transposition test
   `finiteEtale_period_swap`),
-* Theorem 7.6.13 (`thm:proper-betti`: Conjecture 3.3 of Scholze [S2]),
-* joint non-vacuity witnesses for §7.6 Part 2 and Theorem 7.6.13.
+* Theorem A.7.6.15 (`thm:proper-betti`: Conjecture 3.3 of Scholze [S2]),
+* joint non-vacuity witnesses for §7.6 Part 2 and Theorem A.7.6.15.
 
-Displays: (7.6.11) `eq:scholze-geometric-period-base-change` (deferred), (7.6.12)
-`eq:i7-two-period-values` (deferred), (7.6.13) `eq:i7-ao` (deferred).
+Displays: (7.6.11) `eq:scholze-geometric-period-base-change`, (7.6.12) `eq:i7-two-period-values`
+and (7.6.13) `eq:i7-ao` are stated in `GeometricBaseChange` (see above).
 
 Conventions (whole file).
 * Derived décalage `Lη_μ` reuses `Masullo.ADII.Hab.IsLEta` (`ADII/Sec10h`), which includes scalar
   regularity `IsSMulRegular R f`; on the point `Spf 𝒪`, `leta_single_zero` requires
   `hε : IsRootSystem p.val C ε` and is proved outright.
-* Theorem 7.6.13 (`proper_betti`) is unconditional and uses only genuine definitions from
+* Theorem A.7.6.15 (`proper_betti`) is unconditional and uses only genuine definitions from
   `Sec7f`–`Sec7g`. -/
 
 public section
@@ -149,13 +152,9 @@ theorem exists_prismCohFunctor_Ainf_xi (p : Nat.Primes) [Fact p.val.Prime]
     exact (periodPrisms_spec p C ε hε).1.2.2.2
   exact exists_prismCohFunctor_aux p (periodPrismXi p C ε hε) (xi p.val C ε hε) hid htr
 
--- TODO(later): (7.6.11) needs restriction on relative test prisms and its map on derived sections
--- before (7.6.12). Define the functor from the diagram of bounded `RelativeMark` objects, `δ`-maps
--- respecting the marks, and their structure rings with maps from restriction; identify the `D_p`
--- diagram with the `DeltaSite` sections used in §7.6.1; state Lemma 7.6.8 (7.6.11) as
--- `∀ R : SmoothZ, IsIso (bc.app R)` for the constructed natural transformation
--- `bc : ΔDp ⋙ completedExt p C LA (periodMapDp p C ε hε) ⟶ ΔA`, and derive Lemma 7.6.9 (7.6.12)
--- by transport through `φ`.
+-- Note: (7.6.11) (Lemma A.7.6.9) and (7.6.12) (Lemma A.7.6.10) are stated in
+-- `Masullo.AppendixA.PeriodComparison.GeometricBaseChange` (`BaseChange`, `ProEtale`); they are
+-- not restated here.
 
 end GeometricBaseChange
 
@@ -163,10 +162,11 @@ end GeometricBaseChange
 
 section ProEtaleComparison
 
--- TODO(later): Definition 7.6.10 (`def:i7-ao`, display (7.6.13)) and Lemma 7.6.11 (`lem:i7-ao`):
--- define the generic-fibre pro-étale projection `ν`, sheaf `Lη_μ` of its derived period pushforward
--- `Rν_* 𝔸_inf`, then `RΓ` and its functorial `E∞`-algebra and Frobenius, and the geometric
--- Bhatt–Scholze comparison `[BS, Theorem 17.2]`.
+-- Note: `AΩ` (Definition A.7.6.11, display (7.6.13)) and Lemma A.7.6.12 are defined in
+-- `GeometricBaseChange.AOmega` on the stand-in formal Zariski site on affines.
+-- TODO(later): `RΓ(Y, AΩ_Y)` on the analytic pro-étale site (generic-fibre projection `ν`, sheaf
+-- `Lη_μ` of the derived period pushforward `Rν_* 𝔸_inf`) with its functorial `E∞`-algebra and
+-- Frobenius, and the geometric Bhatt–Scholze comparison `[BS, Theorem 17.2]`.
 
 /-- Paper: Complete Example A.7.6.13, p. 595 ("`AΩ_𝒪 = Lη_μ(A[0]) = A[0]`, directly from the definition of
 `η_μ` in degree zero"). Uses the regular-scalar derived décalage `Masullo.ADII.Hab.IsLEta` with
@@ -2584,7 +2584,7 @@ theorem finiteEtale_period_swap (p : Nat.Primes) [Fact p.val.Prime]
 
 end ProEtaleComparison
 
-/-! ### Theorem 7.6.13: the proper comparison with integral singular cohomology -/
+/-! ### Theorem A.7.6.15: the proper comparison with integral singular cohomology -/
 
 section ProperBetti
 
@@ -2610,7 +2610,7 @@ theorem proper_betti (N : ℕ+) {Y : Scheme.{0}} (g : Y ⟶ Spec (CommRingCat.of
 
 end ProperBetti
 
-/-! ### Joint non-vacuity witnesses for §7.6 Part 2 and Theorem 7.6.13 -/
+/-! ### Joint non-vacuity witnesses for §7.6 Part 2 and Theorem A.7.6.15 -/
 
 section FinalWitnesses
 
@@ -2702,7 +2702,7 @@ theorem periodPart2Witness :
   obtain ⟨hF, hA, ε, hε, _, _⟩ := Masullo.ADII.Scholze.periodRing_witness 3
   obtain ⟨LA⟩ := exists_periodCompletion p3 ℂ_[3] ε hε
   obtain ⟨Δxi, hΔxi⟩ := exists_prismCohFunctor_Ainf_xi p3 ℂ_[3] ε hε
-  obtain ⟨Φ, D, hSch, c, hFr, _⟩ := scholze_operations
+  obtain ⟨Φ, D, hSch, c, -, hFr, -⟩ := scholze_operations
   obtain ⟨Lp⟩ := exists_dpCompletion p3
   refine ⟨hF, hA, ε, hε, LA, Δxi, ⟨Φ, D, Lp, c, hSch, hFr p3 Lp⟩,
     exists_prismCohFunctor_Dp p3,

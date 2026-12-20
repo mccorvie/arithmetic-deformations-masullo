@@ -1,30 +1,29 @@
 # Priority results
 
-[All chapters](README.md) · [Exact comparator statements](../../Statements.lean)
+[All chapters](README.md) · [Proof coverage](COVERAGE.md) · [Exact comparator statements](../../Statements.lean)
 
-**Each count is a count of Lean declarations.** A single printed result can have dozens of supporting lemmas while its main comparison remains open. For example, the [period calculations for I.3.5.3.1](ADII.md#r-adii-9-2-1) leave the functorial comparison with AΩ open. [See what the proofs cover](COVERAGE.md).
+Follow an earlier number for the Lean names and a complete manuscript number for the chapter. Each row breaks the corresponding current-manuscript result into its printed clauses and grades each clause against source revision `496b03317417`. Across the 27 priority results with active current-manuscript counterparts (135 clauses total): **99** proved as printed, **0** given cited theorems, **7** in the E∞ model, **8** for another stand-in, **8** stated with proof open, and **13** partly stated or unstated.
 
-Follow an earlier number for the Lean names and a complete manuscript number for the chapter. The three counts refer to individual theorem citations in source revision `dd216358e65f`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
-
-**Open** counts direct gaps, including any literature assumptions. **Dependent** counts declarations with a gap or literature assumption elsewhere in their proof. **Clear** counts declarations with no gap or literature assumption found. [Compare the 28 statements with the final manuscript](../Concordance/scope.md) before using these counts. See also the [individual statements](#individual-statements-in-parts-i-and-ii) below.
+**In the E∞ model** counts the seven clauses proved in the project's commutative chain-algebra model of E∞-algebras (I.1.6.4.3 c1–c2; I.3.2.4.1 c6; I.3.5.1.1 c4; I.3.5.2.2 c2; I.3.5.5.1 c1, c4). **For another stand-in** counts clauses proved for another stand-in object rather than the printed object. **Stated, proof open** combines clauses stated as printed or for a stand-in whose proof remains open. The final column (**Lean declarations filed under this number**) counts individual declarations citing the earlier number and is not a completion status. [Compare the 28 statements with the final manuscript](../Concordance/scope.md) and see the [individual statements](#individual-statements-in-parts-i-and-ii) below.
 
 ## ADII
 
-| Earlier result | Complete | Open | Dependent | Clear |
-|---|---|---:|---:|---:|
-| [ADII 7.1.3](ADII.md#r-adii-7-1-3) | [I.3.2.4.1](I.3.md#r-i-3-2-4-1) | 0 | 0 | 11 |
-| [ADII 7.2.1](ADII.md#r-adii-7-2-1) | [I.1.6.4.3](I.1.md#r-i-1-6-4-3) | 0 | 0 | 37 |
-| [ADII 7.2.2](ADII.md#r-adii-7-2-2) | [I.1.7.2.1](I.1.md#r-i-1-7-2-1) | 0 | 0 | 126 |
-| [ADII 7.3.1](ADII.md#r-adii-7-3-1) | [I.3.2.1.4](I.3.md#r-i-3-2-1-4) | 0 | 0 | 219 |
-| [ADII 9.1.1](ADII.md#r-adii-9-1-1) | [I.3.5.1.1](I.3.md#r-i-3-5-1-1) | 0 | 0 | 8 |
-| [ADII 9.1.2](ADII.md#r-adii-9-1-2) | [I.3.5.2.2](I.3.md#r-i-3-5-2-2) | 0 | 0 | 127 |
-| [ADII 9.2.1](ADII.md#r-adii-9-2-1) | [I.3.5.3.1](I.3.md#r-i-3-5-3-1) | 0 | 0 | 15 |
-| [ADII 9.3.1](ADII.md#r-adii-9-3-1) | [I.3.5.5.1](I.3.md#r-i-3-5-5-1) | 0 | 0 | 88 |
-| [ADII 9.3.2](ADII.md#r-adii-9-3-2) | [I.3.5.5.2](I.3.md#r-i-3-5-5-2) | 0 | 0 | 16 |
-| [ADII 9.4.1](ADII.md#r-adii-9-4-1) | [I.3.5.6.1](I.3.md#r-i-3-5-6-1) | 0 | 0 | 74 |
-| [ADII 10.1.1](ADII.md#r-adii-10-1-1) | [I.3.2.1.3](I.3.md#r-i-3-2-1-3) | 0 | 0 | 29 |
-| [ADII 10.3.1](ADII.md#r-adii-10-3-1) | — | 0 | 0 | 8 |
-| [ADII 10.5.1](ADII.md#r-adii-10-5-1) | [I.3.1.3.1](I.3.md#r-i-3-1-3-1) | 0 | 0 | 94 |
+| Earlier result | Complete | Clauses | Proved as printed | Given cited theorems | In the E∞ model | For another stand-in | Stated, proof open | Partly stated or unstated | Lean declarations filed under this number |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [ADII 7.1.3](ADII.md#r-adii-7-1-3) | [I.3.2.4.1](I.3.md#r-i-3-2-4-1) | 6 | 5 | 0 | 1 | 0 | 0 | 0 | 11 |
+| [ADII 7.2.1](ADII.md#r-adii-7-2-1) | [I.1.6.4.3](I.1.md#r-i-1-6-4-3) | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 37 |
+| [ADII 7.2.2](ADII.md#r-adii-7-2-2) | [I.1.7.2.1](I.1.md#r-i-1-7-2-1) | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 126 |
+| [ADII 7.3.1](ADII.md#r-adii-7-3-1) | [I.3.2.1.4](I.3.md#r-i-3-2-1-4) | 7 | 3 | 0 | 0 | 0 | 3 | 1 | 219 |
+| [ADII 9.1.1](ADII.md#r-adii-9-1-1) | [I.3.5.1.1](I.3.md#r-i-3-5-1-1) | 6 | 4 | 0 | 1 | 0 | 1 | 0 | 8 |
+| [ADII 9.1.2](ADII.md#r-adii-9-1-2) | [I.3.5.2.2](I.3.md#r-i-3-5-2-2) | 7 | 6 | 0 | 1 | 0 | 0 | 0 | 127 |
+| [ADII 9.2.1](ADII.md#r-adii-9-2-1) | [I.3.5.3.1](I.3.md#r-i-3-5-3-1) | 5 | 2 | 0 | 0 | 0 | 0 | 3 | 15 |
+| [ADII 9.3.1](ADII.md#r-adii-9-3-1) | [I.3.5.5.1](I.3.md#r-i-3-5-5-1) | 7 | 5 | 0 | 2 | 0 | 0 | 0 | 88 |
+| [ADII 9.3.2](ADII.md#r-adii-9-3-2) | [I.3.5.5.2](I.3.md#r-i-3-5-5-2) | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 16 |
+| [ADII 9.4.1](ADII.md#r-adii-9-4-1) | [I.3.5.6.1](I.3.md#r-i-3-5-6-1) | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 74 |
+| [ADII 10.1.1](ADII.md#r-adii-10-1-1) | [I.3.2.1.3](I.3.md#r-i-3-2-1-3) | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 29 |
+| [ADII 10.3.1](ADII.md#r-adii-10-3-1) | — | — | — | — | — | — | — | — | 8 |
+| [ADII 10.5.1](ADII.md#r-adii-10-5-1) | [I.3.1.3.1](I.3.md#r-i-3-1-3-1) | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 94 |
+| **Subtotal (ADII)** | — | **67** | **52** | **0** | **7** | **0** | **4** | **4** | **852** |
 
 ### Scope of the ADII comparisons
 
@@ -44,23 +43,24 @@ Follow an earlier number for the Lean names and a complete manuscript number for
 
 ## ADIV
 
-| Earlier result | Complete | Open | Dependent | Clear |
-|---|---|---:|---:|---:|
-| [ADIV 3.1.2](ADIV.md#r-adiv-3-1-2) | [II.1.3.3.1](II.1.md#r-ii-1-3-3-1) | 0 | 0 | 9 |
-| [ADIV 3.2.1](ADIV.md#r-adiv-3-2-1) | [II.1.4.3.1](II.1.md#r-ii-1-4-3-1) | 0 | 0 | 2 |
-| [ADIV 3.2.2](ADIV.md#r-adiv-3-2-2) | [II.1.4.3.2](II.1.md#r-ii-1-4-3-2) | 0 | 0 | 6 |
-| [ADIV 3.2.3](ADIV.md#r-adiv-3-2-3) | [II.1.5.3.2](II.1.md#r-ii-1-5-3-2) | 0 | 0 | 14 |
-| [ADIV 3.2.4](ADIV.md#r-adiv-3-2-4) | [II.3.3.3.2](II.3.md#r-ii-3-3-3-2) | 0 | 0 | 21 |
-| [ADIV 3.2.5](ADIV.md#r-adiv-3-2-5) | [II.3.3.3.4](II.3.md#r-ii-3-3-3-4) | 0 | 0 | 11 |
-| [ADIV 4.1.2](ADIV.md#r-adiv-4-1-2) | [II.2.2.1.1](II.2.md#r-ii-2-2-1-1) · [II.2.2.2.2](II.2.md#r-ii-2-2-2-2) | 0 | 0 | 7 |
-| [ADIV 4.1.4](ADIV.md#r-adiv-4-1-4) | [II.3.4.1.3](II.3.md#r-ii-3-4-1-3) | 0 | 0 | 53 |
-| [ADIV 4.1.5](ADIV.md#r-adiv-4-1-5) | [II.3.4.1.4](II.3.md#r-ii-3-4-1-4) | 0 | 0 | 38 |
-| [ADIV 4.1.6](ADIV.md#r-adiv-4-1-6) | [II.3.4.2.1](II.3.md#r-ii-3-4-2-1) | 0 | 0 | 17 |
-| [ADIV 4.2.2](ADIV.md#r-adiv-4-2-2) | [II.3.5.1.2](II.3.md#r-ii-3-5-1-2) | 0 | 0 | 47 |
-| [ADIV 5.1.2](ADIV.md#r-adiv-5-1-2) | [II.3.7.1.2](II.3.md#r-ii-3-7-1-2) | 0 | 0 | 39 |
-| [ADIV 5.3.1](ADIV.md#r-adiv-5-3-1) | [II.3.8.2.1](II.3.md#r-ii-3-8-2-1) | 0 | 0 | 30 |
-| [ADIV 5.4.1](ADIV.md#r-adiv-5-4-1) | [II.3.8.3.1](II.3.md#r-ii-3-8-3-1) · [II.3.8.3.2](II.3.md#r-ii-3-8-3-2) | 0 | 0 | 53 |
-| [ADIV 5.5.1](ADIV.md#r-adiv-5-5-1) | [II.3.8.4.1](II.3.md#r-ii-3-8-4-1) | 0 | 2 | 38 |
+| Earlier result | Complete | Clauses | Proved as printed | Given cited theorems | In the E∞ model | For another stand-in | Stated, proof open | Partly stated or unstated | Lean declarations filed under this number |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [ADIV 3.1.2](ADIV.md#r-adiv-3-1-2) | [II.1.3.3.1](II.1.md#r-ii-1-3-3-1) | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 9 |
+| [ADIV 3.2.1](ADIV.md#r-adiv-3-2-1) | [II.1.4.3.1](II.1.md#r-ii-1-4-3-1) | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
+| [ADIV 3.2.2](ADIV.md#r-adiv-3-2-2) | [II.1.4.3.2](II.1.md#r-ii-1-4-3-2) | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
+| [ADIV 3.2.3](ADIV.md#r-adiv-3-2-3) | [II.1.5.3.2](II.1.md#r-ii-1-5-3-2) | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 14 |
+| [ADIV 3.2.4](ADIV.md#r-adiv-3-2-4) | [II.3.3.3.2](II.3.md#r-ii-3-3-3-2) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 21 |
+| [ADIV 3.2.5](ADIV.md#r-adiv-3-2-5) | [II.3.3.3.4](II.3.md#r-ii-3-3-3-4) | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 11 |
+| [ADIV 4.1.2](ADIV.md#r-adiv-4-1-2) | [II.2.2.1.1](II.2.md#r-ii-2-2-1-1) · [II.2.2.2.2](II.2.md#r-ii-2-2-2-2) | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
+| [ADIV 4.1.4](ADIV.md#r-adiv-4-1-4) | [II.3.4.1.3](II.3.md#r-ii-3-4-1-3) | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 53 |
+| [ADIV 4.1.5](ADIV.md#r-adiv-4-1-5) | [II.3.4.1.4](II.3.md#r-ii-3-4-1-4) | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 38 |
+| [ADIV 4.1.6](ADIV.md#r-adiv-4-1-6) | [II.3.4.2.1](II.3.md#r-ii-3-4-2-1) | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 17 |
+| [ADIV 4.2.2](ADIV.md#r-adiv-4-2-2) | [II.3.5.1.2](II.3.md#r-ii-3-5-1-2) | 4 | 3 | 0 | 0 | 1 | 0 | 0 | 47 |
+| [ADIV 5.1.2](ADIV.md#r-adiv-5-1-2) | [II.3.7.1.2](II.3.md#r-ii-3-7-1-2) | 4 | 0 | 0 | 0 | 0 | 3 | 1 | 39 |
+| [ADIV 5.3.1](ADIV.md#r-adiv-5-3-1) | [II.3.8.2.1](II.3.md#r-ii-3-8-2-1) | 8 | 0 | 0 | 0 | 2 | 0 | 6 | 30 |
+| [ADIV 5.4.1](ADIV.md#r-adiv-5-4-1) | [II.3.8.3.1](II.3.md#r-ii-3-8-3-1) · [II.3.8.3.2](II.3.md#r-ii-3-8-3-2) | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 53 |
+| [ADIV 5.5.1](ADIV.md#r-adiv-5-5-1) | [II.3.8.4.1](II.3.md#r-ii-3-8-4-1) | 3 | 0 | 0 | 0 | 0 | 1 | 2 | 40 |
+| **Subtotal (ADIV)** | — | **68** | **47** | **0** | **0** | **8** | **4** | **9** | **387** |
 
 ### Scope of the ADIV comparisons
 

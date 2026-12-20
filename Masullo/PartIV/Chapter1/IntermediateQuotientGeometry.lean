@@ -469,10 +469,100 @@ theorem unit_parameter (u : D.units) :
   rw [pow_one] at hε
   exact ⟨f, ε, hε⟩
 
+section FormalEvaluation
+
+open Filter Topology
+
+private theorem stage_constant (v : ChartPlace H) (f : PowerSeries (v.w.adicCompletionIntegers H))
+    (i : ℕ) (b : v.w.adicCompletionIntegers H) :
+    towerStage v.π f i (PowerSeries.C b) = towerStage v.π f 0 (PowerSeries.C b) := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    have h := towerStage_succ v.π f i (PowerSeries.C b)
+    rw [PowerSeries.subst_C] at h
+    exact h.trans ih
+
+-- Evaluation at a division coordinate is the limit of the polynomial truncations.
+private theorem towerEvaluation_hasSum (U : IntegralLocalTest M D.w.w)
+    {φ : R →+* U.test.carrier} (hφ : IsTowerEvaluation D.w U φ)
+    (i : ℕ) (P : PowerSeries (D.w.w.adicCompletionIntegers H)) :
+    HasSum (fun n : ℕ ↦ U.toV (PowerSeries.coeff n P) *
+      U.pt.coord ⟨D.w.p ^ i, pow_pos D.w.prime.pos i⟩ ^ n)
+      (φ (towerStage D.w.π (divisionStep D.w M) i P)) := by
+  let j := U.toV.codRestrict U.test.plus U.map_plus
+  let σ := towerStage D.w.π (divisionStep D.w M) i
+  let ψ := φ.comp σ
+  let k : ℕ+ := ⟨D.w.p ^ i, pow_pos D.w.prime.pos i⟩
+  obtain ⟨e, _, _, hsum⟩ := chart_eval_series_plus U.test j (U.pt.isTopologicallyNilpotent k)
+  have hs : HasSum (fun n : ℕ ↦ U.toV (PowerSeries.coeff n P) * U.pt.coord k ^ n)
+      (e P : U.test.carrier) := hsum P
+  have hC : ψ.comp PowerSeries.C = U.toV := by
+    apply RingHom.ext
+    intro b
+    exact (congrArg φ (stage_constant D.w _ i b)).trans (hφ.constants b)
+  have htr (n : ℕ) : ψ (PowerSeries.trunc n P : PowerSeries _) =
+      ∑ m ∈ Finset.range n, U.toV (PowerSeries.coeff m P) * U.pt.coord k ^ m := by
+    rw [PowerSeries.ringHom_coe_eq_eval₂, hC, show ψ PowerSeries.X = U.pt.coord k from hφ.coord i,
+      PowerSeries.eval₂_trunc_eq_sum_range]
+  have hlim : Tendsto (fun n : ℕ ↦ ψ P - ψ (PowerSeries.trunc n P : PowerSeries _))
+      atTop (nhds 0) := by
+    refine tendsto_def.mpr fun S hS ↦ ?_
+    obtain ⟨r, hr⟩ := hφ.continuous S hS
+    obtain ⟨m, hm⟩ := chart_stage_radical D.w M i
+    filter_upwards [eventually_ge_atTop (m * r)] with n hn
+    obtain ⟨Q, hQ⟩ := Nat.exists_eq_add_of_le hn
+    have hn' : σ (PowerSeries.X : PowerSeries _) ^ n ∈
+        towerIdeal D.w.π (divisionStep D.w M) ^ r := by
+      rw [hQ, pow_add, pow_mul]
+      exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hm r)
+    have htail := congrArg ψ (P.eq_X_pow_mul_shift_add_trunc n)
+    rw [map_add] at htail
+    have htail := sub_eq_iff_eq_add.mpr htail
+    have hmem : σ (PowerSeries.X ^ n * PowerSeries.mk (fun j ↦ PowerSeries.coeff (j + n) P)) ∈
+        towerIdeal D.w.π (divisionStep D.w M) ^ r := by
+      rw [map_mul, map_pow]
+      exact Ideal.mul_mem_right _ _ hn'
+    exact Set.mem_preimage.mpr (htail.symm ▸ hr _ hmem)
+  have hpart := hs.tendsto_sum_nat.congr (fun n ↦ (htr n).symm)
+  have h := (tendsto_const_nhds (x := ψ P)).sub hpart
+  have he := tendsto_nhds_unique h hlim
+  exact (sub_eq_zero.mp he).symm ▸ hs
+
+end FormalEvaluation
+
 /-- Paper: Complete IV.1.8.2, p. 398. Evaluation of the formal pullback agrees with translation. -/
 theorem formalPull_eval {x : Eˣ} (f : FormalPull M D x) (U : IntegralLocalTest M D.w.w) :
-    T.root (translate D x U) 0 = (existsUnique_towerEvaluation D.w U).exists.choose (f.φ t) :=
-  by sorry
+    T.root (translate D x U) 0 = (existsUnique_towerEvaluation D.w U).exists.choose (f.φ t) := by
+  let φ := (existsUnique_towerEvaluation D.w U).exists.choose
+  have hφ : IsTowerEvaluation D.w U φ := (existsUnique_towerEvaluation D.w U).exists.choose_spec
+  have hb : (f.b : E) = (x : E) * (D.w.p : E) ^ 0 := by
+    rw [pow_zero, mul_one, f.value]
+  have hcomp : IsTowerEvaluation D.w (translate D x U) (φ.comp f.φ) := by
+    constructor
+    · intro b
+      have h := f.stage 0 (PowerSeries.C b)
+      rw [PowerSeries.subst_C] at h
+      exact (congrArg φ h).trans (hφ.constants b)
+    · intro i
+      have hx := scalar_stage_X f rfl i
+      have hseries := towerEvaluation_hasSum U hφ i (series D M f.b)
+      let k : ℕ+ := ⟨D.w.p ^ i, pow_pos D.w.prime.pos i⟩
+      have htranslate := translate_spec D x U 0 f.b hb k
+      let d : ℕ+ := ⟨D.w.p ^ 0, pow_pos D.w.prime.pos 0⟩
+      have hd : d = 1 := Subtype.ext (pow_zero _)
+      have hidx : k * d = k := (congrArg (fun m : ℕ+ ↦ k * m) hd).trans (mul_one k)
+      change HasSum (fun n : ℕ ↦ U.toV (PowerSeries.coeff n (series D M f.b)) *
+        U.pt.coord (k * d) ^ n) ((translate D x U).pt.coord k) at htranslate
+      rw [hidx] at htranslate
+      exact (congrArg φ hx).trans (hseries.unique htranslate)
+    · intro S hS
+      obtain ⟨n, hn⟩ := hφ.continuous S hS
+      obtain ⟨m, hm⟩ := f.continuous n
+      exact ⟨m, fun y hy ↦ hn _ (hm y hy)⟩
+  have he := (existsUnique_towerEvaluation D.w (translate D x U)).unique
+    (existsUnique_towerEvaluation D.w (translate D x U)).exists.choose_spec hcomp
+  exact RingHom.congr_fun he t
 
 /-- Paper: Complete IV.1.8.2, p. 398. The cyclic presentation of M on
 generic fibres. On S it retains the specified generator isomorphism.
@@ -512,16 +602,6 @@ theorem cyclic_discrete : DiscreteTopology (Subgroup.zpowers a.localScalar) := b
 section BandProofs
 
 open Topology
-
-private theorem stage_constant (v : ChartPlace H) (f : PowerSeries (v.w.adicCompletionIntegers H))
-    (i : ℕ) (b : v.w.adicCompletionIntegers H) :
-    towerStage v.π f i (PowerSeries.C b) = towerStage v.π f 0 (PowerSeries.C b) := by
-  induction i with
-  | zero => rfl
-  | succ i ih =>
-    have h := towerStage_succ v.π f i (PowerSeries.C b)
-    rw [PowerSeries.subst_C] at h
-    exact h.trans ih
 
 private theorem towerEvaluation_mem_plus (U : IntegralLocalTest M D.w.w)
     {φ : R →+* U.test.carrier} (hφ : IsTowerEvaluation D.w U φ) (x : R) :
@@ -565,11 +645,8 @@ private theorem root_uniformizer_multiple (U : IntegralLocalTest M D.w.w) :
   refine ⟨ε.map φplus.toMonoidHom, (formalPull_eval T f U).trans ?_⟩
   exact (congrArg φ hε).trans (by rw [map_mul, map_pow]; rfl)
 
-private theorem translate_identity (U : IntegralLocalTest M D.w.w) : translate D 1 U = U := by
-  have h : translate D 1 U = U.scalarAct (1 : Fˣ) := by
-    simpa only [map_one] using translate_global D (1 : Fˣ) U
-  exact h.trans (congrArg (fun x : PuncturedTowerPoint M.action U.test ↦
-    { U with pt := x }) (one_smul (Fˣ) U.pt))
+private theorem translate_identity (U : IntegralLocalTest M D.w.w) : translate D 1 U = U :=
+  AtlasTools.translate_identity U
 
 private theorem root_congr (T : TowerParameter D.w M) {U W : IntegralLocalTest M D.w.w}
     (h : U = W) : HEq (T.root U 0) (T.root W 0) := by
@@ -816,13 +893,501 @@ structure OrbitAtlas (a : Generator D) (T : TowerParameter D.w M) (B : Base D) w
 
 attribute [instance] OrbitAtlas.topology
 
+section AtlasConstruction
+
+open AtlasTools Filter Topology
+
+/-- Paper: Complete IV.1.8.2, p. 398. Mixed bands on the generic fibres
+are represented by uniform tests, with unique maps. -/
+private theorem mixed_chart_represents (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (l r : ℚ) (hl : 0 < l) (hr : l < r) :
+    ∃ C : X M B,
+      (∀ U : X M B, LocalChart.Factors T U.toIntegralLocalTest (.mixed l r hl hr) ↔
+        Nonempty (Arrow ⟨B, ⊥⟩ C U)) ∧
+      ∀ U : X M B, Subsingleton (Arrow ⟨B, ⊥⟩ C U) := by
+  rcases hB with rfl | ⟨A, rfl⟩
+  · obtain ⟨C, _, _, hC, hu⟩ := arithmetic_chart_represents T l r hl hr
+    exact ⟨C, hC, hu⟩
+  · obtain ⟨C, _, hC, hu⟩ := geometric_chart_represents A T l r hl hr
+    exact ⟨C, hC, hu⟩
+
+/-- Paper: Complete IV.1.8.2, p. 398, using IV.1.4.2. On either generic
+fibre the mixed rational band has a connected representing test. The
+maps from it are the unique maps of tests preserving coefficients and the
+division point. This assertion concerns a single band, of any positive width. -/
+private theorem mixed_chart_exists (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (l r : ℚ) (hl : 0 < l) (hr : l < r) :
+    ∃ C : X M B, ConnectedSpace (spa C.test.plus) ∧
+      (∀ U : X M B, LocalChart.Factors T U.toIntegralLocalTest (.mixed l r hl hr) ↔
+        Nonempty (Arrow ⟨B, ⊥⟩ C U)) ∧
+      ∀ U : X M B, Subsingleton (Arrow ⟨B, ⊥⟩ C U) := by
+  rcases hB with rfl | ⟨A, rfl⟩
+  · obtain ⟨C, hD, _, hC, hu⟩ := arithmetic_chart_represents T l r hl hr
+    have := hD
+    exact ⟨C, spa_domain_connected, hC, hu⟩
+  · obtain ⟨C, hd, hC, hu⟩ := geometric_chart_represents A T l r hl hr
+    exact ⟨C, geometric_chart_connected A T C hC hd, hC, hu⟩
+
+private theorem annulus_exists (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (l r : ℚ) (hl : 0 < l) (hr : l < r) (hs : r < D.q * l) :
+    ∃ A : Annulus T B, A.l = l ∧ A.r = r := by
+  obtain ⟨C, hC, hu⟩ := mixed_chart_represents T hB l r hl hr
+  exact ⟨⟨l, r, hl, hr, hs, C, hC, hu⟩, rfl, rfl⟩
+
+private theorem arrow_uniformizer {Q : Presentation D} {U W : X M Q.base}
+    (f : Arrow Q U W) : f.φ.toRingHom.comp U.toV = W.toV := by
+  rw [← U.comm, ← RingHom.comp_assoc, f.coeff]
+  exact W.comm
+
+private theorem arrow_root {Q : Presentation D} {U W : X M Q.base} (f : Arrow Q U W) :
+    f.φ.toRingHom (T.root U.toIntegralLocalTest 0) =
+      T.root (translatedTest f.a W).toIntegralLocalTest 0 :=
+  map_parameter_root T (⟨⟨f.φ, f.point⟩, arrow_uniformizer f⟩ :
+    IntegralLocalTest.Hom U.toIntegralLocalTest (translatedTest f.a W).toIntegralLocalTest) 0
+
+-- The pointwise reciprocal-radius inequalities, in the actual value group.
+private def pointBand (U : X M B) (l r : ℚ) (x : spa U.test.plus) : Prop :=
+    x.val.valuation (U.toV D.w.π ^ l.den) ≤
+      x.val.valuation (T.root U.toIntegralLocalTest 0 ^ l.num.toNat) ∧
+    x.val.valuation (T.root U.toIntegralLocalTest 0 ^ r.num.toNat) ≤
+      x.val.valuation (U.toV D.w.π ^ r.den)
+
+private theorem factors_pointBand (U : X M B) {l r : ℚ} {hl : 0 < l} {hr : l < r}
+    (h : LocalChart.Factors T U.toIntegralLocalTest (.mixed l r hl hr)) (x : spa U.test.plus) :
+    pointBand T U l r x := by
+  obtain ⟨_, ⟨b, hb, he⟩, ⟨c, hc, he'⟩⟩ := h
+  refine ⟨?_, ?_⟩
+  · rw [he, map_mul]
+    exact mul_le_of_le_one_right zero_le (valuation_le_one_of_mem_spa x.property hb)
+  · rw [he', map_mul]
+    exact mul_le_of_le_one_right zero_le (valuation_le_one_of_mem_spa x.property hc)
+
+private theorem valuation_testComap_le {S Z : UniformTateTest (𝓞 H)} (f : S ⟶ Z)
+    (x : spa Z.plus) (s τ : S.carrier) :
+    (testComap f x).val.valuation s ≤ (testComap f x).val.valuation τ ↔
+      x.val.valuation (f.toRingHom s) ≤ x.val.valuation (f.toRingHom τ) := by
+  rw [valuation_le_iff, valuation_le_iff]
+  exact Iff.of_eq (comap_vle f.toRingHom x.val)
+
+private theorem pointBand_arrow {Q : Presentation D} {U W : X M Q.base}
+    (f : Arrow Q U W) (l r : ℚ) (x : spa W.test.plus) :
+    pointBand T U l r (testComap f.φ x) ↔ pointBand T (translatedTest f.a W) l r x := by
+  have hπ : f.φ.toRingHom (U.toV D.w.π) = W.toV D.w.π :=
+    RingHom.congr_fun (arrow_uniformizer f) D.w.π
+  let τ : W.test.carrier := T.root (translatedTest f.a W).toIntegralLocalTest 0
+  have ht : f.φ.toRingHom (T.root U.toIntegralLocalTest 0) = τ := arrow_root T f
+  simp only [pointBand, valuation_testComap_le]
+  change _ ↔ (x.val.valuation (W.toV D.w.π ^ l.den) ≤ x.val.valuation (τ ^ l.num.toNat) ∧
+    x.val.valuation (τ ^ r.num.toNat) ≤ x.val.valuation (W.toV D.w.π ^ r.den))
+  simp only [map_pow f.φ.toRingHom, hπ, ht]
+
+-- Restrict a uniform test to the two rational bounds and retain its division point.
+private theorem refine_mixed (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (U : X M B) {l r : ℚ} (hl : 0 < l) (hr : l < r) :
+    ∃ (W : X M B) (f : Arrow ⟨B, ⊥⟩ U W),
+      LocalChart.Factors T W.toIntegralLocalTest (.mixed l r hl hr) ∧
+      IsOpenEmbedding (testComap f.φ) ∧
+      Set.range (testComap f.φ) = {x | pointBand T U l r x} := by
+  let π := U.toV D.w.π
+  let τ := T.root U.toIntegralLocalTest 0
+  have hπ := generic_uniformizer_unit U hB
+  have ht := (T.punctured U.toIntegralLocalTest).isUnit
+  obtain ⟨S, f, h₁, h₂, hf, hR⟩ := uniform_rational_refinement U.test
+    (π ^ l.den) (τ ^ l.num.toNat) (τ ^ r.num.toNat) (π ^ r.den)
+    (ht.pow _) (hπ.pow _)
+  let W := pullTest U S f
+  let τ₀ : S.carrier := T.root W.toIntegralLocalTest 0
+  let π₀ : S.carrier := W.toV D.w.π
+  have hroot : f.toRingHom τ = τ₀ :=
+    map_parameter_root T (⟨⟨f, rfl⟩, rfl⟩ : IntegralLocalTest.Hom
+      U.toIntegralLocalTest W.toIntegralLocalTest) 0
+  have hcoeff : f.toRingHom π = π₀ := rfl
+  refine ⟨W, pullArrow ⟨B, ⊥⟩ U S f, ⟨generic_uniformizer_unit W hB, ?_, ?_⟩, hf, hR⟩
+  · obtain ⟨b, hb, he⟩ := h₁
+    have he' : π₀ ^ l.den = τ₀ ^ l.num.toNat * b := by
+      simpa only [map_pow, hroot, hcoeff] using he
+    exact ⟨b, hb, he'⟩
+  · obtain ⟨b, hb, he⟩ := h₂
+    have he' : τ₀ ^ r.num.toNat = π₀ ^ r.den * b := by
+      simpa only [map_pow, hroot, hcoeff] using he
+    exact ⟨b, hb, he'⟩
+
+private theorem small_band_at (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (U : X M B) (x : spa U.test.plus) :
+    ∃ l r : ℚ, 0 < l ∧ l < r ∧ r < D.q * l ∧ pointBand T U l r x := by
+  let v := x.val.valuation
+  let π := U.toV D.w.π
+  let τ := T.root U.toIntegralLocalTest 0
+  have hv := (TauCeti.ValuationSpectrum.isContinuous_def x.val).mp
+    ((mem_spa_iff U.test.plus x.val).mp x.property).1
+  have ht := T.punctured U.toIntegralLocalTest
+  have ht₀ : 0 < v τ := pos_iff_ne_zero.mpr (ht.isUnit.map v).ne_zero
+  have hπ₀ : 0 < v π := pos_iff_ne_zero.mpr ((generic_uniformizer_unit U hB).map v).ne_zero
+  have hπ := uniformizer_nilpotent U.toIntegralLocalTest
+  have small_powers {b c : U.test.carrier} (hb : IsTopologicallyNilpotent b) (hc : 0 < v c) :
+      ∃ m : ℕ, v b ^ m < v c := by
+    have hopen : IsOpen {d | v d < v c} := Valuation.isContinuous_def.mp hv c
+    refine Valuation.exists_pow_lt_of_isTopologicallyNilpotent (hopen.mem_nhds ?_) hb
+    show v 0 < v c
+    rwa [map_zero]
+  have h₁ := small_powers hπ (show 0 < v (τ ^ 2) by rw [map_pow]; exact pow_pos ht₀ _)
+  have h₂ (n : ℕ) := small_powers ht.isTopologicallyNilpotent
+    (show 0 < v (π ^ n) by rw [map_pow]; exact pow_pos hπ₀ _)
+  simp only [map_pow] at h₁ h₂
+  obtain ⟨l, r, hl, hr, hs, hL, hR⟩ := exists_small_bounds D.q D.q_spec.1 (v τ) (v π)
+    ht₀ (hv.lt_one_of_isTopologicallyNilpotent ht.isTopologicallyNilpotent) h₁ h₂
+  exact ⟨l, r, hl, hr, hs, by simpa only [pointBand, map_pow] using And.intro hL hR⟩
+
+private theorem pointBand_no_translate (A : Annulus T B) (U : X M B)
+    (x : spa U.test.plus) {j : ℕ} (hj : 0 < j)
+    (h₁ : pointBand T U A.l A.r x)
+    (h₂ : pointBand T (translatedTest (a.localScalar ^ j) U) A.l A.r x) : False := by
+  let v := x.val.valuation
+  let π := U.toV D.w.π
+  let τ := T.root U.toIntegralLocalTest 0
+  have hv := (TauCeti.ValuationSpectrum.isContinuous_def x.val).mp
+    ((mem_spa_iff U.test.plus x.val).mp x.property).1
+  have ht := T.punctured U.toIntegralLocalTest
+  obtain ⟨ε, hε⟩ := iterated_root_multiple a T U.toIntegralLocalTest j
+  have hε₁ : v (ε.val : U.test.carrier) = 1 := by
+    have hm : (ε.val : U.test.carrier) * (ε⁻¹.val : U.test.carrier) = 1 :=
+      Units.mul_inv (ε.map U.test.plus.subtype.toMonoidHom)
+    have hm' := congrArg v hm
+    rw [map_mul, map_one] at hm'
+    refine le_antisymm (valuation_le_one_of_mem_spa x.property ε.val.property) ?_
+    calc 1 = v (ε.val : U.test.carrier) * v (ε⁻¹.val : U.test.carrier) := hm'.symm
+      _ ≤ v (ε.val : U.test.carrier) := mul_le_of_le_one_right zero_le
+        (valuation_le_one_of_mem_spa x.property ε⁻¹.val.property)
+  let τ' : U.test.carrier := T.root (translatedTest (a.localScalar ^ j) U).toIntegralLocalTest 0
+  have he : τ' = T.root (translate D (a.localScalar ^ j) U.toIntegralLocalTest) 0 :=
+    eq_of_heq (root_congr T (translatedTest_integral (a.localScalar ^ j) U))
+  have hroot : v τ' = v τ ^ (D.q ^ j) := by
+    rw [he, hε, map_mul, map_pow, hε₁, mul_one]
+  have hL : v π ^ A.l.den ≤ (v τ ^ (D.q ^ j)) ^ A.l.num.toNat := by
+    have hh : v (π ^ A.l.den) ≤ v (τ' ^ A.l.num.toNat) := h₂.1
+    simpa only [map_pow, hroot] using hh
+  have hR : v τ ^ A.r.num.toNat ≤ v π ^ A.r.den := by
+    simpa only [map_pow] using h₁.2
+  exact small_bounds_disjoint D.q D.q_spec.1 A.pos A.lt A.small
+    (pos_iff_ne_zero.mpr (ht.isUnit.map v).ne_zero)
+    (hv.lt_one_of_isTopologicallyNilpotent ht.isTopologicallyNilpotent) hj hL hR
+
+
+private theorem pointBand_translate_congr (U : X M B) (l r : ℚ) (x : spa U.test.plus)
+    {b d : Eˣ} (h : b = d) :
+    pointBand T (translatedTest b U) l r x ↔ pointBand T (translatedTest d U) l r x := by
+  cases h
+  rfl
+
+private theorem pointBand_translate_one (U : X M B) (l r : ℚ) (x : spa U.test.plus) :
+    pointBand T (translatedTest 1 U) l r x ↔ pointBand T U l r x := by
+  let u : U.test.carrier := T.root (translatedTest 1 U).toIntegralLocalTest 0
+  let w : U.test.carrier := T.root U.toIntegralLocalTest 0
+  have h : u = w := eq_of_heq (root_congr T (congrArg X.toIntegralLocalTest (translatedTest_one U)))
+  change (x.val.valuation (U.toV D.w.π ^ l.den) ≤ x.val.valuation (u ^ l.num.toNat) ∧
+      x.val.valuation (u ^ r.num.toNat) ≤ x.val.valuation (U.toV D.w.π ^ r.den)) ↔
+    (x.val.valuation (U.toV D.w.π ^ l.den) ≤ x.val.valuation (w ^ l.num.toNat) ∧
+      x.val.valuation (w ^ r.num.toNat) ≤ x.val.valuation (U.toV D.w.π ^ r.den))
+  rw [h]
+
+private theorem pointBand_translates_equal (A : Annulus T B) (U : X M B)
+    (x : spa U.test.plus) (m n : ℤ)
+    (hm : pointBand T (translatedTest (a.localScalar ^ m) U) A.l A.r x)
+    (hn : pointBand T (translatedTest (a.localScalar ^ n) U) A.l A.r x) : m = n := by
+  have step (i k : ℤ) (hik : i < k)
+      (hi : pointBand T (translatedTest (a.localScalar ^ i) U) A.l A.r x)
+      (hk : pointBand T (translatedTest (a.localScalar ^ k) U) A.l A.r x) : False := by
+    let j : ℕ := (k - i).toNat
+    have hj : 0 < j := by omega
+    have hj' : (j : ℤ) + i = k := by omega
+    let V := translatedTest (a.localScalar ^ i) U
+    have he : a.localScalar ^ k = a.localScalar ^ j * a.localScalar ^ i := by
+      rw [← zpow_natCast, ← zpow_add, hj']
+    have htrans : translatedTest (a.localScalar ^ k) U = translatedTest (a.localScalar ^ j) V :=
+      (congrArg (fun e ↦ translatedTest e U) he).trans (translatedTest_mul _ _ _)
+    have hroot : @Eq U.test.carrier
+        (T.root (translatedTest (a.localScalar ^ k) U).toIntegralLocalTest 0)
+        (T.root (translatedTest (a.localScalar ^ j) V).toIntegralLocalTest 0) :=
+      eq_of_heq (root_congr T (congrArg X.toIntegralLocalTest htrans))
+    let u : U.test.carrier := T.root (translatedTest (a.localScalar ^ j) V).toIntegralLocalTest 0
+    let w : U.test.carrier := T.root (translatedTest (a.localScalar ^ k) U).toIntegralLocalTest 0
+    have hwu : w = u := hroot
+    have h : pointBand T (translatedTest (a.localScalar ^ j) V) A.l A.r x := by
+      have h' : x.val.valuation (U.toV D.w.π ^ A.l.den) ≤ x.val.valuation (w ^ A.l.num.toNat) ∧
+          x.val.valuation (w ^ A.r.num.toNat) ≤ x.val.valuation (U.toV D.w.π ^ A.r.den) := hk
+      rw [hwu] at h'
+      exact h'
+    exact pointBand_no_translate a T A V x hj hi h
+  rcases lt_trichotomy m n with h | h | h
+  · exact False.elim (step _ _ h hm hn)
+  · exact h
+  · exact False.elim (step _ _ h hn hm)
+
+-- Within a small annulus two cyclically equivalent points coincide.
+private theorem annulus_injective (A : Annulus T B) (x y : spa A.chart.test.plus)
+    (h : CommonRefinement (cyclic a B) (U := A.chart) (W := A.chart) x y) : x = y := by
+  obtain ⟨Z, f, g, z, hx, hy⟩ := h
+  have hf := factors_pointBand T _ ((A.represents _).mpr ⟨arrowAsIdentity f⟩) z
+  have hg := factors_pointBand T _ ((A.represents _).mpr ⟨arrowAsIdentity g⟩) z
+  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp f.allowed
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp g.allowed
+  have hmf : pointBand T (translatedTest (a.localScalar ^ m) Z) A.l A.r z := by
+    exact (pointBand_translate_congr T Z A.l A.r z hm).mpr hf
+  have hng : pointBand T (translatedTest (a.localScalar ^ n) Z) A.l A.r z := by
+    exact (pointBand_translate_congr T Z A.l A.r z hn).mpr hg
+  have hmn := pointBand_translates_equal a T A Z z m n hmf hng
+  have hfg : f.a = g.a := hm.symm.trans ((congrArg (fun k : ℤ ↦ a.localScalar ^ k) hmn).trans hn)
+  -- Use the representing uniqueness with two identity arrows to the same translate.
+  let g₁ : Arrow ⟨B, ⊥⟩ A.chart (translatedTest f.a Z) :=
+    ⟨1, Subgroup.one_mem _, g.φ, g.coeff, by
+      have hp : (translatedTest g.a Z).pt = (translatedTest f.a Z).pt :=
+        eq_of_heq (integral_point_heq (congrArg (fun d ↦ (translatedTest d Z).toIntegralLocalTest) hfg.symm))
+      exact g.point.trans (hp.trans (eq_of_heq (integral_point_heq
+        (AtlasTools.translate_identity (translatedTest f.a Z).toIntegralLocalTest).symm)))⟩
+  let f₁ : Arrow ⟨B, ⊥⟩ A.chart (translatedTest f.a Z) := arrowAsIdentity f
+  have he : f₁ = g₁ := @Subsingleton.elim _ (A.unique _) _ _
+  have hφ : f.φ = g.φ := congrArg (fun h : Arrow ⟨B, ⊥⟩ A.chart (translatedTest f.a Z) ↦ h.φ) he
+  exact hx.symm.trans ((congrArg (fun h : A.chart.test ⟶ Z.test ↦ testComap h z) hφ).trans hy)
+
+private theorem annulus_cover_point (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (U : X M B) (x : spa U.test.plus) :
+    ∃ (l r : ℚ) (_hl : 0 < l) (_hr : l < r) (_hs : r < D.q * l),
+      ∀ A : Annulus T B, A.l = l → A.r = r →
+        ∃ y : spa A.chart.test.plus, CommonRefinement (cyclic a B) (U := A.chart) (W := U) y x := by
+  obtain ⟨l, r, hl, hr, hs, hx⟩ := small_band_at T hB U x
+  refine ⟨l, r, hl, hr, hs, fun A hL hR ↦ ?_⟩
+  obtain ⟨Z, f, hZ, _, hrange⟩ := refine_mixed T hB U hl hr
+  have hx' : x ∈ Set.range (testComap f.φ) := hrange.symm ▸ hx
+  obtain ⟨z, hz⟩ := hx'
+  have hF : LocalChart.Factors T Z.toIntegralLocalTest (.mixed A.l A.r A.pos A.lt) := by
+    cases A with
+    | mk l' r' hl' hr' hs' C hC hu =>
+      dsimp only at hL hR
+      subst l'
+      subst r'
+      exact hZ
+  obtain ⟨g⟩ := (A.represents Z).mp hF
+  exact ⟨testComap g.φ z, Z, includeIdentity (cyclic a B) g,
+    includeIdentity (cyclic a B) f, z, rfl, hz⟩
+
+
+private theorem annulus_preimage_open (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (A : Annulus T B) (U : X M B) (O : Set (spa A.chart.test.plus)) (hO : IsOpen O) :
+    IsOpen {x : spa U.test.plus | ∃ y ∈ O,
+      CommonRefinement (cyclic a B) (U := A.chart) (W := U) y x} := by
+  classical
+  let Q := cyclic a B
+  let I := Q.scalars
+  let U' (d : I) := translatedTest d.val U
+  choose Z f hZ hopen hR using fun d : I ↦ refine_mixed T hB (U' d) A.pos A.lt
+  let g (d : I) : Arrow ⟨B, ⊥⟩ A.chart (Z d) := ((A.represents (Z d)).mp (hZ d)).some
+  let V (d : I) : Set (spa U.test.plus) :=
+    testComap (f d).φ '' (testComap (g d).φ ⁻¹' O)
+  have hv (d : I) : IsOpen (V d) :=
+    (hopen d).isOpenMap _ (hO.preimage (continuous_testComap (g d).φ))
+  have hset : {x : spa U.test.plus | ∃ y ∈ O,
+      CommonRefinement Q (U := A.chart) (W := U) y x} = ⋃ d : I, V d := by
+    ext x
+    constructor
+    · rintro ⟨y, hy, W, h, k, w, hwy, hwx⟩
+      let d : I := ⟨h.a * k.a⁻¹, Q.scalars.mul_mem h.allowed (Q.scalars.inv_mem k.allowed)⟩
+      let W' := translatedTest h.a W
+      let h' : Arrow ⟨B, ⊥⟩ A.chart W' := arrowAsIdentity h
+      have hd : d.val * k.a = h.a := by
+        change (h.a * k.a⁻¹) * k.a = h.a
+        rw [mul_assoc, inv_mul_cancel, mul_one]
+      let k' : Arrow ⟨B, ⊥⟩ (U' d) W' := translateArrowToIdentity k d.val h.a hd
+      have hband := factors_pointBand T W' ((A.represents W').mpr ⟨h'⟩) w
+      have hpt := (pointBand_arrow T k' A.l A.r w).mpr
+        ((pointBand_translate_congr T W' A.l A.r w (show k'.a = 1 from rfl)).mpr
+          ((pointBand_translate_one T W' A.l A.r w).mpr hband))
+      have hx : testComap k'.φ w = x := hwx
+      have hx' : x ∈ Set.range (testComap (f d).φ) := by
+        rw [hR d]
+        exact hx ▸ hpt
+      obtain ⟨z, hz⟩ := hx'
+      -- Compare the two maps to the annulus after amalgamating over the shifted test.
+      obtain ⟨S, j, j', s, hj, hj'⟩ := arrow_point_refinement (f d) k' z w (hz.trans hwx.symm)
+      obtain ⟨m, _, hm⟩ := (arrow_laws (Q := ⟨B, ⊥⟩) A.chart).2 (g d) j
+      obtain ⟨n, _, hn⟩ := (arrow_laws (Q := ⟨B, ⊥⟩) A.chart).2 h' j'
+      have he' : m = n := @Subsingleton.elim _ (A.unique S) _ _
+      have he : (g d).φ ≫ j.φ = h'.φ ≫ j'.φ :=
+        hm.symm.trans ((congrArg Arrow.φ he').trans hn)
+      have hval : testComap (g d).φ z = y := calc
+        _ = testComap ((g d).φ ≫ j.φ) s := by rw [testComap_comp, hj]
+        _ = testComap (h'.φ ≫ j'.φ) s := by rw [he]
+        _ = y := by rw [testComap_comp, hj']; exact hwy
+      have hmem : testComap (g d).φ z ∈ O := hval.symm ▸ hy
+      exact Set.mem_iUnion.mpr ⟨d, z, hmem, hz⟩
+    · intro hx
+      obtain ⟨d, z, hz, hzx⟩ := Set.mem_iUnion.mp hx
+      let y := testComap (g d).φ z
+      have h₁ : CommonRefinement Q (U := A.chart) (W := Z d) y z :=
+        commonRefinement_arrow (includeIdentity Q (g d)) z
+      have h₂ : CommonRefinement Q (U := U' d) (W := Z d) x z :=
+        hzx ▸ commonRefinement_arrow (includeIdentity Q (f d)) z
+      have h₃ : CommonRefinement Q (U := U' d) (W := U) x x := by
+        obtain ⟨j, _, hj⟩ := (arrow_laws (Q := Q) U).1
+        refine ⟨U, scalarArrow Q d.val d.property U, j, x, scalarArrow_comap Q d.val d.property U x, ?_⟩
+        rw [hj, testComap_id]
+      exact ⟨y, hz, commonRefinement_trans (commonRefinement_trans h₁ (commonRefinement_symm h₂)) h₃⟩
+  rw [hset]
+  exact isOpen_iUnion hv
+
+private theorem make_orbit_atlas (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) :
+    Nonempty (OrbitAtlas a T B) := by
+  classical
+  let Q := cyclic a B
+  let P := Σ U : X M B, spa U.test.plus
+  let rel (x y : P) := CommonRefinement Q (U := x.1) (W := y.1) x.2 y.2
+  have hR : Equivalence rel := ⟨fun x ↦ commonRefinement_refl Q x.1 x.2,
+    fun h ↦ commonRefinement_symm h, fun h g ↦ commonRefinement_trans h g⟩
+  let I := {p : ℚ × ℚ // 0 < p.1 ∧ p.1 < p.2 ∧ p.2 < D.q * p.1}
+  have hA (i : I) : ∃ A : Annulus T B, A.l = i.val.1 ∧ A.r = i.val.2 :=
+    annulus_exists T hB _ _ i.property.1 i.property.2.1 i.property.2.2
+  choose C hC₁ hC₂ using hA
+  let S := Σ i : I, spa (C i).chart.test.plus
+  let incl (s : S) : P := ⟨(C s.1).chart, s.2⟩
+  have hc : ∀ p : P, ∃ s : S, rel (incl s) p := by
+    intro p
+    obtain ⟨l, r, hl, hr, hs, h⟩ := annulus_cover_point a T hB p.1 p.2
+    let i : I := ⟨(l, r), hl, hr, hs⟩
+    obtain ⟨y, hy⟩ := h (C i) (hC₁ i) (hC₂ i)
+    exact ⟨⟨i, y⟩, hy⟩
+  obtain ⟨X', π, hsurj, hπ, hcover⟩ := quotient_from_cover rel hR incl hc
+  let p (U : X M B) (x : spa U.test.plus) := π ⟨U, x⟩
+  let top : TopologicalSpace X' := {
+    IsOpen V := ∀ U : X M B, IsOpen (p U ⁻¹' V)
+    isOpen_univ U := by rw [Set.preimage_univ]; exact isOpen_univ
+    isOpen_inter V W hV hW U := by rw [Set.preimage_inter]; exact (hV U).inter (hW U)
+    isOpen_sUnion K hK U := by
+      rw [Set.preimage_sUnion]
+      exact isOpen_biUnion fun V hV ↦ hK V hV U }
+  let _ : TopologicalSpace X' := top
+  have hp (U : X M B) : Continuous (p U) := by
+    refine continuous_def.mpr fun V hV ↦ ?_
+    exact hV U
+  have hrel (U W : X M B) (x : spa U.test.plus) (y : spa W.test.plus) :
+      p U x = p W y ↔ CommonRefinement Q (U := U) (W := W) x y := hπ ⟨U, x⟩ ⟨W, y⟩
+  refine ⟨{
+    space := X'
+    topology := top
+    proj := fun U ↦ ⟨p U, hp U⟩
+    orbit := ?_
+    charts := ?_
+    cover := ?_ }⟩
+  · intro U W x y
+    refine (hrel U W x y).trans ?_
+    constructor
+    · rintro ⟨Z, f, g, z, hf, hg⟩
+      exact ⟨Z, f, g, z, congrArg Subtype.val hf, congrArg Subtype.val hg⟩
+    · rintro ⟨Z, f, g, z, hf, hg⟩
+      exact ⟨Z, f, g, z, Subtype.ext hf, Subtype.ext hg⟩
+  · intro A
+    apply isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr
+    refine ⟨hp _, fun x y hxy ↦ annulus_injective a T A x y ((hrel _ _ _ _).mp hxy), ?_⟩
+    intro O hO U
+    have he : p U ⁻¹' (p A.chart '' O) = {x | ∃ y ∈ O,
+        CommonRefinement Q (U := A.chart) (W := U) y x} := by
+      ext x
+      exact ⟨fun ⟨y, hy, he⟩ ↦ ⟨y, hy, (hrel _ _ _ _).mp he⟩,
+        fun ⟨y, hy, he⟩ ↦ ⟨y, hy, (hrel _ _ _ _).mpr he⟩⟩
+    change IsOpen (p U ⁻¹' (p A.chart '' O))
+    rw [he]
+    exact annulus_preimage_open a T hB A U O hO
+  · intro y
+    obtain ⟨q, rfl⟩ := hsurj y
+    obtain ⟨s, hs⟩ := hcover q
+    exact ⟨C s.1, s.2, hs⟩
+
+end AtlasConstruction
+
 /-- Paper: Complete IV.1.8.2, p. 398. On either generic fibre the quotient admits the annular atlas. -/
 theorem orbitAtlas_nonempty (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) :
-    Nonempty (OrbitAtlas a T B) := by sorry
+    Nonempty (OrbitAtlas a T B) := make_orbit_atlas a T hB
+
+section ConnectedQuotient
+
+open AtlasTools Filter Topology
+
+private theorem ratio_eventually_plus (S : UniformTateTest (𝓞 H)) (b c : S.carrier)
+    (hb : IsTopologicallyNilpotent b) (hc : IsUnit c) :
+    ∀ᶠ n : ℕ in atTop, ∃ x ∈ S.plus, b ^ n = c * x := by
+  obtain ⟨u, hu⟩ := hc.exists_right_inv
+  have h : Tendsto (fun n : ℕ ↦ u * b ^ n) atTop (nhds 0) := by
+    simpa only [mul_zero] using (tendsto_const_nhds (x := u)).mul hb
+  filter_upwards [h.eventually_mem (S.isOpen_plus.mem_nhds S.plus.zero_mem)] with n hn
+  exact ⟨_, hn, by rw [← mul_assoc, hu, one_mul]⟩
+
+private def enclosingBand (n : ℕ) (hn : 1 < n) : LocalChart.Band :=
+  let h : (1 : ℚ) < n := by exact_mod_cast hn
+  .mixed (n : ℚ)⁻¹ n (inv_pos.mpr (zero_lt_one.trans h)) ((inv_lt_one_of_one_lt₀ h).trans h)
+
+private theorem eventually_enclosingBand
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) (U : X M B) :
+    ∀ᶠ n : ℕ in atTop, ∀ hn : 1 < n, LocalChart.Factors T U.toIntegralLocalTest (enclosingBand n hn) := by
+  have hπ := generic_uniformizer_unit U hB
+  have hπ' := uniformizer_nilpotent U.toIntegralLocalTest
+  have hτ := T.punctured U.toIntegralLocalTest
+  filter_upwards [ratio_eventually_plus U.test _ _ hπ' hτ.isUnit,
+    ratio_eventually_plus U.test _ _ hτ.isTopologicallyNilpotent hπ] with n h₁ h₂ hn
+  have hn' := Nat.zero_lt_of_lt hn
+  simp only [enclosingBand, LocalChart.Factors, Rat.inv_natCast_num_of_pos hn',
+    Rat.inv_natCast_den_of_pos hn', Int.toNat_one, Rat.den_natCast, Rat.num_natCast,
+    Int.toNat_natCast, pow_one]
+  exact ⟨hπ, h₁, h₂⟩
+
+private theorem common_connected_chart (T : TowerParameter D.w M)
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) (U W : X M B) :
+    ∃ C : X M B, ConnectedSpace (spa C.test.plus) ∧
+      Nonempty (Arrow ⟨B, ⊥⟩ C U) ∧ Nonempty (Arrow ⟨B, ⊥⟩ C W) := by
+  obtain ⟨n, hn, hU, hW⟩ := ((eventually_gt_atTop 1).and
+    ((eventually_enclosingBand T hB U).and (eventually_enclosingBand T hB W))).exists
+  have h : (1 : ℚ) < n := by exact_mod_cast hn
+  obtain ⟨C, hC, he, _⟩ := mixed_chart_exists T hB (n : ℚ)⁻¹ n
+    (inv_pos.mpr (zero_lt_one.trans h)) ((inv_lt_one_of_one_lt₀ h).trans h)
+  exact ⟨C, hC, (he U).mp (hU hn), (he W).mp (hW hn)⟩
+
+private theorem orbit_proj_arrow (Q : OrbitAtlas a T B) {U W : X M B}
+    (f : Arrow (cyclic a B) U W) (x : spa W.test.plus) : Q.proj U (testComap f.φ x) = Q.proj W x := by
+  obtain ⟨Z, j, k, z, hj, hk⟩ := commonRefinement_arrow f x
+  exact (Q.orbit U W _ _).mpr ⟨Z, j, k, z, congrArg Subtype.val hj, congrArg Subtype.val hk⟩
+
+end ConnectedQuotient
+
+section
+
+open AtlasTools
 
 /-- Paper: Complete IV.1.8.2, p. 398. Connectedness of the annular quotient. -/
 theorem orbit_connected (Q : OrbitAtlas a T B)
-    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) : ConnectedSpace Q.space := by sorry
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) : ConnectedSpace Q.space := by
+  classical
+  refine connectedSpace_iff_clopen.mpr ⟨?_, fun V hV ↦ ?_⟩
+  · obtain ⟨C, hC, _, _⟩ := mixed_chart_exists T hB 1 2 (by decide) (by decide)
+    obtain ⟨x⟩ := hC.toNonempty
+    exact ⟨Q.proj C x⟩
+  · by_cases hV₀ : V = ∅
+    · exact Or.inl hV₀
+    right
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hV₀
+    apply Set.eq_univ_of_forall
+    intro y
+    obtain ⟨A, x', hx'⟩ := Q.cover x
+    obtain ⟨A', y', hy'⟩ := Q.cover y
+    obtain ⟨C, hC, ⟨f⟩, ⟨g⟩⟩ := common_connected_chart T hB A.chart A'.chart
+    have hX : Q.proj C (testComap f.φ x') = x :=
+      (orbit_proj_arrow a T Q (includeIdentity (cyclic a B) f) x').trans hx'
+    have hY : Q.proj C (testComap g.φ y') = y :=
+      (orbit_proj_arrow a T Q (includeIdentity (cyclic a B) g) y').trans hy'
+    have hcl := hV.preimage (Q.proj C).continuous
+    have hmem : testComap f.φ x' ∈ Q.proj C ⁻¹' V := by rw [Set.mem_preimage, hX]; exact hx
+    rcases (connectedSpace_iff_clopen.mp hC).2 _ hcl with he | he
+    · exact False.elim (by rw [he] at hmem; exact hmem)
+    · have hy : testComap g.φ y' ∈ Q.proj C ⁻¹' V := he.symm ▸ Set.mem_univ _
+      rwa [Set.mem_preimage, hY] at hy
+
+end
 
 /-- Paper: Complete IV.1.8.2, p. 398. Quasi-compactness of the annular quotient. -/
 theorem orbit_compact (Q : OrbitAtlas a T B)

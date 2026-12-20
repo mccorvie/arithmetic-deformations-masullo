@@ -29,12 +29,12 @@ The [individual statements](PRIORITIES.md#individual-statements-in-parts-i-and-i
 
 - **Rational comparison.** The calculations for [I.3.1.3.1](I.3.md#r-i-3-1-3-1) include the enlarged envelopes and the original envelope at prime-power orders. The affine Taylor comparison is natural on smooth ℤ-algebras. A further calculation treats both enlargements object by object.
 - **Relative cohomology.** The chosen relative complex carries a q-connection in every degree. The full existence result in [I.3.5.5.1](I.3.md#r-i-3-5-5-1) still requires comparisons of the special fibre, rational diagrams and framed complexes.
-- **Change of frame.** Taylor transport for three lifts of one frame satisfies the integral cocycle, including at 2. The equivalence between different frames in [I.3.5.6.1](I.3.md#r-i-3-5-6-1) remains open.
-- **Prismatic comparisons.** The [affine Hodge–Tate calculation](II.3.md#r-ii-3-8-3-1) and its symbols have been proved. The spectral sequence in [II.3.8.3.2](II.3.md#r-ii-3-8-3-2), the general crystalline comparison and the generic-fibre étale comparison remain open.
+- **Change of frame.** All six clauses of [I.3.5.6.1](I.3.md#r-i-3-5-6-1) are proved as printed: Taylor transport for three lifts satisfies the integral cocycle (including at 2), and the canonical symmetric monoidal frame-change equivalence satisfies four-frame coherence.
+- **Prismatic comparisons.** The [Hodge–Tate comparison and spectral sequence](II.3.md#r-ii-3-8-3-1) are proved for stand-in objects; the general crystalline comparison ([II.3.8.2.1](II.3.md#r-ii-3-8-2-1)) and generic-fibre étale comparison ([II.3.8.4.1](II.3.md#r-ii-3-8-4-1)) remain open.
 
 ## Reading proof status
 
-A declaration can have a proof while a lemma it uses still has a placeholder. The [citation index](PRIORITIES.md) separates direct admissions, dependencies on admissions and declarations for which the scan found no gap. These counts apply to **individual Lean declarations**. A supporting lemma and a theorem can cite the same printed number. For example, [I.3.5.3.1](I.3.md#r-i-3-5-3-1) has [Lean results on period-ring coefficients](ADII.md#r-adii-9-2-1). They leave the functorial comparison with AΩ open.
+A declaration can have a proof while a lemma it uses still has a placeholder. The [priority results table](PRIORITIES.md) and the [status tracker](../status/index.html) grade every printed result **clause by clause** (proved as printed, given cited theorems, in the E∞ model or for another stand-in, stated with proof open, or partly stated/unstated), rather than by raw declaration counts. A supporting lemma and a theorem can cite the same printed number; for example, [I.3.5.3.1](I.3.md#r-i-3-5-3-1) has [Lean results on period-ring coefficients](ADII.md#r-adii-9-2-1) while the functorial comparison with AΩ remains open.
 
 When using the formalization, check the hypotheses and conclusions as well as the dependencies. Three examples illustrate why.
 

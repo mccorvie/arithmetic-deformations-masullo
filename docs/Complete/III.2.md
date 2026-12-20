@@ -142,19 +142,25 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.divisionPlaces_nonempty`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L717) | No gap found |
-| [`ADIII.primitiveDivisionTuple_exists`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L749) | No gap found |
-| [`ADIII.formalRayAction_nonempty`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L773) | No gap found |
-| [`ADIII.FormalRayAction.transitive`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L874) | No gap found |
-| [`ADIII.FormalRayAction.fixes_iff`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L886) | No gap found |
-| [`ADIII.FormalRayAction.orbitEquiv`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L902) | No gap found |
-| [`ADIII.signedOrbitModel_exists`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1574) | Depends on a gap |
-| [`ADIII.SignedGenericFiber.product_decomposition`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1638) | No gap found |
-| [`ADIII.SignedGenericFiber.allPointField_eq`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1656) | No gap found |
-| [`ADIII.SignedGenericFiber.primitivePointField_eq`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1675) | No gap found |
-| [`ADIII.signedPointField_union`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1701) | No gap found |
-| [`ADIII.twoOrbitModelWitness`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L2841) | No gap found |
-| [`ADIII.threeOrbitFieldWitness`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L2867) | No gap found |
+| [`ADIII.formalIdealAction_ker`](../../Masullo/PartIII/Chapter2/IdealAction/RayClassAction.lean#L1106) | No gap found |
+| [`ADIII.rayClassOrbitAction_simplyTransitive`](../../Masullo/PartIII/Chapter2/IdealAction/RayClassAction.lean#L1127) | No gap found |
+| [`ADIII.divisionPlaces_nonempty`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L719) | No gap found |
+| [`ADIII.primitiveDivisionTuple_exists`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L751) | No gap found |
+| [`ADIII.formalRayAction_nonempty`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L775) | No gap found |
+| [`ADIII.FormalRayAction.transitive`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L876) | No gap found |
+| [`ADIII.FormalRayAction.fixes_iff`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L888) | No gap found |
+| [`ADIII.FormalRayAction.orbitEquiv`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L904) | No gap found |
+| [`ADIII.signedOrbitModel_exists`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1578) | No gap found |
+| [`ADIII.SignedGenericFiber.product_decomposition`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1642) | No gap found |
+| [`ADIII.SignedGenericFiber.allPointField_eq`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1660) | No gap found |
+| [`ADIII.SignedGenericFiber.primitivePointField_eq`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1679) | No gap found |
+| [`ADIII.signedPointField_union`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1705) | No gap found |
+| [`ADIII.twoOrbitModelWitness`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L2845) | No gap found |
+| [`ADIII.threeOrbitFieldWitness`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L2871) | No gap found |
+| [`ADIII.localDivisionGenerators_nonempty`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeberExact.lean#L61) | No gap found |
+| [`ADIII.signedOrbitModel_exists_with_divisionCoordinates`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeberExact.lean#L294) | No gap found |
+| [`ADIII.SignedGenericFiber.product_decomposition_by_annihilator`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeberExact.lean#L543) | No gap found |
+| [`ADIII.exactKroneckerWeber_threeWitness`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeberExact.lean#L676) | No gap found |
 
 <a id="lean-r-iii-2-2-2-2"></a>
 ### [III.2.2.2.2](III.2.md#r-iii-2-2-2-2)
@@ -392,6 +398,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIII.exists_isRayArtinMap`](../../Masullo/PartIII/Chapter2/GaloisRealization/GlobalCharacter.lean#L1148) | No gap found |
 | [`ADIII.IsSignedRealization.exists_artinEquiv`](../../Masullo/PartIII/Chapter2/GaloisRealization/GlobalCharacter.lean#L1287) | No gap found |
 | [`ADIII.IsSignedRealization.artin_restrict_ground`](../../Masullo/PartIII/Chapter2/GaloisRealization/GlobalCharacter.lean#L1328) | No gap found |
+| [`ADIII.exists_isSignedRealizationExact`](../../Masullo/PartIII/Chapter2/GaloisRealization/GlobalCharacterExact.lean#L170) | No gap found |
+| [`ADIII.IsSignedRealizationExact.isSignedRealization`](../../Masullo/PartIII/Chapter2/GaloisRealization/GlobalCharacterExact.lean#L370) | No gap found |
 
 <a id="lean-r-iii-2-5-2-3"></a>
 ### [III.2.5.2.3](III.2.md#r-iii-2-5-2-3)
@@ -400,6 +408,9 @@ The declaration index groups theorems by the paper, kind and number in their cit
 |---|---|
 | [`ADIII.IsSignedRealization.unitLevel_galEquiv`](../../Masullo/PartIII/Chapter2/GaloisRealization/GlobalCharacter.lean#L1422) | No gap found |
 | [`ADIII.IsSignedRealization.galEquiv_over_unitLevel`](../../Masullo/PartIII/Chapter2/GaloisRealization/GlobalCharacter.lean#L1494) | No gap found |
+| [`ADIII.signedHilbert_signArtinEquiv`](../../Masullo/PartIII/Chapter2/GaloisRealization/SignedHilbertCharExact.lean#L109) | No gap found |
+| [`ADIII.signedRay_positiveResidueArtinEquiv`](../../Masullo/PartIII/Chapter2/GaloisRealization/SignedHilbertCharExact.lean#L162) | No gap found |
+| [`ADIII.signedHilbert_sqrtThreeWitness`](../../Masullo/PartIII/Chapter2/GaloisRealization/SignedHilbertCharExact.lean#L388) | No gap found |
 | [`ADIII.le_unitLevel`](../../Masullo/PartIII/Chapter2/GaloisRealization/SignedReduction.lean#L47) | No gap found |
 | [`ADIII.signedUnitHom_snd`](../../Masullo/PartIII/Chapter2/GaloisRealization/SignedReduction.lean#L141) | No gap found |
 | [`ADIII.mem_positiveUnitResidues_iff`](../../Masullo/PartIII/Chapter2/GaloisRealization/SignedReduction.lean#L151) | No gap found |
@@ -441,6 +452,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIII.IsSignedRealization.orbitKernel_fixedField`](../../Masullo/PartIII/Chapter2/GaloisRealization/OrbitFields.lean#L648) | No gap found |
 | [`ADIII.orbitFunctionAlgebraWitness`](../../Masullo/PartIII/Chapter2/GaloisRealization/OrbitFields.lean#L911) | No gap found |
 | [`ADIII.idealsPrimeToLevel_mono`](../../Masullo/PartIII/Chapter2/GaloisRealization/SignedReduction.lean#L28) | No gap found |
+| [`ADIII.generic_orbit_equiv`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1167) | No gap found |
+| [`ADIII.SignedGenericFiber.product_decomposition`](../../Masullo/PartIII/Chapter2/PointField/KroneckerWeber.lean#L1642) | No gap found |
 
 <a id="lean-r-iii-2-5-3-4"></a>
 ### [III.2.5.3.4](III.2.md#r-iii-2-5-3-4)
@@ -460,7 +473,6 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIII.exists_signTorsor`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L333) | No gap found |
 | [`ADIII.signTorsor_split`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L392) | No gap found |
 | [`ADIII.signTorsor_nonsplit`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L493) | No gap found |
-| [`ADIII.exists_isLocalSignedScheme`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L631) | No gap found |
 | [`ADIII.labelledFactor_witness`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L762) | No gap found |
 
 <a id="lean-r-iii-2-6-2-1"></a>
@@ -468,30 +480,32 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.IsLocalArtinMap.norm_functorial`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalDivisionField.lean#L828) | Literature assumption |
-| [`ADIII.adicOrd_norm`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L838) | No gap found |
-| [`ADIII.localSymbol_galois`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L1038) | Depends on a gap |
-| [`ADIII.localSymbol_idelic`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L1211) | No gap found |
-| [`ADIII.localSymbol_realization`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L1259) | Open here |
-| [`ADIII.localSymbol_realization_witness`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L1385) | Depends on a gap |
+| [`ADIII.IsLocalArtinMap.norm_functorial`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalDivisionField.lean#L1363) | No gap found |
+| [`ADIII.adicOrd_norm`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L1797) | No gap found |
+| [`ADIII.localSymbol_galois`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L1997) | No gap found |
+| [`ADIII.localSymbol_idelic`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2170) | No gap found |
+| [`ADIII.localSymbol_realization`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2266) | No gap found |
+| [`ADIII.localSymbol_realization_witness`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2434) | No gap found |
+| [`ADIII.localSymbol_signedOrbits`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocityExact.lean#L656) | No gap found |
+| [`ADIII.localSymbol_signedOrbits_witness`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocityExact.lean#L869) | No gap found |
 
 <a id="lean-r-iii-2-6-3-1"></a>
 ### [III.2.6.3.1](III.2.md#r-iii-2-6-3-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.idelicAction_primePower_ker`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L1584) | No gap found |
+| [`ADIII.idelicAction_primePower_ker`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2633) | No gap found |
 
 <a id="lean-r-iii-2-6-3-3"></a>
 ### [III.2.6.3.3](III.2.md#r-iii-2-6-3-3)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.inertia_primePower_equiv`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2037) | Depends on a gap |
-| [`ADIII.ramificationIdxIn_primePower`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2070) | Depends on a gap |
-| [`ADIII.inertiaDegIn_primePower`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2093) | Depends on a gap |
-| [`ADIII.primesOver_ncard_primePower`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2155) | Depends on a gap |
-| [`ADIII.signedResidueClass_quotient_inertia`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L2181) | No gap found |
+| [`ADIII.inertia_primePower_equiv`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L3086) | No gap found |
+| [`ADIII.ramificationIdxIn_primePower`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L3119) | No gap found |
+| [`ADIII.inertiaDegIn_primePower`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L3142) | No gap found |
+| [`ADIII.primesOver_ncard_primePower`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L3204) | No gap found |
+| [`ADIII.signedResidueClass_quotient_inertia`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalReciprocity.lean#L3230) | No gap found |
 
 <a id="lean-r-iii-2-6-4-2"></a>
 ### [III.2.6.4.2](III.2.md#r-iii-2-6-4-2)
@@ -499,16 +513,18 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`ADIII.invariantLocalOrder_finite_free`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L202) | No gap found |
-| [`ADIII.invariantLocalOrder_genericMarking`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L307) | Open here |
+| [`ADIII.invariantLocalOrder_genericMarking`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L1236) | No gap found |
+| [`ADIII.invariantLocalOrder_genericMarking_of_generator`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrdersDescent.lean#L32) | Open here |
 
 <a id="lean-r-iii-2-6-4-4"></a>
 ### [III.2.6.4.4](III.2.md#r-iii-2-6-4-4)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.patchedOrder_exact`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L693) | No gap found |
-| [`ADIII.patchedOrder_completion`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L719) | No gap found |
-| [`ADIII.patchedOrder_completion_away`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L736) | No gap found |
+| [`ADIII.sec8_integralClosure_completion`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L1366) | No gap found |
+| [`ADIII.patchedOrder_exact`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L1688) | No gap found |
+| [`ADIII.patchedOrder_completion`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L1714) | No gap found |
+| [`ADIII.patchedOrder_completion_away`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L1731) | No gap found |
 
 <a id="lean-r-iii-2-6-4-5"></a>
 ### [III.2.6.4.5](III.2.md#r-iii-2-6-4-5)
@@ -517,7 +533,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 |---|---|
 | [`ADIII.realizationField_reduction_le`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L271) | No gap found |
 | [`ADIII.IsSignedRealization.primitive_fieldRange`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L283) | No gap found |
-| [`ADIII.signedIntegralModel_exists`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L1349) | Depends on a gap |
+| [`ADIII.signedIntegralModel_exists`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/InvariantOrders.lean#L2345) | No gap found |
 
 <a id="lean-r-iii-2-7-1-3"></a>
 ### [III.2.7.1.3](III.2.md#r-iii-2-7-1-3)
@@ -529,11 +545,11 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIII.adicOrd_of_mem_unitCongruenceSubgroup`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L350) | No gap found |
 | [`ADIII.parameterNormSubgroup_eq_iff`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L358) | No gap found |
 | [`ADIII.mem_unitCongruenceSubgroup_generator_indep`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L398) | No gap found |
-| [`ADIII.RelativeLubinTateDatum.orbitField_normGroup`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L787) | Depends on a gap |
-| [`ADIII.completedRealizationField_normGroup`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L1413) | Depends on a gap |
-| [`ADIII.RelativeLubinTateDatum.orbitField_eq_completedRealizationField_iff`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L1466) | Depends on a gap |
-| [`ADIII.RelativeLubinTateDatum.orbitField_eq_completedRealizationField_of_coherent`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L1517) | Depends on a gap |
-| [`ADIII.localOrbitField_eq_completedRealizationField`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L1720) | Depends on a gap |
+| [`ADIII.RelativeLubinTateDatum.orbitField_normGroup`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L787) | No gap found |
+| [`ADIII.completedRealizationField_normGroup`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L1413) | No gap found |
+| [`ADIII.RelativeLubinTateDatum.orbitField_eq_completedRealizationField_iff`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L1466) | No gap found |
+| [`ADIII.RelativeLubinTateDatum.orbitField_eq_completedRealizationField_of_coherent`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L1517) | No gap found |
+| [`ADIII.localOrbitField_eq_completedRealizationField`](../../Masullo/PartIII/Chapter2/OrbitDescent/NormSubgroups.lean#L1720) | No gap found |
 
 <a id="lean-r-iii-2-7-2-1"></a>
 ### [III.2.7.2.1](III.2.md#r-iii-2-7-2-1)
@@ -541,38 +557,39 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`ADIII.existsUnique_smul_of_commute`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L38) | No gap found |
-| [`ADIII.IsSignedRealization.exists_classTwist_of_agree`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L737) | Depends on a gap |
-| [`ADIII.IsSignedRealization.classTwist_agree`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L782) | Depends on a gap |
+| [`ADIII.IsSignedRealization.exists_classTwist_of_agree`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L737) | No gap found |
+| [`ADIII.IsSignedRealization.classTwist_agree`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L782) | No gap found |
 | [`ADIII.classTwist_injective`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L814) | No gap found |
 | [`ADIII.twistPredicates_trivial`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L1172) | No gap found |
-| [`ADIII.twistPredicates_rational_witness`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L1183) | Depends on a gap |
+| [`ADIII.twistPredicates_rational_witness`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L1183) | No gap found |
 
 <a id="lean-r-iii-2-7-2-2"></a>
 ### [III.2.7.2.2](III.2.md#r-iii-2-7-2-2)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.IsSignedRealization.inertia_surjective_primePower`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L822) | Depends on a gap |
-| [`ADIII.IsSignedRealization.classTwist_realizationField_injective`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L854) | Depends on a gap |
+| [`ADIII.IsSignedRealization.inertia_surjective_primePower`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L822) | No gap found |
+| [`ADIII.IsSignedRealization.classTwist_realizationField_injective`](../../Masullo/PartIII/Chapter2/OrbitDescent/GlobalTwists.lean#L854) | No gap found |
 
 <a id="lean-r-iii-2-7-3-2"></a>
 ### [III.2.7.3.2](III.2.md#r-iii-2-7-3-2)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`ADIII.RelativeParameter.primaryDivisionPoly_succ_eq_mul`](../../Masullo/PartIII/Chapter2/FiniteFlatScheme/LocalDivisionField_Parameter.lean#L52) | No gap found |
 | [`ADIII.isLocalUniformizerIn_bot_witness`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L89) | No gap found |
 | [`ADIII.primaryDivisionPoly_succ_eq_mul`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L160) | No gap found |
-| [`ADIII.orbitPolynomial_coeff_zero`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L453) | No gap found |
-| [`ADIII.scalarParameterValue_eq_iff`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L544) | No gap found |
-| [`ADIII.orbitPolynomial_coeff_isLocalIntegral`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L571) | No gap found |
-| [`ADIII.adjoin_orbitPolynomial_coeff`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L727) | No gap found |
-| [`ADIII.exists_primaryParameter`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L765) | Open here |
-| [`ADIII.parameterValue_isLocalUniformizerIn`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1063) | Depends on a gap |
-| [`ADIII.orbitProduct_eq_norm`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1184) | Depends on a gap |
-| [`ADIII.orbitProduct_isLocalUniformizerIn`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1242) | Depends on a gap |
-| [`ADIII.adjoin_orbitPolynomial_coeff_zero`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1283) | Depends on a gap |
-| [`ADIII.adjoin_orbitProduct`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1294) | Depends on a gap |
-| [`ADIII.localOrbitField_totallyRamified`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1302) | Depends on a gap |
-| [`ADIII.primitiveDivisionPoly_isEisensteinAt`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1314) | No gap found |
-| [`ADIII.primitiveDivisionPoly_eval_of_root`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1331) | No gap found |
-| [`ADIII.polynomial_joint`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1628) | Depends on a gap |
+| [`ADIII.orbitPolynomial_coeff_zero`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L695) | No gap found |
+| [`ADIII.scalarParameterValue_eq_iff`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L786) | No gap found |
+| [`ADIII.orbitPolynomial_coeff_isLocalIntegral`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L813) | No gap found |
+| [`ADIII.adjoin_orbitPolynomial_coeff`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L969) | No gap found |
+| [`ADIII.exists_primaryParameter`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1136) | No gap found |
+| [`ADIII.parameterValue_isLocalUniformizerIn`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1444) | No gap found |
+| [`ADIII.orbitProduct_eq_norm`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1565) | No gap found |
+| [`ADIII.orbitProduct_isLocalUniformizerIn`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1623) | No gap found |
+| [`ADIII.adjoin_orbitPolynomial_coeff_zero`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1664) | No gap found |
+| [`ADIII.adjoin_orbitProduct`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1675) | No gap found |
+| [`ADIII.localOrbitField_totallyRamified`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1683) | No gap found |
+| [`ADIII.primitiveDivisionPoly_isEisensteinAt`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1695) | No gap found |
+| [`ADIII.primitiveDivisionPoly_eval_of_root`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L1712) | No gap found |
+| [`ADIII.polynomial_joint`](../../Masullo/PartIII/Chapter2/OrbitDescent/Uniformizer.lean#L2009) | No gap found |

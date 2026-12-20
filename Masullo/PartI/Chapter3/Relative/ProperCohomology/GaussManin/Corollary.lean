@@ -75,7 +75,7 @@ theorem gaussManin_leibniz
   rw [← hr, ← reduceH_D, (globalConnection F f j).leibniz, map_add, reduceH_linear, reduceH_linear,
     h, reduceH_D]
 
-/-- Paper: Complete Corollary I.3.5.5.2, p. 109. One and the same strict
+/-- Paper: Complete Corollary I.3.5.5.2 and Proposition A.7.3.12, pp. 109, 581. One and the same strict
 relative model, q-connection and reduction map give the ordinary
 Gauss–Manin connection computed by the base-first connecting cocycle. -/
 theorem relative_gauss_manin :

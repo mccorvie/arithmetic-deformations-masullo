@@ -1103,7 +1103,7 @@ private theorem sec6b_mem_of_fixes (y : idealsPrimeToLevel I) (T : DivisionOrbit
 
 end Sec6bStabilizer
 
-/-- Paper: Complete Theorem III.2.4.1.5, p. 263. The kernel of the action is precisely the subgroup of
+/-- Paper: Complete Theorem III.2.4.1.5 and Theorem III.2.2.2.1(1), pp. 258, 263. The kernel of the action is precisely the subgroup of
 principal ideals having a generator congruent to 1 mod I and positive at S. -/
 theorem formalIdealAction_ker : (formalIdealAction M places).ker = rayPrincipalSubgroup I S := by
   ext y
@@ -1124,7 +1124,7 @@ theorem rayClassOrbitAction_mk (a : idealsPrimeToLevel I) :
     rayClassOrbitAction M places (RayClassGroup.mk I S a) = formalIdealAction M places a :=
   rfl
 
-/-- Paper: Complete Theorem III.2.4.1.5, p. 263. The action of Cl_{I,S}(F) on 𝒯 is simply transitive. -/
+/-- Paper: Complete Theorem III.2.4.1.5 and Theorem III.2.2.2.1(1), pp. 258, 263. The action of Cl_{I,S}(F) on 𝒯 is simply transitive. -/
 theorem rayClassOrbitAction_simplyTransitive (T T' : DivisionOrbit M places) :
     ∃! κ : RayClassGroup I S, rayClassOrbitAction M places κ T = T' := by
   obtain ⟨κ0, hκ0⟩ := rayForget_surjective I S (g.artin.symm (T.component⁻¹ * T'.component))

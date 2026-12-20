@@ -117,6 +117,78 @@ of the residue field `k_v = 𝓞_F / v` when `kbar/k_v` is an algebraic closure.
     (by rw [Category.comp_id, hf])
     (by rw [Category.id_comp, Category.comp_id])
 
+/-- Paper: Complete §B.4.1, (B.4.1.2), p. 610. The base change `id × Spec τ` of a
+`k_v`-automorphism `τ` of `k̄_v` to the geometric special fibre `𝒳_{k̄_v}`. Pullback along it is
+the action of `τ` on the cohomology of `𝒳_{k̄_v}`. -/
+@[expose] def geomResidueGaloisMap (X : Scheme.{u}) [X.Over (specA F)]
+    (v : HeightOneSpectrum (𝓞 F))
+    (kbar : Type u) [Field kbar] [Algebra (𝓞 F ⧸ v.asIdeal) kbar]
+    (τ : kbar ≃ₐ[𝓞 F ⧸ v.asIdeal] kbar) :
+    geomResidueFiber F X v kbar ⟶ geomResidueFiber F X v kbar :=
+  pullback.map
+    (show residueFiber F X v ⟶ specResidue F v from
+      pullback.snd (X ↘ specA F) (specResidueToSpecA F v))
+    (specResidueBarToResidue F v kbar)
+    (show residueFiber F X v ⟶ specResidue F v from
+      pullback.snd (X ↘ specA F) (specResidueToSpecA F v))
+    (specResidueBarToResidue F v kbar)
+    (𝟙 _) (Spec.map (CommRingCat.ofHom τ.toRingEquiv.toRingHom)) (𝟙 (specResidue F v))
+    (by rw [Category.comp_id, Category.id_comp])
+    (by
+      have h : CommRingCat.ofHom (algebraMap (𝓞 F ⧸ v.asIdeal) kbar) ≫
+          CommRingCat.ofHom τ.toRingEquiv.toRingHom =
+          CommRingCat.ofHom (algebraMap (𝓞 F ⧸ v.asIdeal) kbar) := by
+        ext x
+        exact τ.commutes x
+      exact (Category.comp_id _).trans ((congrArg Spec.map h).symm.trans (Spec.map_comp _ _)))
+
+/-- Paper: Complete §B.4.1, p. 610. The endomorphism of the `v`-fibre induced by an
+`A`-endomorphism of `𝒳` is `k_v`-linear. -/
+theorem residueFiberEndo_comp_snd {X : Scheme.{u}} [X.Over (specA F)]
+    (ψ : End (X.asOver (specA F))) (v : HeightOneSpectrum (𝓞 F)) :
+    residueFiberEndo F ψ v ≫ (show residueFiber F X v ⟶ specResidue F v from
+        pullback.snd (X ↘ specA F) (specResidueToSpecA F v)) =
+      (show residueFiber F X v ⟶ specResidue F v from
+        pullback.snd (X ↘ specA F) (specResidueToSpecA F v)) :=
+  (pullback.lift_snd _ _ _).trans (Category.comp_id _)
+
+/-- Paper: Complete §B.4.1, (B.4.1.2), p. 610. The geometric special fibre `𝒳_{k̄_v}` over
+Mathlib's algebraic closure of the residue field `k_v = 𝓞_F / v`. -/
+@[expose] def geomSpecialFiber (X : Scheme.{u}) [X.Over (specA F)]
+    (v : HeightOneSpectrum (𝓞 F)) : Scheme.{u} :=
+  letI : Field (𝓞 F ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
+  geomResidueFiber F X v (AlgebraicClosure (𝓞 F ⧸ v.asIdeal))
+
+/-- Paper: Complete §B.4.1, (B.4.1.2), p. 610. The endomorphism `f × id` of `𝒳_{k̄_v}` obtained by
+extension of scalars from a `k_v`-endomorphism `f` of the `v`-fibre. -/
+@[expose] def geomSpecialFiberEndo {X : Scheme.{u}} [X.Over (specA F)]
+    (v : HeightOneSpectrum (𝓞 F)) (f : residueFiber F X v ⟶ residueFiber F X v)
+    (hf : f ≫ (show residueFiber F X v ⟶ specResidue F v from
+        pullback.snd (X ↘ specA F) (specResidueToSpecA F v)) =
+      (show residueFiber F X v ⟶ specResidue F v from
+        pullback.snd (X ↘ specA F) (specResidueToSpecA F v))) :
+    geomSpecialFiber F X v ⟶ geomSpecialFiber F X v :=
+  letI : Field (𝓞 F ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
+  geomResidueFiberEndo F v (AlgebraicClosure (𝓞 F ⧸ v.asIdeal)) f hf
+
+/-- Paper: Complete §B.4.1, (B.4.1.2), p. 610. The endomorphism of `𝒳_{k̄_v}` induced by an
+`A`-endomorphism `ψ` of the model `𝒳`: reduce `ψ` modulo `v`, then extend scalars to `k̄_v`. -/
+@[expose] def geomSpecialFiberLift {X : Scheme.{u}} [X.Over (specA F)]
+    (ψ : End (X.asOver (specA F))) (v : HeightOneSpectrum (𝓞 F)) :
+    geomSpecialFiber F X v ⟶ geomSpecialFiber F X v :=
+  geomSpecialFiberEndo F v (residueFiberEndo F ψ v) (residueFiberEndo_comp_snd F ψ v)
+
+/-- Paper: Complete §B.4.1, (B.4.1.2), p. 610. A morphism `g` of `𝒳_{k̄_v}` is the Galois map of
+the geometric Frobenius when `g = id × Spec γ`, where `γ` is the inverse of `x ↦ x^{q_v}` on
+`k̄_v`. -/
+@[expose] def IsGeomFrobGaloisMap (X : Scheme.{u}) [X.Over (specA F)]
+    (v : HeightOneSpectrum (𝓞 F)) (g : geomSpecialFiber F X v ⟶ geomSpecialFiber F X v) : Prop :=
+  letI : Field (𝓞 F ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
+  ∃ γ : AlgebraicClosure (𝓞 F ⧸ v.asIdeal) ≃ₐ[𝓞 F ⧸ v.asIdeal]
+      AlgebraicClosure (𝓞 F ⧸ v.asIdeal),
+    (∀ x, γ x ^ Ideal.absNorm v.asIdeal = x) ∧
+      g = geomResidueGaloisMap F X v (AlgebraicClosure (𝓞 F ⧸ v.asIdeal)) γ
+
 /-- Paper: Complete Example B.4.2.3, p. 612. The fibre product `𝒳 ×_{Spec A} 𝒴` of two
 `FullLambdaScheme`s over `Spec 𝓞_F`. -/
 @[expose] def fullLambdaProductScheme (𝒳 𝒴 : FullLambdaScheme F) : Scheme.{u} :=
@@ -267,6 +339,115 @@ private theorem residueFrobenius_projection {P : Scheme.{u}} [P.Over (specA F)]
   exact ⟨h₁.symm, hb.trans h₂.symm⟩
 
 end ProductHelpers
+
+section SpecialFrobenius
+
+/-- Every scheme over the residue field has a power Frobenius at the norm of the prime. -/
+private theorem rf3_exists_powerFrobenius_of_over (v : HeightOneSpectrum (𝓞 F)) {Y : Scheme.{u}}
+    (h : Y ⟶ specResidue F v) :
+    ∃ g : Y ⟶ Y, IsPowerFrobenius (Ideal.absNorm v.asIdeal) g := by
+  let : Field (𝓞 F ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
+  have : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  let := Fintype.ofFinite (𝓞 F ⧸ v.asIdeal)
+  obtain ⟨p, hchar, n, hp, hcard⟩ := FiniteField.card' (𝓞 F ⧸ v.asIdeal)
+  let : Fact p.Prime := ⟨hp⟩
+  have hq : Ideal.absNorm v.asIdeal = p ^ (n : ℕ) := by
+    rw [Ideal.absNorm_eq_natCard, Nat.card_eq_fintype_card, hcard]
+  rw [hq]
+  exact exists_powerFrobenius_iterate _ p
+    (Stacks.Frobenius.isInCharacteristic_of_over (Over.mk h)) n
+
+/-- A power Frobenius on the spectrum of a ring is induced by the power map. -/
+private theorem rf3_powerFrobenius_Spec {R : Type u} [CommRing R] {q : ℕ} {φ : R →+* R}
+    (hφ : ∀ x, φ x = x ^ q)
+    {g : Spec (CommRingCat.of R) ⟶ Spec (CommRingCat.of R)} (hg : IsPowerFrobenius q g) :
+    g = Spec.map (CommRingCat.ofHom φ) := by
+  obtain ⟨α, rfl⟩ := Spec.map_surjective g
+  obtain ⟨_, happ⟩ := hg
+  refine congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun x ↦ ?_))
+  let e := Scheme.ΓSpecIso (CommRingCat.of R)
+  have h := congrArg (fun f ↦ f.hom (e.inv.hom x)) (Scheme.ΓSpecIso_naturality α)
+  have hx : e.hom.hom (e.inv.hom x) = x := congrArg (fun f ↦ f.hom x) e.inv_hom_id
+  have ht : (Spec.map α).appTop.hom (e.inv.hom x) = e.inv.hom x ^ q := by
+    have := happ ⊤ (e.inv.hom x)
+    rw [← this]
+    exact congrArg (fun f ↦ f.hom (e.inv.hom x)) (Scheme.Hom.appLE_eq_app (Spec.map α)).symm
+  have h' : e.hom.hom ((Spec.map α).appTop.hom (e.inv.hom x)) = α.hom (e.hom.hom (e.inv.hom x)) := h
+  rw [ht, map_pow, hx] at h'
+  exact h'.symm.trans (hφ x).symm
+
+/-- Paper: Complete Proposition B.4.1.1, proof, p. 610. The geometric Frobenius of `k̄_v / k_v`
+has a Galois map on `𝒳_{k̄_v}`. -/
+theorem exists_isGeomFrobGaloisMap (X : Scheme.{u}) [X.Over (specA F)]
+    (v : HeightOneSpectrum (𝓞 F)) : ∃ g, IsGeomFrobGaloisMap F X v g := by
+  let : Field (𝓞 F ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
+  have : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  let := Fintype.ofFinite (𝓞 F ⧸ v.asIdeal)
+  let φ := FiniteField.frobeniusAlgEquivOfAlgebraic (𝓞 F ⧸ v.asIdeal)
+    (AlgebraicClosure (𝓞 F ⧸ v.asIdeal))
+  refine ⟨_, φ.symm, fun x ↦ ?_, rfl⟩
+  rw [Ideal.absNorm_eq_natCard, Nat.card_eq_fintype_card]
+  exact φ.apply_symm_apply x
+
+/-- Paper: Complete Proposition B.4.1.1, proof, p. 610. Let `f` be the `q_v`-power Frobenius of
+the `v`-fibre and `g` the Galois map of the geometric Frobenius on `𝒳_{k̄_v}`. Then `g` is
+invertible, and `f × id` followed by `g⁻¹` is the absolute `q_v`-power Frobenius of `𝒳_{k̄_v}`. -/
+theorem geomSpecialFiberEndo_comp_inv_isPowerFrobenius {X : Scheme.{u}} [X.Over (specA F)]
+    (v : HeightOneSpectrum (𝓞 F)) {f : residueFiber F X v ⟶ residueFiber F X v}
+    (hf : f ≫ (show residueFiber F X v ⟶ specResidue F v from
+        pullback.snd (X ↘ specA F) (specResidueToSpecA F v)) =
+      (show residueFiber F X v ⟶ specResidue F v from
+        pullback.snd (X ↘ specA F) (specResidueToSpecA F v)))
+    (hfrob : IsPowerFrobenius (Ideal.absNorm v.asIdeal) f)
+    {g : geomSpecialFiber F X v ⟶ geomSpecialFiber F X v} (hg : IsGeomFrobGaloisMap F X v g) :
+    ∃ g' : geomSpecialFiber F X v ⟶ geomSpecialFiber F X v,
+      g ≫ g' = 𝟙 _ ∧ g' ≫ g = 𝟙 _ ∧
+        IsPowerFrobenius (Ideal.absNorm v.asIdeal) (geomSpecialFiberEndo F v f hf ≫ g') := by
+  let : Field (𝓞 F ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
+  let K := AlgebraicClosure (𝓞 F ⧸ v.asIdeal)
+  obtain ⟨γ, hγ, rfl⟩ := hg
+  let r : residueFiber F X v ⟶ specResidue F v := pullback.snd _ _
+  let t : specResidueBar F v K ⟶ specResidue F v := specResidueBarToResidue F v K
+  let a : geomResidueFiber F X v K ⟶ residueFiber F X v := pullback.fst r t
+  let b : geomResidueFiber F X v K ⟶ specResidueBar F v K := pullback.snd r t
+  let m (τ : K ≃ₐ[𝓞 F ⧸ v.asIdeal] K) := geomResidueGaloisMap F X v K τ
+  have ha (τ : K ≃ₐ[𝓞 F ⧸ v.asIdeal] K) : m τ ≫ a = a :=
+    (pullback.lift_fst _ _ _).trans (Category.comp_id a)
+  have hb (τ : K ≃ₐ[𝓞 F ⧸ v.asIdeal] K) :
+      m τ ≫ b = b ≫ Spec.map (CommRingCat.ofHom τ.toRingEquiv.toRingHom) :=
+    pullback.lift_snd _ _ _
+  have hinv (τ τ' : K ≃ₐ[𝓞 F ⧸ v.asIdeal] K) (h : ∀ x, τ (τ' x) = x) : m τ ≫ m τ' = 𝟙 _ := by
+    have hS : Spec.map (CommRingCat.ofHom τ.toRingEquiv.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom τ'.toRingEquiv.toRingHom) = 𝟙 (Spec (CommRingCat.of K)) := by
+      rw [← Spec.map_comp, ← Spec.map_id]
+      exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext h))
+    refine pullback.hom_ext ?_ ?_
+    · exact (Category.assoc _ _ _).trans ((congrArg (m τ ≫ ·) (ha τ')).trans
+        ((ha τ).trans (Category.id_comp a).symm))
+    · exact (Category.assoc _ _ _).trans ((congrArg (m τ ≫ ·) (hb τ')).trans
+        ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) (hb τ)).trans
+          ((Category.assoc _ _ _).trans ((congrArg (b ≫ ·) hS).trans
+            ((Category.comp_id b).trans (Category.id_comp b).symm))))))
+  refine ⟨m γ.symm, hinv _ _ γ.apply_symm_apply, hinv _ _ γ.symm_apply_apply, ?_⟩
+  -- Compare with the absolute power Frobenius after the two projections.
+  obtain ⟨G, hG⟩ := rf3_exists_powerFrobenius_of_over F v (b ≫ t)
+  obtain ⟨s, hs⟩ := rf3_exists_powerFrobenius_of_over F v t
+  have hs' : s = Spec.map (CommRingCat.ofHom γ.symm.toRingEquiv.toRingHom) :=
+    rf3_powerFrobenius_Spec (fun x ↦ γ.symm_apply_eq.mpr
+      ((hγ x).symm.trans (map_pow γ x _).symm)) hs
+  let E : geomResidueFiber F X v K ⟶ geomResidueFiber F X v K := geomResidueFiberEndo F v K f hf
+  have hEa : E ≫ a = a ≫ f := pullback.lift_fst _ _ _
+  have hEb : E ≫ b = b := (pullback.lift_snd _ _ _).trans (Category.comp_id b)
+  have heq : E ≫ m γ.symm = G := by
+    refine pullback.hom_ext ?_ ?_
+    · exact (Category.assoc _ _ _).trans ((congrArg (E ≫ ·) (ha _)).trans
+        (hEa.trans (powerFrobenius_natural hG hfrob a).symm))
+    · exact (Category.assoc _ _ _).trans ((congrArg (E ≫ ·) (hb _)).trans
+        ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hEb).trans
+          ((congrArg (b ≫ ·) hs'.symm).trans (powerFrobenius_natural hG hs b).symm))))
+  exact heq.symm ▸ hG
+
+end SpecialFrobenius
 
 /-- Paper: Complete Example B.4.2.3, p. 612. The product of two flat separated finite-type full
 `Λ_A`-schemes over `Spec 𝓞_F` is of finite type and carries the product full `Λ_A`-structure
@@ -462,6 +643,48 @@ theorem galoisCyclotomicChar_geomFrob (F Ω : Type u) [Field F] [NumberField F]
     exact congrArg (fun w : 𝓞 Ω ↦ (w : Ω)) heq
   rw [zpow_neg_one, ← map_inv]
   exact (congrArg (PadicInt.Coe.ringHom (p := ℓ)) hχ).trans (map_natCast _ _)
+
+/-- Paper: Complete Theorem B.4.2.1, proof, p. 611. A character `ψ : Gal(Ω/F) → Lˣ` has the
+`s`-th power of the norm as infinity type. For some finite modulus `𝔪`, its values on geometric
+Frobenius elements at the primes `v ∤ 𝔪` extend to a multiplicative function `Φ` on nonzero
+integral ideals, and `Φ((a)) = N(a)^s` for every nonzero integral ideal `(a)` with a totally
+positive generator `a ≡ 1 mod 𝔪`. This is the condition on the algebraic Hecke character attached
+to `ψ`. It does not assert that `ψ` differs from a Tate power by a character of finite order. -/
+@[expose] def HasNormInfinityType (F Ω : Type u) [Field F] [NumberField F] [Field Ω] [Algebra F Ω]
+    {L : Type*} [Field L] (ψ : Gal(Ω/F) →* Lˣ) (s : ℤ) : Prop :=
+  ∃ (𝔪 : (Ideal (𝓞 F))⁰) (Φ : (Ideal (𝓞 F))⁰ →* L),
+    (∀ v : HeightOneSpectrum (𝓞 F), ¬ v.asIdeal ∣ 𝔪.val →
+      ∀ (Q : Ideal (𝓞 Ω)) (σ : Gal(Ω/F)), IsGeomFrobAt F Ω v Q σ →
+        (ψ σ : L) = Φ (primeIdeal v)) ∧
+    ∀ 𝔞 : (Ideal (𝓞 F))⁰,
+      IsRayPrincipal 𝔪 (Set.univ : Set {τ : InfinitePlace F // τ.IsReal})
+        (FractionalIdeal.mk0 F 𝔞) →
+      Φ 𝔞 = (Ideal.absNorm 𝔞.val : L) ^ s
+
+/-- Paper: Complete Theorem B.4.2.1, proof, p. 611. Witness for `HasNormInfinityType`: the
+character `χ_ℓ^{-s}` of `ℚ_ℓ(-s)` has the `s`-th power of the norm as infinity type. -/
+theorem hasNormInfinityType_cyclotomic (F Ω : Type u) [Field F] [NumberField F]
+    [Field Ω] [Algebra F Ω] [IsAlgClosure F Ω] (ℓ : ℕ) [Fact ℓ.Prime] (s : ℤ) :
+    HasNormInfinityType F Ω (zpowGroupHom (-s) |>.comp (galoisCyclotomicChar F Ω ℓ)) s := by
+  have hℓ : (Ideal.span {(ℓ : 𝓞 F)}) ≠ 0 :=
+    Ideal.span_singleton_eq_bot.not.mpr (Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero)
+  let Φ : (Ideal (𝓞 F))⁰ →* ℚ_[ℓ] :=
+    { toFun := fun 𝔞 ↦ (Ideal.absNorm 𝔞.val : ℚ_[ℓ]) ^ s
+      map_one' := by
+        rw [OneMemClass.coe_one, map_one, Nat.cast_one, one_zpow]
+      map_mul' := fun 𝔞 𝔟 ↦ by
+        rw [Submonoid.coe_mul, map_mul, Nat.cast_mul, mul_zpow] }
+  refine ⟨⟨Ideal.span {(ℓ : 𝓞 F)}, mem_nonZeroDivisors_of_ne_zero hℓ⟩, Φ, ?_, fun _ _ ↦ rfl⟩
+  intro v hv Q σ hσ
+  have hvℓ : ¬ v.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}) := fun h ↦
+    hv (Ideal.dvd_span_singleton.mpr (by
+      simpa only [eq_intCast, Int.cast_natCast] using
+        (Ideal.liesOver_span_iff v.isPrime.ne_top
+          (Nat.prime_iff_prime_int.mp Fact.out)).mp h))
+  have hχ := galoisCyclotomicChar_geomFrob F Ω ℓ v hvℓ Q σ hσ
+  change ((galoisCyclotomicChar F Ω ℓ σ ^ (-s) : ℚ_[ℓ]ˣ) : ℚ_[ℓ]) =
+    (Ideal.absNorm v.asIdeal : ℚ_[ℓ]) ^ s
+  rw [← hχ, ← Units.val_zpow_eq_zpow_val, ← zpow_mul, neg_one_mul]
 
 /-- Paper: Complete §B.4.1, p. 610. A continuous finite-dimensional `ℚ_ℓ`-representation of
 `G_F = Gal(Ω/F)` (with the Krull topology on `Gal(Ω/F)` and the unique Hausdorff `ℚ_ℓ`-vector
@@ -684,25 +907,26 @@ structure PadicHodgeTheory (F Ω : Type u) [Field F] [NumberField F]
   /-- Interface assumption using [CT, Appendix A.1.1], [Ser, Ch. III, §1.2 and §§2.1–2.3],
   [Weil, pp. 3–4, (4)], and [MP, §4, p. 15]. When `F` contains no CM subfield, any continuous
   abelian `ℚ_ℓ`-representation of `Gal(Ω/F)` that is de Rham at all `w ∣ ℓ` has, over a finite
-  extension `L / ℚ_ℓ`, character constituents `ε_j · χ_ℓ^{-s_j}` with each `ε_j` of finite
-  order and each `s_j ∈ ℤ`, realizing the Hodge–Tate weight multiplicities at every `w ∣ ℓ`.
-  The finite-order conclusion includes the paper's argument that the quotient by the Tate
-  power has finite order on local units and hence factors through a finite ray class group. -/
-  abelian_deRham_noCM_constituents :
+  extension `L / ℚ_ℓ`, continuous character constituents `ψ_j`. Each `ψ_j` is locally algebraic,
+  and the infinity type of its algebraic Hecke character is an integral power `s_j` of the norm.
+  The `s_j` realize the Hodge–Tate weight multiplicities at every `w ∣ ℓ`. The finite order of
+  `ψ_j · χ_ℓ^{s_j}` is not part of this input. It is proved in
+  `PadicHodgeTheory.abelian_deRham_noCM_constituents`. -/
+  abelian_deRham_noCM_normInfinityType :
     ¬ ContainsCMSubfield F → ∀ (ρ : LAdicGaloisRep F Ω ℓ),
       IsAbelianRep ρ →
       (∀ (w : HeightOneSpectrum (𝓞 F)) (hw : w.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)})),
         IsDeRhamAt w hw ρ) →
-      ∃ (L : Type) (_ : Field L) (_ : Algebra ℚ_[ℓ] L) (_ : FiniteDimensional ℚ_[ℓ] L)
+      ∃ (L : Type) (_ : NormedField L) (_ : NormedAlgebra ℚ_[ℓ] L)
+        (_ : FiniteDimensional ℚ_[ℓ] L)
         (s : Fin (Module.finrank ℚ_[ℓ] ρ.carrier) → ℤ)
-        (ε : Fin (Module.finrank ℚ_[ℓ] ρ.carrier) → (Gal(Ω/F) →* Lˣ)),
-        (∀ j, ∃ n : ℕ, 0 < n ∧ ∀ σ : Gal(Ω/F), (ε j σ) ^ n = 1) ∧
+        (ψ : Fin (Module.finrank ℚ_[ℓ] ρ.carrier) → (Gal(Ω/F) →* Lˣ)),
+        (∀ j, Continuous fun σ : Gal(Ω/F) ↦ (ψ j σ : L)) ∧
+        (∀ j, HasNormInfinityType F Ω (ψ j) (s j)) ∧
         (∀ σ : Gal(Ω/F),
           (LinearMap.charpoly (ρ.action σ).toLinearMap).map (algebraMap ℚ_[ℓ] L) =
             ∏ j : Fin (Module.finrank ℚ_[ℓ] ρ.carrier),
-              (Polynomial.X - Polynomial.C
-                ((ε j σ : L) *
-                  algebraMap ℚ_[ℓ] L ((galoisCyclotomicChar F Ω ℓ σ ^ (-(s j)) : ℚ_[ℓ]ˣ) : ℚ_[ℓ])))) ∧
+              (Polynomial.X - Polynomial.C (ψ j σ : L))) ∧
         (∀ (w : HeightOneSpectrum (𝓞 F)) (hw : w.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}))
           (k : ℤ), htWeightMult w hw ρ k = (Finset.univ.filter fun j ↦ s j = k).card)
 
@@ -737,29 +961,72 @@ structure CohomologyRealization (F Ω : Type u) [Field F] [NumberField F]
     letI := specialCoh_addCommGroup v i
     letI := specialCoh_module v i
     Module.Finite ℚ_[ℓ] (specialCoh v i)
-  /-- The pullback `(Frob_{q_v})^*` of the `k_v`-linear `q_v`-power Frobenius on
-  `H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)`. -/
+  /-- Contravariant pullback `g^*` on `H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)` along an endomorphism `g` of the
+  geometric special fibre, as a scheme. It need not be `k̄_v`-linear. -/
+  specialPullback : ∀ (v : HeightOneSpectrum (𝓞 F)) (i : ℕ),
+    letI := specialCoh_addCommGroup v i
+    letI := specialCoh_module v i
+    (geomSpecialFiber F 𝒳.scheme v ⟶ geomSpecialFiber F 𝒳.scheme v) →
+      (specialCoh v i →ₗ[ℚ_[ℓ]] specialCoh v i)
+  /-- Functoriality on the special fibre: `id^* = id`. -/
+  specialPullback_id : ∀ v i, specialPullback v i (𝟙 _) = LinearMap.id
+  /-- Contravariant functoriality on the special fibre: `(g ∘ f)^* = f^* ∘ g^*`. -/
+  specialPullback_comp : ∀ v i (f g : geomSpecialFiber F 𝒳.scheme v ⟶ geomSpecialFiber F 𝒳.scheme v),
+    letI := specialCoh_addCommGroup v i
+    letI := specialCoh_module v i
+    specialPullback v i (f ≫ g) = (specialPullback v i f).comp (specialPullback v i g)
+  /-- The absolute `q_v`-power Frobenius of `𝒳_{k̄_v}` acts as the identity on étale cohomology
+  (Stacks Tag 03SP). -/
+  specialPullback_absoluteFrobenius : ∀ v i
+    (g : geomSpecialFiber F 𝒳.scheme v ⟶ geomSpecialFiber F 𝒳.scheme v),
+    IsPowerFrobenius (Ideal.absNorm v.asIdeal) g → specialPullback v i g = LinearMap.id
+  /-- The operator `(Frob_{q_v})^*` on `H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)`. -/
   specialFrob : ∀ v i,
     letI := specialCoh_addCommGroup v i
     letI := specialCoh_module v i
     specialCoh v i →ₗ[ℚ_[ℓ]] specialCoh v i
+  /-- `(Frob_{q_v})^*` is pullback along `f × id`, where `f` is the `k_v`-linear `q_v`-power
+  Frobenius of the `v`-fibre. The lift `ψ_v` does not occur here. -/
+  specialFrob_eq_pullback : ∀ (v : HeightOneSpectrum (𝓞 F)) (i : ℕ)
+    (f : residueFiber F 𝒳.scheme v ⟶ residueFiber F 𝒳.scheme v)
+    (hf : f ≫ (show residueFiber F 𝒳.scheme v ⟶ specResidue F v from
+        pullback.snd (𝒳.scheme ↘ specA F) (specResidueToSpecA F v)) =
+      (show residueFiber F 𝒳.scheme v ⟶ specResidue F v from
+        pullback.snd (𝒳.scheme ↘ specA F) (specResidueToSpecA F v))),
+    IsPowerFrobenius (Ideal.absNorm v.asIdeal) f →
+      specialFrob v i = specialPullback v i (geomSpecialFiberEndo F v f hf)
   /-- Smooth proper base change ([SGA4, Exp. XVI, Cor. 2.2]): `V_ℓ^i` is unramified at every
   finite prime `v ∤ ℓ`. -/
   unramified_away_from_ell : ∀ (i : ℕ) (v : HeightOneSpectrum (𝓞 F)),
     ¬ v.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}) → IsUnramifiedAt F Ω v (etaleCoh i)
-  /-- Smooth proper base change specialization square (B.4.1.2) ([SGA4, Exp. XVI, Cor. 2.2]):
-  for `v ∤ ℓ` and a prime `Q ∣ v` of `𝓞_Ω`, there is a specialization isomorphism
-  `sp : V_ℓ^i ≃ H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)` intertwining both `ψ_v^*` and geometric Frobenius at `Q`
-  with `(Frob_{q_v})^*`. -/
-  specialization_iso : ∀ (i : ℕ) (v : HeightOneSpectrum (𝓞 F)),
+  /-- Smooth proper base change ([SGA4, Exp. XVI, Cor. 2.2]): for `v ∤ ℓ`, the choice of a prime
+  `Q ∣ v` of `𝓞_Ω` gives a specialization isomorphism `sp : V_ℓ^i ≃ H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)`. -/
+  specializationIso : ∀ (i : ℕ) (v : HeightOneSpectrum (𝓞 F)),
     ¬ v.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}) →
     ∀ (Q : Ideal (𝓞 Ω)), Q.IsPrime → Q.LiesOver v.asIdeal →
       letI := specialCoh_addCommGroup v i
       letI := specialCoh_module v i
-      ∃ sp : (etaleCoh i).carrier ≃ₗ[ℚ_[ℓ]] specialCoh v i,
-        (∀ x, sp (psiPullback i (primeIdeal v) x) = specialFrob v i (sp x)) ∧
-        (∀ (σ : Gal(Ω/F)), IsGeomFrobAt F Ω v Q σ →
-          ∀ x, sp ((etaleCoh i).action σ x) = specialFrob v i (sp x))
+      (etaleCoh i).carrier ≃ₗ[ℚ_[ℓ]] specialCoh v i
+  /-- Functoriality of specialization for endomorphisms of the model: for every nonzero ideal `𝔞`,
+  `sp` carries `ψ_𝔞^*` on the generic fibre to the pullback along the reduction of `ψ_𝔞` modulo
+  `v`, extended to `k̄_v`. That the reduction of `ψ_v` is Frobenius is not assumed here. -/
+  specializationIso_psiPullback : ∀ (i : ℕ) (v : HeightOneSpectrum (𝓞 F))
+    (hv : ¬ v.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}))
+    (Q : Ideal (𝓞 Ω)) (hQ : Q.IsPrime) (hQv : Q.LiesOver v.asIdeal)
+    (𝔞 : (Ideal (𝓞 F))⁰) (x : (etaleCoh i).carrier),
+    specializationIso i v hv Q hQ hQv (psiPullback i 𝔞 x) =
+      specialPullback v i (geomSpecialFiberLift F (𝒳.lambda.psi 𝔞) v)
+        (specializationIso i v hv Q hQ hQv x)
+  /-- Galois equivariance of specialization: `sp` carries a geometric Frobenius at `Q` to the
+  action of the geometric Frobenius of `k̄_v / k_v`, i.e., to pullback along its Galois map on
+  `𝒳_{k̄_v}`. Neither `ψ_v` nor `(Frob_{q_v})^*` occurs here. -/
+  specializationIso_galois : ∀ (i : ℕ) (v : HeightOneSpectrum (𝓞 F))
+    (hv : ¬ v.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}))
+    (Q : Ideal (𝓞 Ω)) (σ : Gal(Ω/F)) (hσ : IsGeomFrobAt F Ω v Q σ)
+    (g : geomSpecialFiber F 𝒳.scheme v ⟶ geomSpecialFiber F 𝒳.scheme v),
+    IsGeomFrobGaloisMap F 𝒳.scheme v g → ∀ x : (etaleCoh i).carrier,
+      specializationIso i v hv Q hσ.1 hσ.2.1 ((etaleCoh i).action σ x) =
+        specialPullback v i g (specializationIso i v hv Q hσ.1 hσ.2.1 x)
   /-- Deligne's purity theorem ([Del2, Theorem 1.6]) on the smooth proper `v`-fibre: for `v ∤ ℓ`,
   `(Frob_{q_v})^*` on `H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)` is pure of weight `i` relative to `q_v`. -/
   specialFrob_pure : ∀ (i : ℕ) (v : HeightOneSpectrum (𝓞 F)),
@@ -866,6 +1133,45 @@ attribute [instance] CohomologyRealization.specialCoh_addCommGroup
   CohomologyRealization.bettiCoh_addCommGroup CohomologyRealization.bettiCoh_module
   CohomologyRealization.bettiCoh_finite CohomologyRealization.chowGroup_addCommGroup
   CohomologyRealization.chowGroup_module
+
+section SpecialFibreOperators
+
+variable {F Ω : Type u} [Field F] [NumberField F] [Field Ω] [Algebra F Ω] [IsAlgClosure F Ω]
+variable {ℓ : ℕ} [Fact ℓ.Prime] {PHT : PadicHodgeTheory F Ω ℓ}
+variable {𝒳 : SmoothProjectiveFullLambdaScheme F}
+
+/-- Paper: Complete §B.4.1 and (B.4.1.2), p. 610. Since `ψ_v` reduces to the `q_v`-power Frobenius
+on the `v`-fibre (the full `Λ` condition), the pullback along its reduction is `(Frob_{q_v})^*`. -/
+theorem CohomologyRealization.specialPullback_lift_eq_specialFrob
+    (coh : CohomologyRealization F Ω ℓ PHT 𝒳) (v : HeightOneSpectrum (𝓞 F)) (i : ℕ) :
+    coh.specialPullback v i (geomSpecialFiberLift F (𝒳.lambda.psi (primeIdeal v)) v) =
+      coh.specialFrob v i :=
+  (coh.specialFrob_eq_pullback v i _ (residueFiberEndo_comp_snd F _ v)
+    (𝒳.lambda.frobenius v)).symm
+
+/-- Paper: Complete Proposition B.4.1.1, proof, p. 610. The bottom arrow `(Frob_{q_v})^*` of
+(B.4.1.2) acts as geometric Frobenius on `H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)`. -/
+theorem CohomologyRealization.specialPullback_geomFrob_eq_specialFrob
+    (coh : CohomologyRealization F Ω ℓ PHT 𝒳) (v : HeightOneSpectrum (𝓞 F)) (i : ℕ)
+    {g : geomSpecialFiber F 𝒳.scheme v ⟶ geomSpecialFiber F 𝒳.scheme v}
+    (hg : IsGeomFrobGaloisMap F 𝒳.scheme v g) :
+    coh.specialPullback v i g = coh.specialFrob v i := by
+  have hψ := 𝒳.lambda.frobenius v
+  have hf := residueFiberEndo_comp_snd F (𝒳.lambda.psi (primeIdeal v)) v
+  obtain ⟨g', -, hg', habs⟩ := geomSpecialFiberEndo_comp_inv_isPowerFrobenius F v hf hψ hg
+  have h₁ := coh.specialPullback_absoluteFrobenius v i _ habs
+  have h₂ := congrArg (coh.specialPullback v i) hg'
+  rw [coh.specialPullback_comp] at h₁ h₂
+  rw [coh.specialPullback_id] at h₂
+  rw [coh.specialFrob_eq_pullback v i _ hf hψ]
+  calc coh.specialPullback v i g
+      = ((coh.specialPullback v i (geomSpecialFiberEndo F v _ hf)).comp
+          (coh.specialPullback v i g')).comp (coh.specialPullback v i g) := by
+        rw [h₁, LinearMap.id_comp]
+    _ = coh.specialPullback v i (geomSpecialFiberEndo F v _ hf) := by
+        rw [LinearMap.comp_assoc, h₂, LinearMap.comp_id]
+
+end SpecialFibreOperators
 
 /-- Paper: Complete §B.4.2, p. 611. `V` has diagonal Hodge numbers when `h^{a,b}(V_ℂ) = 0` for
 all `a ≠ b`. -/

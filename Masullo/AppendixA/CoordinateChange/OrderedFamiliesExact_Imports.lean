@@ -1,0 +1,6 @@
+module
+
+public import StacksFrontier.Homology.DerivedComplete.PrincipalRecurrence
+public import StacksFrontier.Homology.DerivedComplete.PseudoCoherentComplete
+public import TauCeti.RingTheory.AdicCompletion.Basic
+public import TauCeti.RingTheory.AdicCompletion.Pi

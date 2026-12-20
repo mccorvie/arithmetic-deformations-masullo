@@ -628,7 +628,7 @@ private theorem tensorUnitAction {R A B G : Type*} [CommRing R] [CommRing A] [Co
 
 end
 
-/-- Paper: Complete Definition III.2.6.1.3 and Lemma III.2.6.1.4, p. 273. The local signed division scheme exists:
+/-- Paper: Complete Definition III.2.6.1.3, p. 273. The local signed division scheme exists:
 the product of the factors of Lemma 8.4 with the division algebra, with its unit action. -/
 theorem exists_isLocalSignedScheme (hJ : ¬ v.asIdeal ∣ J.val) :
     ∃ (U : Type uH) (_ : CommRing U) (_ : Algebra Rw U)
@@ -781,6 +781,965 @@ theorem labelledFactor_witness :
     exact ⟨U, hU, hA, l.trans e, hf, he, fun P Q h ↦ congrArg e (hφ P Q h)⟩
 
 end Witnesses
+
+namespace ArtinComparison
+
+/- TauCeti's reciprocity maps use number fields in Type. We work with a small copy of F,
+identify its ray class field with the given signed field and compare the action through
+the chosen embedding. The local lift and the ray model below follow the private
+constructions of LocalDivisionField and GlobalCharacter, respectively. We need the
+identifications with the TauCeti maps as well as the existence of both Artin maps. -/
+
+section
+
+open TauCeti ValuativeRel
+
+private def abelianClass {L : Type} [Field L] (σ : Gal(AlgebraicClosure L / L)) :
+    Field.absoluteGaloisGroupAbelianization L :=
+  QuotientGroup.mk (σ : Field.absoluteGaloisGroup L)
+
+variable {B : Type} [Field B] [NumberField B] (v : HeightOneSpectrum (𝓞 B))
+
+local notation "Kv" => v.adicCompletion B
+local notation "Ov" => v.adicCompletionIntegers B
+local notation "GalKv" => Gal(AlgebraicClosure Kv / Kv)
+
+private theorem isLocalIntegral_coe_iff {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [ValuativeRel L] [ValuativeExtension Kv L] (z : L) :
+    IsLocalIntegral v (z : AlgebraicClosure Kv) ↔ valuation L z ≤ 1 := by
+  let f := (algebraMap Kv L).comp (v.adicCompletionIntegers B).subtype
+  let : Algebra Ov L := f.toAlgebra
+  let : IsScalarTower Ov Kv L := IsScalarTower.of_algebraMap_eq' rfl
+  exact (RingHom.IsIntegralElem.map_iff L.val.injective).trans
+    ((v.valuation_integers_adicCompletionIntegers («K» := B)).isIntegral_iff_valuation_le_one z)
+
+-- In a finite layer, the definition using integral inverses is precisely
+-- vanishing under the residue map.
+private theorem nonunit_iff {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [ValuativeRel L] [ValuativeExtension Kv L] (b : 𝒪[L]) :
+    IsLocalNonunit v ((b : L) : AlgebraicClosure Kv) ↔ IsLocalRing.residue 𝒪[L] b = 0 := by
+  let j : 𝒪[L] →+* AlgebraicClosure Kv :=
+    L.val.toRingHom.comp (valuation L).integer.subtype
+  constructor
+  · intro hnu
+    rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+    rintro ⟨u, hu⟩
+    have hmul : (↑u⁻¹ : 𝒪[L]) * b = 1 :=
+      (congrArg ((↑u⁻¹ : 𝒪[L]) * ·) hu.symm).trans u.inv_val
+    have hj : j (↑u⁻¹ : 𝒪[L]) * j b = 1 := by rw [← map_mul, hmul, map_one]
+    exact hnu.2 _ hj
+      ((isLocalIntegral_coe_iff v ((↑u⁻¹ : 𝒪[L]) : L)).mpr (↑u⁻¹ : 𝒪[L]).property)
+  intro hb
+  refine ⟨(isLocalIntegral_coe_iff v (b : L)).mpr b.property, fun z hz hzi ↦ ?_⟩
+  have hz' : z = L.val.toRingHom (b : L)⁻¹ := by
+    rw [map_inv₀]
+    exact eq_inv_of_mul_eq_one_left hz
+  have hint : IsLocalIntegral v (L.val.toRingHom (b : L)⁻¹) := by
+    rw [← hz']
+    exact hzi
+  let bi : 𝒪[L] := ⟨(b : L)⁻¹, (isLocalIntegral_coe_iff v _).mp hint⟩
+  have hbi : j bi = z := hz'.symm
+  have hj : Function.Injective j := L.val.injective.comp Subtype.val_injective
+  have hmul : bi * b = 1 := by
+    apply hj
+    rw [map_mul, map_one, hbi]
+    exact hz
+  have hres := congrArg (IsLocalRing.residue 𝒪[L]) hmul
+  simp only [map_mul, map_one, hb, mul_zero, zero_ne_one] at hres
+
+private theorem frob_iff (σ : GalKv) {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [FiniteDimensional Kv L] [Normal Kv L] [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] [ValuativeExtension Kv L] (t : 𝒪[L]) :
+    IsLocalNonunit v (σ ((t : L) : AlgebraicClosure Kv) -
+      ((t : L) : AlgebraicClosure Kv) ^ v.asIdeal.absNorm) ↔
+    (σ.restrictNormal L) • IsLocalRing.residue 𝒪[L] t =
+      IsLocalRing.residue 𝒪[L] t ^ v.asIdeal.absNorm := by
+  let b : 𝒪[L] := (σ.restrictNormal L) • t - t ^ v.asIdeal.absNorm
+  have hb : ((b : L) : AlgebraicClosure Kv) = σ ((t : L) : AlgebraicClosure Kv) -
+      ((t : L) : AlgebraicClosure Kv) ^ v.asIdeal.absNorm := by
+    simp only [b, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow,
+      AlgEquiv.coe_smul_integerRing, AlgEquiv.restrictNormal_apply]
+  rw [← hb, nonunit_iff v b]
+  simp only [b, map_sub, map_pow, IsLocalRing.ResidueField.residue_smul, sub_eq_zero]
+
+private theorem residueFrobeniusPower_of_artinFrobenius (σ : GalKv)
+    (hσ : IsArithFrobeniusLift Kv σ) :
+    IsResidueFrobeniusPower v σ 1 := by
+  intro y hy
+  simp only [zero_le_one, ↓reduceIte, Int.toNat_one, pow_one]
+  let P := minpoly Kv y
+  let L := IntermediateField.adjoin Kv (P.rootSet (AlgebraicClosure Kv))
+  have hL : Polynomial.IsSplittingField Kv L P :=
+    IntermediateField.adjoin_rootSet_isSplittingField (IsAlgClosed.splits _)
+  have : FiniteDimensional Kv L := Polynomial.IsSplittingField.finiteDimensional L P
+  have : Normal Kv L := Normal.of_isSplittingField (hFEp := hL)
+  let := finiteIntermediateFieldValuativeRel Kv (AlgebraicClosure Kv) L
+  let := finiteIntermediateFieldTopology Kv (AlgebraicClosure Kv) L
+  have := finiteIntermediateField_valuativeExtension Kv (AlgebraicClosure Kv) L
+  have := finiteIntermediateField_isNonarchimedeanLocalField Kv (AlgebraicClosure Kv) L
+  let yL : L := ⟨y, IntermediateField.subset_adjoin _ _
+    ((minpoly.monic (Algebra.IsIntegral.isIntegral y)).mem_rootSet.mpr (minpoly.aeval _ _))⟩
+  let t : 𝒪[L] := ⟨yL, (isLocalIntegral_coe_iff v yL).mp hy⟩
+  refine (frob_iff v σ t).mpr ?_
+  rw [hσ.restrictNormal_smul_residueField_eq_pow L, v.natCard_residueField_adicCompletion_eq_absNorm]
+
+private theorem residueFrobeniusPower_of_uniformizer_artin (x : Kvˣ) (hx : adicOrd v x = 1)
+    (σ : GalKv) (hσ : abelianClass σ = ClassFieldTheory.artinMap Kv x) :
+    IsResidueFrobeniusPower v σ 1 := by
+  apply residueFrobeniusPower_of_artinFrobenius v σ
+  apply ClassFieldTheory.isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer Kv _ σ hσ
+  apply v.isUniformizer_iff_valued_eq_exp_neg_one.mpr
+  rw [adicOrd, neg_eq_iff_eq_neg] at hx
+  rw [← hx, WithZero.exp_log ((Valued.v.ne_zero_iff).mpr x.ne_zero)]
+
+end
+
+section
+
+open TauCeti TauCeti.ClassFieldTheory
+
+private theorem abelianClass_apply {K : Type} [Field K] (σ τ : Gal(AlgebraicClosure K/K))
+    (he : abelianClass σ = abelianClass τ) (E : IntermediateField K (AlgebraicClosure K))
+    [IsAbelianGalois K E] (z : AlgebraicClosure K) (hz : z ∈ E) : σ z = τ z := by
+  have h : (σ : TopologicalAbelianization Gal(AlgebraicClosure K/K)) =
+      (τ : TopologicalAbelianization Gal(AlgebraicClosure K/K)) := he
+  have hr := congrArg E.abelianizationRestrictNormal h
+  rw [E.abelianizationRestrictNormal_mk, E.abelianizationRestrictNormal_mk] at hr
+  have heval := congrArg (fun f : Gal(E/K) ↦ (f ⟨z, hz⟩ : AlgebraicClosure K)) hr
+  rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.restrictNormalHom_apply] at heval
+  exact heval
+
+private theorem artin_lifts_on_abelian {B : Type} [Field B] [ValuativeRel B] [TopologicalSpace B]
+    [IsNonarchimedeanLocalField B] (L : IntermediateField B (AlgebraicClosure B))
+    [FiniteDimensional B L] [IsAbelianGalois B L] (rec : Bˣ → Gal(AlgebraicClosure B / B))
+    (hlift : ∀ y, abelianClass (rec y) = artinMap B y) :
+    (∀ (a b : Bˣ), ∀ z ∈ L, rec (a * b) z = rec a (rec b z)) ∧
+    ∀ (y : L) (hy : Algebra.norm B y ≠ 0), ∀ z ∈ L, rec (Units.mk0 _ hy) z = z := by
+  let ι : L →ₐ[B] SeparableClosure B := IntermediateField.inclusion (le_separableClosure B _ L)
+  let ρ : Field.absoluteGaloisGroup B →* Gal(L/B) := ι.restrictNormalHom.comp
+    (absoluteGaloisGroupRestrictEquiv B).toMulEquiv.toMonoidHom
+  have hρ (σ : Gal(AlgebraicClosure B / B)) (z : L) :
+      ((ρ σ z : L) : AlgebraicClosure B) = σ (z : AlgebraicClosure B) := by
+    calc
+      _ = ((absoluteGaloisGroupRestrictEquiv B σ (ι z) : SeparableClosure B) : AlgebraicClosure B) :=
+        congrArg Subtype.val (ι.restrictNormalHom_commutes (absoluteGaloisGroupRestrictEquiv B σ) z)
+      _ = _ := coe_absoluteGaloisGroupRestrictEquiv_apply B σ (ι z)
+  constructor
+  · intro a b z hz
+    have hab : abelianClass (rec a * rec b) = artinMap B (a * b) := by
+      have hmul : abelianClass (rec a * rec b) = abelianClass (rec a) * abelianClass (rec b) :=
+        (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup B)).topologicalClosure).map_mul _ _
+      rw [hmul, hlift, hlift, map_mul]
+    exact abelianClass_apply (rec (a * b)) (rec a * rec b) ((hlift _).trans hab.symm) L z hz
+  · intro y hy z hz
+    let a := Units.mk0 (Algebra.norm B y) hy
+    have ha : a ∈ normGroup B L := by
+      refine mem_normGroup_iff_exists_normUnits.mpr ⟨Units.mk0 y (Algebra.norm_ne_zero_iff.mp hy), ?_⟩
+      apply Units.ext
+      exact Algebra.coe_normUnits (S := L) B (Units.mk0 y (Algebra.norm_ne_zero_iff.mp hy))
+    have hres : ρ (rec a) = 1 :=
+      (restrictNormalHom_eq_one_iff_mem_normGroup_of_mk_eq_artinMap B L ι a _ (hlift a)).mpr ha
+    let zL : L := ⟨z, hz⟩
+    exact (hρ (rec a) zL).symm.trans (by rw [hres]; rfl)
+
+private theorem exists_artinLift {B : Type} [Field B] [NumberField B]
+    (v : HeightOneSpectrum (𝓞 B)) :
+    ∃ rec : (v.adicCompletion B)ˣ → Gal(AlgebraicClosure (v.adicCompletion B) / v.adicCompletion B),
+      IsLocalArtinMap v rec ∧ ∀ x, abelianClass (rec x) = artinMap (v.adicCompletion B) x := by
+  let K := v.adicCompletion B
+  have h (x : Kˣ) : ∃ σ : Gal(AlgebraicClosure K/K), abelianClass σ = artinMap K x :=
+    QuotientGroup.mk_surjective (artinMap K x)
+  choose rec hrec using h
+  refine ⟨rec, ⟨fun x hx ↦ residueFrobeniusPower_of_uniformizer_artin v x hx _ (hrec x),
+    ?_⟩, hrec⟩
+  intro L hfinite habelian
+  exact artin_lifts_on_abelian L rec hrec
+
+end
+
+section
+
+open IsDedekindDomain.HeightOneSpectrum
+
+-- Change the base and ambient fields simultaneously, preserving the norm on each finite layer.
+private theorem transportLayer {K K' Ω Ω' : Type*} [Field K] [Field K'] [Field Ω] [Field Ω']
+    [Algebra K Ω] [Algebra K' Ω'] (e : K ≃+* K') (j : Ω ≃+* Ω')
+    (hj : ∀ a, j (algebraMap K Ω a) = algebraMap K' Ω' (e a))
+    (E : IntermediateField K Ω) [FiniteDimensional K E] [IsAbelianGalois K E] :
+    ∃ E' : IntermediateField K' Ω', FiniteDimensional K' E' ∧ IsAbelianGalois K' E' ∧
+      (∀ z ∈ E, j z ∈ E') ∧ ∀ y : E, ∃ y' : E', e (Algebra.norm K y) = Algebra.norm K' y' := by
+  let : Algebra K' E := ((algebraMap K E).comp e.symm.toRingHom).toAlgebra
+  let i : E →ₐ[K'] Ω' := {
+    j.toRingHom.comp E.val.toRingHom with
+    commutes' := fun a ↦ (hj (e.symm a)).trans (congrArg (algebraMap K' Ω') (e.apply_symm_apply a)) }
+  let d := i.equivFieldRange.toRingEquiv
+  have he : (algebraMap K' i.fieldRange).comp e.toRingHom = d.toRingHom.comp (algebraMap K E) :=
+    RingHom.ext fun x ↦ Subtype.ext (hj x).symm
+  refine ⟨i.fieldRange, Module.Finite.of_equiv_equiv e d he,
+    IsAbelianGalois.of_equiv_equiv e d he, fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩, fun y ↦ ⟨d y, ?_⟩⟩
+  exact e.eq_symm_apply.mp (Algebra.norm_eq_of_equiv_equiv e d he y)
+
+variable {B C : Type*} [Field B] [NumberField B] [Field C] [NumberField C]
+variable {v : HeightOneSpectrum (𝓞 B)} {w : HeightOneSpectrum (𝓞 C)}
+variable {A A' : Type*} [Field A] [Field A']
+  [Algebra (v.adicCompletion B) A] [Algebra (w.adicCompletion C) A']
+
+local notation "K" => v.adicCompletion B
+local notation "L" => w.adicCompletion C
+
+private theorem integral_map (e : K ≃+* L) (he : ∀ x, Valued.v (e x) = Valued.v x)
+    (j : A ≃+* A') (hj : ∀ a, j (algebraMap K A a) = algebraMap L A' (e a))
+    {x : A} (hx : IsLocalIntegral v x) : IsLocalIntegral w (j x) := by
+  let f := e.toRingHom.restrict (v.adicCompletionIntegers B) (w.adicCompletionIntegers C)
+    (fun a ha ↦ by
+      rw [mem_adicCompletionIntegers, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, he]
+      exact ha)
+  have h := RingHom.IsIntegralElem.map hx j.toRingHom
+  have hcomp : j.toRingHom.comp ((algebraMap K A).comp (v.adicCompletionIntegers B).subtype) =
+      ((algebraMap L A').comp (w.adicCompletionIntegers C).subtype).comp f :=
+    RingHom.ext fun a ↦ hj a
+  rw [hcomp] at h
+  exact h.of_comp
+
+private theorem transportLocalArtin (e : K ≃+* L) (he : ∀ x, Valued.v (e x) = Valued.v x)
+    (hq : w.asIdeal.absNorm = v.asIdeal.absNorm) (j : A ≃+* A')
+    (hj : ∀ a, j (algebraMap K A a) = algebraMap L A' (e a))
+    {r : Lˣ → Gal(A'/L)} (hr : IsLocalArtinMap w r) :
+    ∃ s : Kˣ → Gal(A/K), IsLocalArtinMap v s ∧
+      ∀ x z, j (s x z) = r (Units.mapEquiv e.toMulEquiv x) (j z) := by
+  let u := Units.mapEquiv e.toMulEquiv
+  let s : Kˣ → Gal(A/K) := fun x ↦ AlgEquiv.ofCommutes
+    ((j.trans (r (u x)).toRingEquiv).trans j.symm) (fun a ↦ by
+      simp only [RingEquiv.trans_apply, hj, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
+      rw [← hj, j.symm_apply_apply])
+  have hs (x z) : j (s x z) = r (u x) (j z) := j.apply_symm_apply _
+  refine ⟨s, ⟨?_, ?_⟩, hs⟩
+  · intro x hx y hy
+    have hu : adicOrd w (e x) = 1 := by rw [adicOrd, he]; exact hx
+    have hb := hr.1 (u x) hu (j y) (integral_map e he j hj hy)
+    simp only [zero_le_one, ↓reduceIte, Int.toNat_one, pow_one, hq, ← hs, ← map_pow,
+      ← map_sub] at hb ⊢
+    refine ⟨?_, fun t ht ht' ↦ hb.2 (j t) (by rw [← map_mul, ht, map_one])
+      (integral_map e he j hj ht')⟩
+    have he' (x) : Valued.v (e.symm x) = Valued.v x := by rw [← he, e.apply_symm_apply]
+    have hj' (a) : j.symm (algebraMap L A' a) = algebraMap K A (e.symm a) := by
+      apply j.injective
+      rw [j.apply_symm_apply, hj, e.apply_symm_apply]
+    simpa only [j.symm_apply_apply] using integral_map e.symm he' j.symm hj' hb.1
+  · intro E hfin hab
+    obtain ⟨E', hf, ha, hm, hn⟩ := transportLayer e j hj E
+    obtain ⟨hmul, hnorm⟩ := hr.2 E' hf ha
+    constructor
+    · intro x y z hz
+      apply j.injective
+      rw [hs, map_mul, hs, hs, hmul _ _ _ (hm _ hz)]
+    · intro y hy z hz
+      obtain ⟨y', hy'⟩ := hn y
+      have hnz : Algebra.norm L y' ≠ 0 := by rw [← hy']; exact (map_ne_zero e).mpr hy
+      have hu : u (Units.mk0 _ hy) = Units.mk0 _ hnz := Units.ext hy'
+      apply j.injective
+      rw [hs, hu, hnorm _ _ _ (hm _ hz)]
+
+end
+
+-- Identify the ray groups by comparing the signed principal ideals on integral representatives.
+
+section
+variable {K : Type*} [Field K] [NumberField K]
+/-- The primes dividing a nonzero level form a finite set. -/
+private theorem finite_dvd (L : (Ideal (𝓞 K))⁰) :
+    {w : HeightOneSpectrum (𝓞 K) | w.asIdeal ∣ L.val}.Finite :=
+  Ideal.finite_factors (mem_nonZeroDivisors_iff_ne_zero.mp L.property)
+end
+
+section Realization
+
+variable {F : Type*} [Field F] [NumberField F]
+variable {Ω : Type*} [Field Ω]
+variable {I : (Ideal (𝓞 F))⁰} {S : Set {τ : InfinitePlace F // τ.IsReal}}
+
+private theorem rayPrincipal_mk0 (J : (Ideal (𝓞 F))⁰) :
+    IsRayPrincipal I S (FractionalIdeal.mk0 F J) ↔
+      ∃ a : 𝓞 F, Ideal.span {a} = J.val ∧ a - 1 ∈ I.val ∧
+        ∀ τ ∈ S, 0 < InfinitePlace.embedding_of_isReal τ.property a := by
+  constructor
+  · rintro ⟨z, hz, hpos, b, d, -, hd, hb, hbd⟩
+    have he := congrArg Units.val hz
+    rw [coe_toPrincipalIdeal, FractionalIdeal.coe_mk0] at he
+    have hmem := FractionalIdeal.mem_spanSingleton_self (𝓞 F)⁰ (z : F)
+    rw [he, FractionalIdeal.mem_coeIdeal] at hmem
+    obtain ⟨a, -, ha⟩ := hmem
+    refine ⟨a, FractionalIdeal.coeIdeal_injective (K := F) ?_, ?_, ?_⟩
+    · dsimp only
+      rw [FractionalIdeal.coeIdeal_span_singleton, ha, he]
+    · have hab : a * d = b := by
+        apply IsFractionRing.injective (𝓞 F) F
+        rw [map_mul, ha]
+        exact hb.symm
+      rw [← Ideal.Quotient.eq]
+      apply hd.mul_right_cancel
+      rw [← map_mul, hab, map_one, one_mul, Ideal.Quotient.eq]
+      exact hbd
+    · intro τ hτ
+      rw [RingOfIntegers.coe_eq_algebraMap, ha]
+      exact hpos τ hτ
+  · rintro ⟨a, ha, hcong, hpos⟩
+    have ha0 : a ≠ 0 := fun h ↦ nonZeroDivisors.ne_zero J.property
+      (ha.symm.trans (Ideal.span_singleton_eq_bot.mpr h))
+    let z := Units.mk0 (algebraMap (𝓞 F) F a)
+      ((map_ne_zero_iff _ (IsFractionRing.injective (𝓞 F) F)).mpr ha0)
+    refine ⟨z, Units.ext ?_, hpos, a, 1, one_ne_zero, by rw [map_one]; exact isUnit_one, ?_, hcong⟩
+    · rw [coe_toPrincipalIdeal, FractionalIdeal.coe_mk0, ← ha,
+        FractionalIdeal.coeIdeal_span_singleton]
+      rfl
+    · rw [RingOfIntegers.coe_eq_algebraMap (1 : 𝓞 F), map_one, mul_one]
+      rfl
+
+section RayComparison
+
+-- Pull back the finite level and the selected real places together.
+
+variable {K L E : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+  [Field E] [NumberField E]
+
+/-- The splitting test, stated independently of an ambient algebraic closure. -/
+private def signedGenerator (I : (Ideal (𝓞 K))⁰) (S : Set {τ : InfinitePlace K // τ.IsReal})
+    (p : Ideal (𝓞 K)) : Prop :=
+  ∃ a : 𝓞 K, Ideal.span {a} = p ∧ a - 1 ∈ I.val ∧
+    ∀ τ ∈ S, 0 < InfinitePlace.embedding_of_isReal τ.property a
+
+private theorem comap_ne_bot {R T : Type*} [CommRing R] [CommRing T] (f : R ≃+* T)
+    {P : Ideal T} (hP : P ≠ ⊥) : P.comap f ≠ ⊥ := by
+  intro h
+  apply hP
+  rw [← Ideal.map_comap_of_surjective f f.surjective P, h, Ideal.map_bot]
+
+private def pullReal (f : K ≃+* F) (τ : {τ : InfinitePlace F // τ.IsReal}) :
+    {τ : InfinitePlace K // τ.IsReal} :=
+  ⟨τ.val.comap (f : K →+* F), (InfinitePlace.isReal_comap_iff f).mpr τ.property⟩
+
+private theorem signedGenerator_comap (f : K ≃+* F) (I : (Ideal (𝓞 F))⁰)
+    (S : Set {τ : InfinitePlace F // τ.IsReal}) (p : Ideal (𝓞 F)) :
+    signedGenerator ⟨I.val.comap (RingOfIntegers.mapRingEquiv f),
+      mem_nonZeroDivisors_of_ne_zero (comap_ne_bot _ (nonZeroDivisors.ne_zero I.property))⟩
+      (pullReal f '' S) (p.comap (RingOfIntegers.mapRingEquiv f)) ↔ signedGenerator I S p := by
+  let e := RingOfIntegers.mapRingEquiv f
+  have span (a : 𝓞 K) : Ideal.span {a} = p.comap e ↔ Ideal.span {e a} = p := by
+    have h : Ideal.map e (Ideal.span {a}) = Ideal.span {e a} := by
+      rw [Ideal.map_span, Set.image_singleton]
+    rw [← h]
+    exact ⟨fun he ↦ he.symm ▸ Ideal.map_comap_of_surjective e e.surjective p, fun he ↦
+      (Ideal.comap_map_of_bijective e e.bijective).symm.trans (congrArg (Ideal.comap e) he)⟩
+  have sign (a : 𝓞 K) (τ : {τ : InfinitePlace F // τ.IsReal}) :
+      InfinitePlace.embedding_of_isReal (pullReal f τ).property a =
+        InfinitePlace.embedding_of_isReal τ.property (e a) := by
+    dsimp only [pullReal]
+    rw [InfinitePlace.embedding_of_isReal_comap (f : K →+* F) τ.property]
+    rfl
+  have mem (a : 𝓞 K) : a - 1 ∈ I.val.comap e ↔ e a - 1 ∈ I.val := by
+    rw [Ideal.mem_comap, map_sub, map_one]
+  constructor
+  · rintro ⟨a, ha, hI, hs⟩
+    exact ⟨e a, (span a).mp ha, (mem a).mp hI, fun τ hτ ↦
+      (sign a τ) ▸ hs _ (Set.mem_image_of_mem _ hτ)⟩
+  · rintro ⟨b, hb, hI, hs⟩
+    obtain ⟨a, rfl⟩ := e.surjective b
+    refine ⟨a, (span a).mpr hb, (mem a).mpr hI, ?_⟩
+    rintro _ ⟨τ, hτ, rfl⟩
+    rw [sign]
+    exact hs τ hτ
+
+variable [Algebra K L] [Algebra F E]
+
+private theorem comap_over_iff (f : K ≃+* F) (g : L ≃+* E)
+    (he : ∀ c, g (algebraMap K L c) = algebraMap F E (f c)) (p : Ideal (𝓞 F)) (Q : Ideal (𝓞 E)) :
+    (Q.comap (RingOfIntegers.mapRingEquiv g)).LiesOver (p.comap (RingOfIntegers.mapRingEquiv f)) ↔
+      Q.LiesOver p := by
+  have hu : (Q.comap (RingOfIntegers.mapRingEquiv g)).under (𝓞 K) =
+      (Q.under (𝓞 F)).comap (RingOfIntegers.mapRingEquiv f) := by
+    ext a
+    exact Iff.of_eq (congrArg (fun x ↦ x ∈ Q)
+      (RingHom.congr_fun (RingEquiv.algebraMap_comp_mapRingEquiv f g he) a).symm)
+  exact ⟨fun h ↦ ⟨Ideal.comap_injective_of_surjective _ (RingOfIntegers.mapRingEquiv f).surjective
+    (h.over.trans hu)⟩, fun h ↦ ⟨(congrArg _ h.over).trans hu.symm⟩⟩
+
+open TauCeti.GlobalNumberFields
+
+variable (f : K ≃+* F) (I S)
+
+private def pullModulus : Modulus K :=
+  ⟨I.val.comap (RingOfIntegers.mapRingEquiv f),
+    comap_ne_bot _ (nonZeroDivisors.ne_zero I.property),
+    (pullReal f '' S).toFinite.toFinset⟩
+
+private theorem comap_mem (J : (Ideal (𝓞 F))⁰) (hJ : IsCoprime J.val I.val) :
+    J.val.comap (RingOfIntegers.mapRingEquiv f) ∈ integralIdealsPrimeTo (pullModulus I S f) := by
+  let e := RingOfIntegers.mapRingEquiv f
+  refine Modulus.mem_integralIdealsPrimeTo.mpr (Modulus.isCoprimeTo_iff_sup_eq_top.mpr
+    ⟨comap_ne_bot e (nonZeroDivisors.ne_zero J.property), ?_⟩)
+  exact (map_sup e.idealComapOrderIso J.val I.val).symm.trans
+    ((congrArg e.idealComapOrderIso hJ.sup_eq).trans (map_top e.idealComapOrderIso))
+
+private theorem map_mem (J : integralIdealsPrimeTo (pullModulus I S f)) :
+    J.val.map (RingOfIntegers.mapRingEquiv f) ≠ ⊥ ∧
+      IsCoprime (J.val.map (RingOfIntegers.mapRingEquiv f)) I.val := by
+  let e := RingOfIntegers.mapRingEquiv f
+  obtain ⟨h0, h⟩ := Modulus.isCoprimeTo_iff_sup_eq_top.mp
+    (Modulus.mem_integralIdealsPrimeTo.mp J.property)
+  refine ⟨(Ideal.map_eq_bot_iff_of_injective e.injective).not.mpr h0,
+    Ideal.isCoprime_iff_sup_eq.mpr ?_⟩
+  have he : J.val ⊔ I.val.comap e = ⊤ := h
+  have hm := congrArg (Ideal.map e) he
+  rwa [Ideal.map_sup, Ideal.map_comap_of_surjective e e.surjective, Ideal.map_top] at hm
+
+private def pushIdeal (J : integralIdealsPrimeTo (pullModulus I S f)) : (Ideal (𝓞 F))⁰ :=
+  ⟨J.val.map (RingOfIntegers.mapRingEquiv f),
+    mem_nonZeroDivisors_of_ne_zero (map_mem I S f J).1⟩
+
+private def pushIntegral : integralIdealsPrimeTo (pullModulus I S f) →* idealsPrimeToLevel I where
+  toFun J := ⟨FractionalIdeal.mk0 F (pushIdeal I S f J),
+    Subgroup.subset_closure ⟨pushIdeal I S f J, (map_mem I S f J).2, rfl⟩⟩
+  map_one' := by
+    have he : pushIdeal I S f 1 = 1 := Subtype.ext
+      (by simp only [pushIdeal, OneMemClass.coe_one, Ideal.one_eq_top, Ideal.map_top])
+    exact Subtype.ext ((congrArg (FractionalIdeal.mk0 F) he).trans (map_one _))
+  map_mul' J J' := by
+    have he : pushIdeal I S f (J * J') =
+        pushIdeal I S f J * pushIdeal I S f J' :=
+      Subtype.ext (Ideal.map_mul (RingOfIntegers.mapRingEquiv f) J.val J'.val)
+    exact Subtype.ext ((congrArg (FractionalIdeal.mk0 F) he).trans (map_mul _ _ _))
+
+private theorem push_comap (J : (Ideal (𝓞 F))⁰) (hJ : IsCoprime J.val I.val) :
+    (pushIntegral I S f ⟨_, comap_mem I S f J hJ⟩).val = FractionalIdeal.mk0 F J :=
+  congrArg (FractionalIdeal.mk0 F) (Subtype.ext (Ideal.map_comap_of_surjective
+    (RingOfIntegers.mapRingEquiv f) (RingOfIntegers.mapRingEquiv f).surjective J.val))
+
+private theorem push_one (J : integralIdealsPrimeTo (pullModulus I S f)) :
+    idealClass (pullModulus I S f) J = 1 ↔ Masullo.ADIII.RayClassGroup.mk I S (pushIntegral I S f J) = 1 := by
+  rw [RayClassGroup.mk_eq_one_iff, idealClass_eq_one_iff_exists_generator]
+  refine Iff.trans ?_ (rayPrincipal_mk0 (I := I) (S := S) (pushIdeal I S f J)).symm
+  refine Iff.trans ?_ (signedGenerator_comap f I S (J.val.map (RingOfIntegers.mapRingEquiv f)))
+  rw [Ideal.comap_map_of_bijective _ (RingOfIntegers.mapRingEquiv f).bijective]
+  have hmS (w) : w ∈ (pullModulus I S f).infinitePart ↔ w ∈ pullReal f '' S :=
+    Set.Finite.mem_toFinset _
+  simp only [hmS]
+  exact ⟨fun ⟨a, ha, hs, e⟩ ↦ ⟨a, e.symm, ha, hs⟩, fun ⟨a, e, ha, hs⟩ ↦ ⟨a, ha, hs, e.symm⟩⟩
+
+/-- Comparison via integral representatives. Triviality on either side is the same
+signed generator condition, including when the finite level is the unit ideal. -/
+private theorem rayEquiv :
+    ∃ e : TauCeti.GlobalNumberFields.RayClassGroup (pullModulus I S f) ≃* Masullo.ADIII.RayClassGroup I S,
+      ∀ J, e (idealClass (pullModulus I S f) J) = Masullo.ADIII.RayClassGroup.mk I S (pushIntegral I S f J) := by
+  let p := (Masullo.ADIII.RayClassGroup.mk I S).comp (pushIntegral I S f)
+  let q := idealClassLift p (fun J ↦ (push_one I S f J).mp)
+  have hq (J) : q (idealClass (pullModulus I S f) J) = Masullo.ADIII.RayClassGroup.mk I S (pushIntegral I S f J) :=
+    idealClassLift_idealClass _ _ _
+  have hi : Function.Injective q := by
+    apply (MonoidHom.ker_eq_bot_iff q).mp
+    refine eq_bot_iff.mpr fun x hx ↦ ?_
+    obtain ⟨J, rfl⟩ := idealClass_surjective _ x
+    exact (push_one I S f J).mpr ((hq J).symm.trans (MonoidHom.mem_ker.mp hx))
+  have hs : Function.Surjective q := by
+    intro x
+    obtain ⟨⟨b, hb⟩, rfl⟩ := Masullo.ADIII.RayClassGroup.mk_surjective I S x
+    suffices Masullo.ADIII.RayClassGroup.mk I S ⟨b, hb⟩ ∈ q.range from this
+    induction hb using Subgroup.closure_induction with
+    | mem b h =>
+      obtain ⟨J, hJ, rfl⟩ := h
+      exact ⟨_, (hq ⟨_, comap_mem I S f J hJ⟩).trans
+        (congrArg _ (Subtype.ext (push_comap I S f J hJ)))⟩
+    | one => exact (map_one (Masullo.ADIII.RayClassGroup.mk I S)) ▸ q.range.one_mem
+    | mul b c hb hc ihb ihc =>
+      exact (map_mul (Masullo.ADIII.RayClassGroup.mk I S) ⟨b, hb⟩ ⟨c, hc⟩).symm ▸ q.range.mul_mem ihb ihc
+    | inv b hb ih =>
+      exact (map_inv (Masullo.ADIII.RayClassGroup.mk I S) ⟨b, hb⟩).symm ▸ q.range.inv_mem ih
+  exact ⟨MulEquiv.ofBijective q ⟨hi, hs⟩, hq⟩
+
+end RayComparison
+
+section RayModel
+
+open TauCeti.ClassFieldTheory
+open TauCeti.GlobalNumberFields (idealClass integralIdealsPrimeTo)
+
+variable (I S)
+variable {k : Type} [Field k] [NumberField k] (f : k ≃+* F)
+variable {E : Type*} [Field E] [Algebra F E]
+
+/-- Reciprocity with unramifiedness at all primes away from the level. -/
+private def Reciprocity (e : RayClassGroup I S ≃* Gal(E/F)) : Prop :=
+  ∀ (v : HeightOneSpectrum (𝓞 F)) (hv : ¬ v.asIdeal ∣ I.val)
+    (Q : Ideal (𝓞 E)) (_hQ : Q.IsPrime), Q.LiesOver v.asIdeal →
+    Algebra.IsUnramifiedAt (𝓞 F) Q ∧
+      IsArithFrobAt (𝓞 F) (e (RayClassGroup.mk I S (primeToLevel I v hv))) Q
+
+private theorem transport_reciprocity
+    (g : rayClassField (pullModulus I S f) ≃+* E)
+    (he : ∀ c, g (algebraMap k _ c) = algebraMap F E (f c))
+    (e : TauCeti.GlobalNumberFields.RayClassGroup (pullModulus I S f) ≃* RayClassGroup I S)
+    (he' : ∀ J, e (idealClass (pullModulus I S f) J) = RayClassGroup.mk I S (pushIntegral I S f J)) :
+    Reciprocity I S
+      (e.symm.trans ((rayClassArtinEquiv (pullModulus I S f)).trans (RingEquiv.algAutCongr f g he))) := by
+  intro v hv Q hQ hQv
+  have : NumberField E := NumberField.of_ringEquiv _ _ g
+  let m := pullModulus I S f
+  let p : integralIdealsPrimeTo m := ⟨_, comap_mem I S f (primeIdeal v)
+    (primeIdeal_isCoprime_of_not_dvd v hv)⟩
+  let P := Q.comap (RingOfIntegers.mapRingEquiv g)
+  have : P.IsPrime := hQ.comap _
+  have : P.LiesOver p.val := (comap_over_iff f g he v.asIdeal Q).mpr hQv
+  have hm := isAdmissibleModulus_rayClassField m
+  refine ⟨(RingEquiv.isUnramifiedAt_iff_of_eq_comap (q := Q) (RingOfIntegers.mapRingEquiv f)
+    (RingOfIntegers.mapRingEquiv g) (RingEquiv.algebraMap_comp_mapRingEquiv f g he) rfl).mp
+    (hm.isUnramifiedAt_of_integralIdealsPrimeTo p P), ?_⟩
+  have heq : e.symm (RayClassGroup.mk I S (primeToLevel I v hv)) = idealClass m p := by
+    apply e.symm_apply_eq.mpr
+    rw [he' p]
+    exact congrArg _ (Subtype.ext (push_comap I S f (primeIdeal v)
+      (primeIdeal_isCoprime_of_not_dvd v hv)).symm)
+  rw [MulEquiv.trans_apply, heq, MulEquiv.trans_apply, rayClassArtinEquiv_apply]
+  have h := RingEquiv.isArithFrobAt_algAutCongr f g he
+    (isArithFrobAt_rayClassArtinMap_idealClass hm p P)
+  have hPQ : P.comap (RingOfIntegers.mapRingEquiv g).symm = Q := by
+    ext x
+    simp only [P, Ideal.mem_comap, RingEquiv.apply_symm_apply]
+  rw [hPQ] at h
+  exact h
+
+private theorem embedField [Algebra F Ω] [IsAlgClosure F Ω] (L : Type) [Field L] [NumberField L]
+    [Algebra k L] [IsAbelianGalois k L] :
+    ∃ (K : IntermediateField F Ω) (g : L ≃+* K), FiniteDimensional F K ∧ IsAbelianGalois F K ∧
+      ∀ c, g (algebraMap k L c) = algebraMap F K (f c) := by
+  let : Algebra F L := ((algebraMap k L).comp f.symm.toRingHom).toAlgebra
+  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed F
+  let i := IsAlgClosed.lift (R := F) (S := L) (M := Ω)
+  let g := i.equivFieldRange.toRingEquiv
+  have : NumberField i.fieldRange := NumberField.of_ringEquiv L _ g
+  have he (c : k) : g (algebraMap k L c) = algebraMap F i.fieldRange (f c) := by
+    rw [← i.equivFieldRange.commutes (f c)]
+    exact congrArg i.equivFieldRange (congrArg (algebraMap k L) (f.symm_apply_apply c).symm)
+  exact ⟨_, g, inferInstance, IsAbelianGalois.of_equiv_equiv f g
+    (RingHom.ext fun c ↦ (he c).symm), he⟩
+
+end RayModel
+
+section RayIdentification
+
+open NumberField.Chebotarev
+
+variable [Algebra F Ω] [IsAlgClosure F Ω]
+
+private theorem ray_spec (K : IntermediateField F Ω) [FiniteDimensional F K]
+    [IsAbelianGalois F K] (e : RayClassGroup I S ≃* Gal(K/F)) (he : Reciprocity I S e) :
+    IsSignedRayField I S K := by
+  have : NumberField K := NumberField.of_module_finite F K
+  refine ⟨inferInstance, inferInstance, fun v hv ↦ ?_⟩
+  obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 K) v.asIdeal
+  have hu : ∀ (P : Ideal (𝓞 K)) [P.IsPrime] [P.LiesOver v.asIdeal],
+      Algebra.IsUnramifiedAt (𝓞 F) P := fun P hP hPv ↦ (he v hv P hP hPv).1
+  let x := RayClassGroup.mk I S (primeToLevel I v hv)
+  have hm : v ∈ frobeniusPrimeSet F K (ConjClasses.mk (e x)) :=
+    mem_frobeniusPrimeSet_mk_of_isArithFrobAt hu Q (he v hv Q hQ.isPrime hQv).2
+  have hr : x = 1 ↔ _ := (RayClassGroup.mk_eq_one_iff I S (primeToLevel I v hv)).trans
+    (rayPrincipal_mk0 (I := I) (S := S) (primeIdeal v))
+  refine mem_frobeniusPrimeSet_one_iff_ncard_primesOver_eq_finrank.symm.trans
+    (Iff.trans ?_ hr)
+  constructor
+  · intro hs
+    have heq : ConjClasses.mk (1 : Gal(K/F)) = ConjClasses.mk (e x) := by
+      by_contra hne
+      exact Set.disjoint_left.mp (disjoint_frobeniusPrimeSet hne) hs hm
+    exact (map_eq_one_iff e e.injective).mp
+      (isConj_one_right.mp (ConjClasses.mk_eq_mk_iff_isConj.mp heq))
+  · intro hx
+    rw [hx, map_one] at hm
+    exact hm
+
+end RayIdentification
+
+section RayReciprocity
+
+variable [Algebra F Ω] [IsAlgClosure F Ω]
+
+private theorem ray_unique {K K' : IntermediateField F Ω}
+    (hK : IsSignedRayField I S K) (hK' : IsSignedRayField I S K') : K = K' := by
+  obtain ⟨hf, ha, hs⟩ := hK
+  obtain ⟨hf', ha', hs'⟩ := hK'
+  apply eq_of_splitsCompletely_iff K K' (finite_dvd I).toFinset
+  intro v hv
+  rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hv
+  exact (hs v hv).trans (hs' v hv).symm
+
+end RayReciprocity
+
+section RayField
+
+open TauCeti.ClassFieldTheory
+
+variable {k : Type} [Field k] [NumberField k] (f : k ≃+* F)
+
+private theorem rayFieldIso [Algebra F Ω] [IsAlgClosure F Ω]
+    (L : IntermediateField F Ω) (hL : IsSignedRayField I S L) :
+    ∃ g : rayClassField (pullModulus I S f) ≃+* L,
+      ∀ c, g (algebraMap k _ c) = algebraMap F L (f c) := by
+  obtain ⟨K, g, hfin, hab, he⟩ := embedField (Ω := Ω) f (rayClassField (pullModulus I S f))
+  obtain ⟨e, he'⟩ := rayEquiv I S f
+  have hK := ray_spec K _ (transport_reciprocity I S f g he e he')
+  rw [ray_unique hL hK]
+  exact ⟨g, he⟩
+
+end RayField
+
+/-- `adicOrd` is additive on nonzero elements. -/
+private theorem adicOrd_mul (v : HeightOneSpectrum (𝓞 F)) {x y : v.adicCompletion F}
+    (hx : x ≠ 0) (hy : y ≠ 0) : adicOrd v (x * y) = adicOrd v x + adicOrd v y := by
+  rw [adicOrd, adicOrd, adicOrd, map_mul, WithZero.log_mul ((Valuation.ne_zero_iff _).mpr hx)
+    ((Valuation.ne_zero_iff _).mpr hy), neg_add]
+
+/-- `adicOrd` changes sign under inversion. -/
+private theorem adicOrd_inv (v : HeightOneSpectrum (𝓞 F)) {x : v.adicCompletion F}
+    (hx : x ≠ 0) : adicOrd v x⁻¹ = -adicOrd v x := by
+  have h := adicOrd_mul v hx (inv_ne_zero hx)
+  rw [mul_inv_cancel₀ hx, adicOrd, map_one, WithZero.log_one, neg_zero] at h
+  omega
+
+private theorem localLevelIdeal_eq (I : (Ideal (𝓞 F))⁰) (v : HeightOneSpectrum (𝓞 F)) :
+    localLevelIdeal I v =
+      IsLocalRing.maximalIdeal (v.adicCompletionIntegers F) ^ multiplicity v.asIdeal I.val :=
+  (Ideal.map_pow _ _ _).trans (by rw [HeightOneSpectrum.map_asIdeal_adicCompletionIntegers])
+
+private theorem levelBound (I : (Ideal (𝓞 F))⁰) (v : HeightOneSpectrum (𝓞 F))
+    {y : v.adicCompletion F} (h : IsLevelPrincipalUnit I v y) :
+    Valued.v (y - 1) ≤ WithZero.exp (-(multiplicity v.asIdeal I.val : ℤ)) := by
+  obtain ⟨z, rfl, hz⟩ := h
+  rw [localLevelIdeal_eq, HeightOneSpectrum.mem_maximalIdeal_pow_iff] at hz
+  exact hz
+
+private theorem one_le_multiplicity (I : (Ideal (𝓞 F))⁰) (v : HeightOneSpectrum (𝓞 F))
+    (hv : v.asIdeal ∣ I.val) : 1 ≤ multiplicity v.asIdeal I.val :=
+  (FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime v.ne_bot v.isPrime)
+    (nonZeroDivisors.ne_zero I.property)).le_multiplicity_of_pow_dvd (by rwa [pow_one])
+
+private theorem valued_eq_one_of_level (I : (Ideal (𝓞 F))⁰) (v : HeightOneSpectrum (𝓞 F))
+    (hv : v.asIdeal ∣ I.val) {y : v.adicCompletion F} (h : IsLevelPrincipalUnit I v y) :
+    Valued.v y = 1 := by
+  have hbound := levelBound I v h
+  have hlt : Valued.v (y - 1) < Valued.v (1 : v.adicCompletion F) := by
+    rw [map_one]
+    refine hbound.trans_lt ?_
+    rw [← WithZero.exp_zero, WithZero.exp_lt_exp]
+    have := one_le_multiplicity I v hv
+    omega
+  rw [← sub_add_cancel y 1, Valuation.map_add_eq_of_lt_right _ hlt, map_one]
+
+end Realization
+
+section
+open TauCeti TauCeti.ClassFieldTheory
+open scoped IsMulCommutative
+
+-- The image of a global abelian extension lies in a finite abelian local extension.
+private theorem localLayer {F K L B : Type*} [Field F] [Field K] [Field L] [Field B]
+    [Algebra F K] [Algebra F L] [Algebra F B] [Algebra K B] [IsScalarTower F K B]
+    [IsGalois K B] [FiniteDimensional F L] [IsAbelianGalois F L] (j : L →ₐ[F] B) :
+    ∃ E : IntermediateField K B, FiniteDimensional K E ∧ IsAbelianGalois K E ∧
+      ∀ y, j y ∈ E := by
+  let r : Gal(B/K) →* Gal(L/F) := j.restrictNormalHom.comp (AlgEquiv.restrictScalarsHom F)
+  have ho : IsOpen (r.ker : Set Gal(B/K)) := j.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
+  have hc := Subgroup.isClosed_of_isOpen _ ho
+  let D : ClosedSubgroup Gal(B/K) := ⟨r.ker, hc⟩
+  have hf : (IntermediateField.fixedField r.ker).fixingSubgroup = r.ker :=
+    InfiniteGalois.fixingSubgroup_fixedField D
+  refine ⟨_, (InfiniteGalois.isOpen_iff_finite _).mp ?_,
+    IntermediateField.isAbelianGalois_fixedField_ker r hc, fun y ⟨τ, hτ⟩ ↦ ?_⟩
+  · rw [hf]
+    exact ho
+  · have he : r τ = 1 := MonoidHom.mem_ker.mp hτ
+    have ht : j (r τ y) = τ (j y) := j.restrictNormalHom_commutes _ y
+    rw [he] at ht
+    exact ht.symm
+
+variable {k L : Type} [Field k] [NumberField k] [Field L] [NumberField L] [Algebra k L]
+    [FiniteDimensional k L] [IsAbelianGalois k L]
+open TauCeti.GlobalNumberFields
+
+-- Apply global–local compatibility through the specified embedding into the local closure.
+private theorem smallAction (p : HeightOneSpectrum (𝓞 k)) (m : Modulus k)
+    (hm : IsAdmissibleModulus k L m) (x : (p.adicCompletion k)ˣ)
+    (τ : Gal(AlgebraicClosure (p.adicCompletion k)/p.adicCompletion k))
+    (hτ : abelianClass τ = artinMap (p.adicCompletion k) x)
+    (j : L →ₐ[k] AlgebraicClosure (p.adicCompletion k)) (y : L) :
+    j (rayClassArtinMap m hm (rayClassQuotient m
+      (IdeleGroup.ofAdicCompletion (𝓞 k) k p x)) y) = τ (j y) := by
+  let σ := j.restrictNormalHom (τ.restrictScalars k)
+  have hs : ∀ t, j (σ t) = τ (j t) := j.restrictNormalHom_commutes _
+  suffices rayClassArtinMap m hm (rayClassQuotient m
+      (IdeleGroup.ofAdicCompletion (𝓞 k) k p x)) = σ by rw [this, hs]
+  apply Group.Abelianization.of_injective
+  rw [of_rayClassArtinMap_rayClassQuotient hm IsSepClosed.lift,
+    globalArtinMap_local, toMul_ofMul, localArtinAt_eq_of_mk_eq_artinMap p τ hτ j σ hs]
+
+end
+
+section
+open HeightOneSpectrum TauCeti.GlobalNumberFields
+variable {F : Type*} [Field F] [NumberField F] {k : Type} [Field k] [NumberField k]
+variable {I : (Ideal (𝓞 F))⁰} {S : Set {τ : InfinitePlace F // τ.IsReal}}
+variable (f : k ≃+* F)
+local notation "V" => equivOfRingEquiv (RingOfIntegers.mapRingEquiv f)
+local notation "D" p:arg => adicCompletionCongr p (V p) f (f.valuation_equivOfRingEquiv p)
+
+private theorem mapMult (p : HeightOneSpectrum (𝓞 k)) (J : Ideal (𝓞 k)) :
+    multiplicity (V p).asIdeal (J.map (RingOfIntegers.mapRingEquiv f)) =
+      multiplicity p.asIdeal J := by
+  let d := RingOfIntegers.mapRingEquiv f
+  let e : Ideal (𝓞 k) ≃* Ideal (𝓞 F) :=
+    { d.idealComapOrderIso.symm.toEquiv with map_mul' := Ideal.map_mul d }
+  rw [asIdeal_equivOfRingEquiv]
+  exact multiplicity_map_eq e
+
+open TauCeti.NumberFieldArithmetic
+
+private theorem countQuotient {L : Type*} [Field L] [NumberField L]
+    {H : Subgroup (FractionalIdeal (𝓞 L)⁰ L)ˣ} (p : HeightOneSpectrum (𝓞 L)) (A B : H) :
+    FractionalIdeal.count L p (A / B).val.val =
+      FractionalIdeal.count L p A.val.val - FractionalIdeal.count L p B.val.val := by
+  rw [Subgroup.coe_div, Units.val_div_eq_div_val, FractionalIdeal.count_div L p
+    A.val.ne_zero B.val.ne_zero]
+
+private theorem countPush (p : HeightOneSpectrum (𝓞 k))
+    (A : integralIdealsPrimeTo (pullModulus I S f)) :
+    FractionalIdeal.count k p (integralIdealsAwayHom k (pullModulus I S f).support A).val.val =
+      FractionalIdeal.count F (V p) (pushIntegral I S f A).val.val := by
+  have hA := (Modulus.isCoprimeTo_iff_sup_eq_top.mp
+    (Modulus.mem_integralIdealsPrimeTo.mp A.property)).1
+  have hpush : (pushIntegral I S f A).val = FractionalIdeal.mk0 F (pushIdeal I S f A) := rfl
+  rw [coe_integralIdealsAwayHom, hpush, FractionalIdeal.coe_mk0,
+    FractionalIdeal.count_coeIdeal k p hA,
+    FractionalIdeal.count_coeIdeal F _ (nonZeroDivisors.ne_zero (pushIdeal I S f A).property),
+    Ideal.count_associates_factors_eq_multiplicity, Ideal.count_associates_factors_eq_multiplicity]
+  exact congrArg (Nat.cast : ℕ → ℤ) (mapMult f p A.val).symm
+
+-- Compare the corrected ideals before passing to the ray quotient. On the small field
+-- every fractional ideal away from the modulus is a quotient of two integral ones.
+private theorem classByCount
+    (e : TauCeti.GlobalNumberFields.RayClassGroup (pullModulus I S f) ≃* Masullo.ADIII.RayClassGroup I S)
+    (he : ∀ J, e (idealClass (pullModulus I S f) J) =
+      Masullo.ADIII.RayClassGroup.mk I S (pushIntegral I S f J))
+    (Y : idealsPrimeTo (pullModulus I S f)) (X : idealsPrimeToLevel I)
+    (hc : ∀ p, FractionalIdeal.count k p Y.val.val = FractionalIdeal.count F (V p) X.val.val) :
+    e (rayClassMk _ Y) = Masullo.ADIII.RayClassGroup.mk I S X := by
+  obtain ⟨A, B, rfl⟩ := exists_integralIdealsAway_div (pullModulus I S f).support Y
+  have hX : X = pushIntegral I S f A / pushIntegral I S f B := by
+    apply Subtype.ext
+    apply FractionalIdeal.units_ext_count
+    intro q
+    obtain ⟨p, rfl⟩ := (V).surjective q
+    rw [← hc, countQuotient, countQuotient, countPush, countPush]
+  rw [hX, map_div, map_div, map_div, ← idealClass_apply, ← idealClass_apply, he, he]
+
+local notation "atP" p:arg x:arg => IdeleGroup.ofAdicCompletion (𝓞 k) k p x
+
+private theorem coordTransport (p : HeightOneSpectrum (𝓞 k)) (x : (p.adicCompletion k)ˣ)
+    (a : kˣ) (q : HeightOneSpectrum (𝓞 k)) :
+    (D q) ((q.ideleFiniteCoord (IdeleGroup.unitEmbedding (𝓞 k) k a⁻¹ * atP p x) :
+      q.adicCompletion k)) =
+    (IdeleGroup.ofAdicCompletion (𝓞 F) F (V p) (Units.mapEquiv (D p).toMulEquiv x)).val.2 (V q) *
+      algebraMap F ((V q).adicCompletion F) (f (a : k))⁻¹ := by
+  rw [map_mul (q.ideleFiniteCoord (K := k)), ideleFiniteCoord_unitEmbedding, Units.val_mul, Units.coe_map]
+  simp only [MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe]
+  rw [Units.val_inv_eq_inv_val, map_mul, adicCompletionCongr_algebraMap, map_inv₀, mul_comm,
+    ← coe_ideleFiniteCoord]
+  by_cases h : q = p
+  · subst q
+    rw [ideleFiniteCoord_ofAdicCompletion_self, ideleFiniteCoord_ofAdicCompletion_self]
+    rfl
+  rw [ideleFiniteCoord_ofAdicCompletion_of_ne _ h,
+    ideleFiniteCoord_ofAdicCompletion_of_ne _ ((V).injective.ne h), Units.val_one, map_one, Units.val_one]
+
+-- Pull an admissible principal correction back to the small field, including the real signs.
+private theorem correction_mem (p : HeightOneSpectrum (𝓞 k)) (x : (p.adicCompletion k)ˣ)
+    (a : kˣ)
+    (ha : IsIdelicAdmissible I S
+      (IdeleGroup.ofAdicCompletion (𝓞 F) F (V p) (Units.mapEquiv (D p).toMulEquiv x))
+      (Units.mapEquiv f.toMulEquiv a)) :
+    IdeleGroup.unitEmbedding (𝓞 k) k a⁻¹ * atP p x ∈ ideleCongrOneSubgroup (pullModulus I S f) := by
+  let X := IdeleGroup.ofAdicCompletion (𝓞 F) F (V p) (Units.mapEquiv (D p).toMulEquiv x)
+  refine mem_ideleCongrOneSubgroup_iff.mpr ⟨fun q hq ↦ ?_, fun w hw ↦ ?_⟩
+  · let d := RingOfIntegers.mapRingEquiv f
+    have hI : (pullModulus I S f).finitePart.map d = I.val :=
+      Ideal.map_comap_of_surjective d d.surjective _
+    have hv : (V q).asIdeal ∣ I.val := by
+      rw [asIdeal_equivOfRingEquiv, ← hI]
+      exact Ideal.dvd_iff_le.mpr (Ideal.map_mono (Ideal.le_of_dvd hq))
+    have hm := mapMult f q (pullModulus I S f).finitePart
+    rw [hI] at hm
+    rw [Modulus.exponent_eq_multiplicity, ← hm, ← valued_adicCompletionCongr
+      (f.valuation_equivOfRingEquiv q), map_sub, map_one, coordTransport]
+    exact levelBound I _ (ha.1 _ hv)
+  · have hw' : w ∈ pullReal f '' S := (Set.Finite.mem_toFinset _).mp hw
+    obtain ⟨τ, hτ, rfl⟩ := hw'
+    have ht := ha.2 τ hτ
+    have hX : idelicRealPart τ X = 1 := by
+      rw [idelicRealPart, ← InfinitePlace.coe_ideleInfiniteCoord,
+        InfinitePlace.ideleInfiniteCoord_ofAdicCompletion, Units.val_one, map_one]
+    rw [hX, one_div] at ht
+    rw [map_mul, InfinitePlace.ideleInfiniteCoord_ofAdicCompletion, mul_one,
+      InfinitePlace.ideleInfiniteCoord_unitEmbedding, Units.coe_map]
+    simp only [MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe]
+    rw [InfinitePlace.Completion.algebraMap_apply_eq_coe,
+      InfinitePlace.Completion.extensionEmbeddingOfIsReal_coe]
+    suffices 0 < InfinitePlace.embedding_of_isReal (pullReal f τ).property ((a⁻¹ : kˣ) : k) from this
+    dsimp only [pullReal]
+    rw [InfinitePlace.embedding_of_isReal_comap (f : k →+* F) τ.property, RingHom.comp_apply,
+      Units.val_inv_eq_inv_val, map_inv₀, map_inv₀]
+    exact ht
+
+-- The corrected idèle has zero order at the level. Away from the level its order
+-- is the difference of the orders of the original idèle and the principal correction.
+private theorem classTransport (p : HeightOneSpectrum (𝓞 k)) (x : (p.adicCompletion k)ˣ)
+    (a : kˣ)
+    (e : TauCeti.GlobalNumberFields.RayClassGroup (pullModulus I S f) ≃* Masullo.ADIII.RayClassGroup I S)
+    (he : ∀ J, e (idealClass (pullModulus I S f) J) =
+      Masullo.ADIII.RayClassGroup.mk I S (pushIntegral I S f J))
+    (ha : IsIdelicAdmissible I S
+      (IdeleGroup.ofAdicCompletion (𝓞 F) F (V p) (Units.mapEquiv (D p).toMulEquiv x))
+      (Units.mapEquiv f.toMulEquiv a)) :
+    e (rayClassQuotient _ (atP p x)) = Masullo.ADIII.RayClassGroup.mk I S
+      (idelicIdealPrimeTo I
+        (IdeleGroup.ofAdicCompletion (𝓞 F) F (V p) (Units.mapEquiv (D p).toMulEquiv x))
+        (Units.mapEquiv f.toMulEquiv a)) := by
+  let X := IdeleGroup.ofAdicCompletion (𝓞 F) F (V p) (Units.mapEquiv (D p).toMulEquiv x)
+  let b := Units.mapEquiv f.toMulEquiv a
+  let Z := IdeleGroup.unitEmbedding (𝓞 k) k a⁻¹ * atP p x
+  have hZ : Z ∈ ideleCongrOneSubgroup (pullModulus I S f) := correction_mem f p x a ha
+  have hc : (atP p x : IdeleClassGroup (𝓞 k) k) = (Z : IdeleClassGroup (𝓞 k) k) := by
+    dsimp only [Z]
+    rw [mul_comm, QuotientGroup.mk_mul_of_mem _ (MonoidHom.mem_range.mpr ⟨a⁻¹, rfl⟩)]
+  rw [hc, rayClassQuotient_mk_of_mem hZ]
+  refine classByCount f e he _ (idelicIdealPrimeTo I X b) (fun q ↦ ?_)
+  dsimp only
+  rw [FiniteAdeleRing.count_coe_toFractionalIdeal, FiniteAdeleRing.adicOrd_def,
+    IdeleGroup.coe_toFiniteIdele, ← coe_ideleFiniteCoord]
+  suffices adicOrd (V q) (X.val.2 (V q) * algebraMap F ((V q).adicCompletion F) (b : F)⁻¹) =
+      FractionalIdeal.count F (V q) (idelicIdeal I X b).val by
+    rw [adicOrd] at this
+    rw [← show Valued.v ((q.ideleFiniteCoord Z : q.adicCompletion k)) =
+        Valued.v (X.val.2 (V q) * algebraMap F ((V q).adicCompletion F) (b : F)⁻¹) from
+        (valued_adicCompletionCongr (f.valuation_equivOfRingEquiv q) _).symm.trans
+          (congrArg Valued.v (coordTransport f p x a q))] at this
+    exact this
+  by_cases h : (V q).asIdeal ∣ I.val
+  · rw [(idelicIdeal_count I X b).1 _ h, adicOrd, valued_eq_one_of_level I _ h (ha.1 _ h),
+      WithZero.log_one, neg_zero]
+  have hx : X.val.2 (V q) ≠ 0 := by
+    rw [← coe_ideleFiniteCoord]
+    exact ((V q).ideleFiniteCoord X).ne_zero
+  have hb : algebraMap F ((V q).adicCompletion F) (b : F) ≠ 0 := (map_ne_zero _).mpr b.ne_zero
+  rw [(idelicIdeal_count I X b).2 _ h, map_inv₀, adicOrd_mul _ hx (inv_ne_zero hb),
+    adicOrd_inv _ hb, sub_eq_add_neg]
+
+end
+
+section
+open HeightOneSpectrum TauCeti.ClassFieldTheory
+variable {F : Type*} [Field F] [NumberField F] {k : Type} [Field k] [NumberField k]
+variable {I : (Ideal (𝓞 F))⁰} {S : Set {τ : InfinitePlace F // τ.IsReal}}
+variable (f : k ≃+* F)
+local notation "V" => equivOfRingEquiv (RingOfIntegers.mapRingEquiv f)
+local notation "D" p:arg => adicCompletionCongr p (V p) f (f.valuation_equivOfRingEquiv p)
+
+private theorem artFromReciprocity {A : Type*} [Field A] [Algebra F A]
+    {K : IntermediateField F A} (R : RayClassGroup I S ≃* Gal(K/F)) (hR : Reciprocity I S R) :
+    IsRayArtinMap I K (R.toMonoidHom.comp (RayClassGroup.mk I S)) :=
+  fun v hv Q hQ hQv ↦ (hR v hv Q hQ hQv).2
+
+-- Conjugate both actions by compatible isomorphisms of the global and local fields.
+private theorem finiteAction {A : Type*} [Field A] [Algebra F A] [IsAlgClosure F A]
+    (K : IntermediateField F A) (hK : IsSignedRayField I S K)
+    (p : HeightOneSpectrum (𝓞 k)) (x : (p.adicCompletion k)ˣ) (a : kˣ)
+    (ha : IsIdelicAdmissible I S
+      (IdeleGroup.ofAdicCompletion (𝓞 F) F (V p) (Units.mapEquiv (D p).toMulEquiv x))
+      (Units.mapEquiv f.toMulEquiv a))
+    {B : Type*} [Field B] [Algebra ((V p).adicCompletion F) B]
+    [IsAlgClosure ((V p).adicCompletion F) B]
+    [Algebra F B] [IsScalarTower F ((V p).adicCompletion F) B] (j : K →ₐ[F] B) :
+    ∃ (art : idealsPrimeToLevel I →* Gal(K/F))
+      (r : ((V p).adicCompletion F)ˣ → Gal(B/(V p).adicCompletion F)),
+      IsRayArtinMap I K art ∧ IsLocalArtinMap (V p) r ∧
+      ∀ y, j (art (idelicIdealPrimeTo I
+        (IdeleGroup.ofAdicCompletion (𝓞 F) F (V p) (Units.mapEquiv (D p).toMulEquiv x))
+        (Units.mapEquiv f.toMulEquiv a)) y) = r (Units.mapEquiv (D p).toMulEquiv x) (j y) := by
+  let m := pullModulus I S f
+  obtain ⟨g, hg⟩ := rayFieldIso f K hK
+  obtain ⟨e, he⟩ := rayEquiv I S f
+  let R := e.symm.trans ((rayClassArtinEquiv m).trans (RingEquiv.algAutCongr f g hg))
+  have hR : Reciprocity I S R := transport_reciprocity I S f g hg e he
+  let C := AlgebraicClosure (p.adicCompletion k)
+  let d := D p
+  let i := IsAlgClosure.equivOfEquiv B C d.symm
+  have hi := IsAlgClosure.equivOfEquiv_algebraMap B C d.symm
+  have hv (z) : Valued.v (d.symm z) = Valued.v z := by
+    rw [← valued_adicCompletionCongr (f.valuation_equivOfRingEquiv p) (d.symm z)]
+    exact congrArg Valued.v (d.apply_symm_apply z)
+  have hq : p.asIdeal.absNorm = (V p).asIdeal.absNorm := by
+    rw [Ideal.absNorm_eq_natCard, Ideal.absNorm_eq_natCard]
+    exact Nat.card_congr (Ideal.quotientEquiv _ _ (RingOfIntegers.mapRingEquiv f)
+      (asIdeal_equivOfRingEquiv (RingOfIntegers.mapRingEquiv f) p)).toEquiv
+  obtain ⟨r, hr, ht⟩ := exists_artinLift p
+  obtain ⟨s, hs, hsr⟩ := transportLocalArtin d.symm hv hq i hi hr
+  refine ⟨R.toMonoidHom.comp (RayClassGroup.mk I S), s,
+    artFromReciprocity R hR, hs, fun y ↦ ?_⟩
+  let l : rayClassField m →ₐ[k] C := {
+    i.toRingHom.comp (j.toRingHom.comp g.toRingHom) with
+    commutes' := fun c ↦ by
+      suffices i (j (g (algebraMap k (rayClassField m) c))) = algebraMap k C c from this
+      rw [hg, j.commutes]
+      rw [IsScalarTower.algebraMap_apply F ((V p).adicCompletion F) B, hi,
+        ← adicCompletionCongr_algebraMap (f.valuation_equivOfRingEquiv p), RingEquiv.symm_apply_apply,
+        ← IsScalarTower.algebraMap_apply] }
+  apply i.injective
+  have hx : Units.mapEquiv d.symm.toMulEquiv (Units.mapEquiv d.toMulEquiv x) = x :=
+    Units.ext (d.symm_apply_apply _)
+  dsimp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, R]
+  rw [hsr, hx,
+    ← classTransport f p x a e he ha, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
+    MulEquiv.trans_apply, RingEquiv.algAutCongr_apply, rayClassArtinEquiv_apply]
+  have h := smallAction p m (isAdmissibleModulus_rayClassField m) x (r x) (ht x) l (g.symm y)
+  exact h.trans (congrArg (fun t ↦ r x (i (j t))) (g.apply_symm_apply y))
+
+end
+
+section
+open HeightOneSpectrum
+variable {F : Type*} [Field F] [NumberField F]
+variable {I : (Ideal (𝓞 F))⁰} {S : Set {τ : InfinitePlace F // τ.IsReal}}
+
+-- Descend the comparison to the given field, place, local unit and global correction.
+private theorem actionAtPlace {A : Type*} [Field A] [Algebra F A] [IsAlgClosure F A]
+    (K : IntermediateField F A) (hK : IsSignedRayField I S K)
+    (v : HeightOneSpectrum (𝓞 F)) (z : (v.adicCompletion F)ˣ) (a : Fˣ)
+    (ha : IsIdelicAdmissible I S (IdeleGroup.ofAdicCompletion (𝓞 F) F v z) a)
+    {B : Type*} [Field B] [Algebra (v.adicCompletion F) B] [IsAlgClosure (v.adicCompletion F) B]
+    [Algebra F B] [IsScalarTower F (v.adicCompletion F) B] (j : K →ₐ[F] B) :
+    ∃ (art : idealsPrimeToLevel I →* Gal(K/F))
+      (r : (v.adicCompletion F)ˣ → Gal(B/v.adicCompletion F)),
+      IsRayArtinMap I K art ∧ IsLocalArtinMap v r ∧
+      ∀ y, j (art (idelicIdealPrimeTo I (IdeleGroup.ofAdicCompletion (𝓞 F) F v z) a) y) =
+        r z (j y) := by
+  have : Small.{0} F := Module.Finite.small ℚ F
+  let k := Shrink.{0} F
+  let f : k ≃+* F := Shrink.ringEquiv F
+  have : NumberField k := NumberField.of_ringEquiv F _ f.symm
+  obtain ⟨p, rfl⟩ := (equivOfRingEquiv (RingOfIntegers.mapRingEquiv f)).surjective v
+  let d := adicCompletionCongr _ _ f (f.valuation_equivOfRingEquiv p)
+  obtain ⟨x, rfl⟩ := (Units.mapEquiv d.toMulEquiv).surjective z
+  obtain ⟨b, rfl⟩ := (Units.mapEquiv f.toMulEquiv).surjective a
+  exact finiteAction f K hK p x b ha j
+
+end
+
+end ArtinComparison
 
 section LocalSymbol
 
@@ -1256,6 +2215,54 @@ theorem localSymbol_idelic (hI : I = primeIdeal v ^ (m : ℕ) * J) (hJ : ¬ v.as
       map_inv, inv_inv, map_div, mul_comm, div_mul_cancel]
   rw [idelicAction_apply M places _ a ha, hval, formalIdealAction_principal M places t b _ ht]
 
+section
+
+-- For the norm idèle, the principal correction used in localSymbol_idelic produces
+-- the principal ideal of a lift with precisely the desired residues and signs.
+private theorem symbolCorrection
+    (hI : I = primeIdeal v ^ (m : ℕ) * J) (hJ : ¬ v.asIdeal ∣ J.val)
+    (ξ : 𝓞 F) (hξ : algebraMap (𝓞 F) (𝓞 H) ξ = normParameter g v ⟨c.pi v, c.generates v⟩)
+    (ξF : Fˣ) (hξF : (ξF : F) = ξ)
+    (z : Kvˣ) (n : ℤ) (hnorm : adicOrd v (z : Kv) = localDegree v * n) (u : Ovˣ)
+    (hu : ((u : Ov) : Kv) = (z : Kv) * algebraMap F Kv (ξ : F) ^ (-n))
+    (b : Resˣ) (b' : 𝓞 F) (hb' : Ideal.Quotient.mk I.val b' = b)
+    (hbv : algebraMap (𝓞 F) Ov b' * u - 1 ∈ localLevelIdeal I v)
+    (hbJ : Ideal.Quotient.mk J.val (b' * ξ ^ (-n).toNat) = Ideal.Quotient.mk J.val (ξ ^ n.toNat))
+    (t : Fˣ) (ht : HasSignedResidue I S t b (modulusSigns S ξF ^ n)) :
+    ∃ a : Fˣ, IsIdelicAdmissible I S (IdeleGroup.ofAdicCompletion (𝓞 F) F v z) a ∧
+      idelicIdealPrimeTo I (IdeleGroup.ofAdicCompletion (𝓞 F) F v z) a =
+        ⟨_, ht.mem_idealsPrimeToLevel⟩ := by
+  classical
+  have hv : v.asIdeal ∣ I.val := by
+    rw [hI]
+    exact dvd_mul_of_dvd_left (dvd_pow_self _ m.ne_zero) _
+  let a := (t / ξF ^ n)⁻¹
+  have ha : IsIdelicAdmissible I S (IdeleGroup.ofAdicCompletion (𝓞 F) F v z) a := by
+    refine ⟨fun p hp ↦ ?_, localIdele_positive z a ?_⟩
+    · rw [show (a : F)⁻¹ = ((t / ξF ^ n : Fˣ) : F) by
+        rw [← Units.val_inv_eq_inv_val]; exact congrArg Units.val (inv_inv _)]
+      by_cases he : p = v
+      · subst p
+        have h := localSymbol_at_level hv t b b' hb' _ ht u hbv
+        rw [localIdele_same, Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
+          map_div₀, map_zpow₀, div_eq_mul_inv, mul_comm (algebraMap F Kv (t : F)),
+          ← mul_assoc, hξF, ← zpow_neg, ← hu]
+        exact h
+      · have hp1 : (IdeleGroup.ofAdicCompletion (𝓞 F) F v z).val.2 p = 1 := by
+          rw [localIdele_val]
+          exact Pi.mulSingle_eq_of_ne he _
+        rw [hp1, one_mul]
+        exact localSymbol_away m hI ξ (normParameter_residue_signs c v J hJ S ξ hξ 1).1
+          ξF hξF n t b b' hb' _ ht hbJ p hp he
+    · dsimp only [a]
+      rw [map_inv, map_div, map_zpow, ht.2, div_self', inv_one]
+  refine ⟨a, ha, Subtype.ext ?_⟩
+  dsimp only [idelicIdealPrimeTo, a]
+  rw [idelicIdeal_level v hv z _ ha, hnorm, localNorm_principal ξ hξ ξF hξF,
+    map_inv, inv_inv, map_div, mul_comm, div_mul_cancel]
+
+end
+
 /-- Paper: Complete Proposition III.2.6.2.1, (III.2.6.2.1), p. 274, global Galois realization side. The action of
 rec_L(x) agrees with the restriction to L of the signed global ray action: for a realization
 ρ_{I,S} : Gal(Ω_H/H) → C_{I,S} (Section 7) and an H-embedding j : Ω_H ↪ Ω of an algebraic
@@ -1279,7 +2286,49 @@ theorem localSymbol_realization {ΩH : Type*} [Field ΩH] [Algebra H ΩH] [IsAlg
     {ρ : Gal(ΩH/H) →* SignedResidueClass I S} (hρ : IsSignedRealization I S g ρ)
     (σ : Gal(ΩH/H)) (hσ : ∀ y : ΩH, j (σ y) = recL x (j y)) :
     ρ σ = QuotientGroup.mk (b, modulusSigns S ξF ^ n) := by
-  sorry
+  let z := Units.map (Algebra.norm Kv : Lw →* Kv) x
+  have hnorm : adicOrd v (z : Kv) = localDegree v * n := by
+    rw [show (z : Kv) = Algebra.norm Kv (x : Lw) from rfl, adicOrd_norm s hKL _ x.ne_zero, hn]
+  obtain ⟨t, ht⟩ := exists_hasSignedResidue I S b (modulusSigns S ξF ^ n)
+  obtain ⟨a, ha, hval⟩ := symbolCorrection m hI hJ ξ hξ ξF hξF z n hnorm u hu b b' hb' hbv hbJ t ht
+  let : Algebra F ΩH := Algebra.compHom ΩH (algebraMap F H)
+  have : IsScalarTower F H ΩH := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsAlgClosure F ΩH := IsAlgClosure.ofAlgebraic F H ΩH
+  let : Algebra F Ω := Algebra.compHom Ω (algebraMap F H)
+  have : IsScalarTower F H Ω := .of_algebraMap_eq fun _ ↦ rfl
+  have := s.liesOver
+  have : FiniteDimensional Kv Lw := by
+    rw [compatible_algebra_eq s hKL]
+    exact HeightOneSpectrum.adicCompletion_moduleFinite F H v w
+  have : IsAlgClosure Kv Ω := IsAlgClosure.ofAlgebraic Kv Lw Ω
+  have : IsScalarTower F Kv Ω := by
+    apply IsScalarTower.of_algebraMap_eq
+    intro y
+    rw [IsScalarTower.algebraMap_apply F H Ω, IsScalarTower.algebraMap_apply H Lw Ω,
+      IsScalarTower.algebraMap_apply Kv Lw Ω]
+    congr 1
+    rw [compatible_algebra_eq s hKL, HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
+    exact (HeightOneSpectrum.adicCompletionExtension_coe F H v w y).symm
+  let L := realizationField ρ
+  let K := L.restrictScalars F
+  have hK : IsSignedRayField I S K := hρ.isSignedRayField
+  have : FiniteDimensional F K := hK.1
+  have : IsAbelianGalois F K := hK.2.1
+  obtain ⟨e, he, he'⟩ := hρ.exists_artinEquiv
+  let i : K →ₐ[F] Ω := (j.restrictScalars F).comp K.val
+  obtain ⟨art, r, hart, hr, hact⟩ := ArtinComparison.actionAtPlace K hK v z a ha i
+  obtain ⟨E, hf, hab, hE⟩ := ArtinComparison.localLayer (K := Kv) i
+  have hO : ∀ t : Ov, algebraMap Kv Lw (t : Kv) ∈ Rw := fun t ↦ by
+    rw [hKL t]
+    exact (s.intMap t).property
+  rw [hval] at hact
+  apply e.injective
+  ext y
+  rw [he σ y, he' art hart t b _ ht y]
+  apply j.injective
+  let t' : K := ⟨y.val, y.property⟩
+  exact (hσ y).trans ((IsLocalArtinMap.norm_functorial hO hr hrec E x _ (hE t')).trans
+    (hact t').symm)
 
 end LocalSymbol
 

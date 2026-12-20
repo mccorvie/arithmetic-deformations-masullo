@@ -1,0 +1,5 @@
+module
+
+public import Masullo.AppendixA.AffineDiagram.MixedEvaluation_Coefficients
+public import Masullo.AppendixA.AffineDiagram.MixedEvaluation_Density
+public import Masullo.AppendixA.AffineDiagram.MixedEvaluation_Endpoints

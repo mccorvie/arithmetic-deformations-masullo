@@ -369,26 +369,16 @@ the complex `𝒦_X` on `(X₀)_ét` (K-injective representative `I`):
 * derived `h`-completeness: the derived sections on every étale object are derived `h`-complete
   (`IsHComplete`, Definition 2.4.1; this is equivalent to derived `h`-completeness of `𝒦_X`, since
   derived sections commute with derived limits and detect zero objects);
-* derived reduction modulo `h` equal to `Ω^•_{X₀/ℤ}` (`HasDeRhamFibre`);
-* the sections formula (5.6.2): for an étale chart `U = Spec R → X` with étale coordinates `g` and
-  `U₀ = U ×_X X₀`, `RΓ(U₀, 𝒦_X) ≃ q-Ω^•_{R,g}` (`AffineChart.object`);
-* "these identifications give the affine pullbacks of §3": for a map `U' → U` of such charts over
-  `X` with ring map `φ : R → R'`, restriction of derived sections along `U'₀ → U₀` is the affine
-  pullback `AffineChart.map φ` of Proposition 3.4.19.
+* derived reduction modulo `h` equal to `Ω^•_{X₀/ℤ}` (`HasDeRhamFibre`).
 
-The derived identification of the special fibre as a map of *sheaf* complexes is `sheafFibre`; both
-are required of the models in `GlobalModel`. -/
+The derived identification of the special fibre as a map of *sheaf* complexes is `sheafFibre`. The
+sections formula (5.6.2) and its compatibility with the affine pullbacks of §3 are conditions on
+the chosen chart identifications, so they are fields of `GlobalModel` (`chartIso`,
+`chartIso_map`) and not part of this predicate. -/
 @[expose] def IsGlobalComplex
     (I : CochainComplex (Sheaf (EtaleSite.thickening f 0).smallEtaleTopology (ModuleCat.{0} Sh)) ℤ) :
     Prop :=
-  I.IsKInjective ∧ (∀ W, IsHComplete (sectionsCx I W)) ∧ HasDeRhamFibre f I ∧
-    ∃ e : ∀ c : EtaleChartOver f, EtaleSite.sections I c.fibreObj ≅ c.toAffineChart.object,
-      ∀ (c c' : EtaleChartOver f) (φ : c.R →ₐ[S] c'.R),
-        Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ c.map = c'.map →
-        ∀ u : c'.fibreObj ⟶ c.fibreObj,
-          u.left = Spec.map (CommRingCat.ofHom (fibreHom φ)) →
-          sectionsMap I u ≫ (e c').hom =
-            (e c).hom ≫ AffineChart.map (X := c.toAffineChart) (Y := c'.toAffineChart) φ
+  I.IsKInjective ∧ (∀ W, IsHComplete (sectionsCx I W)) ∧ HasDeRhamFibre f I
 
 variable (f) in
 /-- Paper: Complete Proposition A.5.6.2, p. 544, ADI TeX lines 4422–4424 ("with derived reduction modulo `h`
@@ -405,25 +395,27 @@ acting by `h` on all sections (`EtaleSite.IsHAction`, as in `Sec3t`), whose cone
 variable (f) in
 /-- Paper: Complete Proposition A.5.6.2, p. 544, `prop:globaletale`. A model of `𝒦_X`: a representative `I`
 with the properties of `IsGlobalComplex`, the sheaf-level special fibre `sheafFibre`, and chosen
-identifications (5.6.2) `RΓ(U₀, 𝒦_X) ≃ q-Ω^•_{R,g}` on the special fibres of étale charts (to which
-the pullbacks of `globalPullback` are tied). -/
+identifications (5.6.2) `RΓ(U₀, 𝒦_X) ≃ q-Ω^•_{R,g}` (`AffineChart.object`) for every étale chart
+`U = Spec R → X` with étale coordinates `g` and special fibre `U₀ = U ×_X X₀`. "These identifications
+give the affine pullbacks of §3" is the condition `chartIso_map` on the chosen identifications
+themselves; the pullbacks of `globalPullback` are tied to the same identifications. -/
 structure GlobalModel where
   /-- The representative of `𝒦_X`. -/
   I : CochainComplex (Sheaf (EtaleSite.thickening f 0).smallEtaleTopology (ModuleCat.{0} Sh)) ℤ
-  /-- Completeness, de Rham fibre on sections, and the sections formula. -/
+  /-- K-injectivity, completeness, and the de Rham fibre on sections. -/
   global : IsGlobalComplex f I
   /-- The derived reduction modulo `h` is `Ω^•_{X₀/ℤ}` as a sheaf complex. -/
   fibre : sheafFibre f I
   /-- The chosen chart identifications (5.6.2). -/
   chartIso : ∀ c : EtaleChartOver f, EtaleSite.sections I c.fibreObj ≅ c.toAffineChart.object
-
-/-- Paper: Complete Proposition A.5.6.2, p. 544, `prop:globaletale`, first assertions, ADI TeX lines 4414–4433. For
-`X` smooth over `S = ℤ[q]` there is a model of `𝒦_X`: a derived `h`-complete complex of
-`Ŝ`-modules on `(X₀)_ét` whose derived reduction modulo `h` is `Ω^•_{X₀/ℤ}` (as sheaf complexes,
-and on sections), with derived sections `q-Ω^•_{R,g}` on the special fibres of étale charts with
-étale coordinates, inducing the affine pullbacks of §3. -/
-theorem globalEtale (hf : Smooth f) : Nonempty (GlobalModel f) := by
-  sorry
+  /-- The identifications `chartIso` give the affine pullbacks of §3: for a map `U' → U` of étale charts
+  over `X` with ring map `φ : R → R'`, restriction of derived sections along `U'₀ → U₀` corresponds
+  under `chartIso` to the affine pullback `AffineChart.map φ` of Proposition 3.4.19. -/
+  chartIso_map : ∀ (c c' : EtaleChartOver f) (φ : c.R →ₐ[S] c'.R),
+    Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ c.map = c'.map →
+    ∀ u : c'.fibreObj ⟶ c.fibreObj, u.left = Spec.map (CommRingCat.ofHom (fibreHom φ)) →
+      sectionsMap I u ≫ (chartIso c').hom =
+        (chartIso c).hom ≫ AffineChart.map (X := c.toAffineChart) (Y := c'.toAffineChart) φ
 
 /-- Paper: Complete Proposition A.5.6.2, p. 544. The special fibre `a₀ : X₀ → Y₀` of an `S`-morphism
 `a : X → Y`. -/
@@ -523,6 +515,17 @@ theorem globalPullback :
           ((M f hf).chartIso d).hom = ((M g hg).chartIso c).hom ≫
             AffineChart.map (X := c.toAffineChart) (Y := d.toAffineChart) φ := by
   sorry
+
+variable {X : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)} in
+/-- Paper: Complete Proposition A.5.6.2, p. 544, `prop:globaletale`, first assertions, ADI TeX lines 4414–4433. For
+`X` smooth over `S = ℤ[q]` there is a model of `𝒦_X`: a derived `h`-complete complex of
+`Ŝ`-modules on `(X₀)_ét` whose derived reduction modulo `h` is `Ω^•_{X₀/ℤ}` (as sheaf complexes,
+and on sections), with derived sections `q-Ω^•_{R,g}` on the special fibres of étale charts with
+étale coordinates, where these chart identifications themselves carry restriction of derived
+sections to the affine pullbacks of §3 (`GlobalModel.chartIso_map`). -/
+theorem globalEtale (hf : Smooth f) : Nonempty (GlobalModel f) := by
+  obtain ⟨M, -⟩ := globalPullback
+  exact ⟨M f hf⟩
 
 end GlobalPullback
 

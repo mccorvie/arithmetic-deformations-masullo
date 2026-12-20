@@ -213,4 +213,23 @@ theorem extended_fibre_of_coefficients (m : ℕ) [NeZero m]
     ((ComplexShape.embeddingUpNat.extendFunctor _).map_isIso
       ((G.mapHomologicalComplex (ComplexShape.up ℕ)).map ((comparison ν).app A)))
 
+section
+
+/-- On each generating set, the map of the stages is the finite nerve inclusion. -/
+theorem stagesArrow_app (A : SmoothZ) (V : generatingSets A.obj) :
+    (stagesArrow ν A).app V = finiteArrow ν (stage A V) := by
+  rfl
+
+/-- In each simplex the stage comparison is the inclusion of the completed envelopes. -/
+theorem stagesArrow_app_app (A : SmoothZ) (V : generatingSets A.obj) (a : SimplexCategory) :
+    ((stagesArrow ν A).app V).app a = includeEnvelope ((stage A V).blocks a.len) ν := by
+  rfl
+
+/-- The alternating cochain map is induced by the colimit of the finite nerve inclusions. -/
+theorem comparison_app (A : SmoothZ) :
+    (comparison ν).app A = (alt).map ((U₁).map (colimMap (stagesArrow ν A))) := by
+  rfl
+
+end
+
 end Masullo.ADII.Hab.Original

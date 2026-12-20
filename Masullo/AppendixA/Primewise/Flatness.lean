@@ -423,8 +423,9 @@ theorem envelopeAlgMap_comp (hI : I ≤ I'.comap (MvPolynomial.rename ι : Pₚ[
       MvPolynomial.rename_rename, Function.Embedding.coe_trans]
   exact RingHom.ext fun x => Subtype.ext (RingHom.congr_fun hloc (x : Ploc[e]))
 
--- TODO(later): needs §4.2 (Definition 4.2.2). The face maps of strings are instances of
--- `envelopeAlgMap` once the graph ideal of a face is shown to map into the new graph ideal.
+-- The face maps of strings are instances of `envelopeAlgMap`: the containment of the graph ideal
+-- of a face in the new graph ideal is `idealAt_face`, and the induced map of primewise complexes
+-- is `faceHPrecStr`, both in `Masullo.AppendixA.AffineDiagram.StringGraphs` (Definition 4.2.3).
 
 /-- The `p`th Adams operation acts on the coefficients from `S` by `q ↦ qᵖ`. -/
 private theorem sec4c_adams_algebraMap (n : ℕ) (s : S) :

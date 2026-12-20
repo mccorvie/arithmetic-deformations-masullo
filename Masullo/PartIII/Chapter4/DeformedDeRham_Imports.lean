@@ -3,5 +3,15 @@ module
 public import Masullo.AppendixA.Preparations.GaussianAnalogs
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.RingTheory.Polynomial.Basic
+public import StacksFrontier.Algebra.Homology.DerivedCategory.Products
+public import StacksFrontier.Homology.DerivedComplete
+public import StacksFrontier.Homology.DerivedComplete.MilnorEpiTower
+
+public import Masullo.PartIII.Chapter4.DeformedDeRham_GlobalAlgebra
+public import Masullo.PartIII.Chapter4.DeformedDeRham_Reduction
+public import Masullo.PartIII.Chapter4.DeformedDeRhamFiltration.Models
+public import Mathlib.RingTheory.Flat.TorsionFree
+public import TauCeti.RingTheory.AdicCompletion.Extended
+public import StacksFrontier.CategoryTheory.Triangulated.DerivedLimitOfAHomotopyColimit
 
 /-! Proof-only imports for Complete §III.4.2.4.2 (`DeformedDeRham.lean`). -/

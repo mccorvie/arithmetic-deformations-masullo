@@ -1061,7 +1061,6 @@ private theorem sec5k_f_bIdeal_le (T : SitePresentation A R) (N : ℕ) (hN : 0 <
 
 end Sec5kNilpotent
 
--- TODO(later): the proof needs a finite-level (fixed `N`) version of `siteCoeffReduction`.
 /-- Paper: Complete Lemma A.5.7.4, p. 546, `lem:i46-nilpotence`, display (A.5.7.4), ADI TeX lines 4576–4587. For
 positive precision indices `m, N ≥ 1` (Definition 5.2.1, (5.2.2)–(5.2.3)): if the chosen list has
 `e` entries and `b = e(N − 1) + 1`, then `𝔟_T^{mb} M_{T;m,N} = 0`.
@@ -1069,8 +1068,8 @@ positive precision indices `m, N ≥ 1` (Definition 5.2.1, (5.2.2)–(5.2.3)): i
 The quotient `R` is taken `S`-flat, as for every object of `𝒯_X` (`R` is étale over a smooth
 `S`-scheme). The printed proof identifies `M/hM` with `D₀/(N! J^{[N]})` at the *finite* level `N`,
 via the filtered specialization of Lemma 3.3.3 (p. 13) and the coefficient argument of Lemma 5.5.6
-(p. 64). The Lean theorem `siteCoeffReduction` describes only the completed module; the
-finite-level filtered reduction step is a separate proof obligation. -/
+(p. 64). The Lean proof is complete: it bypasses the finite-level reduction by the colon-ideal
+pigeonhole `sec5k_f_pow_colon` / `sec5k_f_bIdeal_le`. -/
 theorem nilpotentSupport (T : SitePresentation A R) (_hR : Module.Flat S R) (m N : ℕ) (_hm : 0 < m)
     (_hN : 0 < N) :
     ∀ x ∈ bIdeal T ^ (m * (T.arity * (N - 1) + 1)), ∀ y : structureModule T m N, x • y = 0 := by

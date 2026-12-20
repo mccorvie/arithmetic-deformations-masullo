@@ -100,7 +100,7 @@ private theorem pow_mem_factorial_smul_pdFiltration {A : Type*} [CommRing A] {I 
 end AugHelpers
 
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. A finite stage keeps its algebra, its actual
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. A finite stage keeps its algebra, its actual
 set of labels, simplex degree, and both positive precisions. -/
 structure Stage where
   A : smoothRings.FullSubcategory
@@ -112,27 +112,27 @@ structure Stage where
 namespace Stage
 variable (t : Stage)
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. The repeated polynomial presentation evaluates
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The repeated polynomial presentation evaluates
 every block at the same labels in the constant lift. -/
 @[expose] def presentation := (stage t.A t.V).blocks t.a.len
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. The order ring on the algebraic envelope
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The order ring on the algebraic envelope
 before either completion. -/
 @[expose] def orderRing := OrderRing.localB t.presentation.toPresentation ⟨_, ⟨AlgEquiv.refl⟩⟩
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. The ring of the thickening is the quotient
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The ring of the thickening is the quotient
 by the sum of the parameter power and the factorial ideal. -/
 @[expose] def ring : CommRingCat.{0} := CommRingCat.of
   (t.presentation.toAmbient.Bf t.presentation.J ⧸ t.orderRing.mixedIdeal (t.m, t.n))
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. The canonical quotient of the completed
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The canonical quotient of the completed
 coefficient algebra evaluates the compatible residues at this pair of indices. -/
 @[expose] def projection : (finiteCech (stage t.A t.V)).obj t.a →+* t.ring :=
   let e := (CompletionPair.localPolynomial t.presentation.toPresentation
     ⟨_, ⟨AlgEquiv.refl⟩⟩).mixedEquiv
   (Pi.evalRingHom _ (t.m.val, t.n.val)).comp (t.orderRing.mixedLimit.val.toRingHom.comp e.toRingHom)
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. Every finite residue lifts to a completed coefficient. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Every finite residue lifts to a completed coefficient. -/
 theorem projection_surjective : Function.Surjective t.projection := by
   intro y
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -142,18 +142,18 @@ theorem projection_surjective : Function.Surjective t.projection := by
   exact ⟨e.symm w,
     congrArg (fun z : t.orderRing.mixedLimit => z.val (t.m.val, t.n.val)) (e.apply_symm_apply w)⟩
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. The finite rings carry the completed scalar
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The finite rings carry the completed scalar
 action through the projection from the completed coefficient algebra. -/
 @[expose] def algebra : CommAlgCat.{0} Sh :=
   letI := (t.projection.comp (algebraMap Sh _)).toAlgebra
   CommAlgCat.of Sh t.ring
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. The polynomial label at a specified endpoint
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The polynomial label at a specified endpoint
 is an element of the finite coefficient ring. -/
 def variableAt (j : Fin (t.a.len+1)) (v : t.V.val) : t.ring :=
   t.projection (t.presentation.polynomial (MvPolynomial.X (finProdFinEquiv (j, t.V.val.equivFin v))))
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Characterizing lemma: the endpoint variable is
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Characterizing lemma: the endpoint variable is
 the residue of the corresponding polynomial generator. -/
 theorem variableAt_def (j : Fin (t.a.len+1)) (v : t.V.val) : t.variableAt j v =
     t.projection (t.presentation.polynomial (MvPolynomial.X (finProdFinEquiv (j, t.V.val.equivFin v)))) := by
@@ -192,7 +192,7 @@ theorem exists_augmentation : ∃! f : t.ring →+* t.A.obj, ∀ b,
 endpoint variable at its specified label. -/
 def augmentation : t.ring →+* t.A.obj := t.exists_augmentation.exists.choose
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. On an algebraic representative the
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. On an algebraic representative the
 finite augmentation agrees with the ordinary PD augmentation at q = 1. -/
 theorem augmentation_mk (b) : t.augmentation (Ideal.Quotient.mk _ b) =
     fiberEquiv t.A (Ideal.Quotient.factor (show level _ 1 ≤ Ideal.span {_} by
@@ -293,7 +293,7 @@ theorem homeomorph : IsHomeomorph (PrimeSpectrum.comap t.augmentation) := by
     exact p.isPrime.mem_of_pow_mem _ ((t.ker_pow x hx).symm ▸ p.asIdeal.zero_mem)
   exact hp
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. On the closed subscheme every endpoint
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. On the closed subscheme every endpoint
 variable has the original label as its residue. -/
 theorem augmentation_variable (j : Fin (t.a.len+1)) (v : t.V.val) :
     t.augmentation (t.variableAt j v) = v.val := by
@@ -306,7 +306,7 @@ theorem augmentation_variable (j : Fin (t.a.len+1)) (v : t.V.val) :
 
 variable {t} {u w : Stage}
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. The ring direction of a substitution,
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The ring direction of a substitution,
 also allowing the arbitrary base map in equation (8.4.1). -/
 @[ext] structure Substitution (t u : Stage) where
   base : t.A ⟶ u.A
@@ -387,7 +387,7 @@ private theorem substitution_kernel (f : Substitution t u) (z : (finiteCech (sta
 
 end SubstitutionKernel
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. The finite map is uniquely determined by
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The finite map is uniquely determined by
 the completed label substitution and simplex operator. -/
 theorem exists_map (f : Substitution t u) :
     ∃! φ : t.algebra ⟶ u.algebra, ∀ z, φ (t.projection z) =
@@ -420,10 +420,10 @@ theorem exists_map (f : Substitution t u) :
   obtain ⟨z, rfl⟩ := t.projection_surjective x
   exact (hψ z).trans (hφ₀ z).symm
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. The induced map of the finite quotient algebras. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The induced map of the finite quotient algebras. -/
 def Substitution.map (f : Substitution t u) : t.algebra ⟶ u.algebra := (exists_map f).exists.choose
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Evaluation of the finite map on completed residues. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Evaluation of the finite map on completed residues. -/
 theorem Substitution.map_projection (f : Substitution t u) (z) :
     f.map (t.projection z) = u.projection ((finiteCech (stage u.A u.V)).map f.θ
       (((stageMap f.base t.V u.V f.labels).app t.a) z)) :=
@@ -476,7 +476,7 @@ private theorem fiberEquiv_scalar (A : smoothRings.FullSubcategory) (s : S) :
 
 end MapAugmentation
 
-/-- Paper: Complete Equation (I.2.1.1.4), p. 55. Substitution commutes with the specified residue points. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 55. Substitution commutes with the specified residue points. -/
 theorem Substitution.map_augmentation (f : Substitution t u) (x : t.ring) :
     u.augmentation (f.map x) = f.base.hom.hom (t.augmentation x) := by
   have : Algebra.Smooth ℤ u.A.obj := u.A.property

@@ -372,7 +372,7 @@ end Relative
 
 section First
 
-/-- Paper: Complete Eq. (I.2.1.1.1), p. 54. Hold the parameter index at one,
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Hold the parameter index at one,
 letting the simplex and positive factorial precision vary independently. -/
 @[expose] def first (A : SmoothZ) (V : generatingSets A.obj) (i : Idx) : Stage :=
   ⟨A, V, i.1, 1, ⟨i.2.unop+1, Nat.zero_lt_succ _⟩⟩

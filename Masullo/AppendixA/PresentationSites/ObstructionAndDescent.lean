@@ -918,6 +918,610 @@ localization `𝒮_q⁻¹ S[Y]`. -/
 @[expose] def sTwo (U : SitePresentation P[1] S) : L₁ :=
   U.power 2 (MvPolynomial.X 0 - MvPolynomial.C 2)
 
+section
+
+/-- The three-term recurrence satisfied by a sequence with exponential series of a line element
+minus two, in the form obtained from `eq:rec`. -/
+private theorem oad315_rec {B : Type} [CommRing B] (η v : B) (l s t : ℕ → B)
+    (h0 : l 0 = 0) (h1 : l 1 = v) (h2 : l 2 + 2 * η * l 1 = -η)
+    (h3 : ∀ n, l (n + 3) + 2 * η * l (n + 2) + η ^ 2 * l (n + 1) = 0)
+    (ht : ∀ n, t n = ∑ p ∈ Finset.antidiagonal n, l p.1 * s p.2) (n : ℕ) :
+    t (n + 2) + 2 * η * t (n + 1) + η ^ 2 * t n = v * s (n + 1) - η * s n := by
+  have hT : PowerSeries.mk t = PowerSeries.mk l * PowerSeries.mk s := by
+    ext m
+    rw [PowerSeries.coeff_mk, PowerSeries.coeff_mul, ht]
+    simp only [PowerSeries.coeff_mk]
+  have hq : ∀ (w : ℕ → B) (m : ℕ), PowerSeries.coeff (m + 2) (PowerSeries.mk w +
+      PowerSeries.C (2 * η) * (PowerSeries.mk w * PowerSeries.X) +
+      PowerSeries.C (η ^ 2) * (PowerSeries.mk w * PowerSeries.X ^ 2)) =
+      w (m + 2) + 2 * η * w (m + 1) + η ^ 2 * w m := by
+    intro w m
+    rw [map_add, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
+      PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_mul_X_pow, PowerSeries.coeff_mk,
+      PowerSeries.coeff_mk, PowerSeries.coeff_mk]
+  have hL : PowerSeries.mk l + PowerSeries.C (2 * η) * (PowerSeries.mk l * PowerSeries.X) +
+      PowerSeries.C (η ^ 2) * (PowerSeries.mk l * PowerSeries.X ^ 2) =
+      PowerSeries.C v * PowerSeries.X - PowerSeries.C η * PowerSeries.X ^ 2 := by
+    ext m
+    match m with
+    | 0 =>
+      simp [h0]
+    | 1 =>
+      rw [map_add, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
+        PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_mul_X_pow', map_sub,
+        PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow,
+        PowerSeries.coeff_one_X, PowerSeries.coeff_mk, PowerSeries.coeff_mk, h0, h1]
+      simp
+    | 2 =>
+      rw [hq l 0, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
+        PowerSeries.coeff_X_pow, PowerSeries.coeff_X, h0]
+      simp only [Nat.reduceEqDiff, ite_false, ite_true, zero_add]
+      linear_combination h2
+    | m + 3 =>
+      rw [hq l (m + 1), map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
+        PowerSeries.coeff_X_pow, PowerSeries.coeff_X, ite_eq_right (by omega), ite_eq_right (by omega)]
+      linear_combination h3 m
+  have hS : PowerSeries.mk t + PowerSeries.C (2 * η) * (PowerSeries.mk t * PowerSeries.X) +
+      PowerSeries.C (η ^ 2) * (PowerSeries.mk t * PowerSeries.X ^ 2) =
+      PowerSeries.C v * (PowerSeries.mk s * PowerSeries.X) -
+        PowerSeries.C η * (PowerSeries.mk s * PowerSeries.X ^ 2) := by
+    rw [hT]
+    linear_combination PowerSeries.mk s * hL
+  have hc := congrArg (PowerSeries.coeff (n + 2)) hS
+  rw [hq t n, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
+    PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_mul_X_pow, PowerSeries.coeff_mk,
+    PowerSeries.coeff_mk] at hc
+  exact hc
+
+/-- The exterior powers of `Y − 2` for a line element `Y`. -/
+private theorem oad315_lambda {A : Type} [CommRing A] (Λ : TauCeti.PreLambdaStructure A)
+    (hΛ : Λ.IsSpecial) {Y v : A} (hY : Λ.IsLine Y) (hv : Y = v + 1 + 1) (n : ℕ) :
+    Λ.lambda (n + 2) v + 2 * Λ.lambda (n + 1) v + Λ.lambda n v = 0 := by
+  have hs : ∀ (x : A) (m : ℕ), Λ.lambda (m + 1) (x + 1) = Λ.lambda (m + 1) x + Λ.lambda m x := by
+    intro x m
+    rw [← Λ.coeff_totalSeries, Λ.totalSeries_add, hΛ.isLine_one.totalSeries_eq, map_one, one_mul,
+      mul_add, mul_one, map_add, PowerSeries.coeff_succ_mul_X, Λ.coeff_totalSeries,
+      Λ.coeff_totalSeries]
+  have h0 := hY.lambda_eq_zero (show 2 ≤ n + 2 by omega)
+  rw [hv, hs, hs, hs] at h0
+  linear_combination h0
+
+/-- Table of the moments `p₀(vʲ sₙ)` modulo `h³`: they vanish for `n ≥ 3`, and `p₀(vʲ s₂)` is `h²`
+for `j = 2` and zero otherwise. -/
+private theorem oad315_table {K : Type} [CommRing K] (η : K) (hη : η ^ 3 = 0) (e : ℕ → K)
+    (he : ∀ n, 0 < n → IsUnit (e n)) (he0 : e 0 = 0) (he1 : e 1 = 1) (he2 : e 2 = 2 + η)
+    (M : ℕ → ℕ → K) (m0 : M 0 0 = 1) (m1 : M 0 1 = 0) (m2 : M 0 2 = η) (m3 : M 0 3 = 2 * η ^ 2)
+    (m4 : M 0 4 = 3 * η ^ 2) (m5 : ∀ j, M 0 (j + 5) = 0) (hM1 : ∀ j, M 1 j = M 0 (j + 1))
+    (hM : ∀ n j, e (n + 2) * M (n + 2) j = M (n + 1) (j + 1) - 2 * η * e (n + 1) * M (n + 1) j -
+      η * (1 + η * e n) * M n j) :
+    (∀ n, 3 ≤ n → ∀ j, M n j = 0) ∧ M 2 0 = 0 ∧ M 2 1 = 0 ∧ M 2 2 = η ^ 2 ∧
+      ∀ j, M 2 (j + 3) = 0 := by
+  have u2 := he 2 (by decide)
+  have u3 := he 3 (by decide)
+  have u4 := he 4 (by decide)
+  have r2 : ∀ j, e 2 * M 2 j = M 0 (j + 2) - 2 * η * M 0 (j + 1) - η * M 0 j := by
+    intro j
+    have := hM 0 j
+    rw [zero_add, zero_add, he1, he0, hM1, hM1] at this
+    linear_combination this
+  have a0 : M 2 0 = 0 := by
+    refine u2.mul_right_eq_zero.mp ?_
+    rw [r2, zero_add, zero_add, m0, m1, m2]; ring
+  have a1 : M 2 1 = 0 := by
+    refine u2.mul_right_eq_zero.mp ?_
+    rw [r2, m1, m2, m3]; ring
+  have a2 : M 2 2 = η ^ 2 := by
+    refine u2.mul_left_cancel ?_
+    rw [r2, m2, m3, m4, he2]
+    linear_combination (-5 : K) * hη
+  have a3 : ∀ j, M 2 (j + 3) = 0 := by
+    intro j
+    refine u2.mul_right_eq_zero.mp ?_
+    rw [r2]
+    match j with
+    | 0 => rw [zero_add, m3, m4, m5 0]; linear_combination (-8 : K) * hη
+    | 1 => rw [m4, m5 1, m5 0]; linear_combination (-3 : K) * hη
+    | j + 2 => rw [m5 (j + 2), m5 (j + 1), m5 j]; ring
+  have r3 : ∀ j, e 3 * M 3 j = M 2 (j + 1) - 2 * η * (2 + η) * M 2 j -
+      η * (1 + η) * M 0 (j + 1) := by
+    intro j
+    have := hM 1 j
+    rw [he1, hM1] at this
+    rw [← he2]
+    linear_combination this
+  have b : ∀ j, M 3 j = 0 := by
+    intro j
+    refine u3.mul_right_eq_zero.mp ?_
+    rw [r3]
+    match j with
+    | 0 => rw [zero_add, a1, a0, m1]; ring
+    | 1 => rw [a2, a1, m2]; linear_combination (-1 : K) * hη
+    | 2 => rw [a3 0, a2, m3]; linear_combination (-6 - 4 * η : K) * hη
+    | 3 => rw [a3 1, a3 0, m4]; linear_combination (-3 - 3 * η : K) * hη
+    | j + 4 => rw [a3 (j + 2), a3 (j + 1), m5 j]; ring
+  have c : ∀ j, M 4 j = 0 := by
+    intro j
+    refine u4.mul_right_eq_zero.mp ?_
+    have := hM 2 j
+    rw [this, b, b, he2]
+    match j with
+    | 0 => rw [a0]; ring
+    | 1 => rw [a1]; ring
+    | 2 => rw [a2]; linear_combination (-(1 + η * (2 + η)) : K) * hη
+    | j + 3 => rw [a3]; ring
+  have d : ∀ n, (∀ j, M (n + 3) j = 0) ∧ ∀ j, M (n + 4) j = 0 := by
+    intro n
+    induction n with
+    | zero => exact ⟨b, c⟩
+    | succ n ih =>
+      refine ⟨ih.2, fun j ↦ (he (n + 5) (by omega)).mul_right_eq_zero.mp ?_⟩
+      have := hM (n + 3) j
+      rw [ih.1, ih.2, ih.2] at this
+      rw [this]; ring
+  refine ⟨fun n hn j ↦ ?_, a0, a1, a2, a3⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  exact (d k).1 j
+
+end
+
+section
+
+variable {K : Type} [CommRing K]
+
+/-- Substitution `q ↦ θ(q)`, `Y ↦ 2 + X` on `S[Y]`; it sends `v = Y − 2` to `X`. -/
+private def oad315_psi (θ : S →+* K) : P[1] →+* Polynomial K :=
+  MvPolynomial.eval₂Hom (Polynomial.C.comp θ) (fun _ ↦ Polynomial.X + 2)
+
+private theorem oad315_psi_C (θ : S →+* K) (s : S) :
+    oad315_psi θ (algebraMap S P[1] s) = Polynomial.C (θ s) := by
+  rw [MvPolynomial.algebraMap_eq]
+  exact MvPolynomial.eval₂Hom_C _ _ _
+
+private theorem oad315_psi_X (θ : S →+* K) (i : Fin 1) :
+    oad315_psi θ (MvPolynomial.X i) = Polynomial.X + 2 :=
+  MvPolynomial.eval₂Hom_X' _ _ _
+
+private theorem oad315_psi_v (θ : S →+* K) :
+    oad315_psi θ (MvPolynomial.X 0 - MvPolynomial.C 2) = Polynomial.X := by
+  rw [map_sub, oad315_psi_X, ← MvPolynomial.algebraMap_eq, oad315_psi_C, map_ofNat, map_ofNat]
+  ring
+
+private theorem oad315_denoms (θ : S →+* K) (hθ : ∀ n, 0 < n → IsUnit (θ (qInt n)))
+    (y : scalarDenoms P[1]) : ∃ s : S, (y : P[1]) = algebraMap S P[1] s ∧ IsUnit (θ s) := by
+  obtain ⟨y, hy⟩ := y
+  refine Submonoid.closure_induction
+    (motive := fun y _ ↦ ∃ s : S, y = algebraMap S P[1] s ∧ IsUnit (θ s)) ?_ ?_ ?_ hy
+  · rintro _ ⟨n, rfl⟩
+    exact ⟨_, rfl, hθ _ n.succ_pos⟩
+  · exact ⟨1, (map_one _).symm, by rw [map_one]; exact isUnit_one⟩
+  · rintro _ _ _ _ ⟨s, rfl, hs⟩ ⟨t, rfl, ht⟩
+    exact ⟨s * t, (map_mul _ _ _).symm, by rw [map_mul]; exact hs.mul ht⟩
+
+private theorem oad315_psi_unit (θ : S →+* K) (hθ : ∀ n, 0 < n → IsUnit (θ (qInt n)))
+    (y : scalarDenoms P[1]) : IsUnit (oad315_psi θ y) := by
+  obtain ⟨s, hs, hu⟩ := oad315_denoms θ hθ y
+  rw [hs, oad315_psi_C]
+  exact hu.map Polynomial.C
+
+/-- The extension of `oad315_psi` to the scalar localization. -/
+private def oad315_chi (θ : S →+* K) (hθ : ∀ n, 0 < n → IsUnit (θ (qInt n))) :
+    Localization (scalarDenoms P[1]) →+* Polynomial K :=
+  IsLocalization.lift (M := scalarDenoms P[1]) (oad315_psi_unit θ hθ)
+
+private theorem oad315_chi_smul (θ : S →+* K) (hθ : ∀ n, 0 < n → IsUnit (θ (qInt n))) (f : P[1])
+    (y : Localization (scalarDenoms P[1])) :
+    oad315_chi θ hθ (f • y) = oad315_psi θ f * oad315_chi θ hθ y := by
+  rw [Algebra.smul_def, map_mul]
+  exact congrArg (· * _) (IsLocalization.lift_eq _ f)
+
+/-- The coefficient of `s₀ = 1` modulo `h³`, in terms of the coefficients of powers of `v`. -/
+private def oad315_F (η : K) : Polynomial K →ₗ[K] K :=
+  Polynomial.lcoeff K 0 + η • Polynomial.lcoeff K 2 + (2 * η ^ 2) • Polynomial.lcoeff K 3 +
+    (3 * η ^ 2) • Polynomial.lcoeff K 4
+
+private theorem oad315_F_apply (η : K) (p : Polynomial K) : oad315_F η p =
+    p.coeff 0 + η * p.coeff 2 + 2 * η ^ 2 * p.coeff 3 + 3 * η ^ 2 * p.coeff 4 := rfl
+
+private theorem oad315_F_C (η c : K) (p : Polynomial K) :
+    oad315_F η (Polynomial.C c * p) = c * oad315_F η p := by
+  rw [← Polynomial.smul_eq_C_mul, map_smul, smul_eq_mul]
+
+/-- The recurrence for the corrected powers of `v = Y − 2` after `oad315_chi`. -/
+private theorem oad315_sigma (θ : S →+* K) (hθ : ∀ n, 0 < n → IsUnit (θ (qInt n)))
+    (U : SitePresentation P[1] S) (hU : U.lambda.IsLine (MvPolynomial.X 0)) :
+    let σ := fun n ↦ oad315_chi θ hθ (U.power n (MvPolynomial.X 0 - MvPolynomial.C 2))
+    σ 0 = 1 ∧ σ 1 = Polynomial.X ∧ ∀ n, Polynomial.C (θ (qInt (n + 2))) * σ (n + 2) =
+      Polynomial.X * σ (n + 1) -
+        Polynomial.C (2 * θ h * θ (qInt (n + 1))) * σ (n + 1) -
+          Polynomial.C (θ h * (1 + θ h * θ (qInt n))) * σ n := by
+  intro σ
+  have q0 : qInt 0 = 0 := by rw [Masullo.ADII.qInt_eq_sum, Finset.sum_range_zero]
+  have q1 : qInt 1 = 1 := by rw [Masullo.ADII.qInt_eq_sum, Finset.sum_range_one, pow_zero]
+  have hspec := U.power_spec (MvPolynomial.X 0 - MvPolynomial.C 2)
+  have s0 : σ 0 = 1 := by
+    change oad315_chi θ hθ _ = 1
+    rw [hspec.1, map_one]
+  let l : ℕ → Polynomial K := fun j ↦ if j = 0 then 0 else Polynomial.C (θ h) ^ (j - 1) *
+    oad315_psi θ (U.lambda.lambda j (MvPolynomial.X 0 - MvPolynomial.C 2))
+  have hlam : ∀ n, l (n + 1) = Polynomial.C (θ h) ^ n *
+      oad315_psi θ (U.lambda.lambda (n + 1) (MvPolynomial.X 0 - MvPolynomial.C 2)) := fun n ↦
+    ite_eq_right n.succ_ne_zero
+  have hrel : ∀ n, oad315_psi θ (U.lambda.lambda (n + 2) (MvPolynomial.X 0 - MvPolynomial.C 2)) +
+      2 * oad315_psi θ (U.lambda.lambda (n + 1) (MvPolynomial.X 0 - MvPolynomial.C 2)) +
+        oad315_psi θ (U.lambda.lambda n (MvPolynomial.X 0 - MvPolynomial.C 2)) = 0 := by
+    intro n
+    have hY : (MvPolynomial.X 0 : P[1]) = (MvPolynomial.X 0 - MvPolynomial.C 2) + 1 + 1 := by
+      rw [map_ofNat]; ring
+    have := congrArg (oad315_psi θ) (oad315_lambda U.lambda U.special hU hY n)
+    rwa [map_add, map_add, map_mul, map_zero,
+      show oad315_psi θ (2 : P[1]) = 2 from map_ofNat _ 2] at this
+  have hl1 : l 1 = Polynomial.X := by
+    rw [hlam 0, pow_zero, one_mul, zero_add, U.lambda.lambda_one, oad315_psi_v]
+  have ht : ∀ n, Polynomial.C (θ (qInt n)) * σ n =
+      ∑ p ∈ Finset.antidiagonal n, l p.1 * σ p.2 := by
+    intro n
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ l i * σ j),
+      Finset.sum_range_succ']
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp only [q0, map_zero, zero_mul, Finset.range_zero, Finset.sum_empty, l, ite_true, add_zero]
+    have hr := congrArg (oad315_chi θ hθ) (hspec.2 n hn)
+    rw [← Algebra.smul_def, oad315_chi_smul, oad315_psi_C, map_sum, Finset.range_eq_Ico,
+      Finset.sum_Ico_add' (fun j ↦ l j * σ (n - j)) 0 n 1] at *
+    rw [hr, show l 0 = 0 from ite_eq_left rfl, zero_mul, add_zero]
+    refine Finset.sum_congr (by ext; simp only [Finset.mem_Icc, Finset.mem_Ico]; omega) ?_
+    intro j hj
+    obtain ⟨hj1, -⟩ := Finset.mem_Ico.mp hj
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj1
+    rw [← Algebra.smul_def, oad315_chi_smul, map_mul, map_pow, oad315_psi_C, hlam]
+    rfl
+  refine ⟨s0, ?_, fun n ↦ ?_⟩
+  · have := ht 1
+    rw [q1, map_one, map_one, one_mul, Finset.Nat.antidiagonal_succ, Finset.sum_cons] at this
+    simpa [hl1, s0, show l 0 = 0 from ite_eq_left rfl] using this
+  · have key := oad315_rec (Polynomial.C (θ h)) Polynomial.X l σ
+      (fun n ↦ Polynomial.C (θ (qInt n)) * σ n) (ite_eq_left rfl) hl1
+      (by
+        rw [hl1, hlam 1, pow_one]
+        have := hrel 0
+        rw [zero_add, U.lambda.lambda_one, U.lambda.lambda_zero, oad315_psi_v, map_one] at this
+        linear_combination Polynomial.C (θ h) * this)
+      (fun n ↦ by
+        rw [hlam, hlam, hlam]
+        linear_combination Polynomial.C (θ h) ^ (n + 2) * hrel (n + 1)) ht n
+    simp only [map_mul, map_add, map_one, map_ofNat]
+    linear_combination key
+
+/-- Passage from the moments `p₀(vʲ σ)` to all polynomial multiples of `σ`. -/
+private theorem oad315_mem (θ : S →+* K) (η : K) (T : AddSubgroup K)
+    (hT : ∀ s, ∀ x ∈ T, θ s * x ∈ T) (σ : Polynomial K)
+    (hσ : ∀ j, oad315_F η (Polynomial.X ^ j * σ) ∈ T) (f : P[1]) :
+    ∀ j, oad315_F η (oad315_psi θ f * (Polynomial.X ^ j * σ)) ∈ T := by
+  induction f using MvPolynomial.induction_on with
+  | C a =>
+    intro j
+    rw [← MvPolynomial.algebraMap_eq, oad315_psi_C, oad315_F_C]
+    exact hT a _ (hσ j)
+  | add p q hp hq =>
+    intro j
+    rw [map_add, add_mul, map_add]
+    exact add_mem (hp j) (hq j)
+  | mul_X p i hp =>
+    intro j
+    have he : oad315_psi θ (p * MvPolynomial.X i) * (Polynomial.X ^ j * σ) =
+        oad315_psi θ p * (Polynomial.X ^ (j + 1) * σ) +
+          (oad315_psi θ p * (Polynomial.X ^ j * σ) + oad315_psi θ p * (Polynomial.X ^ j * σ)) := by
+      rw [map_mul, oad315_psi_X]; ring
+    rw [he, map_add, map_add]
+    exact add_mem (hp (j + 1)) (add_mem (hp j) (hp j))
+
+/-- The functional `p₀` modulo `h³` on the structure module, its integrality and the value of
+`[2]_q s₂²`. -/
+private theorem oad315_functional (θ : S →+* K) (hθ : ∀ n, 0 < n → IsUnit (θ (qInt n)))
+    (hη : θ h ^ 3 = 0) (T : Subring K) (hT : ∀ s, θ s ∈ T) (U : SitePresentation P[1] S)
+    (hU : IsAtTwo U [MvPolynomial.X 0 - MvPolynomial.C 2]) {a b : ℕ} (ha : 3 ≤ a) (hb : 3 ≤ b) :
+    ∃ g : structureModule U a b →+ K,
+      (∀ (s : S) n, g (algebraMap S P[1] s • n) = θ s * g n) ∧ (∀ n, g n ∈ T) ∧
+      ∀ (c : S) (y : U.mixedSpan),
+        (y : Localization (scalarDenoms P[1])) = algebraMap S P[1] c • sTwo U ^ 2 →
+          θ (qInt 2) * g (structureMk U a b y) = θ c * θ h ^ 2 := by
+  obtain ⟨hl, -, hlist⟩ := hU
+  have hlen : U.arity = 1 := by
+    have := congrArg List.length hlist
+    simpa only [List.length_ofFn, List.length_singleton] using this
+  have heqn : ∀ i, U.equation i = MvPolynomial.X 0 - MvPolynomial.C 2 := by
+    intro i
+    have hm : U.equation i ∈ List.ofFn U.equation := (List.mem_ofFn' _ _).mpr ⟨i, rfl⟩
+    rw [hlist] at hm
+    exact List.mem_singleton.mp hm
+  let σ := fun n ↦ oad315_chi θ hθ (U.power n (MvPolynomial.X 0 - MvPolynomial.C 2))
+  have s0 : σ 0 = 1 := (oad315_sigma θ hθ U (hl 0)).1
+  have s1 : σ 1 = Polynomial.X := (oad315_sigma θ hθ U (hl 0)).2.1
+  have hrec : ∀ n, Polynomial.C (θ (qInt (n + 2))) * σ (n + 2) = Polynomial.X * σ (n + 1) -
+      Polynomial.C (2 * θ h * θ (qInt (n + 1))) * σ (n + 1) -
+        Polynomial.C (θ h * (1 + θ h * θ (qInt n))) * σ n := (oad315_sigma θ hθ U (hl 0)).2.2
+  have hmix : ∀ ν : Fin U.arity → ℕ, oad315_chi θ hθ (U.mixed ν) = σ (∑ i, ν i) := by
+    intro ν
+    let _ : Unique (Fin U.arity) :=
+      ⟨⟨Fin.cast hlen.symm 0⟩, fun x ↦ Fin.ext (by
+        have := x.2
+        have := (Fin.cast hlen.symm 0).2
+        omega)⟩
+    rw [SitePresentation.mixed, Fintype.prod_unique, Fintype.sum_unique, heqn]
+  have q0 : qInt 0 = 0 := by rw [Masullo.ADII.qInt_eq_sum, Finset.sum_range_zero]
+  have q1 : qInt 1 = 1 := by rw [Masullo.ADII.qInt_eq_sum, Finset.sum_range_one, pow_zero]
+  have q2 : qInt 2 = 2 + h := by
+    rw [Masullo.ADII.qInt_eq_sum, Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one,
+      Masullo.ADII.h]
+    ring
+  have hFX : ∀ j, oad315_F (θ h) (Polynomial.X ^ j * σ 0) =
+      (if 0 = j then 1 else 0) + θ h * (if 2 = j then 1 else 0) +
+        2 * θ h ^ 2 * (if 3 = j then 1 else 0) + 3 * θ h ^ 2 * (if 4 = j then 1 else 0) := by
+    intro j
+    rw [s0, mul_one, oad315_F_apply]
+    simp only [Polynomial.coeff_X_pow]
+  obtain ⟨t3, t0, t1, t2, t2'⟩ := oad315_table (θ h) hη (fun n ↦ θ (qInt n)) hθ
+    (by rw [q0, map_zero]) (by rw [q1, map_one]) (by rw [q2, map_add, map_ofNat])
+    (fun n j ↦ oad315_F (θ h) (Polynomial.X ^ j * σ n))
+    (by rw [hFX]; simp) (by rw [hFX]; simp) (by rw [hFX]; simp) (by rw [hFX]; simp)
+    (by rw [hFX]; simp) (fun j ↦ by
+      rw [hFX, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+      ring)
+    (fun j ↦ by
+      rw [s0, s1, mul_one, pow_succ])
+    (fun n j ↦ by
+      rw [← oad315_F_C, ← oad315_F_C, ← oad315_F_C, ← map_sub, ← map_sub]
+      refine congrArg _ ?_
+      linear_combination Polynomial.X ^ j * hrec n)
+  have hmem : ∀ n j, oad315_F (θ h) (Polynomial.X ^ j * σ n) ∈ T := by
+    intro n j
+    have hηT := hT h
+    match n with
+    | 0 =>
+      rw [hFX]
+      have hi : ∀ i, (if i = j then 1 else 0 : K) ∈ T := fun i ↦ by
+        split
+        · exact one_mem T
+        · exact zero_mem T
+      exact add_mem (add_mem (add_mem (hi 0) (mul_mem hηT (hi 2)))
+        (mul_mem (mul_mem (ofNat_mem T 2) (pow_mem hηT 2)) (hi 3)))
+        (mul_mem (mul_mem (ofNat_mem T 3) (pow_mem hηT 2)) (hi 4))
+    | 1 =>
+      have e1 : Polynomial.X ^ j * σ 1 = Polynomial.X ^ (j + 1) * σ 0 := by
+        rw [s0, s1, mul_one, pow_succ]
+      rw [e1, hFX]
+      have hi : ∀ i, (if i = j + 1 then 1 else 0 : K) ∈ T := fun i ↦ by
+        split
+        · exact one_mem T
+        · exact zero_mem T
+      exact add_mem (add_mem (add_mem (hi 0) (mul_mem hηT (hi 2)))
+        (mul_mem (mul_mem (ofNat_mem T 2) (pow_mem hηT 2)) (hi 3)))
+        (mul_mem (mul_mem (ofNat_mem T 3) (pow_mem hηT 2)) (hi 4))
+    | 2 =>
+      match j with
+      | 0 => rw [t0]; exact zero_mem T
+      | 1 => rw [t1]; exact zero_mem T
+      | 2 => rw [t2]; exact pow_mem hηT 2
+      | j + 3 => rw [t2']; exact zero_mem T
+    | n + 3 => rw [t3 (n + 3) (by omega) j]; exact zero_mem T
+  have hfT : ∀ (y : U.mixedSpan),
+      oad315_F (θ h) (oad315_chi θ hθ (y : Localization (scalarDenoms P[1]))) ∈ T := by
+    rintro ⟨y, hy⟩
+    change oad315_F (θ h) (oad315_chi θ hθ y) ∈ T
+    suffices H : ∀ f : P[1], oad315_F (θ h) (oad315_psi θ f * oad315_chi θ hθ y) ∈ T by
+      have := H 1
+      rwa [map_one, one_mul] at this
+    rw [SitePresentation.mixedSpan] at hy
+    induction hy using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨ν, rfl⟩ := hy
+      intro f
+      have := oad315_mem θ (θ h) T.toAddSubgroup (fun s x hx ↦ T.mul_mem (hT s) hx) (σ (∑ i, ν i))
+        (hmem _) f 0
+      rwa [pow_zero, one_mul, ← hmix] at this
+    | zero => intro f; rw [map_zero, mul_zero, map_zero]; exact zero_mem T
+    | add x y _ _ hx hy =>
+      intro f
+      rw [map_add, mul_add, map_add]
+      exact add_mem (hx f) (hy f)
+    | smul c x _ hx =>
+      intro f
+      rw [oad315_chi_smul, ← mul_assoc, ← map_mul]
+      exact hx (f * c)
+  have htail : ∀ t ∈ U.tail b,
+      oad315_F (θ h) (oad315_chi θ hθ (t : Localization (scalarDenoms P[1]))) = 0 := by
+    intro t ht
+    suffices H : ∀ f : P[1], oad315_F (θ h) (oad315_psi θ f *
+        oad315_chi θ hθ (t : Localization (scalarDenoms P[1]))) = 0 by
+      have := H 1
+      rwa [map_one, one_mul] at this
+    rw [SitePresentation.tail] at ht
+    induction ht using Submodule.span_induction with
+    | mem t ht =>
+      obtain ⟨ν, hν, rfl⟩ := ht
+      intro f
+      have h1 := oad315_mem θ (θ h) ⊥ (fun s x hx ↦ by
+        rw [AddSubgroup.mem_bot.mp hx, mul_zero]; exact zero_mem _) (σ (∑ i, ν i))
+        (fun j ↦ AddSubgroup.mem_bot.mpr (t3 _ (hb.trans hν) j)) f 0
+      rw [pow_zero, one_mul, ← hmix] at h1
+      exact AddSubgroup.mem_bot.mp h1
+    | zero => intro f; rw [Submodule.coe_zero, map_zero, mul_zero, map_zero]
+    | add x y _ _ hx hy =>
+      intro f
+      rw [Submodule.coe_add, map_add, mul_add, map_add, hx f, hy f, add_zero]
+    | smul c x _ hx =>
+      intro f
+      rw [Submodule.coe_smul, oad315_chi_smul, ← mul_assoc, ← map_mul]
+      exact hx (f * c)
+  have hsm : ∀ (s : S) (y : Localization (scalarDenoms P[1])),
+      oad315_F (θ h) (oad315_chi θ hθ (algebraMap S P[1] s • y)) =
+        θ s * oad315_F (θ h) (oad315_chi θ hθ y) := by
+    intro s y
+    rw [oad315_chi_smul, oad315_psi_C, oad315_F_C]
+  let f : U.mixedSpan →+ K := (oad315_F (θ h)).toAddMonoidHom.comp
+    ((oad315_chi θ hθ).toAddMonoidHom.comp U.mixedSpan.subtype.toAddMonoidHom)
+  have hf : ∀ y : U.mixedSpan,
+      f y = oad315_F (θ h) (oad315_chi θ hθ (y : Localization (scalarDenoms P[1]))) := fun _ ↦ rfl
+  have hker : ∀ y ∈ U.level a b, f y = 0 := by
+    intro y hy
+    rw [SitePresentation.level] at hy
+    obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := Submodule.mem_sup.mp hy
+    obtain ⟨z₁, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy₁
+    obtain ⟨z₂, hz₂, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy₂
+    rw [map_add, hf, hf, Submodule.coe_smul, Submodule.coe_smul, ← map_pow, hsm, hsm,
+      htail z₂ hz₂, mul_zero, add_zero, map_pow, pow_eq_zero_of_le ha hη, zero_mul]
+  obtain ⟨g, hg⟩ : ∃ g : structureModule U a b →+ K, ∀ y, g (structureMk U a b y) = f y :=
+    ⟨QuotientAddGroup.lift (U.level a b).toAddSubgroup f hker, fun _ ↦ rfl⟩
+  have hsurj : ∀ n : structureModule U a b, ∃ y, structureMk U a b y = n :=
+    Submodule.Quotient.mk_surjective _
+  refine ⟨g, fun s n ↦ ?_, fun n ↦ ?_, fun c y hy ↦ ?_⟩
+  · obtain ⟨y, rfl⟩ := hsurj n
+    rw [← map_smul, hg, hg, hf, hf, Submodule.coe_smul, hsm]
+  · obtain ⟨y, rfl⟩ := hsurj n
+    rw [hg, hf]
+    exact hfT y
+  · have e2 : Polynomial.C (θ (qInt 2)) * (σ 2 * σ 2) = Polynomial.X ^ 2 * σ 2 -
+        Polynomial.C (2 * θ h) * (Polynomial.X ^ 1 * σ 2) -
+          Polynomial.C (θ h) * (Polynomial.X ^ 0 * σ 2) := by
+      have h2 := hrec 0
+      rw [zero_add, zero_add, s0, s1, q0, q1, map_zero, map_one, mul_zero, add_zero, mul_one,
+        mul_one, mul_one] at h2
+      linear_combination σ 2 * h2
+    have e3 := congrArg (oad315_F (θ h)) e2
+    rw [map_sub, map_sub, oad315_F_C, oad315_F_C, oad315_F_C] at e3
+    rw [hg, hf, hy, hsm, sTwo, pow_two, map_mul, mul_left_comm]
+    refine congrArg _ (e3.trans ?_)
+    rw [t2, t1, t0]
+    ring
+
+end
+
+section
+
+/-- The ring `ℚ₂[h]/h³`. -/
+private def oad315_K : Type :=
+  PowerSeries ℚ_[2] ⧸ Ideal.span {(PowerSeries.X : PowerSeries ℚ_[2]) ^ 3}
+
+private instance oad315_commRing : CommRing oad315_K :=
+  inferInstanceAs (CommRing (PowerSeries ℚ_[2] ⧸
+    Ideal.span {(PowerSeries.X : PowerSeries ℚ_[2]) ^ 3}))
+
+private def oad315_mk : PowerSeries ℚ_[2] →+* oad315_K :=
+  Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries ℚ_[2]) ^ 3})
+
+private theorem oad315_mk_eq {x y : PowerSeries ℚ_[2]} :
+    oad315_mk x = oad315_mk y ↔ PowerSeries.X ^ 3 ∣ x - y :=
+  Ideal.Quotient.eq.trans Ideal.mem_span_singleton
+
+private def oad315_theta0 : S →+* PowerSeries ℤ_[2] :=
+  Polynomial.eval₂RingHom (Int.castRingHom _) (1 + PowerSeries.X)
+
+private def oad315_int : PowerSeries ℤ_[2] →+* oad315_K :=
+  oad315_mk.comp (PowerSeries.map PadicInt.Coe.ringHom)
+
+private theorem oad315_theta0_h : oad315_theta0 h = PowerSeries.X := by
+  rw [Masullo.ADII.h, map_sub, map_one, oad315_theta0, Polynomial.coe_eval₂RingHom,
+    Polynomial.eval₂_X]
+  ring
+
+private theorem oad315_theta0_unit (n : ℕ) (hn : 0 < n) :
+    IsUnit (oad315_int.comp oad315_theta0 (qInt n)) := by
+  refine IsUnit.map oad315_mk (PowerSeries.isUnit_iff_constantCoeff.mpr ?_)
+  have : PowerSeries.constantCoeff (PowerSeries.map PadicInt.Coe.ringHom
+      (oad315_theta0 (qInt n))) = (n : ℚ_[2]) := by
+    rw [Masullo.ADII.qInt_eq_sum, map_sum, map_sum, map_sum]
+    simp [oad315_theta0]
+  rw [this]
+  exact IsUnit.mk0 _ (Nat.cast_ne_zero.mpr hn.ne')
+
+/-- `(2 + h) w = h²` has no solution in `ℤ₂[h]/h³`: the last coefficient gives `2c₂ = 1`. -/
+private theorem oad315_contra (w : PowerSeries ℤ_[2])
+    (hw : oad315_int ((2 + PowerSeries.X) * w) = oad315_int (PowerSeries.X ^ 2)) : False := by
+  have hd := oad315_mk_eq.mp hw
+  rw [← map_sub, PowerSeries.X_pow_dvd_iff] at hd
+  have hd' : ∀ m < 3, PowerSeries.coeff m ((2 + PowerSeries.X) * w - PowerSeries.X ^ 2) = 0 := by
+    intro m hm
+    have := hd m hm
+    rw [PowerSeries.coeff_map] at this
+    exact Subtype.ext this
+  have hm : (2 + PowerSeries.X) * w - PowerSeries.X ^ 2 =
+      PowerSeries.C 2 * w + w * PowerSeries.X - PowerSeries.X ^ 2 := by
+    rw [map_ofNat]; ring
+  rw [hm] at hd'
+  have c0 := hd' 0 (by decide)
+  have c1 := hd' 1 (by decide)
+  have c2 := hd' 2 (by decide)
+  rw [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow] at c0 c1 c2
+  rw [PowerSeries.coeff_zero_mul_X, ite_eq_right (by decide)] at c0
+  rw [PowerSeries.coeff_succ_mul_X, ite_eq_right (by decide)] at c1
+  rw [PowerSeries.coeff_succ_mul_X, ite_eq_left rfl] at c2
+  have two : (2 : ℤ_[2]) ≠ 0 := two_ne_zero
+  have w0 : PowerSeries.coeff 0 w = 0 := by
+    refine (mul_eq_zero.mp ?_).resolve_left two
+    linear_combination c0
+  have w1 : PowerSeries.coeff 1 w = 0 := by
+    refine (mul_eq_zero.mp ?_).resolve_left two
+    linear_combination c1 - w0
+  have hu : IsUnit (2 : ℤ_[2]) := IsUnit.of_mul_eq_one (PowerSeries.coeff 2 w) (by
+    linear_combination c2 - w1)
+  exact (PadicInt.prime_p (p := 2)).not_isUnit (by exact_mod_cast hu)
+
+/-- The obstruction after base change to `ℤ₂`. -/
+private theorem oad315_twoAdic (U : SitePresentation P[1] S)
+    (hU : IsAtTwo U [MvPolynomial.X 0 - MvPolynomial.C 2]) {a b : ℕ} (ha : 3 ≤ a) (hb : 3 ≤ b)
+    (c : scalarDenoms P[1]) (y : U.mixedSpan)
+    (hy : (y : Localization (scalarDenoms P[1])) = (c : P[1]) • sTwo U ^ 2)
+    (z : structureModule U a b ⊗[ℤ] ℤ_[2]) (u : scalarDenoms P[1])
+    (hz : (u : P[1]) • (c : P[1]) • z =
+      (u : P[1]) • (structureMk U a b y ⊗ₜ[ℤ] (1 : ℤ_[2]))) : False := by
+  have hθh : oad315_int.comp oad315_theta0 h = oad315_int PowerSeries.X :=
+    congrArg oad315_int oad315_theta0_h
+  have hη : oad315_int.comp oad315_theta0 h ^ 3 = 0 := by
+    rw [hθh, ← map_pow]
+    change oad315_mk (PowerSeries.map _ _) = 0
+    rw [map_pow, PowerSeries.map_X, ← map_zero oad315_mk, oad315_mk_eq, sub_zero]
+  obtain ⟨g, hg1, hg2, hg3⟩ := oad315_functional (oad315_int.comp oad315_theta0)
+    oad315_theta0_unit hη oad315_int.range (fun s ↦ ⟨_, rfl⟩) U hU ha hb
+  let G : structureModule U a b ⊗[ℤ] ℤ_[2] →ₗ[ℤ] oad315_K :=
+    TensorProduct.lift (LinearMap.mk₂ ℤ
+      (fun n (r : ℤ_[2]) ↦ g n * oad315_int (PowerSeries.C r))
+      (fun m n r ↦ by rw [map_add, add_mul])
+      (fun k m r ↦ by rw [map_zsmul, smul_mul_assoc])
+      (fun m r s ↦ by rw [map_add, map_add, mul_add])
+      (fun k m r ↦ by rw [map_zsmul, map_zsmul, mul_smul_comm]))
+  have hG : ∀ n (r : ℤ_[2]), G (n ⊗ₜ r) = g n * oad315_int (PowerSeries.C r) := fun n r ↦
+    TensorProduct.lift.tmul _ _
+  have hGs : ∀ (s : S) t, G (algebraMap S P[1] s • t) =
+      oad315_int.comp oad315_theta0 s * G t := by
+    intro s t
+    induction t using TensorProduct.inductionOn with
+    | tmul n r => rw [TensorProduct.smul_tmul', hG, hG, hg1, mul_assoc]
+    | add t t' ht ht' => rw [smul_add, map_add, map_add, ht, ht', mul_add]
+  have hGT : ∀ t, G t ∈ oad315_int.range := by
+    intro t
+    induction t using TensorProduct.inductionOn with
+    | tmul n r => rw [hG]; exact mul_mem (hg2 n) ⟨_, rfl⟩
+    | add t t' ht ht' => rw [map_add]; exact add_mem ht ht'
+  obtain ⟨cs, hc, hcu⟩ := oad315_denoms _ oad315_theta0_unit c
+  obtain ⟨us, hu, huu⟩ := oad315_denoms _ oad315_theta0_unit u
+  rw [hc] at hy hz
+  rw [hu] at hz
+  have h1 := congrArg G hz
+  rw [hGs, hGs, hGs, hG, map_one, map_one, mul_one] at h1
+  have h2 := huu.mul_left_cancel h1
+  have h3 := hg3 cs y hy
+  rw [← h2, mul_left_comm] at h3
+  have h4 := hcu.mul_left_cancel h3
+  obtain ⟨w, hw⟩ := hGT z
+  refine oad315_contra w ?_
+  have q2 : oad315_theta0 (qInt 2) = 2 + PowerSeries.X := by
+    rw [Masullo.ADII.qInt_eq_sum, Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one,
+      ← oad315_theta0_h, Masullo.ADII.h, map_add, map_sub, map_one]
+    ring
+  rw [map_mul, hw, ← q2, map_pow, ← hθh]
+  exact h4
+
+end
+
 /-- Paper: Complete Lemma A.5.3.1, p. 532, `lem:i46-constant-coefficient`, ADI TeX lines 3992–4018. Let
 `A = S[Y]` be toric, augmented by `Y ↦ 2`, with chosen generator `v = Y − 2`, and
 `N = 𝒪_{q;a,b}(A, (v))` with `a, b ≥ 3`. The image of `s₂² · 1` after scalar localization (the
@@ -929,7 +1533,11 @@ theorem constantCoefficient (U : SitePresentation P[1] S)
     ¬ ∃ z : structureModule U a b,
       (LocalizedModule.mk z 1 : LocalizedModule (scalarDenoms P[1]) _) =
         LocalizedModule.mk (structureMk U a b y) c := by
-  sorry
+  rintro ⟨z, hz⟩
+  obtain ⟨u, hu⟩ := LocalizedModule.mk_eq.mp hz
+  refine oad315_twoAdic U hU ha hb c y hy (z ⊗ₜ 1) u ?_
+  rw [one_smul] at hu
+  exact congrArg (fun n ↦ n ⊗ₜ[ℤ] (1 : ℤ_[2])) hu
 
 /-- Paper: Complete §A.5.3, ADI TeX lines 4040 ("The same obstruction survives over `ℤ₂`"). After base change
 to the `2`-adic integers the image of `s₂² · 1` still has no preimage: there is no
@@ -940,7 +1548,8 @@ theorem constantCoefficient_twoAdic (U : SitePresentation P[1] S)
     (c : scalarDenoms P[1]) (y : U.mixedSpan) (hy : (y : L₁) = (c : P[1]) • sTwo U ^ 2) :
     ¬ ∃ (z : structureModule U a b ⊗[ℤ] ℤ_[2]) (u : scalarDenoms P[1]),
       (u : P[1]) • (c : P[1]) • z = (u : P[1]) • (structureMk U a b y ⊗ₜ[ℤ] (1 : ℤ_[2])) := by
-  sorry
+  rintro ⟨z, u, hz⟩
+  exact oad315_twoAdic U hU ha hb c y hy z u hz
 
 /-- Paper: Complete Lemma A.5.3.1, p. 532. Joint non-vacuity: the toric presentation `(S[Y] ↠ S, Y ↦ 2, (Y − 2))`
 exists, `c s₂²` lies in `D_{(v)}` for some `c ∈ 𝒮_q` (so the image of `s₂² · 1` in `𝒮_q⁻¹N` is
@@ -950,7 +1559,23 @@ theorem constantCoefficient_witness :
       ∃ (c : scalarDenoms P[1]) (y : U.mixedSpan), (y : L₁) = (c : P[1]) • sTwo U ^ 2 ∧
         (LocalizedModule.mk (structureMk U 3 3 y) c :
           LocalizedModule (scalarDenoms P[1]) (structureModule U 3 3)) ≠ 0 := by
-  sorry
+  have hv0 : (MvPolynomial.X 0 - MvPolynomial.C 2 : P[1]) ≠ 0 := sec5d_w_X0_ne 0
+  have hvX : ∀ i : Fin 1, MvPolynomial.X i - MvPolynomial.C (2 : S) ∈
+      Ideal.span {(MvPolynomial.X 0 - MvPolynomial.C 2 : P[1])} := fun i ↦ by
+    rw [Subsingleton.elim i 0]
+    exact Ideal.subset_span rfl
+  let U := sec5d_w_line 2 _ hv0 (sec5d_w_aeval_v 0) hvX
+  have hU : IsAtTwo U [MvPolynomial.X 0 - MvPolynomial.C 2] :=
+    ⟨sec5d_w_amb_X 1, rfl, sec5d_w_line_list 2 _ hv0 (sec5d_w_aeval_v 0) hvX⟩
+  obtain ⟨⟨p, c⟩, hpc⟩ := IsLocalization.surj (scalarDenoms P[1]) (sTwo U ^ 2)
+  dsimp only at hpc
+  have hy : ((p • U.generator (fun _ ↦ 0) : U.mixedSpan) : L₁) = (c : P[1]) • sTwo U ^ 2 := by
+    rw [Submodule.coe_smul]
+    change p • U.mixed (fun _ ↦ 0) = _
+    rw [sec5d_w_mixed_zero, Algebra.smul_def, Algebra.smul_def, mul_one, ← hpc, mul_comm]
+  refine ⟨U, hU, c, p • U.generator (fun _ ↦ 0), hy, fun h0 ↦ ?_⟩
+  exact constantCoefficient U hU (le_refl 3) (le_refl 3) c _ hy
+    ⟨0, by rw [h0]; exact LocalizedModule.zero_mk 1⟩
 
 end Constant
 

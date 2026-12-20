@@ -28,9 +28,16 @@ attribute [local instance] HasDerivedCategory.standard
 
 /-- Paper: Complete III.4.2.4.3, p. 323. The special fibre at `w` whose small étale
 site models that of the formal completion by nil-invariance. -/
-def formalSiteFibre (w : HeightOneSpectrum (𝓞 H)) (X : (smoothBSchemes H).FullSubcategory) :
+@[expose] def formalSiteFibre (w : HeightOneSpectrum (𝓞 H)) (X : (smoothBSchemes H).FullSubcategory) :
     Scheme.{0} :=
   pullback X.obj.hom (Scheme.Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk w.asIdeal)).op)
+
+/-- Characterizing equation for `formalSiteFibre`. -/
+theorem formalSiteFibre_def (w : HeightOneSpectrum (𝓞 H))
+    (X : (smoothBSchemes H).FullSubcategory) :
+    formalSiteFibre w X =
+      pullback X.obj.hom
+        (Scheme.Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk w.asIdeal)).op) := by rfl
 
 private def formalSiteInclusion (w : HeightOneSpectrum (𝓞 H))
     (X : (smoothBSchemes H).FullSubcategory) : formalSiteFibre w X ⟶ X.obj.left :=
@@ -231,6 +238,27 @@ def formalDeformationResolution (w : HeightOneSpectrum (𝓞 H))
   deformationPushforwardComplexFunctor M X ⋙ G.mapHomologicalComplex (ComplexShape.up ℤ) ⋙
     (exists_formalSiteKResolutions w X D).some.J
 
+/-- Inverse image on the formal site is computed by left Kan extension and sheafification. -/
+theorem onFormalSite_def (w : HeightOneSpectrum (𝓞 H))
+    (X : (smoothBSchemes H).FullSubcategory) (Λ : Type) [CommRing Λ] :
+    ∃ bc : X.obj.left.Etale ⥤ (formalSiteFibre w X).Etale,
+      onFormalSite w X Λ = sheafToPresheaf X.obj.left.smallEtaleTopology _ ⋙ bc.op.lan ⋙
+        presheafToSheaf (formalSiteFibre w X).smallEtaleTopology _ := by
+  let i := formalSiteInclusion w X
+  let : MorphismProperty.HasPullbacksAlong (@Etale) i := ⟨fun _ _ ↦ inferInstance⟩
+  let : MorphismProperty.IsStableUnderBaseChangeAlong (@Etale) i :=
+    ⟨MorphismProperty.IsStableUnderBaseChange.of_isPullback⟩
+  exact ⟨MorphismProperty.Over.pullback (@Etale) ⊤ i, rfl⟩
+
+/-- Compute the functorial resolution on the formal fibre. -/
+theorem formalDeformationResolution_def (w : HeightOneSpectrum (𝓞 H))
+    (X : (smoothBSchemes H).FullSubcategory) :
+    let D := PowerSeries (w.adicCompletionIntegers H)
+    let G := sheafExtendScalars (X := X.obj.left) (localDiscMap w) ⋙ onFormalSite w X D
+    formalDeformationResolution M w X =
+      deformationPushforwardComplexFunctor M X ⋙ G.mapHomologicalComplex (ComplexShape.up ℤ) ⋙
+        (exists_formalSiteKResolutions w X D).some.J := by rfl
+
 /-- Paper: Complete III.4.2.4.3, (III.4.2.4.6), p. 323. The `m`-th filtered Lubin--Tate complex
 `ℱ^m 𝒢_w = LΛ_{(w, h)} Rν_*(h^m 𝒪)` at a place `w ∣ v` with uniformizer `ϖ_w ∈ V = 𝒪_{H_w}`
 and `D = V⟦h⟧`. -/
@@ -271,6 +299,24 @@ def lubinTateFromZeroMap {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum
   derivedPairCompletionMapF (ULift.up (PowerSeries.C ϖ_w)) (ULift.up PowerSeries.X)
     ((formalDeformationResolution M w X).map (hPowerSubsheafFromZero M X m))
 
+/-- Characterizing equation of `filteredLubinTateStep`. -/
+theorem filteredLubinTateStep_def {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+    (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ_w : w.adicCompletionIntegers H)
+    (X : (smoothBSchemes H).FullSubcategory) (m : ℕ) :
+    filteredLubinTateStep M hw ϖ_w X m =
+      derivedPairCompletionMapF (ULift.up (PowerSeries.C ϖ_w)) (ULift.up PowerSeries.X)
+        ((formalDeformationResolution M w X).map (hPowerSubsheafStep M X m)) := by
+  rfl
+
+/-- Characterizing equation of `lubinTateFromZeroMap`. -/
+theorem lubinTateFromZeroMap_def {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+    (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ_w : w.adicCompletionIntegers H)
+    (X : (smoothBSchemes H).FullSubcategory) (m : ℕ) :
+    lubinTateFromZeroMap M hw ϖ_w X m =
+      derivedPairCompletionMapF (ULift.up (PowerSeries.C ϖ_w)) (ULift.up PowerSeries.X)
+        ((formalDeformationResolution M w X).map (hPowerSubsheafFromZero M X m)) := by
+  rfl
+
 /-- Paper: Complete III.4.2.4.3, (III.4.2.4.7), p. 323. The `m`-th graded piece
 `gr^m_ℱ 𝒢_w = cofib(ℱ^{m+1} 𝒢_w ⟶ ℱ^m 𝒢_w)` on the small étale site of the formal fibre. -/
 @[expose] def gradedLubinTatePiece {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
@@ -310,6 +356,26 @@ def completedRamifiedCrisComplex {v : HeightOneSpectrum (𝓞 F)} {w : HeightOne
     (ramifiedCrisPushforwardComplex M (ramifiedCrisStructureSheaf M X.obj))
   derivedElemCompletion (ULift.up ϖ_w) ((exists_formalSiteKResolutions w X V).some.J.obj K)
 
+/-- Paper: Complete III.4.2.4.2–3, pp. 323–324. The special-fibre comparison on
+small étale sheaves, after exact scalar extension and inverse image to the formal fibre,
+before either Milnor completion.
+Reconstruction: The comparison on affine étale charts is the one of
+Theorem III.4.2.4.2, compatible with restriction in the direct-image construction. -/
+theorem formalSite_specialFibre_beforeCompletion (w : HeightOneSpectrum (𝓞 H))
+    (X : (smoothBSchemes H).FullSubcategory) :
+    let V := w.adicCompletionIntegers H
+    let D := PowerSeries V
+    let G := sheafExtendScalars (X := X.obj.left) (localDiscMap w) ⋙ onFormalSite w X D
+    let G₀ := sheafExtendScalars (X := X.obj.left) (algebraMap (𝓞 H) V) ⋙ onFormalSite w X V
+    let resV := sheafRestrictScalars (X := formalSiteFibre w X) (PowerSeries.C (R := V))
+    let P := (G.mapHomologicalComplex (ComplexShape.up ℤ)).obj
+      ((deformationPushforwardComplexFunctor M X).obj (deformationStructureSheaf M X))
+    let K := (G₀.mapHomologicalComplex (ComplexShape.up ℤ)).obj
+      (ramifiedCrisPushforwardComplex M (ramifiedCrisStructureSheaf M X.obj))
+    Nonempty (DerivedCategory.Q.obj K ≅ DerivedCategory.Q.obj
+      ((resV.mapHomologicalComplex (ComplexShape.up ℤ)).obj
+        (derivedElemStage (ULift.up (PowerSeries.X : D)) P 0))) := by sorry
+
 /-- Paper: Complete III.4.2.4.3, p. 324. By Theorem III.4.2.4.2, the completed ramified
 crystalline complex satisfies `𝒞_{0,w} ≃ 𝒢_w ⊗ᴸ_D V` (i.e. `𝒢_w /ᴸ h` viewed over `V`). -/
 theorem completedRamifiedCris_iso_specialFibre {v : HeightOneSpectrum (𝓞 F)}
@@ -322,8 +388,31 @@ theorem completedRamifiedCris_iso_specialFibre {v : HeightOneSpectrum (𝓞 F)}
       DerivedCategory.Q.obj
         ((resV.mapHomologicalComplex (ComplexShape.up ℤ)).obj
           (derivedElemStage (ULift.up (PowerSeries.X : PowerSeries (w.adicCompletionIntegers H)))
-            (lubinTateComplex M hw ϖ_w X) 0))) := by sorry
-
+            (lubinTateComplex M hw ϖ_w X) 0))) := by
+  have _ := hϖ
+  let V := w.adicCompletionIntegers H
+  let D := PowerSeries V
+  let Z := formalSiteFibre w X
+  let G := sheafExtendScalars (X := X.obj.left) (localDiscMap w) ⋙ onFormalSite w X D
+  let G₀ := sheafExtendScalars (X := X.obj.left) (algebraMap (𝓞 H) V) ⋙ onFormalSite w X V
+  let L := deformationPushforwardComplexFunctor M X ⋙ G.mapHomologicalComplex (ComplexShape.up ℤ)
+  let P := L.obj (hPowerSubsheaf M X 0)
+  let K := (G₀.mapHomologicalComplex (ComplexShape.up ℤ)).obj
+    (ramifiedCrisPushforwardComplex M (ramifiedCrisStructureSheaf M X.obj))
+  have h₀ : (ULift.up (PowerSeries.X ^ 0 : S)) • 𝟙 (deformationStructureSheaf M X) =
+      𝟙 (deformationStructureSheaf M X) := by
+    rw [pow_zero]
+    exact one_smul (ULift.{1} S) _
+  let e₀ : hPowerSubsheaf M X 0 ≅ deformationStructureSheaf M X :=
+    image.eqToIso h₀ ≪≫ imageMonoIsoSource _
+  obtain ⟨d⟩ := formalSite_specialFibre_beforeCompletion M w X
+  obtain ⟨e⟩ := formalSiteReduction_congr Z (DerivedCategory.Q.mapIso (L.mapIso e₀.symm))
+  have : Module.IsTorsionFree V D := Module.IsTorsionFree.of_smul_eq_zero (fun r p h => by
+    rw [Algebra.smul_def] at h
+    exact (mul_eq_zero.mp h).imp (fun h' => PowerSeries.C_injective (h'.trans (map_zero _).symm)) id)
+  have hf : (PowerSeries.C (R := V)).Flat := RingHom.flat_algebraMap_iff.mpr inferInstance
+  exact formalSiteCompletion_of_specialFibre Z ϖ_w hf (exists_formalSiteKResolutions w X D).some
+    (exists_formalSiteKResolutions w X V).some P K (d ≪≫ e)
 
 end HFiltration
 

@@ -627,22 +627,22 @@ restriction morphisms and `ρ`. (Unlike `IsRestriction`, the left leg is literal
 /-- Paper: Complete Proposition A.5.7.11, p. 549, second and last assertions, ADI TeX lines 4781–4794 ("If
 `X = Spec(S)`, the full presentation site computes `𝒦_X`, and restriction to the flags of the
 identity presentation gives this identification"). For `X = Spec S`, the chart `U = X` and the
-one-label family of the identity presentation (empty list): there are a complex `𝒦_X` with the
-properties of Proposition 5.6.2 (`IsGlobalComplex`, `sheafFibre`), a representative `ℒ_g`
-(`jacksonSheaf`) and a quasi-isomorphism `θ : 𝒦_X|_{U₀} → ℒ_g` which is the restriction morphism
-(5.7.11) for a homotopy limit cone `𝒦_X → π_{X,*} Iₙ` on the full site (`IsRestrictionOf`); in
+one-label family of the identity presentation (empty list): there are a model `M` of `𝒦_X` with the
+properties of Proposition 5.6.2 (`GlobalModel`, including the chart identifications and their
+compatibility with the affine pullbacks), a representative `ℒ_g` (`jacksonSheaf`) and a
+quasi-isomorphism `θ : 𝒦_X|_{U₀} → ℒ_g` which is the restriction morphism (5.7.11) for a homotopy
+limit cone `𝒦_X → π_{X,*} Iₙ` on the full site (`IsRestrictionOf`); in
 particular `𝒦_X ≃ R lim Rπ_{X,*} 𝒪_{q;m,N}`. -/
 theorem specComparison (c : FlagChart (𝟙 (Spec (CommRingCat.of S))) PUnit.{2})
     (_hU : IsIso c.chart) (_hT : c.D.framed.data.arity = 0) :
     let f := 𝟙 (Spec (CommRingCat.of S))
     letI := c.sliceRestrict_additive
     let R := c.sliceRestrict.mapHomologicalComplex (.up ℤ)
-    ∃ (Ik : CochainComplex (Sheaf (EtaleSite.thickening f 0).smallEtaleTopology
-        (ModuleCat.{0} Sh)) ℤ)
+    ∃ (M : GlobalModel f)
       (Ig : CochainComplex (Sheaf (fibreSpec c.R).smallEtaleTopology (ModuleCat.{0} Sh)) ℤ)
-      (θ : R.obj ((liftSheafCx _).obj Ik) ⟶ (liftSheafCx _).obj Ig),
-      IsGlobalComplex f Ik ∧ sheafFibre f Ik ∧ jacksonSheaf c Ig ∧ QuasiIso θ ∧
-      c.IsRestrictionOf ((liftSheafCx _).obj Ik) ((liftSheafCx _).obj Ig) θ := by
+      (θ : R.obj ((liftSheafCx _).obj M.I) ⟶ (liftSheafCx _).obj Ig),
+      jacksonSheaf c Ig ∧ QuasiIso θ ∧
+      c.IsRestrictionOf ((liftSheafCx _).obj M.I) ((liftSheafCx _).obj Ig) θ := by
   sorry
 
 /-- Paper: Complete Proposition A.5.7.11, p. 549 (joint non-vacuity). For `X = Spec S` (smooth over `S`) there

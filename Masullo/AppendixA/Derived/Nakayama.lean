@@ -3,6 +3,9 @@ module
 public import Masullo.AppendixA.Preparations.AffineLine
 public import Masullo.AppendixA.CorrectedPowers.RecursiveLaws
 public import Masullo.AppendixA.Derived.CompletionModel
+public import StacksFrontier.Homology.DerivedComplete
+public import StacksFrontier.Algebra.Homology.DerivedCategory.Products
+public import StacksFrontier.Topology.Sheaves.Cohomology.CechOfPresheavesOfModules.TermFunctorExactness
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Masullo.AppendixA.Derived.Nakayama_Imports
 
@@ -51,8 +54,12 @@ private theorem isIso_cocone_lift_congr {K P : CochainComplex (ModuleCat.{u} S) 
   subst b
   rfl
 
-/-- The Stacks comparison identifies the two completion units in the derived category. -/
-private theorem complete_iff_derivedComplete (K : CochainComplex (ModuleCat.{u} S) ℤ) :
+/-- Paper: Complete Definition A.2.4.1 and Lemma A.2.4.2, p. 465. The explicit completeness
+condition of Definition A.2.4.1 (the Milnor/cone-tower comparison `K → R lim K ⊗ᴸ S/hᵐ` being an
+isomorphism) holds exactly when the image of `K` in the derived category is derived `h`-complete
+in the sense of Stacks. The Stacks comparison identifies the two completion units in the
+derived category. -/
+theorem complete_iff_derivedComplete (K : CochainComplex (ModuleCat.{u} S) ℤ) :
     Complete K ↔ IsDerivedComplete (hIdeal S) (DerivedCategory.Q.obj K) := by
   let family : Fin 1 → S := fun _ ↦ h
   let tensor := CochainComplex.DerivedTensor.canonicalDerivedTensorProduct (ULift.{u} S)

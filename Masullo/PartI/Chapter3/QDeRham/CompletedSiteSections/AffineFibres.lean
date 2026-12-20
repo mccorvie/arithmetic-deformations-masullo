@@ -320,7 +320,7 @@ theorem derivedSections_finiteDiagram (Y : SmSch)
 
 namespace AffineFibres
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. The ring maps from the completed base to
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The ring maps from the completed base to
 the rings of all opens, expressed directly via restriction from the spectrum. -/
 def coefficientCone (Y : SmSch) :
     (Functor.const _).obj (CommRingCat.of Sh) ⟶ rings Y where
@@ -338,7 +338,7 @@ def coefficientCone (Y : SmSch) :
       ← coefficient_naturality f.unop, ← Category.assoc _ φ, hφ]
     rfl
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Realize the structure rings as a presheaf
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Realize the structure rings as a presheaf
 of algebras over the completed base, including the formula for scalars on every
 open. This uses the category of rings under the completed base. -/
 theorem exists_coefficient_lift (Y : SmSch) :

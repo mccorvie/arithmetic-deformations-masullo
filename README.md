@@ -4,7 +4,7 @@ This repository contains Alessandro Maria Masullo’s *Arithmetic Deformations o
 
 - **[Formalization status tracker](https://mccorvie.github.io/arithmetic-deformations-masullo/status/)**: progress by chapter and section, with dependencies and Lean statistics.
 - [Read the manuscript](paper/Arithmetic-Deformations-Complete.pdf) or [browse the formalization by chapter](docs/Complete/README.md).
-- [See what the proofs cover](docs/Complete/COVERAGE.md) and [compare the Lean statements with the manuscript](docs/Concordance/scope.md).
+- [See what the proofs cover](docs/Complete/COVERAGE.md), read the [release notes](docs/RELEASE_NOTES.md), and [compare the Lean statements with the manuscript](docs/Concordance/scope.md).
 - [Inspect the four audited statements](Statements.lean) and [their proofs](Main.lean).
 
 The [Lean modules](docs/Complete/MODULES.md) follow the book’s [Part I](Masullo/PartI), [Part II](Masullo/PartII), [Part III](Masullo/PartIII), [Part IV](Masullo/PartIV), [Appendix A](Masullo/AppendixA) and [Appendix B](Masullo/AppendixB). [Supplement](Masullo/Supplement) collects related material outside those chapters. To find a proof by its printed number, open the [chapter guide](docs/Complete/README.md) and follow the **Lean** link or the citation in the last column.

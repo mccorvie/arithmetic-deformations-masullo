@@ -290,6 +290,935 @@ theorem IsSignedRealization.primitive_fieldRange [IsAlgClosure H Ω] {g : Ground
 
 end GenericAlgebra
 
+/- The Artin computation in LocalReciprocityExact applies to every choice of lifts.
+For density we need a choice with a prescribed value on a finite set. We adapt the
+finite-layer and change-of-field arguments of LocalDivisionField here, retaining
+control of the lift in the open set used in sec8_mark_small. -/
+
+section
+
+open TauCeti ValuativeRel
+
+private def sec8_mark_ab {L : Type} [Field L] (σ : Gal(AlgebraicClosure L / L)) :
+    Field.absoluteGaloisGroupAbelianization L :=
+  QuotientGroup.mk (σ : Field.absoluteGaloisGroup L)
+
+variable {B : Type} [Field B] [NumberField B] (v : HeightOneSpectrum (𝓞 B))
+
+local notation "Kv" => v.adicCompletion B
+local notation "Ov" => v.adicCompletionIntegers B
+local notation "GalKv" => Gal(AlgebraicClosure Kv / Kv)
+
+private theorem sec8_mark_isLocalIntegral_coe_iff {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [ValuativeRel L] [ValuativeExtension Kv L] (z : L) :
+    IsLocalIntegral v (z : AlgebraicClosure Kv) ↔ valuation L z ≤ 1 := by
+  let f := (algebraMap Kv L).comp (v.adicCompletionIntegers B).subtype
+  let : Algebra Ov L := f.toAlgebra
+  let : IsScalarTower Ov Kv L := IsScalarTower.of_algebraMap_eq' rfl
+  exact (RingHom.IsIntegralElem.map_iff L.val.injective).trans
+    ((v.valuation_integers_adicCompletionIntegers («K» := B)).isIntegral_iff_valuation_le_one z)
+
+-- In a finite layer, the definition using integral inverses is precisely
+-- vanishing under the residue map. This works in both Frobenius comparisons.
+private theorem sec8_mark_nonunit_iff {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [ValuativeRel L] [ValuativeExtension Kv L] (b : 𝒪[L]) :
+    IsLocalNonunit v ((b : L) : AlgebraicClosure Kv) ↔ IsLocalRing.residue 𝒪[L] b = 0 := by
+  let j : 𝒪[L] →+* AlgebraicClosure Kv :=
+    L.val.toRingHom.comp (valuation L).integer.subtype
+  constructor
+  · intro hnu
+    rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+    rintro ⟨u, hu⟩
+    have hmul : (↑u⁻¹ : 𝒪[L]) * b = 1 :=
+      (congrArg ((↑u⁻¹ : 𝒪[L]) * ·) hu.symm).trans u.inv_val
+    have hj : j (↑u⁻¹ : 𝒪[L]) * j b = 1 := by rw [← map_mul, hmul, map_one]
+    exact hnu.2 _ hj
+      ((sec8_mark_isLocalIntegral_coe_iff v ((↑u⁻¹ : 𝒪[L]) : L)).mpr (↑u⁻¹ : 𝒪[L]).property)
+  intro hb
+  refine ⟨(sec8_mark_isLocalIntegral_coe_iff v (b : L)).mpr b.property, fun z hz hzi ↦ ?_⟩
+  have hz' : z = L.val.toRingHom (b : L)⁻¹ := by
+    rw [map_inv₀]
+    exact eq_inv_of_mul_eq_one_left hz
+  have hint : IsLocalIntegral v (L.val.toRingHom (b : L)⁻¹) := by
+    rw [← hz']
+    exact hzi
+  let bi : 𝒪[L] := ⟨(b : L)⁻¹, (sec8_mark_isLocalIntegral_coe_iff v _).mp hint⟩
+  have hbi : j bi = z := hz'.symm
+  have hj : Function.Injective j := L.val.injective.comp Subtype.val_injective
+  have hmul : bi * b = 1 := by
+    apply hj
+    rw [map_mul, map_one, hbi]
+    exact hz
+  have hres := congrArg (IsLocalRing.residue 𝒪[L]) hmul
+  simp only [map_mul, map_one, hb, mul_zero, zero_ne_one] at hres
+
+private theorem sec8_mark_frob_iff (σ : GalKv) {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [FiniteDimensional Kv L] [Normal Kv L] [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] [ValuativeExtension Kv L] (t : 𝒪[L]) :
+    IsLocalNonunit v (σ ((t : L) : AlgebraicClosure Kv) -
+      ((t : L) : AlgebraicClosure Kv) ^ v.asIdeal.absNorm) ↔
+    (σ.restrictNormal L) • IsLocalRing.residue 𝒪[L] t =
+      IsLocalRing.residue 𝒪[L] t ^ v.asIdeal.absNorm := by
+  let b : 𝒪[L] := (σ.restrictNormal L) • t - t ^ v.asIdeal.absNorm
+  have hb : ((b : L) : AlgebraicClosure Kv) = σ ((t : L) : AlgebraicClosure Kv) -
+      ((t : L) : AlgebraicClosure Kv) ^ v.asIdeal.absNorm := by
+    simp only [b, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow,
+      AlgEquiv.coe_smul_integerRing, AlgEquiv.restrictNormal_apply]
+  rw [← hb, sec8_mark_nonunit_iff v b]
+  simp only [b, map_sub, map_pow, IsLocalRing.ResidueField.residue_smul, sub_eq_zero]
+
+private theorem sec8_mark_residueFrobeniusPower_of_artinFrobenius (σ : GalKv)
+    (hσ : IsArithFrobeniusLift Kv σ) :
+    IsResidueFrobeniusPower v σ 1 := by
+  intro y hy
+  simp only [zero_le_one, ↓reduceIte, Int.toNat_one, pow_one]
+  let P := minpoly Kv y
+  let L := IntermediateField.adjoin Kv (P.rootSet (AlgebraicClosure Kv))
+  have hL : Polynomial.IsSplittingField Kv L P :=
+    IntermediateField.adjoin_rootSet_isSplittingField (IsAlgClosed.splits _)
+  have : FiniteDimensional Kv L := Polynomial.IsSplittingField.finiteDimensional L P
+  have : Normal Kv L := Normal.of_isSplittingField (hFEp := hL)
+  let := finiteIntermediateFieldValuativeRel Kv (AlgebraicClosure Kv) L
+  let := finiteIntermediateFieldTopology Kv (AlgebraicClosure Kv) L
+  have := finiteIntermediateField_valuativeExtension Kv (AlgebraicClosure Kv) L
+  have := finiteIntermediateField_isNonarchimedeanLocalField Kv (AlgebraicClosure Kv) L
+  let yL : L := ⟨y, IntermediateField.subset_adjoin _ _
+    ((minpoly.monic (Algebra.IsIntegral.isIntegral y)).mem_rootSet.mpr (minpoly.aeval _ _))⟩
+  let t : 𝒪[L] := ⟨yL, (sec8_mark_isLocalIntegral_coe_iff v yL).mp hy⟩
+  refine (sec8_mark_frob_iff v σ t).mpr ?_
+  rw [hσ.restrictNormal_smul_residueField_eq_pow L, v.natCard_residueField_adicCompletion_eq_absNorm]
+
+private theorem sec8_mark_residueFrobeniusPower_of_uniformizer_artin (x : Kvˣ) (hx : adicOrd v x = 1)
+    (σ : GalKv) (hσ : sec8_mark_ab σ = ClassFieldTheory.artinMap Kv x) :
+    IsResidueFrobeniusPower v σ 1 := by
+  apply sec8_mark_residueFrobeniusPower_of_artinFrobenius v σ
+  apply ClassFieldTheory.isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer Kv _ σ hσ
+  apply v.isUniformizer_iff_valued_eq_exp_neg_one.mpr
+  rw [adicOrd, neg_eq_iff_eq_neg] at hx
+  rw [← hx, WithZero.exp_log ((Valued.v.ne_zero_iff).mpr x.ne_zero)]
+
+end
+
+section
+
+open TauCeti TauCeti.ClassFieldTheory
+
+private theorem sec8_mark_ab_apply {K : Type} [Field K] (σ τ : Gal(AlgebraicClosure K/K))
+    (he : sec8_mark_ab σ = sec8_mark_ab τ) (E : IntermediateField K (AlgebraicClosure K))
+    [IsAbelianGalois K E] (z : AlgebraicClosure K) (hz : z ∈ E) : σ z = τ z := by
+  have h : (σ : TopologicalAbelianization Gal(AlgebraicClosure K/K)) =
+      (τ : TopologicalAbelianization Gal(AlgebraicClosure K/K)) := he
+  have hr := congrArg E.abelianizationRestrictNormal h
+  rw [E.abelianizationRestrictNormal_mk, E.abelianizationRestrictNormal_mk] at hr
+  have heval := congrArg (fun f : Gal(E/K) ↦ (f ⟨z, hz⟩ : AlgebraicClosure K)) hr
+  rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.restrictNormalHom_apply] at heval
+  exact heval
+
+private theorem sec8_mark_artin_lifts_on_abelian {B : Type} [Field B] [ValuativeRel B] [TopologicalSpace B]
+    [IsNonarchimedeanLocalField B] (L : IntermediateField B (AlgebraicClosure B))
+    [FiniteDimensional B L] [IsAbelianGalois B L] (rec : Bˣ → Gal(AlgebraicClosure B / B))
+    (hlift : ∀ y, sec8_mark_ab (rec y) = artinMap B y) :
+    (∀ (a b : Bˣ), ∀ z ∈ L, rec (a * b) z = rec a (rec b z)) ∧
+    ∀ (y : L) (hy : Algebra.norm B y ≠ 0), ∀ z ∈ L, rec (Units.mk0 _ hy) z = z := by
+  let ι : L →ₐ[B] SeparableClosure B := IntermediateField.inclusion (le_separableClosure B _ L)
+  let ρ : Field.absoluteGaloisGroup B →* Gal(L/B) := ι.restrictNormalHom.comp
+    (absoluteGaloisGroupRestrictEquiv B).toMulEquiv.toMonoidHom
+  have hρ (σ : Gal(AlgebraicClosure B / B)) (z : L) :
+      ((ρ σ z : L) : AlgebraicClosure B) = σ (z : AlgebraicClosure B) := by
+    calc
+      _ = ((absoluteGaloisGroupRestrictEquiv B σ (ι z) : SeparableClosure B) : AlgebraicClosure B) :=
+        congrArg Subtype.val (ι.restrictNormalHom_commutes (absoluteGaloisGroupRestrictEquiv B σ) z)
+      _ = _ := coe_absoluteGaloisGroupRestrictEquiv_apply B σ (ι z)
+  constructor
+  · intro a b z hz
+    have hab : sec8_mark_ab (rec a * rec b) = artinMap B (a * b) := by
+      have hmul : sec8_mark_ab (rec a * rec b) = sec8_mark_ab (rec a) * sec8_mark_ab (rec b) :=
+        (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup B)).topologicalClosure).map_mul _ _
+      rw [hmul, hlift, hlift, map_mul]
+    exact sec8_mark_ab_apply (rec (a * b)) (rec a * rec b) ((hlift _).trans hab.symm) L z hz
+  · intro y hy z hz
+    let a := Units.mk0 (Algebra.norm B y) hy
+    have ha : a ∈ normGroup B L := by
+      refine mem_normGroup_iff_exists_normUnits.mpr ⟨Units.mk0 y (Algebra.norm_ne_zero_iff.mp hy), ?_⟩
+      apply Units.ext
+      exact Algebra.coe_normUnits (S := L) B (Units.mk0 y (Algebra.norm_ne_zero_iff.mp hy))
+    have hres : ρ (rec a) = 1 :=
+      (restrictNormalHom_eq_one_iff_mem_normGroup_of_mk_eq_artinMap B L ι a _ (hlift a)).mpr ha
+    let zL : L := ⟨z, hz⟩
+    exact (hρ (rec a) zL).symm.trans (by rw [hres]; rfl)
+
+/-- The lifts of Artin symbols, allowing all choices of lifts, approximate any
+automorphism on a prescribed finite set. The projection to the abelianization
+is open, so one can choose the lift *in* the prescribed neighbourhood. -/
+private theorem sec8_mark_small {B : Type} [Field B] [NumberField B]
+    (v : HeightOneSpectrum (𝓞 B)) (τ : Gal(AlgebraicClosure (v.adicCompletion B)/v.adicCompletion B))
+    (T : Set (AlgebraicClosure (v.adicCompletion B))) (hT : T.Finite) :
+    ∃ (r : (v.adicCompletion B)ˣ → Gal(AlgebraicClosure (v.adicCompletion B)/v.adicCompletion B))
+      (x : (v.adicCompletion B)ˣ), IsLocalArtinMap v r ∧ ∀ y ∈ T, r x y = τ y := by
+  classical
+  let K := v.adicCompletion B
+  let A := AlgebraicClosure K
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  have : ContinuousSMul Gal(A/K) A :=
+    continuousSMul_iff_stabilizer_isOpen.mpr fun y ↦ stabilizer_isOpen_of_isIntegral y
+  let U : Set (Field.absoluteGaloisGroup K) := ⋂ y ∈ T, {σ : Gal(A/K) | σ y = τ y}
+  have ho : IsOpen U := hT.isOpen_biInter fun y _ ↦
+    (isOpen_discrete ({τ y} : Set A)).preimage
+      (continuous_id.smul (continuous_const (y := y)) : Continuous fun σ : Gal(A/K) ↦ σ • y)
+  have hu : τ ∈ U := Set.mem_iInter₂.mpr fun _ _ ↦ rfl
+  obtain ⟨x, σ, hσ, hx⟩ := (denseRange_artinMap K).exists_mem_open
+    (QuotientGroup.isOpenMap_coe _ ho) ⟨_, Set.mem_image_of_mem _ hu⟩
+  choose f hf using fun a : Kˣ ↦ QuotientGroup.mk_surjective (artinMap K a)
+  let r : Kˣ → Gal(A/K) := Function.update f x σ
+  have hr (a : Kˣ) : sec8_mark_ab (r a) = artinMap K a := by
+    by_cases h : a = x
+    · subst a
+      rw [show r x = σ from Function.update_self ..]
+      exact hx
+    · rw [show r a = f a from Function.update_of_ne h ..]
+      exact hf a
+  refine ⟨r, x, ⟨fun a ha ↦ sec8_mark_residueFrobeniusPower_of_uniformizer_artin v a ha _ (hr a),
+    fun L _ _ ↦ sec8_mark_artin_lifts_on_abelian L r hr⟩, ?_⟩
+  rw [show r x = σ from Function.update_self ..]
+  exact Set.mem_iInter₂.mp hσ
+
+end
+
+section
+
+open IsDedekindDomain.HeightOneSpectrum
+
+-- Change the base and ambient fields simultaneously, preserving the norm on each finite layer.
+private theorem sec8_mark_layer {K K' Ω Ω' : Type*} [Field K] [Field K'] [Field Ω] [Field Ω']
+    [Algebra K Ω] [Algebra K' Ω'] (e : K ≃+* K') (j : Ω ≃+* Ω')
+    (hj : ∀ a, j (algebraMap K Ω a) = algebraMap K' Ω' (e a))
+    (E : IntermediateField K Ω) [FiniteDimensional K E] [IsAbelianGalois K E] :
+    ∃ E' : IntermediateField K' Ω', FiniteDimensional K' E' ∧ IsAbelianGalois K' E' ∧
+      (∀ z ∈ E, j z ∈ E') ∧ ∀ y : E, ∃ y' : E', e (Algebra.norm K y) = Algebra.norm K' y' := by
+  let : Algebra K' E := ((algebraMap K E).comp e.symm.toRingHom).toAlgebra
+  let i : E →ₐ[K'] Ω' := {
+    j.toRingHom.comp E.val.toRingHom with
+    commutes' := fun a ↦ (hj (e.symm a)).trans (congrArg (algebraMap K' Ω') (e.apply_symm_apply a)) }
+  let d := i.equivFieldRange.toRingEquiv
+  have he : (algebraMap K' i.fieldRange).comp e.toRingHom = d.toRingHom.comp (algebraMap K E) :=
+    RingHom.ext fun x ↦ Subtype.ext (hj x).symm
+  refine ⟨i.fieldRange, Module.Finite.of_equiv_equiv e d he,
+    IsAbelianGalois.of_equiv_equiv e d he, fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩, fun y ↦ ⟨d y, ?_⟩⟩
+  exact e.eq_symm_apply.mp (Algebra.norm_eq_of_equiv_equiv e d he y)
+
+variable {B C : Type*} [Field B] [NumberField B] [Field C] [NumberField C]
+variable {v : HeightOneSpectrum (𝓞 B)} {w : HeightOneSpectrum (𝓞 C)}
+variable {A A' : Type*} [Field A] [Field A']
+  [Algebra (v.adicCompletion B) A] [Algebra (w.adicCompletion C) A']
+
+local notation "K" => v.adicCompletion B
+local notation "L" => w.adicCompletion C
+
+private theorem sec8_mark_integral_map (e : K ≃+* L) (he : ∀ x, Valued.v (e x) = Valued.v x)
+    (j : A ≃+* A') (hj : ∀ a, j (algebraMap K A a) = algebraMap L A' (e a))
+    {x : A} (hx : IsLocalIntegral v x) : IsLocalIntegral w (j x) := by
+  let f := e.toRingHom.restrict (v.adicCompletionIntegers B) (w.adicCompletionIntegers C)
+    (fun a ha ↦ by
+      rw [mem_adicCompletionIntegers, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, he]
+      exact ha)
+  have h := RingHom.IsIntegralElem.map hx j.toRingHom
+  have hcomp : j.toRingHom.comp ((algebraMap K A).comp (v.adicCompletionIntegers B).subtype) =
+      ((algebraMap L A').comp (w.adicCompletionIntegers C).subtype).comp f :=
+    RingHom.ext fun a ↦ hj a
+  rw [hcomp] at h
+  exact h.of_comp
+
+private theorem sec8_mark_transport (e : K ≃+* L) (he : ∀ x, Valued.v (e x) = Valued.v x)
+    (hq : w.asIdeal.absNorm = v.asIdeal.absNorm) (j : A ≃+* A')
+    (hj : ∀ a, j (algebraMap K A a) = algebraMap L A' (e a))
+    {r : Lˣ → Gal(A'/L)} (hr : IsLocalArtinMap w r) :
+    ∃ s : Kˣ → Gal(A/K), IsLocalArtinMap v s ∧
+      ∀ x z, j (s x z) = r (Units.mapEquiv e.toMulEquiv x) (j z) := by
+  let u := Units.mapEquiv e.toMulEquiv
+  let s : Kˣ → Gal(A/K) := fun x ↦ AlgEquiv.ofCommutes
+    ((j.trans (r (u x)).toRingEquiv).trans j.symm) (fun a ↦ by
+      simp only [RingEquiv.trans_apply, hj, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
+      rw [← hj, j.symm_apply_apply])
+  have hs (x z) : j (s x z) = r (u x) (j z) := j.apply_symm_apply _
+  refine ⟨s, ⟨?_, ?_⟩, hs⟩
+  · intro x hx y hy
+    have hu : adicOrd w (e x) = 1 := by rw [adicOrd, he]; exact hx
+    have hb := hr.1 (u x) hu (j y) (sec8_mark_integral_map e he j hj hy)
+    simp only [zero_le_one, ↓reduceIte, Int.toNat_one, pow_one, hq, ← hs, ← map_pow,
+      ← map_sub] at hb ⊢
+    refine ⟨?_, fun t ht ht' ↦ hb.2 (j t) (by rw [← map_mul, ht, map_one])
+      (sec8_mark_integral_map e he j hj ht')⟩
+    have he' (x) : Valued.v (e.symm x) = Valued.v x := by rw [← he, e.apply_symm_apply]
+    have hj' (a) : j.symm (algebraMap L A' a) = algebraMap K A (e.symm a) := by
+      apply j.injective
+      rw [j.apply_symm_apply, hj, e.apply_symm_apply]
+    simpa only [j.symm_apply_apply] using sec8_mark_integral_map e.symm he' j.symm hj' hb.1
+  · intro E hfin hab
+    obtain ⟨E', hf, ha, hm, hn⟩ := sec8_mark_layer e j hj E
+    obtain ⟨hmul, hnorm⟩ := hr.2 E' hf ha
+    constructor
+    · intro x y z hz
+      apply j.injective
+      rw [hs, map_mul, hs, hs, hmul _ _ _ (hm _ hz)]
+    · intro y hy z hz
+      obtain ⟨y', hy'⟩ := hn y
+      have hnz : Algebra.norm L y' ≠ 0 := by rw [← hy']; exact (map_ne_zero e).mpr hy
+      have hu : u (Units.mk0 _ hy) = Units.mk0 _ hnz := Units.ext hy'
+      apply j.injective
+      rw [hs, hu, hnorm _ _ _ (hm _ hz)]
+
+end
+
+section
+
+open IsDedekindDomain.HeightOneSpectrum
+
+-- TauCeti's class formation is defined for fields in Type. Shrink the number field
+-- first, then use the induced isomorphism of completions with its valuation identity.
+private theorem sec8_mark_small_base {B : Type*} [Field B] [NumberField B] (v : HeightOneSpectrum (𝓞 B)) :
+    ∃ (C : Type) (_ : Field C) (_ : NumberField C) (w : HeightOneSpectrum (𝓞 C))
+      (e : v.adicCompletion B ≃+* w.adicCompletion C),
+      (∀ x, Valued.v (e x) = Valued.v x) ∧ w.asIdeal.absNorm = v.asIdeal.absNorm := by
+  have : Small.{0} B := Module.Finite.small ℚ B
+  let C := Shrink.{0} B
+  let f : B ≃+* C := (Shrink.ringEquiv B).symm
+  have : NumberField C := NumberField.of_ringEquiv B _ f
+  let w := equivOfRingEquiv (RingOfIntegers.mapRingEquiv f) v
+  have hf := f.valuation_equivOfRingEquiv v
+  refine ⟨C, inferInstance, inferInstance, w, adicCompletionCongr v w f hf,
+    valued_adicCompletionCongr hf, ?_⟩
+  rw [Ideal.absNorm_eq_natCard, Ideal.absNorm_eq_natCard]
+  exact (Nat.card_congr (Ideal.quotientEquiv _ _ (RingOfIntegers.mapRingEquiv f)
+    (asIdeal_equivOfRingEquiv (RingOfIntegers.mapRingEquiv f) v)).toEquiv).symm
+
+private theorem sec8_mark_approx {B : Type*} [Field B] [NumberField B] (v : HeightOneSpectrum (𝓞 B))
+    {A : Type*} [Field A] [Algebra (v.adicCompletion B) A] [IsAlgClosure (v.adicCompletion B) A]
+    (τ : Gal(A/v.adicCompletion B)) (T : Set A) (hT : T.Finite) :
+    ∃ (r : (v.adicCompletion B)ˣ → Gal(A/v.adicCompletion B)) (x : (v.adicCompletion B)ˣ),
+      IsLocalArtinMap v r ∧ ∀ y ∈ T, r x y = τ y := by
+  obtain ⟨C, _, _, w, e, he, hq⟩ := sec8_mark_small_base v
+  let L := w.adicCompletion C
+  let j := IsAlgClosure.equivOfEquiv A (AlgebraicClosure L) e
+  have hj : ∀ a, j (algebraMap (v.adicCompletion B) A a) = algebraMap L (AlgebraicClosure L) (e a) :=
+    IsAlgClosure.equivOfEquiv_algebraMap A (AlgebraicClosure L) e
+  let σ : Gal(AlgebraicClosure L/L) := AlgEquiv.ofCommutes
+    ((j.symm.trans τ.toRingEquiv).trans j) (fun a ↦ by
+      obtain ⟨b, rfl⟩ := e.surjective a
+      simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, ← hj, j.symm_apply_apply,
+        AlgEquiv.commutes])
+  obtain ⟨r, x, hr, hx⟩ := sec8_mark_small w σ _ (hT.image j)
+  obtain ⟨s, hs, hsj⟩ := sec8_mark_transport e he hq j hj hr
+  obtain ⟨a, rfl⟩ := (Units.mapEquiv e.toMulEquiv).surjective x
+  refine ⟨s, a, hs, fun y hy ↦ j.injective ?_⟩
+  rw [hsj, hx _ (Set.mem_image_of_mem j hy)]
+  exact congrArg (fun z ↦ j (τ z)) (j.symm_apply_apply y)
+
+end
+
+section Sec8MarkingDensity
+
+/-- Equivariance on Artin lifts implies equivariance on all automorphisms,
+since the values on a set of generators determine a point. -/
+private theorem sec8_mark_equivariance {H : Type*} [Field H] [NumberField H]
+    (w : HeightOneSpectrum (𝓞 H)) {Λ T B : Type*} [Field Λ] [Algebra (w.adicCompletion H) Λ]
+    [IsAlgClosure (w.adicCompletion H) Λ] [CommRing T] [CommRing B]
+    [Algebra (w.adicCompletionIntegers H) T] [Module.Finite (w.adicCompletionIntegers H) T]
+    [Algebra (w.adicCompletion H) B]
+    (f : (T →ₐ[w.adicCompletionIntegers H] Λ) → (B →ₐ[w.adicCompletion H] Λ))
+    (hf : ∀ r, IsLocalArtinMap w (Ω := Λ) r → ∀ x P,
+      f (((r x).toAlgHom.restrictScalars (w.adicCompletionIntegers H)).comp P) =
+        (r x).toAlgHom.comp (f P))
+    (τ : Gal(Λ/w.adicCompletion H)) (P : T →ₐ[w.adicCompletionIntegers H] Λ) :
+    f ((τ.toAlgHom.restrictScalars (w.adicCompletionIntegers H)).comp P) = τ.toAlgHom.comp (f P) := by
+  classical
+  obtain ⟨t, ht⟩ := Algebra.FiniteType.out (R := w.adicCompletionIntegers H) (A := T)
+  refine AlgHom.ext fun b ↦ ?_
+  obtain ⟨r, x, hr, hx⟩ := sec8_mark_approx w τ _ (((t.finite_toSet).image P).insert (f P b))
+  have he : ((r x).toAlgHom.restrictScalars (w.adicCompletionIntegers H)).comp P =
+      (τ.toAlgHom.restrictScalars (w.adicCompletionIntegers H)).comp P :=
+    AlgHom.ext_of_adjoin_eq_top ht fun y hy ↦ hx _ (.inr (Set.mem_image_of_mem P hy))
+  rw [← he, hf r hr]
+  exact hx _ (.inl rfl)
+
+end Sec8MarkingDensity
+
+section
+
+/-- Evaluation identifies a finite Galois set with the points of its equivariant function algebra. -/
+private theorem sec8_equivariantPoints {K C X : Type*} [Field K] [Field C] [Algebra K C]
+    [IsSepClosed C] [IsGalois K C] [Finite X] [MulAction Gal(C/K) X]
+    (T : Subalgebra K (X → C))
+    (hT : ∀ p : X → C, p ∈ T ↔ ∀ (σ : Gal(C/K)) x, p (σ • x) = σ (p x))
+    (hX : ∀ x : X, IsOpen (MulAction.stabilizer Gal(C/K) x : Set Gal(C/K))) :
+    Algebra.Etale K T ∧ ∃ f : X → (T →ₐ[K] C), Function.Bijective f ∧
+      ∀ (σ : Gal(C/K)) x, f (σ • x) = σ.toAlgHom.comp (f x) := by
+  classical
+  obtain ⟨A, _, _, _, _, f, hf⟩ := TauCeti.exists_mulActionHom_algHom_bijective hX
+  let ev : A →ₐ[K] (X → C) := AlgHom.pi fun x ↦ f x
+  have hev (a : A) (x : X) : ev a x = f x a := rfl
+  have hmem (a : A) : ev a ∈ T := (hT _).mpr fun σ x ↦ by
+    rw [hev, hev, map_smul, AlgEquiv.smul_algHom_apply]
+  let evT : A →ₐ[K] T := ev.codRestrict T hmem
+  have hi : Function.Injective evT := by
+    intro a b h
+    apply Algebra.Etale.pi_id_injective K C A
+    funext P
+    obtain ⟨x, rfl⟩ := hf.2 P
+    exact congrFun (congrArg Subtype.val h) x
+  have hs : Function.Surjective evT := by
+    intro p
+    let e := Equiv.ofBijective f hf
+    let q : (A →ₐ[K] C) → C := fun P ↦ p.val (e.symm P)
+    have hq : ∀ (σ : Gal(C/K)) P, q (σ • P) = σ (q P) := by
+      intro σ P
+      obtain ⟨x, rfl⟩ := hf.2 P
+      have hx : e (σ • x) = σ • e x := map_smul f σ x
+      change q (σ • e x) = σ (q (e x))
+      rw [← hx]
+      simpa only [q, Equiv.symm_apply_apply] using (hT _).mp p.property σ x
+    obtain ⟨a, ha⟩ := (Algebra.Etale.mem_range_pi_id_iff q).mpr hq
+    refine ⟨a, Subtype.ext (funext fun x ↦ ?_)⟩
+    have hx := congrFun ha (e x)
+    change f x a = p.val x
+    change f x a = q (e x) at hx
+    simpa only [q, Equiv.symm_apply_apply] using hx
+  let d := AlgEquiv.ofBijective evT ⟨hi, hs⟩
+  let g : X → (T →ₐ[K] C) := fun x ↦ (f x).comp d.symm.toAlgHom
+  refine ⟨Algebra.Etale.of_equiv d, g, ?_, fun σ x ↦ ?_⟩
+  · exact (AlgEquiv.arrowCongr d (AlgEquiv.refl : C ≃ₐ[K] C)).bijective.comp hf
+  · apply AlgHom.ext
+    intro t
+    change f (σ • x) (d.symm t) = σ (f x (d.symm t))
+    rw [map_smul, AlgEquiv.smul_algHom_apply]
+
+end
+
+section Sec8GlobalPoints
+
+/-- Scalar extension along an embedding of closures preserves all geometric points. -/
+private theorem sec8_extendPoints {H L Ω Λ A : Type*} [Field H] [Field L] [Field Ω] [Field Λ]
+    [Algebra H L] [Algebra H Ω] [Algebra H Λ] [Algebra L Λ] [IsScalarTower H L Λ]
+    [IsSepClosed Ω] [IsSepClosed Λ] [CommRing A] [Algebra H A] [Algebra.Etale H A]
+    (j : Ω →ₐ[H] Λ) :
+    ∃ e : (A →ₐ[H] Ω) ≃ ((L ⊗[H] A) →ₐ[L] Λ),
+      ∀ (τ : Gal(Λ/L)) (σ : Gal(Ω/H)), (∀ y, j (σ y) = τ (j y)) →
+        ∀ P, e (σ.toAlgHom.comp P) = τ.toAlgHom.comp (e P) := by
+  have : Module.Finite H A := Algebra.FormallyUnramified.finite_of_free H A
+  have hi : Function.Injective (fun P : A →ₐ[H] Ω ↦ j.comp P) :=
+    fun _ _ h ↦ AlgHom.ext fun a ↦ j.injective (AlgHom.congr_fun h a)
+  have hb := hi.bijective_of_nat_card_le (by
+    rw [TauCeti.Algebra.Etale.card_algHom_eq_finrank, TauCeti.Algebra.Etale.card_algHom_eq_finrank])
+  let e := (Equiv.ofBijective _ hb).trans (AlgHom.liftEquiv H L A Λ)
+  refine ⟨e, fun τ σ he P ↦ Algebra.TensorProduct.ext' fun l a ↦ ?_⟩
+  simp only [e, Equiv.trans_apply, Equiv.ofBijective_apply, AlgHom.liftEquiv_tmul, AlgHom.comp_apply,
+    AlgEquiv.toAlgHom_apply, he, map_smul]
+
+variable {F H Ω : Type*} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+    [Field Ω] [Algebra H Ω] [IsAlgClosure H Ω] {g : Ground F H}
+    {I : (Ideal (𝓞 F))⁰} {S : Set {τ : InfinitePlace F // τ.IsReal}}
+    {ρ : Gal(Ω/H) →* SignedResidueClass I S}
+
+private theorem sec8_globalPoints {L Λ : Type*} [Field L] [Field Λ] [Algebra H L]
+    [Algebra H Λ] [Algebra L Λ] [IsScalarTower H L Λ] [IsSepClosed Λ]
+    (hρ : IsSignedRealization I S g ρ) (j : Ω →ₐ[H] Λ) :
+    Algebra.Etale L (L ⊗[H] SignedGenericAlgebra ρ) ∧
+    ∃ e : SignedOrbits I S ≃ ((L ⊗[H] SignedGenericAlgebra ρ) →ₐ[L] Λ),
+      ∀ (τ : Gal(Λ/L)) (σ : Gal(Ω/H)), (∀ y, j (σ y) = τ (j y)) →
+        ∀ q, e (signedOrbitAction I S (ρ σ) q) = τ.toAlgHom.comp (e q) := by
+  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed H
+  have := signedOrbits_finite I S
+  let _ := MulAction.compHom (SignedOrbits I S) (orbitGaloisAction I S ρ)
+  have ho : IsOpen (ρ.ker : Set Gal(Ω/H)) := by
+    let _ : TopologicalSpace (SignedResidueClass I S) := ⊥
+    have : DiscreteTopology (SignedResidueClass I S) := ⟨rfl⟩
+    exact hρ.1.isOpen_preimage {1} (isOpen_discrete _)
+  have hs (q : SignedOrbits I S) : IsOpen (MulAction.stabilizer Gal(Ω/H) q : Set Gal(Ω/H)) := by
+    refine Subgroup.isOpen_mono (H₁ := ρ.ker) (fun σ hσ ↦ ?_) ho
+    rw [MonoidHom.mem_ker] at hσ
+    show orbitGaloisAction I S ρ σ q = q
+    rw [orbitGaloisAction_apply, hσ, map_one]
+    rfl
+  obtain ⟨ht, f, hf, hact⟩ := sec8_equivariantPoints (orbitFunctionAlgebra I S ρ)
+    (mem_orbitFunctionAlgebra_iff I S ρ) hs
+  obtain ⟨d⟩ : Nonempty (orbitFunctionAlgebra I S ρ ≃ₐ[H] SignedGenericAlgebra ρ) :=
+    hρ.orbitFunctionAlgebra_equiv
+  have : Algebra.Etale H (SignedGenericAlgebra ρ) := Algebra.Etale.of_equiv d
+  obtain ⟨e, he⟩ := sec8_extendPoints (L := L) (A := SignedGenericAlgebra ρ) j
+  let u := AlgEquiv.arrowCongr d (AlgEquiv.refl : Ω ≃ₐ[H] Ω)
+  refine ⟨inferInstance, ((Equiv.ofBijective f hf).trans u).trans e, fun τ σ h q ↦ ?_⟩
+  have hu : u (f (signedOrbitAction I S (ρ σ) q)) = σ.toAlgHom.comp (u (f q)) :=
+    AlgHom.ext fun a ↦ AlgHom.congr_fun (hact σ q) (d.symm a)
+  exact (congrArg e hu).trans (he τ σ h _)
+
+end Sec8GlobalPoints
+
+section Sec8MarkingEtale
+
+/-- The full point count rules out any nilradical, since all points factor through
+the reduced quotient. Over a perfect field the Artinian factors are then separable. -/
+private theorem sec8_etaleOfCard {K A : Type*} [Field K] [PerfectField K] [CommRing A]
+    [Algebra K A] [Module.Finite K A]
+    (hc : Nat.card (A →ₐ[K] AlgebraicClosure K) = Module.finrank K A) : Algebra.Etale K A := by
+  let N := nilradical A
+  have hk (P : A →ₐ[K] AlgebraicClosure K) : ∀ a ∈ N, P a = 0 :=
+    fun a ha ↦ ((mem_nilradical.mp ha).map P).eq_zero
+  have hi : Function.Injective fun P ↦ Ideal.Quotient.liftₐ N P (hk P) :=
+    fun P Q h ↦ AlgHom.ext fun a ↦ AlgHom.congr_fun h (Ideal.Quotient.mk N a)
+  have hle := (Nat.card_le_card_of_injective _ hi).trans
+    (card_algHom_le_finrank K (A ⧸ N) (AlgebraicClosure K))
+  have : IsReduced A := by
+    rw [← nilradical_eq_bot_iff]
+    have hq := Submodule.finrank_quotient (R := K) N
+    by_contra h
+    have hn : N.restrictScalars K ≠ ⊥ := by rwa [Ne, Submodule.restrictScalars_eq_bot_iff]
+    have hp : 1 ≤ Module.finrank K N := Submodule.one_le_finrank_iff.mpr hn
+    have hbound : Module.finrank K N ≤ Module.finrank K A := Submodule.finrank_le (N.restrictScalars K)
+    omega
+  have : IsArtinianRing A := .of_finite K A
+  let _ (m : MaximalSpectrum A) : Field (A ⧸ m.asIdeal) := Ideal.Quotient.field _
+  exact (Algebra.Etale.iff_exists_algEquiv_prod K A).mpr
+    ⟨_, inferInstance, _, _, _, (IsArtinianRing.equivPi A).restrictScalars K,
+      fun _ ↦ ⟨inferInstance, inferInstance⟩⟩
+
+private theorem sec8_tensorEtale {R K D U : Type*} [CommRing R] [Field K] [CommRing D] [CommRing U]
+    [Algebra R K] [Algebra R D] [Algebra R U]
+    [Algebra.Etale K (K ⊗[R] D)] [Algebra.Etale R U] :
+    Algebra.Etale K (K ⊗[R] (D ⊗[R] U)) := by
+  have : Algebra.Etale K ((K ⊗[R] D) ⊗[R] U) := Algebra.Etale.comp K (K ⊗[R] D) _
+  exact Algebra.Etale.of_equiv (Algebra.TensorProduct.assoc R R K K D U)
+
+end Sec8MarkingEtale
+
+section Sec8Descent
+
+variable {K C B X : Type*} [Field K] [Field C] [Algebra K C] [IsSepClosed C] [IsGalois K C]
+    [CommRing B] [Algebra K B] [Algebra.Etale K B]
+
+/-- Functions on a parametrization of the geometric points descend precisely
+when they respect the fibres and the Galois action. -/
+private theorem sec8_descendFunction (f : X → B →ₐ[K] C) (hf : Function.Surjective f)
+    (act : Gal(C/K) → X → X) (he : ∀ σ x, f (act σ x) = σ.toAlgHom.comp (f x))
+    (p : X → C) (hp : ∀ x y, f x = f y → p x = p y)
+    (hg : ∀ σ x, p (act σ x) = σ (p x)) : ∃ b : B, ∀ x, f x b = p x := by
+  classical
+  let q (P : B →ₐ[K] C) := p (hf P).choose
+  have hq (x) : q (f x) = p x := hp _ _ (hf (f x)).choose_spec
+  have hσ (σ : Gal(C/K)) (P : B →ₐ[K] C) : q (σ • P) = σ (q P) := by
+    obtain ⟨x, rfl⟩ := hf P
+    have h : σ • f x = f (act σ x) := (he σ x).symm
+    rw [h, hq, hg, hq]
+  obtain ⟨b, hb⟩ := (Algebra.Etale.mem_range_pi_id_iff q).mpr hσ
+  exact ⟨b, fun x ↦ (congrFun hb (f x)).trans (hq x)⟩
+
+variable {R T : Type*} [CommRing R] [IsDomain R] [Algebra R K] [IsFractionRing R K]
+    [CommRing T] [Algebra R T] [Algebra R C] [IsScalarTower R K C]
+
+private theorem sec8_liftAction (σ : Gal(C/K)) (P : T →ₐ[R] C) :
+    AlgHom.liftEquiv R K T C ((σ.toAlgHom.restrictScalars R).comp P) =
+      σ.toAlgHom.comp (AlgHom.liftEquiv R K T C P) := by
+  refine Algebra.TensorProduct.ext' fun k t ↦ ?_
+  simp only [AlgHom.liftEquiv_tmul, AlgHom.comp_apply, AlgHom.restrictScalars_apply, map_smul]
+
+private theorem sec8_clear (x : K ⊗[R] T) : ∃ k : K, k ≠ 0 ∧ ∃ t : T, k • x = 1 ⊗ₜ[R] t := by
+  obtain ⟨⟨t, s⟩, hs⟩ := IsLocalizedModule.surj R⁰ (TensorProduct.mk R K T 1) x
+  refine ⟨algebraMap R K s, (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr
+    (nonZeroDivisors.ne_zero s.property), t, ?_⟩
+  rw [IsScalarTower.algebraMap_smul]
+  exact hs
+
+variable [Module.Flat R T] [Algebra.Etale K (K ⊗[R] T)]
+
+private theorem sec8_integralExt (K C : Type*) [Field K] [Field C] [Algebra R K] [IsFractionRing R K]
+    [Algebra K C] [Algebra R C] [IsScalarTower R K C] [IsSepClosed C]
+    [Algebra.Etale K (K ⊗[R] T)] {a b : T} (h : ∀ P : T →ₐ[R] C, P a = P b) : a = b := by
+  apply Algebra.TensorProduct.includeRight_injective (B := T) (IsFractionRing.injective R K)
+  apply Algebra.Etale.pi_id_injective K C _
+  funext P
+  exact h ((AlgHom.liftEquiv R K T C).symm P)
+
+/-- Clear a single denominator before testing invariance on integral points.
+This avoids any assumption that the order of the acting group is a unit. -/
+private theorem sec8_descendInvariant {G : Type*} [Group G] (α : G →* (T ≃ₐ[R] T))
+    (A : Subalgebra R T) (hA : ∀ t, t ∈ A ↔ ∀ u, α u t = t)
+    (p : (T →ₐ[R] C) → C) (hp : ∀ P u, p (P.comp (α u).toAlgHom) = p P)
+    (he : ∀ σ : Gal(C/K), ∀ P, p ((σ.toAlgHom.restrictScalars R).comp P) = σ (p P)) :
+    ∃ a : K ⊗[R] A, ∀ P : T →ₐ[R] C, AlgHom.liftEquiv R K A C (P.comp A.val) a = p P := by
+  let l := AlgHom.liftEquiv R K T C
+  obtain ⟨x, hx⟩ := sec8_descendFunction l l.surjective
+    (fun σ P ↦ (σ.toAlgHom.restrictScalars R).comp P) sec8_liftAction p
+    (fun _ _ h ↦ congrArg p (l.injective h)) he
+  obtain ⟨k, hk, t, ht⟩ := sec8_clear x
+  have hval (P : T →ₐ[R] C) : P t = k • p P := by
+    have h := congrArg (l P) ht
+    rw [map_smul, hx] at h
+    exact (one_smul K (P t)).symm.trans ((AlgHom.liftEquiv_tmul P (1 : K) t).symm.trans h.symm)
+  have hmem : t ∈ A := (hA t).mpr fun u ↦ sec8_integralExt K C fun P ↦
+    (hval (P.comp (α u).toAlgHom)).trans ((congrArg (k • ·) (hp P u)).trans (hval P).symm)
+  refine ⟨k⁻¹ ⊗ₜ[R] (⟨t, hmem⟩ : A), fun P ↦ ?_⟩
+  rw [AlgHom.liftEquiv_tmul, AlgHom.comp_apply, Subalgebra.val_apply, hval, inv_smul_smul₀ hk]
+
+private theorem sec8_invariantInjective (K C : Type*) [Field K] [Field C] [Algebra R K]
+    [IsFractionRing R K] [Algebra K C] [Algebra R C] [IsScalarTower R K C] [IsSepClosed C]
+    [Algebra.Etale K (K ⊗[R] T)] (A : Subalgebra R T) :
+    Function.Injective (AlgHom.pi fun P : T →ₐ[R] C ↦ AlgHom.liftEquiv R K A C (P.comp A.val)) := by
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨k, hk, t, ht⟩ := sec8_clear x
+  have ht0 : t = 0 := by
+    apply Subtype.ext
+    refine sec8_integralExt (R := R) K C fun P ↦ ?_
+    have h := congrArg (AlgHom.liftEquiv R K A C (P.comp A.val)) ht
+    rw [map_smul, AlgHom.liftEquiv_tmul, one_smul] at h
+    have h0 : AlgHom.liftEquiv R K A C (P.comp A.val) x = 0 := congrFun hx P
+    rw [h0, smul_zero] at h
+    exact h.symm.trans (map_zero P).symm
+  rw [ht0, TensorProduct.tmul_zero] at ht
+  exact (inv_smul_smul₀ hk x).symm.trans (by rw [ht, smul_zero])
+
+/-- The two evaluation maps have the same image, namely the Galois-equivariant
+functions constant on unit orbits. Their identification retains evaluation at every lift. -/
+private theorem sec8_markOfPoints {G : Type*} [Group G] (α : G →* (T ≃ₐ[R] T))
+    (A : Subalgebra R T) (hA : ∀ t, t ∈ A ↔ ∀ u, α u t = t)
+    (f : (T →ₐ[R] C) → B →ₐ[K] C) (hf : Function.Surjective f)
+    (hor : ∀ P Q, f P = f Q ↔ ∃ u, Q = P.comp (α u).toAlgHom)
+    (he : ∀ σ : Gal(C/K), ∀ P, f ((σ.toAlgHom.restrictScalars R).comp P) = σ.toAlgHom.comp (f P)) :
+    ∃ e : (K ⊗[R] A) ≃ₐ[K] B, ∀ P : T →ₐ[R] C,
+      f P = (AlgHom.liftEquiv R K A C (P.comp A.val)).comp e.symm.toAlgHom := by
+  let l (P : T →ₐ[R] C) := AlgHom.liftEquiv R K A C (P.comp A.val)
+  let L := AlgHom.pi l
+  let J := AlgHom.pi f
+  have hi : Function.Injective J := by
+    intro a b h
+    apply Algebra.Etale.pi_id_injective K C B
+    funext P
+    obtain ⟨Q, rfl⟩ := hf P
+    exact congrFun h Q
+  have hL : L.range ≤ J.range := by
+    rintro _ ⟨a, rfl⟩
+    have hor' (P Q) (h : f P = f Q) : l P a = l Q a := by
+      obtain ⟨u, rfl⟩ := (hor P Q).mp h
+      have h' : (P.comp (α u).toAlgHom).comp A.val = P.comp A.val :=
+        AlgHom.ext fun t ↦ congrArg P ((hA t).mp t.property u)
+      simp only [l, h']
+    obtain ⟨b, hb⟩ := sec8_descendFunction f hf (fun σ P ↦ (σ.toAlgHom.restrictScalars R).comp P)
+      he (fun P ↦ l P a) hor' (fun σ P ↦ AlgHom.congr_fun (sec8_liftAction σ (P.comp A.val)) a)
+    exact ⟨b, funext hb⟩
+  have hJ : J.range ≤ L.range := by
+    rintro _ ⟨b, rfl⟩
+    obtain ⟨a, ha⟩ := sec8_descendInvariant α A hA (fun P ↦ f P b)
+      (fun P u ↦ AlgHom.congr_fun ((hor P _).mpr ⟨u, rfl⟩).symm b)
+      (fun σ P ↦ AlgHom.congr_fun (he σ P) b)
+    exact ⟨a, funext ha⟩
+  let e := ((AlgEquiv.ofInjective L (sec8_invariantInjective K C A)).trans
+    (Subalgebra.equivOfEq _ _ (le_antisymm hL hJ))).trans (AlgEquiv.ofInjective J hi).symm
+  have heval (a) : J (e a) = L a :=
+    congrArg Subtype.val ((AlgEquiv.ofInjective J hi).apply_symm_apply _)
+  refine ⟨e, fun P ↦ AlgHom.ext fun b ↦ ?_⟩
+  have hb := heval (e.symm b)
+  rw [e.apply_symm_apply] at hb
+  exact congrFun hb P
+
+end Sec8Descent
+
+section Sec8Coordinates
+
+variable {F H : Type*} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+variable {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+variable (s : LocalGround g v w) (m : ℕ+)
+variable {I J : (Ideal (𝓞 F))⁰} {S : Set {τ : InfinitePlace F // τ.IsReal}}
+variable {U Λ : Type*} [CommRing U] [Algebra (w.adicCompletionIntegers H) U]
+    [Field Λ] [Algebra (w.adicCompletion H) Λ] [IsAlgClosure (w.adicCompletion H) Λ]
+
+local notation "Lw" => w.adicCompletion H
+local notation "Rw" => w.adicCompletionIntegers H
+local notation "D" => PowerSeries Rw ⧸ M.divisionIdeal s m
+local notation "kbar" => AlgebraicClosure (IsLocalRing.ResidueField Rw)
+local notation "Pt" => ((D ⊗[Rw] U) →ₐ[Rw] Λ)
+local notation "DivPt" => ((Lw ⊗[Rw] D) →ₐ[Lw] Λ)
+local notation "Signs" => S → SignTypeˣ
+local notation "Res" => 𝓞 F ⧸ I.val
+local notation "pₘ" => v.asIdeal ^ (m : ℕ)
+local notation "leftPt(" P ")" =>
+  AlgHom.liftEquiv Rw Lw D Λ (AlgHom.comp P Algebra.TensorProduct.includeLeft)
+local notation "redPt(" h "," P ")" =>
+  localSignedReduction (h).1 (h).2.1 (AlgHom.comp P Algebra.TensorProduct.includeRight)
+local notation "proj" => Ideal.Quotient.mk (M.divisionIdeal s m)
+
+private theorem sec8_divLabels :
+    ∃ (P₀ : DivPt) (_ : ∀ Q : DivPt, ∃ a, IsScalarDivisionPoint M s m Λ a P₀ Q)
+      (d : DivPt ≃ (𝓞 F ⧸ pₘ)), ∀ Q a, d Q = Ideal.Quotient.mk pₘ a ↔
+        IsScalarDivisionPoint M s m Λ a P₀ Q := by
+  obtain ⟨P₀, hg, hr⟩ := divisionPoints_freeRankOne M s m Λ
+  choose r hr' using hg
+  let f (Q : DivPt) := Ideal.Quotient.mk pₘ (r Q)
+  have hf (Q a) : f Q = Ideal.Quotient.mk pₘ a ↔ IsScalarDivisionPoint M s m Λ a P₀ Q :=
+    Ideal.Quotient.eq.trans (hr _ _ _ (hr' Q)).symm
+  have hi : Function.Injective f := fun P Q h ↦
+    (existsUnique_isScalarDivisionPoint M s m Λ (r Q) P₀).unique ((hf P _).mp h) (hr' Q)
+  have hs : Function.Surjective f := by
+    intro x
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨Q, hQ, -⟩ := existsUnique_isScalarDivisionPoint M s m Λ a P₀
+    exact ⟨Q, (hf Q a).mpr hQ⟩
+  exact ⟨P₀, fun Q ↦ ⟨r Q, hr' Q⟩, Equiv.ofBijective f ⟨hi, hs⟩, hf⟩
+
+private theorem sec8_tensorPoints {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B]
+    [CommRing C] [Algebra R A] [Algebra R B] [Algebra R C] :
+    ∃ e : ((A ⊗[R] B) →ₐ[R] C) ≃ ((A →ₐ[R] C) × (B →ₐ[R] C)),
+      ∀ P, e P = (P.comp Algebra.TensorProduct.includeLeft, P.comp Algebra.TensorProduct.includeRight) :=
+  ⟨⟨fun P ↦ (P.comp Algebra.TensorProduct.includeLeft, P.comp Algebra.TensorProduct.includeRight),
+    fun q ↦ Algebra.TensorProduct.productMap q.1 q.2,
+    fun _ ↦ Algebra.TensorProduct.ext (Algebra.TensorProduct.productMap_left _ _)
+      (Algebra.TensorProduct.productMap_right _ _),
+    fun _ ↦ Prod.ext (Algebra.TensorProduct.productMap_left _ _)
+      (Algebra.TensorProduct.productMap_right _ _)⟩, fun _ ↦ rfl⟩
+
+variable {label : (U →ₐ[w.adicCompletionIntegers H]
+      AlgebraicClosure (IsLocalRing.ResidueField (w.adicCompletionIntegers H))) ≃
+        ((𝓞 F ⧸ J.val) × (S → SignTypeˣ))}
+    {β : (𝓞 F)ˣ →* (U ≃ₐ[w.adicCompletionIntegers H] U)}
+    {α : (𝓞 F)ˣ →* (((PowerSeries (w.adicCompletionIntegers H) ⧸ M.divisionIdeal s m)
+      ⊗[w.adicCompletionIntegers H] U) ≃ₐ[w.adicCompletionIntegers H]
+        ((PowerSeries (w.adicCompletionIntegers H) ⧸ M.divisionIdeal s m)
+          ⊗[w.adicCompletionIntegers H] U))}
+
+/-- The two tensor factors give the primary and complementary coordinates of the same
+residue. The sign comes from the special fibre of the second factor. -/
+private theorem sec8_coordinates (h : IsLocalSignedScheme M s m J S U label β α)
+    (hI : I = primeIdeal v ^ (m : ℕ) * J) (hJ : ¬ v.asIdeal ∣ J.val)
+    (d : DivPt ≃ (𝓞 F ⧸ pₘ)) :
+    ∃ z : Pt ≃ (Res × Signs), ∀ P r t, z P = (Ideal.Quotient.mk I.val r, t) ↔
+      d leftPt(P) = Ideal.Quotient.mk pₘ r ∧ label redPt(h,P) = (Ideal.Quotient.mk J.val r, t) := by
+  have hc : IsCoprime v.asIdeal J.val := Ideal.coprime_of_no_prime_ge fun Q hp hj hQ ↦
+    hJ (Ideal.dvd_iff_le.mpr (v.isMaximal.eq_of_le hQ.ne_top hp ▸ hj))
+  have hval : I.val = pₘ * J.val := congrArg Subtype.val hI
+  let crt := (Ideal.quotEquivOfEq hval).trans (Ideal.quotientMulEquivQuotientProd pₘ J.val hc.pow_left)
+  let u : (Res × Signs) ≃ ((𝓞 F ⧸ pₘ) × (𝓞 F ⧸ J.val) × Signs) :=
+    (crt.toEquiv.prodCongr (Equiv.refl _)).trans (Equiv.prodAssoc _ _ _)
+  have hu (r : 𝓞 F) (t : Signs) : u (Ideal.Quotient.mk I.val r, t) =
+      (Ideal.Quotient.mk pₘ r, Ideal.Quotient.mk J.val r, t) := by
+    apply Prod.ext
+    · show (crt (Ideal.Quotient.mk I.val r)).1 = Ideal.Quotient.mk pₘ r
+      simp only [crt, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+        Ideal.quotientMulEquivQuotientProd_fst, Ideal.Quotient.factor_mk]
+    · refine Prod.ext ?_ rfl
+      show (crt (Ideal.Quotient.mk I.val r)).2 = Ideal.Quotient.mk J.val r
+      simp only [crt, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+        Ideal.quotientMulEquivQuotientProd_snd, Ideal.Quotient.factor_mk]
+  obtain ⟨q, hq⟩ := sec8_tensorPoints (R := Rw) (A := D) (B := U) (C := Λ)
+  let pair := ((AlgHom.liftEquiv Rw Lw D Λ).trans d).prodCongr
+    ((localSignedReduction (Ω := Λ) h.1 h.2.1).trans label)
+  refine ⟨(q.trans pair).trans u.symm, fun P r t ↦ ?_⟩
+  rw [Equiv.trans_apply, Equiv.symm_apply_eq, hu, Equiv.trans_apply, hq]
+  exact Prod.ext_iff
+
+private theorem sec8_scalarMul {a b : 𝓞 F} {P Q T : DivPt}
+    (hQ : IsScalarDivisionPoint M s m Λ a P Q) (hT : IsScalarDivisionPoint M s m Λ b Q T) :
+    IsScalarDivisionPoint M s m Λ (b * a) P T := by
+  let := s.intMap.toAlgebra
+  obtain ⟨ρ, hρ, -, hspan⟩ := M.divisionIdeal_eq_torsion s m
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers F)
+  let α := algebraMap (𝓞 F) (v.adicCompletionIntegers F)
+  -- Scalar substitution preserves the ideal of the torsion scheme.
+  let sub : PowerSeries Rw →ₐ[Rw] PowerSeries Rw :=
+    PowerSeries.substAlgHom (ρ.act (α a)).hasSubst
+  have hle : M.divisionIdeal s m ≤ (M.divisionIdeal s m).comap sub := by
+    rw [hspan π hπ, Ideal.span_le]
+    rintro x (rfl : x = _)
+    rw [SetLike.mem_coe, Ideal.mem_comap, Ideal.mem_span_singleton]
+    change (ρ.act (π ^ (m : ℕ))).toPowerSeries ∣
+      sub (ρ.act (π ^ (m : ℕ))).toPowerSeries
+    rw [show sub _ = _ from congrFun (PowerSeries.coe_substAlgHom (ρ.act (α a)).hasSubst) _,
+      ← ρ.act_mul_toPowerSeries]
+    exact ρ.act_dvd_act_of_dvd (Dvd.intro _ rfl)
+  let Q' := P.comp (Algebra.TensorProduct.map (AlgHom.id Lw Lw)
+    (Ideal.quotientMapₐ (M.divisionIdeal s m) sub hle))
+  have heval (f : PowerSeries Rw) : Q' (1 ⊗ₜ Ideal.Quotient.mk _ f) =
+      P (1 ⊗ₜ Ideal.Quotient.mk _ (f.subst (ρ.act (α a)).toPowerSeries)) := by
+    simp only [Q', sub, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, PowerSeries.coe_substAlgHom]
+  have hQ' : IsScalarDivisionPoint M s m Λ a P Q' := by
+    rw [isScalarDivisionPoint_iff, divisionPointCoord, heval,
+      PowerSeries.subst_X (ρ.act (α a)).hasSubst, hρ a]
+  obtain ⟨U, -, hU⟩ := existsUnique_isScalarDivisionPoint M s m Λ a P
+  have hQQ' := (hU Q hQ).trans (hU Q' hQ').symm
+  rw [isScalarDivisionPoint_iff, hQQ', heval, ← hρ b, ← ρ.act_mul_toPowerSeries,
+    ← map_mul, hρ (b * a)] at hT
+  exact hT
+
+private theorem sec8_translation (h : IsLocalSignedScheme M s m J S U label β α)
+    (P₀ : DivPt) (d : DivPt ≃ (𝓞 F ⧸ pₘ))
+    (hd : ∀ Q a, d Q = Ideal.Quotient.mk pₘ a ↔ IsScalarDivisionPoint M s m Λ a P₀ Q)
+    (z : Pt ≃ (Res × Signs))
+    (hz : ∀ P r t, z P = (Ideal.Quotient.mk I.val r, t) ↔
+      d leftPt(P) = Ideal.Quotient.mk pₘ r ∧ label redPt(h,P) = (Ideal.Quotient.mk J.val r, t))
+    (P Q : Pt) (a : 𝓞 F) (t : Signs)
+    (hX : Q (proj PowerSeries.X ⊗ₜ[Rw] 1) =
+      P (proj ((M.action.act a).toPowerSeries.map (algebraMap (𝓞 H) Rw)) ⊗ₜ[Rw] 1))
+    (hl : label redPt(h,Q) =
+      (Ideal.Quotient.mk J.val a * (label redPt(h,P)).1, t * (label redPt(h,P)).2)) :
+    z Q = (Ideal.Quotient.mk I.val a * (z P).1, t * (z P).2) := by
+  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (z P).1
+  obtain ⟨hP, hu⟩ := (hz P b (z P).2).mp (Prod.ext hb.symm rfl)
+  have hQ : IsScalarDivisionPoint M s m Λ a leftPt(P) leftPt(Q) := by
+    simpa only [isScalarDivisionPoint_iff, divisionPointCoord, AlgHom.liftEquiv_tmul, one_smul,
+      AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply] using hX
+  rw [← hb, ← map_mul, hz]
+  refine ⟨(hd _ _).mpr (sec8_scalarMul M s m ((hd _ _).mp hP) hQ), ?_⟩
+  rw [hl, hu, map_mul]
+
+private theorem sec8_specialPoint (hf : Module.Finite Rw U) (he : Algebra.Etale Rw U) :
+    ∃ ε : integralClosure Rw Λ →ₐ[Rw] kbar, Function.Surjective ε ∧
+      ∀ P : U →ₐ[Rw] Λ, ∀ b, ∃ hb : P b ∈ integralClosure Rw Λ,
+        ε ⟨P b, hb⟩ = localSignedReduction hf he P b := by
+  obtain ⟨e, h⟩ := localSignedReduction_apply (Ω := Λ) hf he
+  let ε : integralClosure Rw Λ →ₐ[Rw] kbar := e.symm.toAlgHom.comp
+    (IsScalarTower.toAlgHom Rw (integralClosure Rw Λ) (IsLocalRing.ResidueField (integralClosure Rw Λ)))
+  refine ⟨ε, e.symm.surjective.comp IsLocalRing.residue_surjective, fun P b ↦ ?_⟩
+  obtain ⟨a, ha, hr⟩ := h P b
+  have hb : P b ∈ integralClosure Rw Λ := ha ▸ a.property
+  refine ⟨hb, ?_⟩
+  have hh : (⟨P b, hb⟩ : integralClosure Rw Λ) = a := Subtype.ext ha.symm
+  rw [hh]
+  exact (congrArg e.symm hr).trans (e.symm_apply_apply _)
+
+private theorem sec8_unitCoordinates (h : IsLocalSignedScheme M s m J S U label β α)
+    (P : Pt) (e : (𝓞 F)ˣ) :
+    let Q := P.comp (α e).toAlgHom
+    Q (proj PowerSeries.X ⊗ₜ[Rw] 1) =
+        P (proj ((M.action.act (e : 𝓞 F)).toPowerSeries.map (algebraMap (𝓞 H) Rw)) ⊗ₜ[Rw] 1) ∧
+      label redPt(h,Q) = (Ideal.Quotient.mk J.val (e : 𝓞 F) * (label redPt(h,P)).1,
+        (signedUnitHom J S e).2 * (label redPt(h,P)).2) := by
+  have hα := h.2.2.2.2 e
+  refine ⟨?_, ?_⟩
+  · let := s.intMap.toAlgebra
+    obtain ⟨ρ, hρ, -⟩ := M.divisionIdeal_eq_torsion s m
+    have hs : PowerSeries.HasSubst
+        ((M.action.act (e : 𝓞 F)).toPowerSeries.map (algebraMap (𝓞 H) Rw)) := by
+      rw [← hρ]
+      exact (ρ.act _).hasSubst
+    simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, hα, PowerSeries.subst_X hs, map_one]
+  · let Q := P.comp (α e).toAlgHom
+    have hred : redPt(h,Q) = (redPt(h,P)).comp (β e).toAlgHom := by
+      obtain ⟨k, hk⟩ := localSignedReduction_apply (Ω := Λ) h.1 h.2.1
+      refine AlgHom.ext fun b ↦ k.injective ?_
+      obtain ⟨a, ha, hr⟩ := hk (Q.comp Algebra.TensorProduct.includeRight) b
+      obtain ⟨a', ha', hr'⟩ := hk (P.comp Algebra.TensorProduct.includeRight) (β e b)
+      have hb := hα (1 : PowerSeries Rw) b
+      dsimp only at hb
+      rw [PowerSeries.subst_one, map_one] at hb
+      have he : a = a' := Subtype.ext (ha.trans ((congrArg P hb).trans ha'.symm))
+      exact hr.symm.trans (he ▸ hr')
+    rw [hred, h.2.2.2.1]
+    rfl
+
+private def sec8_translates (h : IsLocalSignedScheme M s m J S U label β α)
+    (z : Pt ≃ (Res × Signs)) : Prop :=
+  ∀ (P Q : Pt) (a : 𝓞 F) (t : Signs),
+    Q (proj PowerSeries.X ⊗ₜ[Rw] 1) =
+      P (proj ((M.action.act a).toPowerSeries.map (algebraMap (𝓞 H) Rw)) ⊗ₜ[Rw] 1) →
+    label redPt(h,Q) =
+      (Ideal.Quotient.mk J.val a * (label redPt(h,P)).1, t * (label redPt(h,P)).2) →
+    z Q = (Ideal.Quotient.mk I.val a * (z P).1, t * (z P).2)
+
+private theorem sec8_orbitFibres (h : IsLocalSignedScheme M s m J S U label β α)
+    (z : Pt ≃ (Res × Signs)) (hz : sec8_translates M s m h z) (P Q : Pt) :
+    SignedOrbits.mk I S (z P) = SignedOrbits.mk I S (z Q) ↔
+      ∃ u, Q = P.comp (α u).toAlgHom := by
+  rw [SignedOrbits.mk_eq_mk_iff]
+  refine exists_congr fun u ↦ ?_
+  obtain ⟨hX, hl⟩ := sec8_unitCoordinates M s m h P u
+  have he : z (P.comp (α u).toAlgHom) =
+      ((signedUnitHom I S u).1.val * (z P).1, (signedUnitHom I S u).2 * (z P).2) :=
+    hz P _ u (signedUnitHom J S u).2 hX hl
+  rw [← he, z.injective.eq_iff, eq_comm]
+
+variable {Ω : Type*} [Field Ω] [Algebra H Ω] [IsAlgClosure H Ω]
+    [Algebra H Λ] [IsScalarTower H (w.adicCompletion H) Λ]
+    {ρ : Gal(Ω/H) →* SignedResidueClass I S}
+
+private theorem sec8_symbolPoints (h : IsLocalSignedScheme M s m J S U label β α)
+    (hI : I = primeIdeal v ^ (m : ℕ) * J) (hJ : ¬ v.asIdeal ∣ J.val)
+    (hρ : IsSignedRealization I S g ρ) (j : Ω →ₐ[H] Λ)
+    (z : Pt ≃ (Res × Signs)) (hz : sec8_translates M s m h z)
+    (e : SignedOrbits I S ≃ ((Lw ⊗[H] SignedGenericAlgebra ρ) →ₐ[Lw] Λ))
+    (he : ∀ (τ : Gal(Λ/Lw)) (σ : Gal(Ω/H)), (∀ y, j (σ y) = τ (j y)) →
+      ∀ q, e (signedOrbitAction I S (ρ σ) q) = τ.toAlgHom.comp (e q))
+    (r : Lwˣ → Gal(Λ/Lw)) (hr : IsLocalArtinMap w r) (x : Lwˣ) (P : Pt) :
+    e (SignedOrbits.mk I S (z (((r x).toAlgHom.restrictScalars Rw).comp P))) =
+      (r x).toAlgHom.comp (e (SignedOrbits.mk I S (z P))) := by
+  obtain ⟨ι, hk⟩ := exists_isCompatibleCompletion s
+  let := ι.toAlgebra
+  obtain ⟨ξ, ξF, ξJ, u, b, a, _, _, _, _, ha, _, hj, hp, _, hσ⟩ :=
+    localSymbol_signedOrbits M s m hk hI hJ h r hr x
+  obtain ⟨σ, hc, hs⟩ := hσ j ρ hρ
+  obtain ⟨hX, hl⟩ := hp P
+  let t := modulusSigns S ξF ^ adicOrd w (x : Lw)
+  have heq := hz P (((r x).toAlgHom.restrictScalars Rw).comp P) a t hX (by rw [hj]; exact hl)
+  rw [← he (r x) σ hc, hs, heq, ha]
+  rfl
+
+private theorem sec8_localEtale (h : IsLocalSignedScheme M s m J S U label β α) :
+    Module.Finite Rw (D ⊗[Rw] U) ∧ Module.Flat Rw (D ⊗[Rw] U) ∧
+    Algebra.Etale Lw (Lw ⊗[Rw] (D ⊗[Rw] U)) := by
+  obtain ⟨b⟩ := M.divisionAlgebra_basis s m
+  have : Module.Free Rw D := Module.Free.of_basis b
+  have : Module.Finite Rw D := Module.Finite.of_basis b
+  have := h.1
+  have := h.2.1
+  have : Algebra.Etale Lw (Lw ⊗[Rw] D) :=
+    sec8_etaleOfCard ((M.divisionGeneric_card s m).trans (M.divisionGeneric_finrank s m).symm)
+  exact ⟨inferInstance, inferInstance, sec8_tensorEtale⟩
+
+private theorem sec8_comparison (h : IsLocalSignedScheme M s m J S U label β α)
+    (hI : I = primeIdeal v ^ (m : ℕ) * J) (hJ : ¬ v.asIdeal ∣ J.val)
+    (hρ : IsSignedRealization I S g ρ) (j : Ω →ₐ[H] Λ)
+    (z : Pt ≃ (Res × Signs)) (hz : sec8_translates M s m h z)
+    (e : SignedOrbits I S ≃ ((Lw ⊗[H] SignedGenericAlgebra ρ) →ₐ[Lw] Λ))
+    (he : ∀ (τ : Gal(Λ/Lw)) (σ : Gal(Ω/H)), (∀ y, j (σ y) = τ (j y)) →
+      ∀ q, e (signedOrbitAction I S (ρ σ) q) = τ.toAlgHom.comp (e q))
+    (hB : Algebra.Etale Lw (Lw ⊗[H] SignedGenericAlgebra ρ)) :
+    ∃ E : (Lw ⊗[Rw] invariantLocalOrder M s m α) ≃ₐ[Lw] (Lw ⊗[H] SignedGenericAlgebra ρ),
+      ∀ P : Pt, e (SignedOrbits.mk I S (z P)) =
+        (AlgHom.liftEquiv Rw Lw _ Λ (P.comp (invariantLocalOrder M s m α).val)).comp
+          E.symm.toAlgHom := by
+  have : IsAlgClosed Λ := IsAlgClosure.isAlgClosed Lw
+  obtain ⟨hf, hflat, het⟩ := sec8_localEtale M s m h
+  let f := e ∘ SignedOrbits.mk I S ∘ z
+  have hs : Function.Surjective f := e.surjective.comp
+    ((SignedOrbits.mk_surjective I S).comp z.surjective)
+  have hg := sec8_mark_equivariance w f (sec8_symbolPoints M s m h hI hJ hρ j z hz e he)
+  exact sec8_markOfPoints α _ (mem_invariantLocalOrder_iff M s m α) f hs
+    (fun P Q ↦ e.injective.eq_iff.trans (sec8_orbitFibres M s m h z hz P Q)) hg
+
+private theorem sec8_liftCoordinates (h : IsLocalSignedScheme M s m J S U label β α)
+    (P₀ : DivPt) (d : DivPt ≃ (𝓞 F ⧸ pₘ))
+    (hd : ∀ Q a, d Q = Ideal.Quotient.mk pₘ a ↔ IsScalarDivisionPoint M s m Λ a P₀ Q)
+    (z : Pt ≃ (Res × Signs))
+    (hz : ∀ P r t, z P = (Ideal.Quotient.mk I.val r, t) ↔
+      d leftPt(P) = Ideal.Quotient.mk pₘ r ∧ label redPt(h,P) = (Ideal.Quotient.mk J.val r, t))
+    (ε : integralClosure Rw Λ →ₐ[Rw] kbar)
+    (hε : ∀ P : U →ₐ[Rw] Λ, ∀ b, ∃ hb : P b ∈ integralClosure Rw Λ,
+      ε ⟨P b, hb⟩ = localSignedReduction h.1 h.2.1 P b)
+    (T : Pt) (a : 𝓞 F) (Q : DivPt) (hQ : ∀ d : D, Q (1 ⊗ₜ[Rw] d) = T (d ⊗ₜ[Rw] 1))
+    (ha : IsScalarDivisionPoint M s m Λ a P₀ Q) (P : U →ₐ[Rw] kbar)
+    (hP : ∀ b : U, ∃ hb : T (1 ⊗ₜ[Rw] b) ∈ integralClosure Rw Λ, ε ⟨T (1 ⊗ₜ[Rw] b), hb⟩ = P b)
+    (r : 𝓞 F) (hr : r - a ∈ pₘ) (hl : (label P).1 = Ideal.Quotient.mk J.val r) :
+    z T = (Ideal.Quotient.mk I.val r, (label P).2) := by
+  have hdQ : leftPt(T) = Q := (AlgHom.liftEquiv Rw Lw D Λ).eq_symm_apply.mp
+    (AlgHom.ext fun b ↦ (hQ b).symm)
+  have hp : redPt(h,T) = P := by
+    refine AlgHom.ext fun b ↦ ?_
+    obtain ⟨_, hb⟩ := hε (T.comp Algebra.TensorProduct.includeRight) b
+    obtain ⟨_, hb'⟩ := hP b
+    exact hb.symm.trans hb'
+  rw [hz, hdQ, hp]
+  exact ⟨((hd _ _).mpr ha).trans (Ideal.Quotient.eq.mpr hr).symm, Prod.ext hl rfl⟩
+
+end Sec8Coordinates
+
 section Marking
 
 variable {F : Type uF} {H : Type uH} [Field F] [NumberField F] [Field H] [NumberField H]
@@ -304,10 +1233,24 @@ local notation "Lw" => w.adicCompletion H
 local notation "Rw" => w.adicCompletionIntegers H
 local notation "D" => PowerSeries Rw ⧸ M.divisionIdeal s m
 
-/-- Paper: Complete Lemma III.2.6.4.2, (III.2.6.4.2), p. 276. For I = 𝔭^m J, a choice of generator of the geometric
-𝔭^m-division module identifies the generic fibre of the invariant order with the generic
+/-- Paper: Complete Lemma III.2.6.4.2, (III.2.6.4.2), p. 276. For I = 𝔭^m J, a choice of generator of the
+geometric 𝔭^m-division module identifies the generic fibre of the invariant order with the generic
 algebra over L: R_w ⊗_{𝒪_L} L ≃ Q_{I,S} ⊗_H L, for the generic algebra of any realization
-ρ_{I,S}. This includes the residue characteristics dividing |E_{I,S}|. -/
+ρ_{I,S}. This includes the residue characteristics dividing |E_{I,S}|.
+
+The isomorphism is pinned as in the printed proof. Fix an algebraic closure `Λ` of L = H_w with an
+H-embedding `j : H̄ ↪ Λ`, a reduction `ε` of the integral closure of 𝒪_L in `Λ` onto the geometric
+special point `k̄`, and a generator `P₀` of the geometric 𝔭^m-division module (every geometric point
+of `D` is `[a] P₀`). A geometric point `R` of `R_w ⊗ L` lifts to a geometric point `Pt` of
+`D ⊗ U`, of the form `([a] P₀, P)`, with label `(y, t) = label P` of the unramified factors; the
+Chinese remainder theorem turns `(a, y)` into a residue `r` modulo `I`, and `(r, t)` is the signed
+point of `(A/I) × Σ_S`. The conclusion supplies a bijection `B` from the E_{I,S}-orbits of
+`(A/I) × Σ_S` (`B x = B y` exactly when a global unit takes `x` to `y`) onto the geometric points of
+`Q_{I,S} ⊗_H L`, sending the orbit of `(r, t)` to the image of `R` under the isomorphism, and
+equivariant for the global ray character: if `τ ∈ Gal(Λ/L)` restricts along `j` to `σ ∈ Gal(H̄/H)`
+with `ρ_{I,S}(σ) = [(b, t₀)]`, then `τ` takes the orbit of `x` to that of `(b, t₀) x`
+(Proposition III.2.6.2.1). The data `Λ, j, ε, P₀` are existentially quantified: they are auxiliary
+choices of the proof, and any two choices are conjugate. -/
 theorem invariantLocalOrder_genericMarking {U : Type*} [CommRing U] [Algebra Rw U]
     {label : (U →ₐ[Rw] AlgebraicClosure (IsLocalRing.ResidueField Rw)) ≃
       ((𝓞 F ⧸ J.val) × (S → SignTypeˣ))} {β : (𝓞 F)ˣ →* (U ≃ₐ[Rw] U)}
@@ -315,8 +1258,57 @@ theorem invariantLocalOrder_genericMarking {U : Type*} [CommRing U] [Algebra Rw 
     (h : IsLocalSignedScheme M s m J S U label β α) (I : (Ideal (𝓞 F))⁰)
     (hI : I = primeIdeal v ^ (m : ℕ) * J) (hJ : ¬ v.asIdeal ∣ J.val)
     {ρ : Gal(Ω/H) →* SignedResidueClass I S} (hρ : IsSignedRealization I S g ρ) :
-    Nonempty ((Lw ⊗[Rw] invariantLocalOrder M s m α) ≃ₐ[Lw] (Lw ⊗[H] SignedGenericAlgebra ρ)) := by
-  sorry
+    ∃ (Λ : Type uH) (_ : Field Λ) (_ : Algebra Lw Λ) (_ : IsAlgClosure Lw Λ)
+      (_ : Algebra H Λ) (_ : IsScalarTower H Lw Λ) (_ : Algebra Rw Λ)
+      (_ : IsScalarTower Rw Lw Λ) (j : Ω →ₐ[H] Λ)
+      (ε : integralClosure Rw Λ →ₐ[Rw] AlgebraicClosure (IsLocalRing.ResidueField Rw))
+      (_ : Function.Surjective ε)
+      (P₀ : (Lw ⊗[Rw] D) →ₐ[Lw] Λ) (_ : ∀ Q : (Lw ⊗[Rw] D) →ₐ[Lw] Λ,
+        ∃ a : 𝓞 F, IsScalarDivisionPoint M s m Λ a P₀ Q)
+      (e : (Lw ⊗[Rw] invariantLocalOrder M s m α) ≃ₐ[Lw] (Lw ⊗[H] SignedGenericAlgebra ρ))
+      (B : ((𝓞 F ⧸ I.val) × (S → SignTypeˣ)) → ((Lw ⊗[H] SignedGenericAlgebra ρ) →ₐ[Lw] Λ)),
+      Function.Surjective B ∧
+      (∀ x y, B x = B y ↔ ∃ u : (𝓞 F)ˣ,
+        y = ((signedUnitHom I S u).1.val * x.1, (signedUnitHom I S u).2 * x.2)) ∧
+      (∀ (x : (𝓞 F ⧸ I.val) × (S → SignTypeˣ)) (bt : (𝓞 F ⧸ I.val)ˣ × (S → SignTypeˣ))
+        (τ : Λ ≃ₐ[Lw] Λ) (σ : Gal(Ω/H)), (∀ y, j (σ y) = τ (j y)) →
+        ρ σ = QuotientGroup.mk bt →
+        B ((bt.1 : 𝓞 F ⧸ I.val) * x.1, bt.2 * x.2) = τ.toAlgHom.comp (B x)) ∧
+      ∀ (R : (Lw ⊗[Rw] invariantLocalOrder M s m α) →ₐ[Lw] Λ) (Pt : (D ⊗[Rw] U) →ₐ[Rw] Λ),
+        (∀ y : invariantLocalOrder M s m α, Pt (y : D ⊗[Rw] U) = R (1 ⊗ₜ[Rw] y)) →
+        ∀ (a : 𝓞 F) (Q : (Lw ⊗[Rw] D) →ₐ[Lw] Λ), (∀ d : D, Q (1 ⊗ₜ[Rw] d) = Pt (d ⊗ₜ[Rw] 1)) →
+        IsScalarDivisionPoint M s m Λ a P₀ Q →
+        ∀ (P : U →ₐ[Rw] AlgebraicClosure (IsLocalRing.ResidueField Rw)),
+        (∀ b : U, ∃ hb : Pt (1 ⊗ₜ[Rw] b) ∈ integralClosure Rw Λ,
+          ε ⟨Pt (1 ⊗ₜ[Rw] b), hb⟩ = P b) →
+        ∀ r : 𝓞 F, r - a ∈ v.asIdeal ^ (m : ℕ) →
+          (label P).1 = Ideal.Quotient.mk J.val r →
+          B (Ideal.Quotient.mk I.val r, (label P).2) = R.comp e.symm.toAlgHom := by
+  let Λ := AlgebraicClosure Lw
+  let j : Ω →ₐ[H] Λ := IsAlgClosed.lift
+  obtain ⟨ε, hε, hred⟩ := sec8_specialPoint (Λ := Λ) h.1 h.2.1
+  obtain ⟨P₀, hg, d, hd⟩ := sec8_divLabels (Λ := Λ) M s m
+  obtain ⟨z, hz⟩ := sec8_coordinates M s m h hI hJ d
+  obtain ⟨hB, e, he⟩ := sec8_globalPoints (L := Lw) hρ j
+  obtain ⟨E, hE⟩ := sec8_comparison M s m h hI hJ hρ j z
+    (sec8_translation M s m h P₀ d hd z hz) e he hB
+  refine ⟨Λ, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, j, ε, hε, P₀, hg, E, e ∘ SignedOrbits.mk I S,
+    e.surjective.comp (SignedOrbits.mk_surjective I S), ?_, ?_, ?_⟩
+  · intro x y
+    rw [Function.comp_apply, Function.comp_apply, e.injective.eq_iff, SignedOrbits.mk_eq_mk_iff]
+    exact exists_congr fun _ ↦ eq_comm
+  · intro x bt τ σ hc hσ
+    have ht := he τ σ hc (SignedOrbits.mk I S x)
+    rw [hσ] at ht
+    exact ht
+  · intro R T hT a Q hQ ha P hP r hr hl
+    have hzT := sec8_liftCoordinates M s m h P₀ d hd z hz ε hred T a Q hQ ha P hP r hr hl
+    have hR : AlgHom.liftEquiv Rw Lw _ Λ (T.comp (invariantLocalOrder M s m α).val) = R :=
+      (AlgHom.liftEquiv Rw Lw _ Λ).eq_symm_apply.mp (AlgHom.ext hT)
+    rw [Function.comp_apply, ← hzT]
+    exact (hE T).trans (congrArg (fun f : (Lw ⊗[Rw] invariantLocalOrder M s m α) →ₐ[Lw] Λ ↦
+      f.comp E.symm.toAlgHom) hR)
 
 end Marking
 
@@ -371,8 +1363,11 @@ private theorem sec8_integralClosure_completion_field {R K L : Type*} [CommRing 
   exact (IsIntegralClosure.algebraMap_equiv V (Ow i) (Lw i) (integralClosure V (Lw i))
     (eV (1 ⊗ₜ[R] s) i)).trans (congrFun hc.symm i)
 
-/-- Completion commutes with integral closure in a finite étale generic algebra. -/
-private theorem sec8_integralClosure_completion {R K E : Type*} [CommRing R]
+/-- Paper: Complete Lemma III.2.6.4.4, p. 276. Completion commutes with integral closure in a finite
+étale generic algebra: for a finite étale `K`-algebra `E` and a place `w` of the Dedekind domain
+`R`, the completed integral closure `𝒪_w ⊗_R integralClosure R E` is `𝒪_w`-isomorphic to the
+integral closure of `𝒪_w` in `K_w ⊗_K E`, compatibly with the inclusion of `integralClosure R E`. -/
+theorem sec8_integralClosure_completion {R K E : Type*} [CommRing R]
     [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing E] [Algebra K E]
     [Algebra R E] [IsScalarTower R K E] [Algebra.Etale K E] (w : HeightOneSpectrum R) :
     ∃ e : (w.adicCompletionIntegers K ⊗[R] integralClosure R E) ≃ₐ[w.adicCompletionIntegers K]
@@ -1319,8 +2314,9 @@ private theorem sec8_localModel (hρ : IsSignedRealization I S g ρ)
   obtain ⟨s⟩ := localGround_nonempty g h
   obtain ⟨U, _, _, l, β, α, ha⟩ := exists_isLocalSignedScheme M s m J S hj
   obtain ⟨hf, hfr⟩ := invariantLocalOrder_finite_free M s m J S ha
-  refine ⟨invariantLocalOrder M s m α, inferInstance, inferInstance, hf, hfr,
-    invariantLocalOrder_genericMarking M s m J S ha I hi hj hρ, ?_⟩
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, e, _⟩ :=
+    invariantLocalOrder_genericMarking M s m J S ha I hi hj hρ
+  refine ⟨invariantLocalOrder M s m α, inferInstance, inferInstance, hf, hfr, ⟨e⟩, ?_⟩
   intro X _ _ e v' s' m' J' hi' hj'
   have hv : v' = v := HeightOneSpectrum.ext s'.liesOver.over
   subst v'

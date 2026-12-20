@@ -96,6 +96,12 @@ instance instSheafRestrictScalarsAdditive {X : Scheme.{0}} {Λ₁ Λ₂ : Type} 
     intro _ _ _ _
     exact InducedCategory.hom_ext (NatTrans.ext (funext fun _ ↦ rfl))
 
+/-- Compute restriction of scalars by postcomposition on the underlying presheaf. -/
+theorem sheafRestrictScalars_def {X : Scheme.{0}} {Λ₁ Λ₂ : Type} [CommRing Λ₁] [CommRing Λ₂]
+    (φ : Λ₁ →+* Λ₂) :
+    sheafRestrictScalars (X := X) φ =
+      sheafCompose X.smallEtaleTopology (ModuleCat.restrictScalars.{1, 1, 1} (uliftRingHom φ)) := by rfl
+
 section CompletionFunctoriality
 
 variable {Λ : Type*} [CommRing Λ]
@@ -207,6 +213,38 @@ theorem derivedPairCompletionMapF_comp (t₁ t₂ : Λ) {K L P : CochainComplex 
     ← CochainComplex.mappingCone.map_comp]
   apply congrArg ((shiftFunctor (CochainComplex 𝒜 ℤ) (-1 : ℤ)).map)
   congr 1
+
+/-- Compute the single cone map without fixing a proof of the scalar square. -/
+theorem derivedElemStageMap_def (t : Λ) {K L : CochainComplex 𝒜 ℤ} (f : K ⟶ L) (m : ℕ) :
+    ∃ h, derivedElemStageMap t f m = CochainComplex.mappingCone.map
+      ((t ^ (m + 1)) • 𝟙 K) ((t ^ (m + 1)) • 𝟙 L) f f h :=
+  ⟨derivedElemStageMap_sq t f m, rfl⟩
+
+/-- Compute the double cone map in terms of the first cone map. -/
+theorem derivedPairStageMap_def (a b : Λ) {K L : CochainComplex 𝒜 ℤ} (f : K ⟶ L) (m : ℕ) :
+    ∃ h, derivedPairStageMap a b f m = CochainComplex.mappingCone.map
+      ((b ^ (m + 1)) • 𝟙 (derivedElemStage a K m)) ((b ^ (m + 1)) • 𝟙 (derivedElemStage a L m))
+      (derivedElemStageMap a f m) (derivedElemStageMap a f m) h :=
+  ⟨derivedPairStageMap_sq a b f m, rfl⟩
+
+/-- Compute the Milnor map as a shifted map of cones on the products of stages. -/
+theorem derivedPairCompletionMapF_def (a b : Λ) {K L : CochainComplex 𝒜 ℤ} (f : K ⟶ L) :
+    ∃ h, derivedPairCompletionMapF a b f =
+      (CochainComplex.mappingCone.map (derivedPairOneMinusShift a b K)
+        (derivedPairOneMinusShift a b L) (Limits.Pi.map (derivedPairStageMap a b f))
+        (Limits.Pi.map (derivedPairStageMap a b f)) h)⟦(-1 : ℤ)⟧' :=
+  ⟨derivedPairCompletionMapF_sq a b f, rfl⟩
+
+/-- The map on principal completions is induced by the scalar square at each stage. -/
+theorem derivedElemCompletionMapF_def (t : Λ) {K L : CochainComplex 𝒜 ℤ} (f : K ⟶ L) :
+    let g : ∀ n, derivedElemStage t K n ⟶ derivedElemStage t L n :=
+      fun _ ↦ CochainComplex.mappingCone.map _ _ f f (by
+        simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id])
+    derivedElemCompletionMapF t f =
+      (CochainComplex.mappingCone.map (derivedElemOneMinusShift t K)
+        (derivedElemOneMinusShift t L) (Limits.Pi.map g) (Limits.Pi.map g)
+        (by exact derivedElemCompletionMapF_sq t f))⟦(-1 : ℤ)⟧' := by
+  rfl
 
 end CompletionFunctoriality
 

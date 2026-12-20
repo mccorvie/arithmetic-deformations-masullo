@@ -1,0 +1,44 @@
+module
+
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+public import Mathlib.Order.KrullDimension
+public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
+public import Mathlib.RingTheory.KrullDimension.Polynomial
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
+public import StacksFrontier.AlgebraicGeometry.AmpleBridge.Basic
+public import StacksFrontier.AlgebraicGeometry.AmplePullback.Basic
+public import StacksFrontier.AlgebraicGeometry.DeRham.SchemeComplex
+public import StacksFrontier.AlgebraicGeometry.Descent.FpqcDescentProperties.NoetherianNormalDecomposition
+public import StacksFrontier.AlgebraicGeometry.Frobenius
+public import StacksFrontier.AlgebraicGeometry.FundamentalGroup.MorphismMap
+public import StacksFrontier.AlgebraicGeometry.Morphisms.CohenMacaulay.FibreStalk
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Flat.PointwiseOpenLocus
+public import StacksFrontier.AlgebraicGeometry.Morphisms.Proper.LocallyProjective
+public import StacksFrontier.AlgebraicGeometry.Picard.SmoothCurveLocalDimension
+public import StacksFrontier.AlgebraicGeometry.ProjAmple.Basic
+public import StacksFrontier.AlgebraicGeometry.ProjCoherentCohomologyFinite.Basic
+public import StacksFrontier.AlgebraicGeometry.ProjCoherentCohomologyFinite.ProjectiveMorphism
+public import StacksFrontier.AlgebraicGeometry.ProjTwistPowers.Basic
+public import StacksFrontier.AlgebraicGeometry.ProjectiveSpace.Cohomology.CoefficientScalars
+public import StacksFrontier.AlgebraicGeometry.ProjectiveSpace.Cohomology.SerreComputation
+public import StacksFrontier.AlgebraicGeometry.ProjectiveSpace.Cohomology.TwistCohomologyMonomial
+public import StacksFrontier.AlgebraicGeometry.ProjectiveSpace.Dimension.Basic
+public import StacksFrontier.AlgebraicGeometry.ProjectiveSpaceSections.HomogeneousRescale
+public import StacksFrontier.AlgebraicGeometry.ProjectiveSpaceSections.UnitRescale
+public import StacksFrontier.AlgebraicGeometry.Properties.Regular
+public import StacksFrontier.AlgebraicGeometry.PullbackInvertible.Basic
+public import StacksFrontier.AlgebraicGeometry.QuasiProjective.HProjective
+public import StacksFrontier.AlgebraicGeometry.TwistChartLocality.ChartGamma
+public import StacksFrontier.AlgebraicGeometry.Variety.Defs.Dimension.Formula
+public import StacksFrontier.AlgebraicGeometry.Variety.Defs.Dimension.NoetherianFibre
+public import StacksFrontier.AlgebraicGeometry.Variety.Defs.Dimension.NonemptyOpen
+public import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.IrreducibleSeparablyClosed
+public import StacksFrontier.AlgebraicGeometry.Variety.Geometrically.Reduced
+public import StacksFrontier.AlgebraicGeometry.Variety.Smooth.GeometricallyRegularNormal
+public import StacksFrontier.AlgebraicGeometry.Variety.Smooth.Regular
+public import StacksFrontier.RingTheory.Flat.FibrewiseCriterion
+
+/-! Proof-only imports for Appendix B, §B.5. -/

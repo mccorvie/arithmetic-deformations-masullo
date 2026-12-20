@@ -254,6 +254,293 @@ theorem affine_line_witness :
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hnz⟩ := FramedPresentation.permutation_witness
   exact ⟨hφ, I, hI, hs X φ hφ, hnz, hIdeal_sq_lt⟩
 
+section RestrictionHelpers
+
+local notation "P[" n "]" => MvPolynomial (Fin n) S
+
+/-- The polynomial variable at a retained index augments to the chart parameter. -/
+private theorem sw341_03_aug_coord {R : Type} [CommRing R] [Algebra S R] {d : ℕ}
+    {g : Chart S R d} (T : FramedPresentation g) (i : Fin d) :
+    T.data.ε (MvPolynomial.X (T.coord i)) = g.map (MvPolynomial.X i) := by
+  have h := AlgHom.congr_fun T.extendsChart (MvPolynomial.X i)
+  rwa [AlgHom.comp_apply, MvPolynomial.rename_X] at h
+
+/-- Adjoin lifts of the auxiliary variables. The retained variables can use the corresponding target chart variables. -/
+private theorem sw341_03_coordinate_lift {R R' : CommAlgCat.{0} S} [Nontrivial R']
+    {d : ℕ} (g : Chart S R d) (u : R →ₐ[S] R') (hu : u.toRingHom.Etale)
+    (T : FramedPresentation g) :
+    ∃ (V : FramedPresentation (g.inherit u hu))
+      (l : ParameterLift T.toPolynomialPresentation V.toPolynomialPresentation u),
+      ∀ i, l.vars (T.coord i) = V.coord i := by
+  obtain ⟨U, -⟩ := FramedPresentation.exists_of_chart (g.inherit u hu)
+  choose a ha using fun j : Fin T.vars ↦ U.data.onto (u (T.data.ε (MvPolynomial.X j)))
+  obtain ⟨_, _, V, l, _, _, _, _, hfresh, _, hcoord⟩ := T.adjoin_lift U u a ha false
+  let v : Fin T.vars → Fin V.vars := fun j ↦
+    if hj : j ∈ Set.range T.coord then V.coord hj.choose else l.vars j
+  have hv₁ (j : Fin T.vars) (hj : j ∈ Set.range T.coord) : v j = V.coord hj.choose :=
+    dite_eq_left hj
+  have hv₂ (j : Fin T.vars) (hj : j ∉ Set.range T.coord) : v j = l.vars j :=
+    dite_eq_right hj
+  have hdisjoint (i : Fin d) (j : Fin T.vars) : V.coord i ≠ l.vars j := by
+    intro hEq
+    have hVal := congrArg Fin.val hEq
+    rw [hcoord i, hfresh j] at hVal
+    have hi := (U.coord i).isLt
+    simp only [Fin.val_natAdd, Fin.val_castAdd] at hVal
+    omega
+  have hvinj : Function.Injective v := by
+    intro j k hjk
+    by_cases hj : j ∈ Set.range T.coord <;> by_cases hk : k ∈ Set.range T.coord
+    · rw [hv₁ j hj, hv₁ k hk] at hjk
+      exact hj.choose_spec.symm.trans ((congrArg T.coord (V.coord.injective hjk)).trans hk.choose_spec)
+    · rw [hv₁ j hj, hv₂ k hk] at hjk
+      exact (hdisjoint _ _ hjk).elim
+    · rw [hv₂ j hj, hv₁ k hk] at hjk
+      exact (hdisjoint _ _ hjk.symm).elim
+    · rw [hv₂ j hj, hv₂ k hk] at hjk
+      exact l.vars.injective hjk
+  refine ⟨V, ⟨⟨v, hvinj⟩, ?_⟩, fun i ↦ ?_⟩
+  · apply MvPolynomial.algHom_ext
+    intro j
+    simp only [AlgHom.comp_apply, MvPolynomial.rename_X, Function.Embedding.coeFn_mk]
+    by_cases hj : j ∈ Set.range T.coord
+    · rw [hv₁ j hj, sw341_03_aug_coord, Chart.inherit_map, AlgHom.comp_apply,
+        ← congrArg MvPolynomial.X hj.choose_spec, sw341_03_aug_coord]
+    · rw [hv₂ j hj]
+      simpa only [AlgHom.comp_apply, MvPolynomial.rename_X] using
+        AlgHom.congr_fun l.over (MvPolynomial.X j)
+  · let hi : T.coord i ∈ Set.range T.coord := ⟨i, rfl⟩
+    exact (hv₁ _ hi).trans (congrArg V.coord (T.coord.injective hi.choose_spec))
+
+private theorem sw341_03_evalOne_map {A B : Type} [CommRing A] [CommRing B]
+    [Algebra S A] [Algebra S B] {I : Ideal A} {J : Ideal B} (f : A →ₐ[S] B)
+    (hf : I ≤ J.comap f) (x : AdicCompletion I A) :
+    AdicCompletion.evalOneₐ J (AdicCompletion.mapₐ f hf x) =
+      Ideal.quotientMap J f.toRingHom hf (AdicCompletion.evalOneₐ I x) := by
+  rw [← AdicCompletion.factorₐ_evalₐ_one, AdicCompletion.evalₐ_mapₐ,
+    ← AdicCompletion.factorₐ_evalₐ_one I x]
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ I 1 x)
+  rw [← ha, Ideal.Quotient.factor_mk, Ideal.quotientMap_mk, Ideal.Quotient.factor_mk]
+  rfl
+
+/-- Formally étale uniqueness on the original ring at each precision extends to the completed ring. -/
+private theorem sw341_03_section_ext {R B : Type} [CommRing R] [CommRing B]
+    [Algebra S R] [Algebra S B] {d : ℕ} (g : Chart S R d)
+    (I : Ideal B) (hh : algebraMap S B h ∈ I)
+    (f f' : AdicCompletion (hIdeal R) R →ₐ[S] AdicCompletion I B)
+    (hc : ∀ i, f (g.coord i) = f' (g.coord i))
+    (hred : ∀ x : R, AdicCompletion.evalOneₐ I (f (algebraMap R _ x)) =
+      AdicCompletion.evalOneₐ I (f' (algebraMap R _ x))) :
+    f = f' := by
+  let J := I.map (algebraMap B (AdicCompletion I B))
+  have : IsHausdorff J (AdicCompletion I B) :=
+    IsHausdorff.map_algebraMap_iff.2 (inferInstance : IsHausdorff I (AdicCompletion I B))
+  have hmap (w : AdicCompletion (hIdeal R) R →ₐ[S] AdicCompletion I B) :
+      (hIdeal R).map (algebraMap R _) ≤ J.comap w.toRingHom := by
+    refine Ideal.map_le_iff_le_comap.mpr (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr ?_))
+    change w (algebraMap R _ (algebraMap S R h)) ∈ J
+    rw [← IsScalarTower.algebraMap_apply, AlgHom.commutes, IsScalarTower.algebraMap_apply S B]
+    exact Ideal.mem_map_of_mem _ hh
+  apply AlgHom.toRingHom_injective
+  refine AdicCompletion.ringHom_ext (J := J) (Submodule.fg_span_singleton _) (hmap f) (hmap f') ?_
+  refine RingHom.ext fun x ↦ AdicCompletion.ext_evalₐ fun n ↦ ?_
+  let z := fun w : AdicCompletion (hIdeal R) R →ₐ[S] AdicCompletion I B ↦
+    w.comp (IsScalarTower.toAlgHom S R (AdicCompletion (hIdeal R) R))
+  let q := fun n ↦ (AdicCompletion.evalₐ I n).restrictScalars S
+  have hlevel : ∀ m, (q (m + 1)).comp (z f) = (q (m + 1)).comp (z f') := by
+    intro m
+    let p := Ideal.Quotient.factor (Ideal.pow_le_self m.succ_ne_zero : I ^ (m + 1) ≤ I)
+    have hp : IsNilpotent (RingHom.ker p) := by
+      refine ⟨m + 1, ?_⟩
+      rw [Ideal.zero_eq_bot, Ideal.Quotient.factor_ker, ← Ideal.map_pow]
+      exact Ideal.map_mk_eq_bot_of_le le_rfl
+    let a := (q (m + 1)).comp (z f)
+    let b := (q (m + 1)).comp (z f')
+    have hab : a.comp g.map = b.comp g.map := by
+      apply MvPolynomial.algHom_ext
+      intro i
+      exact congrArg (q (m + 1)) (hc i)
+    let : Algebra P[d] R := g.map.toRingHom.toAlgebra
+    let : Algebra.Etale P[d] R := g.etale.toAlgebra
+    let : Algebra P[d] (B ⧸ I ^ (m + 1)) := (a.comp g.map).toRingHom.toAlgebra
+    let a' : R →ₐ[P[d]] (B ⧸ I ^ (m + 1)) := { a.toRingHom with commutes' := fun _ ↦ rfl }
+    let b' : R →ₐ[P[d]] (B ⧸ I ^ (m + 1)) :=
+      { b.toRingHom with commutes' := fun i ↦ (AlgHom.congr_fun hab i).symm }
+    have hfactor (y : AdicCompletion I B) : p (q (m + 1) y) = AdicCompletion.evalOneₐ I y := by
+      change Ideal.Quotient.factor _ (AdicCompletion.evalₐ I (m + 1) y) = _
+      rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐ m.succ_pos y,
+        Ideal.Quotient.factor_comp_apply]
+    have he : a' = b' := Algebra.FormallyUnramified.ext' p hp a' b' fun y ↦ by
+      change p (q (m + 1) (f (algebraMap R _ y))) = p (q (m + 1) (f' (algebraMap R _ y)))
+      rw [hfactor, hfactor, hred]
+    exact AlgHom.ext fun y ↦ AlgHom.congr_fun he y
+  cases n with
+  | zero =>
+    have : Subsingleton (B ⧸ I ^ 0) := by
+      exact Ideal.Quotient.subsingleton_iff.mpr ((pow_zero I).trans Ideal.one_eq_top)
+    exact Subsingleton.elim _ _
+  | succ n => exact AlgHom.congr_fun (hlevel n) x
+
+/-- A parameter lift preserving the chart variables commutes with the completed coefficient sections. -/
+private theorem sw341_03_section_natural {R R' : CommAlgCat.{0} S}
+    {d : ℕ} (g : Chart S R d) (u : R →ₐ[S] R') (hu : u.toRingHom.Etale)
+    (T : FramedPresentation g) (V : FramedPresentation (g.inherit u hu))
+    (l : ParameterLift T.toPolynomialPresentation V.toPolynomialPresentation u)
+    (hl : ∀ i, l.vars (T.coord i) = V.coord i) (x : AdicCompletion (hIdeal R) R) :
+    l.ordinaryMap (T.sectionMap x) = V.sectionMap (Chart.completedCoeff u x) := by
+  have hh : algebraMap S P[V.vars] h ∈ V.ordinaryIdeal := Ideal.mem_sup_left (Ideal.subset_span rfl)
+  have hφ : l.ordinaryMap.comp T.sectionMap = V.sectionMap.comp (Chart.completedCoeff u) := by
+    refine sw341_03_section_ext g _ hh _ _ (fun i ↦ ?_) (fun y ↦ ?_)
+    · have hc (i : Fin d) : Chart.completedCoeff u (g.coord i) = (g.inherit u hu).coord i := by
+        rw [Chart.coord, Chart.coord, Chart.completedCoeff_algebraMap, Chart.inherit_map, AlgHom.comp_apply]
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, T.sectionMap_spec.1, hc, V.sectionMap_spec.1,
+        ParameterLift.ordinaryMap, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply,
+        AdicCompletion.mapₐ_of, MvPolynomial.rename_X, hl, AdicCompletion.algebraMap_apply,
+        Algebra.algebraMap_self_apply]
+    · obtain ⟨p, rfl⟩ := T.data.onto y
+      have hq : V.data.ε (MvPolynomial.rename l.vars p) = u (T.data.ε p) :=
+        AlgHom.congr_fun l.over p
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, Chart.completedCoeff_algebraMap,
+        ← hq, V.sectionMap_spec.2, ParameterLift.ordinaryMap, sw341_03_evalOne_map,
+        T.sectionMap_spec.2]
+      rfl
+  exact AlgHom.congr_fun hφ x
+
+private theorem sw341_03_sorted_wedge {r n : ℕ} {v : Fin r → Fin n}
+    (hv : Function.Injective v) :
+    ∃ (K : Fin r ↪o Fin n) (σ : Equiv.Perm (Fin r)), v = K ∘ σ := by
+  have hcard : (Finset.univ.image v).card = r := by
+    rw [Finset.card_image_of_injective _ hv, Finset.card_univ, Fintype.card_fin]
+  let e := (Finset.univ.image v).orderIsoOfFin hcard
+  let π : Fin r → Fin r := fun t ↦ e.symm ⟨v t, Finset.mem_image_of_mem v (Finset.mem_univ t)⟩
+  have hπ : Function.Injective π := by
+    intro a b hab
+    exact hv (congrArg Subtype.val (e.symm.injective hab))
+  refine ⟨(Finset.univ.image v).orderEmbOfFin hcard,
+    Equiv.ofBijective π (Finite.injective_iff_bijective.mp hπ), ?_⟩
+  funext t
+  simp only [Function.comp_apply, Equiv.ofBijective_apply, π, ← Finset.coe_orderIsoOfFin_apply,
+    e, OrderIso.apply_symm_apply]
+
+private theorem sw341_03_wedge_permute {B : Type} [AddCommGroup B] [Module S B]
+    {r n : ℕ} (v : Fin r → Fin n) (σ : Equiv.Perm (Fin r)) (b : B) :
+    wedgeForm (v ∘ σ) b = (↑↑(Equiv.Perm.sign σ) : S) • wedgeForm v b := by
+  funext K
+  rw [Pi.smul_apply, wedgeForm_apply, wedgeForm_apply, ← smul_assoc, smul_eq_mul,
+    ← Matrix.det_permute']
+  rfl
+
+private theorem sw341_03_lift_wedge {R R' : CommAlgCat.{0} S}
+    {T : PolynomialPresentation R} {V : PolynomialPresentation R'} {u : R →ₐ[S] R'}
+    (l : ParameterLift T V u) (r : ℕ) (v : Fin r → Fin T.vars) (hv : Function.Injective v)
+    (x : AdicCompletion T.ordinaryIdeal P[T.vars]) :
+    (l.map.f r).hom (wedgeForm v x) = wedgeForm (l.vars ∘ v) (l.ordinaryMap x) := by
+  obtain ⟨K, σ, rfl⟩ := sw341_03_sorted_wedge hv
+  have hK : (l.map.f r).hom (wedgeForm K x) = wedgeForm (l.vars ∘ K) (l.ordinaryMap x) := by
+    funext I
+    rw [wedgeForm_orderEmb, l.map_apply, wedgeForm_apply]
+    rfl
+  let f : ((Fin r ↪o Fin T.vars) → AdicCompletion T.ordinaryIdeal P[T.vars]) →ₗ[S]
+      ((Fin r ↪o Fin V.vars) → AdicCompletion V.ordinaryIdeal P[V.vars]) := (l.map.f r).hom
+  change f (wedgeForm (K ∘ σ) x) = _
+  rw [sw341_03_wedge_permute, map_smul, show f (wedgeForm K x) = _ from hK]
+  exact (sw341_03_wedge_permute (l.vars ∘ K) σ (l.ordinaryMap x)).symm
+
+/-- The maps into the ordinary Jackson complexes commute before applying the coefficient comparison. -/
+private theorem sw341_03_ell_natural {R R' : CommAlgCat.{0} S}
+    {d : ℕ} (g : Chart S R d) (u : R →ₐ[S] R') (hu : u.toRingHom.Etale)
+    (T : FramedPresentation g) (V : FramedPresentation (g.inherit u hu))
+    (l : ParameterLift T.toPolynomialPresentation V.toPolynomialPresentation u)
+    (hl : ∀ i, l.vars (T.coord i) = V.coord i)
+    (hs : ∀ x, l.ordinaryMap (T.sectionMap x) = V.sectionMap (Chart.completedCoeff u x)) :
+    T.ell ≫ l.map = g.restriction u hu ≫ V.ell := by
+  refine HomologicalComplex.hom_ext _ _ fun r ↦ ModuleCat.hom_ext ?_
+  apply LinearMap.pi_ext
+  intro J b
+  have hsingle {A : Type} [Zero A] (c : A) :
+      Pi.single J c = fun K ↦ if K = J then c else 0 := by
+    funext K
+    rw [Pi.single_apply]
+  let basis {A : Type} [Zero A] (c : A) := fun K ↦ if K = J then c else 0
+  have hρ : ((g.restriction u hu).f r).hom (basis b) = basis (Chart.completedCoeff u b) := by
+    funext I
+    refine (g.restriction_apply u hu r (basis b) I).trans ?_
+    dsimp only [basis]
+    split_ifs <;> simp only [map_zero]
+  have hT : (T.ell.f r).hom (basis b) = wedgeForm (T.coord ∘ J) (T.sectionMap b) := by
+    funext I
+    exact T.ell_apply r J I b
+  have hV : (V.ell.f r).hom (basis (Chart.completedCoeff u b)) =
+      wedgeForm (V.coord ∘ J) (V.sectionMap (Chart.completedCoeff u b)) := by
+    funext I
+    exact V.ell_apply r J I (Chart.completedCoeff u b)
+  have hvars : l.vars ∘ (T.coord ∘ J) = V.coord ∘ J := funext fun i ↦ hl (J i)
+  have hmid : (l.map.f r).hom (wedgeForm (T.coord ∘ J) (T.sectionMap b)) =
+      wedgeForm (V.coord ∘ J) (V.sectionMap (Chart.completedCoeff u b)) := by
+    refine (sw341_03_lift_wedge l r _ (T.coord.injective.comp J.injective) _).trans ?_
+    rw [hvars, hs]
+  have hh : (l.map.f r).hom ((T.ell.f r).hom (basis b)) =
+      (V.ell.f r).hom (((g.restriction u hu).f r).hom (basis b)) :=
+    (congrArg (l.map.f r).hom hT).trans
+      (hmid.trans (hV.symm.trans (congrArg (V.ell.f r).hom hρ.symm)))
+  exact (congrArg ((T.ell ≫ l.map).f r).hom (hsingle b)).trans
+    (hh.trans (congrArg ((g.restriction u hu ≫ V.ell).f r).hom (hsingle b).symm))
+
+/-- Evaluate the derived chart map using a lift that preserves the chart variables. -/
+private theorem sw341_03_map_restriction {R R' : CommAlgCat.{0} S} {d : ℕ}
+    (g : Chart S R d) (u : R →ₐ[S] R') (hu : u.toRingHom.Etale) :
+    overHat.map (g.restriction u hu) =
+      AffineChart.map (X := ⟨R, d, g⟩) (Y := ⟨R', d, g.inherit u hu⟩) u := by
+  rcases subsingleton_or_nontrivial R' with hzero | hnontrivial
+  · have hz : IsZero (g.inherit u hu).complex := by
+      rw [IsZero.iff_id_eq_zero]
+      ext i x
+      exact funext fun _ ↦ AdicCompletion.ext fun _ ↦ Subsingleton.elim _ _
+    have : overHat.PreservesZeroMorphisms :=
+      inferInstanceAs (((ADII.ToricPresentation.hCompletion.mapHomologicalComplex (.up ℕ)) ⋙
+        ComplexShape.embeddingUpNat.extendFunctor _ ⋙ DerivedCategory.Q).PreservesZeroMorphisms)
+    exact (overHat.map_isZero hz).eq_of_tgt _ _
+  · have : Nontrivial R := u.toRingHom.domain_nontrivial
+    obtain ⟨T, -⟩ := FramedPresentation.exists_of_chart g
+    obtain ⟨V, l, hl⟩ := sw341_03_coordinate_lift g u hu T
+    have hsec := sw341_03_section_natural g u hu T V l hl
+    have hcochain := sw341_03_ell_natural g u hu T V l hl hsec
+    have := V.isIso_j
+    refine Eq.trans ?_ (AffineChart.map_of_lift
+      (X := ⟨R, d, g⟩) (Y := ⟨R', d, g.inherit u hu⟩) u T V l).symm
+    rw [FramedPresentation.pullback, ← Category.assoc, hcochain, Category.assoc,
+      ← FramedPresentation.j, Functor.map_comp, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+
+private theorem sw341_03_chart_ext {R : Type} [CommRing R] [Algebra S R] {d : ℕ}
+    {g g' : Chart S R d} (hm : g.map = g'.map) : g = g' := by
+  cases g
+  cases g'
+  cases hm
+  rfl
+
+private theorem sw341_03_cast_refl {r d : ℕ} (I : Fin r ↪o Fin d) :
+    I.trans (Fin.castOrderIso (rfl : d = d)).toOrderEmbedding = I := by
+  ext i
+  rfl
+
+private theorem sw341_03_restriction_same_dim {R R' : CommAlgCat.{0} S} {d : ℕ}
+    (g : Chart S R d) (g' : Chart S R' d) (u : R →ₐ[S] R') (hu : u.toRingHom.Etale)
+    (hg : g' = g.inherit u hu) :
+    ∃ (ρ : g.complex ⟶ g'.complex)
+      (α : AdicCompletion (hIdeal R) R →ₐ[S] AdicCompletion (hIdeal R') R'),
+      (∀ x, α (algebraMap R _ x) = algebraMap R' _ (u x)) ∧
+      (∀ r x (I : Fin r ↪o Fin d),
+        ρ.f r x (I.trans (Fin.castOrderIso (rfl : d = d)).toOrderEmbedding) = α (x I)) ∧
+      overHat.map ρ = AffineChart.map (X := ⟨R, d, g⟩) (Y := ⟨R', d, g'⟩) u := by
+  subst g'
+  have hcompare := sw341_03_map_restriction g u hu
+  refine ⟨g.restriction u hu, Chart.completedCoeff u, Chart.completedCoeff_algebraMap u,
+    fun r x I ↦ ?_, hcompare⟩
+  exact (congrArg (((g.restriction u hu).f r).hom x) (sw341_03_cast_refl I)).trans
+    (g.restriction_apply u hu r x I)
+
+end RestrictionHelpers
+
 /-- Paper: Complete Definition A.3.5.4, p. 499. The inherited restriction acts coefficientwise by
 the completed algebra map, retaining the ordered tuple of exterior indices. -/
 theorem inherited_restriction {X Y : AffineChart} (φ : X.ring →ₐ[S] Y.ring) (v : X.dim = Y.dim)
@@ -264,6 +551,15 @@ theorem inherited_restriction {X Y : AffineChart} (φ : X.ring →ₐ[S] Y.ring)
       (∀ x, α (algebraMap X.ring _ x) = algebraMap Y.ring _ (φ x)) ∧
       (∀ r x (I : Fin r ↪o Fin X.dim),
         ρ.f r x (I.trans (Fin.castOrderIso v).toOrderEmbedding) = α (x I)) ∧
-      overHat.map ρ = AffineChart.map (X := X) (Y := Y) φ := by sorry
+      overHat.map ρ = AffineChart.map (X := X) (Y := Y) φ := by
+  rcases X with ⟨R, d, g⟩
+  rcases Y with ⟨R', e, g'⟩
+  dsimp only at v
+  subst e
+  have hg : g.inherit φ _he = g' := by
+    apply sw341_03_chart_ext
+    rw [Chart.inherit_map]
+    exact MvPolynomial.algHom_ext _hc
+  exact sw341_03_restriction_same_dim g g' φ _he hg.symm
 
 end Masullo.ADI.EtaleSite

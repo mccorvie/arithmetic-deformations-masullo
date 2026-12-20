@@ -1,0 +1,4 @@
+module
+
+public import Masullo.PartII.Chapter3.PrimewiseComparisonStructure_Charts
+public import Masullo.PartII.Chapter3.PrimewiseComparisonStructure_Delta

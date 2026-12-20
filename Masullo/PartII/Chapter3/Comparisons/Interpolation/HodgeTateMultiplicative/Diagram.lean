@@ -58,6 +58,11 @@ public def comparisonIso (n : ℕ) :
   NatIso.ofComponents (fun U => (M U).iso n)
     (fun {U V} i => ((M U).iso_map (M V) (R.map i).hom n).symm)
 
+/-- Componentwise formula for the diagram-level Hodge–Tate comparison isomorphism. -/
+public theorem comparisonIso_hom_app (n : ℕ) (U : Sᵒᵖ) :
+    (comparisonIso R M n).hom.app U = ((M U).iso n).hom := by
+  rfl
+
 variable (N p) in
 /-- The wedge product on twisted continuous forms. -/
 public def wedgeAt (U : Sᵒᵖ) (i j : ℕ) :

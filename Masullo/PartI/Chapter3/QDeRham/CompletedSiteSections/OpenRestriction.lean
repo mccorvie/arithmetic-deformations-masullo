@@ -76,7 +76,7 @@ variable (Y : SmSch) (U : Y.obj.Opens)
 /-- The property defining the full subcategory of ambient charts over the open. -/
 @[expose] def inside : ObjectProperty (Index Y) := fun i => i.U.val ≤ U
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Pass to the image affine and transport
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Pass to the image affine and transport
 its generators by the inverse pullback of sections, keeping all other indices. -/
 @[expose] def imageIndex (hu : smoothSchemes U.toScheme) (i : Index ⟨_, hu⟩) : Index Y :=
   ⟨(affineOpensRestrict U i.U).val, generators (U.ι.appIso i.U.val).symm i.V, i.a, i.m, i.n⟩

@@ -1,5 +1,8 @@
 module
 
+public import Masullo.PartIV.Chapter1.LocalChartTorsion_Products
+public import Masullo.PartIV.Chapter1.LocalChartTorsion_Spreading
+public import Mathlib.RingTheory.Unramified.Finite
 public import Mathlib.Analysis.Normed.Field.Dense
 public import Mathlib.GroupTheory.ArchimedeanDensely
 public import Mathlib.Tactic.NormNum

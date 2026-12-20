@@ -98,7 +98,8 @@ theorem layer_exact (_hr : U.RegularEquations) (m : ℕ+) :
     U.exact_weighted_sections _hr m (U.weightedLevel_precision m)
   exact ⟨i, p, hinj, hex, hsurj, fun v x hx n ↦ hi x n v (hx n), hp⟩
 
-/-- Paper: Complete Lemma A.3.3.7, p. 472. Multiplication by h on the two-precision limit is injective. -/
+/-- Paper: Complete Lemma A.3.3.7 and Proposition A.3.3.8, pp. 472–473. Multiplication by h on the
+two-precision limit is injective. -/
 theorem completed_regular (_hr : U.RegularEquations) : IsSMulRegular M hA := by
   simpa only [PNat.val_ofNat, pow_one] using (U.exact_diagonal_sections _hr 1).1
 
@@ -250,8 +251,12 @@ private theorem s3d_mem_weightedLevel_one_iff {Eo : Type*} [CommRing Eo] {N0 : S
       (Submodule.mem_sup_left (Submodule.mem_sup_right (Submodule.smul_mem_pointwise_smul _ _ _
         (s3d_symbolTail_le_weighted_one U N ht))))) (Submodule.mem_sup_right hr)
 
-/-- The precision-one layer is the factorial limit of the classical quotient. -/
-private theorem s3d_layerOne_equiv {Eo : Type*} [CommRing Eo] {N0 : Submodule A V}
+/-- Paper: Complete Lemma A.3.3.5, p. 471. The precision-one layer is the factorial limit of the
+classical quotient: for the classical presentation `V ⧸ (h V + relations) ≃+ Eo` with the
+degree tails `J k` and a system `G` whose levels are `n! • J n`, there is an additive bijection
+`Φ` from the precision-one layer onto `G.limit`, computed on representatives by the classical
+evaluation `e ∘ mkQ`. -/
+theorem s3d_layerOne_equiv {Eo : Type*} [CommRing Eo] {N0 : Submodule A V}
     (hN0 : N0 = hA • (⊤ : Submodule A V) ⊔ U.relations) (e : (V ⧸ N0) ≃+ Eo) (J : ℕ → Ideal Eo)
     (hJ : ∀ k, (fun v ↦ e (N0.mkQ v)) '' (U.symbolTail k : Set V) = (J k : Set Eo))
     (G : System Eo) (hG : ∀ n, G.level n = (n.factorial : Eo) • J n) :
@@ -445,6 +450,278 @@ private theorem s3d_ext_unique (F G : M →ₗ[S] M)
   rw [e1, e2, hFG]
 
 end
+
+section
+
+private theorem hk2_weighted_succ_le (m N : ℕ) : U.weighted (m+1) N ≤ U.weighted m N := by
+  rw [weighted, weighted]
+  refine sup_le ((s3d_smul_le_of_dvd (pow_dvd_pow hA (Nat.le_succ m)) _).trans le_sup_left)
+    (iSup_le fun j ↦ ?_)
+  by_cases hj : j.val < m
+  · exact le_sup_of_le_right
+      (le_iSup (fun t : Fin m ↦ hA ^ t.val • U.symbolTail (N - t.val)) ⟨j.val, hj⟩)
+  · have hjm : j.val = m := by have := j.2; omega
+    exact le_sup_of_le_left (by rw [hjm]; exact smul_mono_right _ le_top)
+
+end
+
+/-- Paper: Complete Lemma A.3.3.5, p. 471. Raising the h-precision shrinks the weighted kernel
+`weightedLevel`, so every layer reduces to the previous one. -/
+theorem weightedLevel_succ_le (m ℓ N : ℕ) :
+    U.weightedLevel (m+1) ℓ N ≤ U.weightedLevel m ℓ N := by
+  rw [weightedLevel, weightedLevel]
+  exact sup_le_sup (sup_le_sup (s3d_smul_le_of_dvd (pow_dvd_pow hA (Nat.le_succ m)) _)
+    (smul_mono_right _ (hk2_weighted_succ_le U m N))) le_rfl
+
+/-- Paper: Complete Lemma A.3.3.5, p. 471. The reduction `Mₘ₊₁ → Mₘ` of layers, given on each
+component by the quotient map between the weighted levels
+`V ⧸ weightedLevel (m+1) (n+1) (n+1) → V ⧸ weightedLevel m (n+1) (n+1)`. The layer index is
+shifted by one in the limit statement `completedModule_equiv_layerLimit` so that only
+positive h-precisions occur. -/
+@[expose] def layerStep (m : ℕ) : U.layer (m+1) →ₗ[A] U.layer m where
+  toFun x := ⟨fun n ↦ Submodule.factor (U.weightedLevel_succ_le m (n+1) (n+1)) (x.val n),
+    fun n ↦ by
+      beta_reduce
+      rw [Submodule.factor_comp_apply, ← x.2 n, Submodule.factor_comp_apply]⟩
+  map_add' x y := Subtype.ext (funext fun n ↦ map_add _ (x.val n) (y.val n))
+  map_smul' a x := Subtype.ext (funext fun n ↦ map_smul _ a (x.val n))
+
+/-- Paper: Complete Lemma A.3.3.5, p. 471. The `n`-th component of the layer reduction is the
+quotient map between the weighted levels at precision `(n+1, n+1)`. -/
+theorem layerStep_val (m : ℕ) (x : U.layer (m+1)) (n : ℕ) :
+    (U.layerStep m x).val n =
+      Submodule.factor (U.weightedLevel_succ_le m (n+1) (n+1)) (x.val n) := by rfl
+
+/-- Paper: Complete Lemma A.3.3.5, p. 471. The tower of positive-precision layers
+`⋯ → Mₘ₊₂ → Mₘ₊₁ → ⋯ → M₁`, as a submodule of the product: families `f m ∈ Mₘ₊₁` with
+`layerStep (m+1) (f (m+1)) = f m`. -/
+@[expose] def layerLimit : Submodule A (∀ m : ℕ, U.layer (m+1)) where
+  carrier := {f | ∀ m, U.layerStep (m+1) (f (m+1)) = f m}
+  add_mem' hf hg m := by simp only [Pi.add_apply, map_add, hf m, hg m]
+  zero_mem' m := by simp only [Pi.zero_apply, map_zero]
+  smul_mem' a f hf m := by simp only [Pi.smul_apply, map_smul, hf m]
+
+/-- Paper: Complete Lemma A.3.3.5, p. 471. Membership in the limit of the layer tower. -/
+theorem mem_layerLimit_iff (f : ∀ m : ℕ, U.layer (m+1)) :
+    f ∈ U.layerLimit ↔ ∀ m, U.layerStep (m+1) (f (m+1)) = f m := by rfl
+
+section
+
+private theorem exl314_realize_surjective : Function.Surjective U.realize := by
+  rw [← LinearMap.range_eq_top, realize, Finsupp.range_linearCombination, eq_top_iff]
+  rintro ⟨x, hx⟩ -
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨ν, rfl⟩ := hx
+    exact Submodule.subset_span ⟨ν, rfl⟩
+  | zero => exact Submodule.zero_mem _
+  | add x y hx hy ihx ihy => exact Submodule.add_mem _ ihx ihy
+  | smul a x hx ihx => exact Submodule.smul_mem _ a ihx
+
+private theorem exl314_tail_eq (N : ℕ) : U.tail N = (U.symbolTail N).map U.realize := by
+  rw [tail, symbolTail, realize, Finsupp.span_image_eq_map_linearCombination]
+
+/-- A symbol whose realization is small for the diagonal precision is small for the
+weighted filtration. -/
+private theorem exl314_mem_weightedLevel (hr : U.RegularEquations) (m n : ℕ) :
+    ∃ k, ∀ v : V, U.realize v ∈ U.level (k+1) (k+1) →
+      v ∈ U.weightedLevel (m+1) (n+1) (n+1) := by
+  obtain ⟨k, hk⟩ := (U.weighted_cofinal m.succPNat).1 n.succPNat n.succPNat
+  refine ⟨max m k, fun v hv ↦ ?_⟩
+  have hv' := U.level_anti (show m+1 ≤ max m k + 1 by omega) (show (k : ℕ) ≤ max m k + 1 by omega) hv
+  rw [level, exl314_tail_eq] at hv'
+  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hv'
+  obtain ⟨c, hc, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hb
+  obtain ⟨t, ht, rfl⟩ := hc
+  obtain ⟨e, he⟩ := U.relations_mod hr m.succPNat
+  have hs : U.realize (v - algebraMap S A (Masullo.ADII.d k) • t) ∈
+      hA ^ (m+1) • (⊤ : Submodule A U.mixedSpan) := by
+    rw [map_sub, map_smul, ← hab, add_sub_cancel_right]
+    exact ha
+  have h0 := (he (v - algebraMap S A (Masullo.ADII.d k) • t)).trans
+    ((Submodule.Quotient.mk_eq_zero _).2 hs)
+  rw [e.map_eq_zero_iff, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
+  have h1 := hk (Submodule.mem_sup_right (Submodule.smul_mem_pointwise_smul _ _ _ ht))
+  have h2 : v - algebraMap S A (Masullo.ADII.d k) • t ∈ U.weightedLevel (m+1) (n+1) (n+1) :=
+    (sup_le_sup_right le_sup_left U.relations :
+      hA ^ (m+1) • (⊤ : Submodule A V) ⊔ U.relations ≤ _) h0
+  have h3 : algebraMap S A (Masullo.ADII.d k) • t ∈ U.weightedLevel (m+1) (n+1) (n+1) :=
+    Submodule.mem_sup_left h1
+  exact sub_add_cancel v (algebraMap S A (Masullo.ADII.d k) • t) ▸ add_mem h2 h3
+
+private theorem exl314_weighted_anti (m : ℕ) {N N' : ℕ} (hN : N ≤ N') :
+    U.weighted m N' ≤ U.weighted m N := by
+  rw [weighted, weighted]
+  exact sup_le_sup le_rfl (iSup_mono fun j ↦ smul_mono_right _
+    (Finsupp.supported_mono fun _ hν ↦ (Nat.sub_le_sub_right hN _).trans hν))
+
+/-- The weighted filtration at h-precision `k+1` refines the diagonal precision `k`. -/
+private theorem exl314_realize_mem_level (hr : U.RegularEquations) (k : ℕ) :
+    ∃ n, ∀ v ∈ U.weightedLevel (k+1) (n+1) (n+1), U.realize v ∈ U.level (k+1) (k+1) := by
+  obtain ⟨ℓ, N, hG⟩ := (U.weighted_cofinal k.succPNat).2 k.succPNat
+  refine ⟨max (ℓ : ℕ) N, fun v hv ↦ ?_⟩
+  have hpow (a : V) (ha : a ∈ hA ^ (k+1) • (⊤ : Submodule A V)) :
+      U.realize a ∈ U.level (k+1) (k+1) := by
+    obtain ⟨b, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 ha
+    rw [map_smul, level]
+    exact Submodule.mem_sup_left (Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top)
+  rw [weightedLevel] at hv
+  obtain ⟨y, hy, r, hrel, rfl⟩ := Submodule.mem_sup.1 hv
+  have hr0 : U.realize r ∈ hA ^ (k+1) • (⊤ : Submodule A U.mixedSpan) := by
+    obtain ⟨e, he⟩ := U.relations_mod hr k.succPNat
+    have h0 := he r
+    rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 (Submodule.mem_sup_right hrel),
+      map_zero, eq_comm, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
+    exact h0
+  have hy' := hG (sup_le_sup le_rfl ((s3d_smul_le_of_dvd (Nat.cast_dvd_cast
+    (Nat.factorial_dvd_factorial (show (ℓ : ℕ) ≤ max (ℓ : ℕ) N + 1 by omega))) _).trans
+      (smul_mono_right _ (exl314_weighted_anti U _ (show (N : ℕ) ≤ max (ℓ : ℕ) N + 1 by omega)))) hy)
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hy'
+  obtain ⟨t, ht, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hb
+  rw [map_add, map_add, map_smul]
+  refine add_mem (add_mem (hpow a ha) ?_) (by rw [level]; exact Submodule.mem_sup_left hr0)
+  rw [level, exl314_tail_eq]
+  exact Submodule.mem_sup_right (Submodule.smul_mem_pointwise_smul _ _ _ ⟨t, ht, rfl⟩)
+
+private theorem exl314_exists_symbol (x : M) (k : ℕ) :
+    ∃ v : V, x.val k = (U.level (k+1) (k+1)).mkQ (U.realize v) := by
+  obtain ⟨d, hd⟩ := Submodule.mkQ_surjective _ (x.val k)
+  obtain ⟨v, rfl⟩ := exl314_realize_surjective U d
+  exact ⟨v, hd.symm⟩
+
+private theorem exl314_layer_val_of_le {m : ℕ} (z : U.layer m) {n N : ℕ} (hn : n ≤ N) (v : V)
+    (h : z.val N = (U.weightedLevel m (N+1) (N+1)).mkQ v) :
+    z.val n = (U.weightedLevel m (n+1) (n+1)).mkQ v := by
+  induction N, hn using Nat.le_induction with
+  | base => exact h
+  | succ N _ ih => exact ih (by rw [← z.2 N, h, Submodule.factor_mk])
+
+private theorem exl314_limit_val_of_le (f : U.layerLimit) {m m' n N : ℕ} (hm : m ≤ m')
+    (hn : n ≤ N) (v : V)
+    (h : (f.val m').val N = (U.weightedLevel (m'+1) (N+1) (N+1)).mkQ v) :
+    (f.val m).val n = (U.weightedLevel (m+1) (n+1) (n+1)).mkQ v := by
+  refine exl314_layer_val_of_le U _ hn v ?_
+  induction m', hm using Nat.le_induction with
+  | base => exact h
+  | succ m' _ ih =>
+    exact ih (by rw [← (U.mem_layerLimit_iff _).1 f.2 m', layerStep_val, h, Submodule.factor_mk])
+
+/-- The comparison map, characterized on every representing free symbol. -/
+private theorem exl314_exists_map (κ : ℕ → ℕ → ℕ)
+    (hκ : ∀ m n, ∀ v : V, U.realize v ∈ U.level (κ m n + 1) (κ m n + 1) →
+      v ∈ U.weightedLevel (m+1) (n+1) (n+1)) :
+    ∃ e : M →ₗ[A] U.layerLimit, ∀ (x : M) (m n : ℕ) (v : V),
+      x.val (κ m n) = (U.level (κ m n + 1) (κ m n + 1)).mkQ (U.realize v) →
+      ((e x).val m).val n = (U.weightedLevel (m+1) (n+1) (n+1)).mkQ v := by
+  choose w hw using exl314_exists_symbol U
+  have hchar (x : M) (m n : ℕ) (v : V)
+      (hv : x.val (κ m n) = (U.level (κ m n + 1) (κ m n + 1)).mkQ (U.realize v)) :
+      (U.weightedLevel (m+1) (n+1) (n+1)).mkQ (w x (κ m n)) =
+        (U.weightedLevel (m+1) (n+1) (n+1)).mkQ v := by
+    have h1 := (hw x (κ m n)).symm.trans hv
+    rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, ← map_sub] at h1
+    rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
+    exact hκ m n _ h1
+  have hcommon (x : M) (m n m' n' : ℕ) : ∃ v : V,
+      (U.weightedLevel (m+1) (n+1) (n+1)).mkQ (w x (κ m n)) =
+        (U.weightedLevel (m+1) (n+1) (n+1)).mkQ v ∧
+      (U.weightedLevel (m'+1) (n'+1) (n'+1)).mkQ (w x (κ m' n')) =
+        (U.weightedLevel (m'+1) (n'+1) (n'+1)).mkQ v :=
+    ⟨w x (max (κ m n) (κ m' n')),
+      hchar x m n _ (s3d_val_of_le U x _ (le_max_left _ _) (hw x _)),
+      hchar x m' n' _ (s3d_val_of_le U x _ (le_max_right _ _) (hw x _))⟩
+  have hlayer (x : M) (m : ℕ) :
+      (fun n ↦ (U.weightedLevel (m+1) (n+1) (n+1)).mkQ (w x (κ m n))) ∈ U.layer (m+1) := by
+    intro n
+    beta_reduce
+    obtain ⟨v, h1, h2⟩ := hcommon x m (n+1) m n
+    rw [h1, h2, Submodule.factor_mk]
+  have hlim (x : M) : (fun m ↦ (⟨_, hlayer x m⟩ : U.layer (m+1))) ∈ U.layerLimit := by
+    rw [mem_layerLimit_iff]
+    refine fun m ↦ Subtype.ext (funext fun n ↦ ?_)
+    rw [layerStep_val]
+    obtain ⟨v, h1, h2⟩ := hcommon x (m+1) n m n
+    exact ((congrArg _ h1).trans (Submodule.factor_mk _ _)).trans h2.symm
+  refine ⟨{ toFun := fun x ↦ ⟨_, hlim x⟩, map_add' := fun x y ↦ ?_, map_smul' := fun a x ↦ ?_ },
+    hchar⟩
+  · refine Subtype.ext (funext fun m ↦ Subtype.ext (funext fun n ↦ ?_))
+    refine (hchar (x + y) m n (w x (κ m n) + w y (κ m n)) ?_).trans (map_add _ _ _)
+    rw [map_add, map_add, ← hw, ← hw]
+    rfl
+  · refine Subtype.ext (funext fun m ↦ Subtype.ext (funext fun n ↦ ?_))
+    refine (hchar (a • x) m n (a • w x (κ m n)) ?_).trans (map_smul _ _ _)
+    rw [map_smul, map_smul, ← hw]
+    rfl
+
+private theorem exl314_injective (hr : U.RegularEquations) (κ : ℕ → ℕ → ℕ) (e : M →ₗ[A] U.layerLimit)
+    (he : ∀ (x : M) (m n : ℕ) (v : V),
+      x.val (κ m n) = (U.level (κ m n + 1) (κ m n + 1)).mkQ (U.realize v) →
+      ((e x).val m).val n = (U.weightedLevel (m+1) (n+1) (n+1)).mkQ v) :
+    Function.Injective e := by
+  refine (injective_iff_map_eq_zero e).2 fun x hx ↦ Subtype.ext (funext fun k ↦ ?_)
+  obtain ⟨n, hn⟩ := exl314_realize_mem_level U hr k
+  obtain ⟨v, hv⟩ := exl314_exists_symbol U x (max k (κ k n))
+  have h1 := he x k n v (s3d_val_of_le U x _ (le_max_right _ _) hv)
+  have h2 : ((e x).val k).val n = 0 := by rw [hx]; rfl
+  rw [h2, eq_comm, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h1
+  rw [s3d_val_of_le U x _ (le_max_left _ _) hv, Submodule.mkQ_apply]
+  exact (Submodule.Quotient.mk_eq_zero _).2 (hn v h1)
+
+private theorem exl314_surjective (hr : U.RegularEquations) (κ : ℕ → ℕ → ℕ) (e : M →ₗ[A] U.layerLimit)
+    (he : ∀ (x : M) (m n : ℕ) (v : V),
+      x.val (κ m n) = (U.level (κ m n + 1) (κ m n + 1)).mkQ (U.realize v) →
+      ((e x).val m).val n = (U.weightedLevel (m+1) (n+1) (n+1)).mkQ v) :
+    Function.Surjective e := by
+  intro f
+  choose u hu using exl314_realize_mem_level U hr
+  choose w hw using fun m n ↦ Submodule.mkQ_surjective _ ((f.val m).val n)
+  have hchar (k : ℕ) (v : V)
+      (hv : (f.val k).val (u k) = (U.weightedLevel (k+1) (u k + 1) (u k + 1)).mkQ v) :
+      (U.level (k+1) (k+1)).mkQ (U.realize (w k (u k))) =
+        (U.level (k+1) (k+1)).mkQ (U.realize v) := by
+    have h1 := (hw k (u k)).trans hv
+    rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq] at h1
+    rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, ← map_sub]
+    exact hu k _ h1
+  have hmem : (fun k ↦ (U.level (k+1) (k+1)).mkQ (U.realize (w k (u k)))) ∈
+      U.completedModule := by
+    intro k
+    have h := (hw (k+1) (max (u k) (u (k+1)))).symm
+    beta_reduce
+    rw [hchar (k+1) _ (exl314_limit_val_of_le U f le_rfl (le_max_right _ _) _ h),
+      hchar k _ (exl314_limit_val_of_le U f (Nat.le_succ k) (le_max_left _ _) _ h),
+      Submodule.factor_mk]
+  refine ⟨⟨_, hmem⟩, Subtype.ext (funext fun m ↦ Subtype.ext (funext fun n ↦ ?_))⟩
+  have h := (hw (max m (κ m n)) (max n (u (κ m n)))).symm
+  rw [exl314_limit_val_of_le U f (le_max_left _ _) (le_max_left _ _) _ h]
+  exact he _ m n _ (hchar _ _
+    (exl314_limit_val_of_le U f (le_max_right _ _) (le_max_right _ _) _ h))
+
+end
+
+/-- Paper: Complete Lemma A.3.3.5, p. 471. The two-precision limit is the inverse limit of its
+positive-precision layers. Under the identification the `m`-th component of `x` is the
+projection to the layer `Mₘ₊₁`: once the diagonal residue `x.val k` of `x` is represented by
+the image of a free symbol `v`, the component at weighted level `n` is the class of `v`. -/
+theorem completedModule_equiv_layerLimit (_hr : U.RegularEquations) :
+    ∃ e : M ≃ₗ[A] U.layerLimit, ∀ (x : M) (m n : ℕ), ∃ k, ∀ v : V,
+      x.val k = (U.level (k+1) (k+1)).mkQ (U.realize v) →
+      ((e x).val m).val n = (U.weightedLevel (m+1) (n+1) (n+1)).mkQ v := by
+  choose κ hκ using exl314_mem_weightedLevel U _hr
+  obtain ⟨e, he⟩ := exl314_exists_map U κ hκ
+  exact ⟨LinearEquiv.ofBijective e ⟨exl314_injective U _hr κ e he, exl314_surjective U _hr κ e he⟩,
+    fun x m n ↦ ⟨κ m n, he x m n⟩⟩
+
+/-- Paper: Complete Lemma A.3.3.5, p. 471. The identification of the two-precision limit with the
+layer limit takes the image of a free symbol to its constant family of residues. -/
+theorem completedModule_equiv_layerLimit_realize (_hr : U.RegularEquations) :
+    ∃ e : M ≃ₗ[A] U.layerLimit, ∀ (v : V) (m n : ℕ),
+      ((e (U.toCompleted (U.realize v))).val m).val n =
+        (U.weightedLevel (m+1) (n+1) (n+1)).mkQ v := by
+  obtain ⟨e, he⟩ := U.completedModule_equiv_layerLimit _hr
+  refine ⟨e, fun v m n ↦ ?_⟩
+  obtain ⟨k, hk⟩ := he (U.toCompleted (U.realize v)) m n
+  exact hk v rfl
 
 end Presentation
 

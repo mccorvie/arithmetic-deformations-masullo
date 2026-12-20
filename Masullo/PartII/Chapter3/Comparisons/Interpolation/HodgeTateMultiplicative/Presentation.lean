@@ -48,6 +48,14 @@ public def iso (n : ℕ) :
   (LinearEquiv.ofBijective _ (comparison_bijective p M.D M.hD n)).toModuleIso ≪≫
     diagonalFibreHomologyIso M.D n
 
+/-- Characterizing equation for the presentation comparison isomorphism. -/
+public theorem iso_hom (n : ℕ) :
+    letI : Algebra A₀ C := (completedResidue G p).toAlgebra
+    (M.iso n).hom =
+      ((LinearEquiv.ofBijective _ (comparison_bijective p M.D M.hD n)).toModuleIso ≪≫
+        diagonalFibreHomologyIso M.D n).hom := by
+  rfl
+
 /-- The product on actual cohomology comes from the edge cup product. -/
 @[expose] public def product (i j : ℕ) :
     M.classes i →ₗ[C] M.classes j →ₗ[C] M.classes (i+j) :=

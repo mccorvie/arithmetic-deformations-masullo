@@ -115,6 +115,17 @@ theorem fromColumn_quasiIso (v : R ⋙ row ⟶ D ⋙ flipB) (hv : ∀ X q, Quasi
     QuasiIso ((fromColumn v).app X) :=
   AffineCris.quasiIso_of_columnEdge _ (B := D.obj X) (v.app X) (hv X) _ (flipped_edge_f _)
 
+/-- The row augmentation includes the summand of vertical degree zero before totalization. -/
+theorem fromRow_app_f (u : L ⋙ row ⟶ D) (X : J) (p : ℕ) :
+    ((fromRow u).app X).f p = ιTotal ((row).obj (L.obj X)) upN p 0 p rfl ≫
+      (total.map (u.app X) upN).f p := by rfl
+
+/-- The column augmentation includes the summand of horizontal degree zero after flipping. -/
+theorem fromColumn_app_f (v : R ⋙ row ⟶ D ⋙ flipB) (X : J) (q : ℕ) :
+    ((fromColumn v).app X).f q =
+      ιTotal (flip ((row).obj (R.obj X))) upN 0 q q (Nat.zero_add q) ≫
+        (total.map ((flipB).map (v.app X)) upN).f q := by rfl
+
 end
 
 section
@@ -174,6 +185,10 @@ differential has been constructed. -/
 theorem quasiIso [HasCountableCoproducts V] (ha : ∀ q X, QuasiIso ((a q).app X)) (X : J) :
     QuasiIso ((fromColumn (D := δ.bicomplex) δ.augmentation).app X) :=
   fromColumn_quasiIso (D := δ.bicomplex) δ.augmentation (fun Y q => ha q Y) X
+
+/-- In form degree `q` the augmentation is the prescribed map of rows. -/
+theorem augmentation_app_f (X : J) (q : ℕ) :
+    (δ.augmentation.app X).f q = (a q).app X := by rfl
 
 end VerticalDifferential
 

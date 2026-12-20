@@ -320,6 +320,22 @@ theorem BoundedChart.add_assoc {X Y Z : Vσ} (hX : X ∈ S.domain σ) (hY : Y �
     (norm_add_le _ _).trans_lt (by linarith [norm_nonneg (archBlockLog c σ X)])
   simp only [BoundedChart.add, S.log_exp' σ hxy, S.log_exp' σ hyz, _root_.add_assoc]
 
+/-- Paper: Complete Lemma III.3.2.1.7, p. 289. In the logarithm parameter the local sum is addition:
+`L_σ(X ⊕ Y) = L_σ(X) + L_σ(Y)` whenever the sum of the logarithms lies in `B_r`, i.e. whenever the
+sum is defined. -/
+theorem BoundedChart.log_add (X Y : Vσ)
+    (h : ‖archBlockLog c σ X + archBlockLog c σ Y‖ < S.r) :
+    archBlockLog c σ (S.add σ X Y) = archBlockLog c σ X + archBlockLog c σ Y := by
+  rw [BoundedChart.add, S.log_exp' σ h]
+
+/-- Paper: Complete Lemma III.3.2.1.7, p. 289. In the logarithm parameter the action of `a ∈ A` is
+multiplication by `σ(a)`: `L_σ([a]X) = σ(a) L_σ(X)` whenever `σ(a) L_σ(X)` lies in `B_r`, i.e.
+whenever the action is defined. -/
+theorem BoundedChart.log_smul (a : 𝓞 F) (X : Vσ)
+    (h : ‖σ (a : F) • archBlockLog c σ X‖ < S.r) :
+    archBlockLog c σ (S.smul σ a X) = σ (a : F) • archBlockLog c σ X := by
+  rw [BoundedChart.smul, S.log_exp' σ h]
+
 /-- Paper: Complete Proof of Lemma III.3.2.1.7, p. 289. Every chart point has an inverse `e_σ(-z)` in the chart,
 throughout the chart. -/
 theorem BoundedChart.neg_mem_add_neg {X : Vσ} (hX : X ∈ S.domain σ) :

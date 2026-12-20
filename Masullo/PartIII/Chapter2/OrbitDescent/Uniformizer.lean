@@ -296,6 +296,248 @@ private theorem sec9_irreducible_notMem_sq [IsDomain R] [IsDiscreteValuationRing
 
 end Sec9PrimaryHelpers
 
+section Sec9PrimaryConjugacy
+
+open PowerSeries
+
+variable {R : Type*} [CommRing R]
+
+/-- A twisted affine equation x = d + c τ(x) with c topologically nilpotent has a solution in an
+adically complete ring. -/
+private theorem un318_fixed_point (I : Ideal R) [IsAdicComplete I R] (τ : R →+* R)
+    (hτ : I ≤ I.comap τ) {c : R} (hc : c ∈ I) (d : R) : ∃ x, x = d + c * τ x := by
+  let s : ℕ → R := fun n ↦ Nat.rec 0 (fun _ y ↦ d + c * τ y) n
+  have hs (n : ℕ) : s (n + 1) = d + c * τ (s n) := rfl
+  have hτn (n : ℕ) {x : R} (hx : x ∈ I ^ n) : τ x ∈ I ^ n :=
+    Ideal.le_comap_pow τ n (Ideal.pow_right_mono hτ n hx)
+  have hstep (n : ℕ) : s (n + 1) - s n ∈ I ^ n := by
+    induction n with
+    | zero => rw [pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top
+    | succ n ih =>
+      have he : s (n + 1 + 1) - s (n + 1) = c * τ (s (n + 1) - s n) := by
+        rw [hs (n + 1), map_sub, mul_sub]
+        nth_rewrite 2 [hs n]
+        ring
+      rw [he, pow_succ']
+      exact Ideal.mul_mem_mul hc (hτn n ih)
+  have hmod (n : ℕ) (x y : R) : x ≡ y [SMOD (I ^ n • ⊤ : Submodule R R)] ↔ x - y ∈ I ^ n := by
+    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+  obtain ⟨L, hL⟩ := IsPrecomplete.prec (I := I) inferInstance (f := s) (by
+    intro m n hmn
+    induction n, hmn using Nat.le_induction with
+    | base => exact SModEq.rfl
+    | succ n hn ih =>
+      refine ih.trans (SModEq.symm ?_)
+      rw [hmod]
+      exact Ideal.pow_le_pow_right hn (hstep n))
+  refine ⟨L, sub_eq_zero.mp (IsHausdorff.haus (I := I) inferInstance _ fun n ↦ ?_)⟩
+  rw [hmod, sub_zero]
+  have h1 := (hmod _ _ _).mp (hL (n + 1))
+  have h2 := Ideal.mul_mem_mul hc (hτn n ((hmod _ _ _).mp (hL n)))
+  rw [← pow_succ'] at h2
+  have he : L - (d + c * τ L) = c * τ (s n - L) - (s (n + 1) - L) := by
+    rw [hs, map_sub]
+    ring
+  rw [he]
+  exact Ideal.pow_le_pow_right n.le_succ (sub_mem h2 h1)
+
+/-- The defect u^τ(A) − (πu + u^q) of the twisted conjugacy equation. -/
+private def un318_defect (π : R) (τ : R →+* R) (q : ℕ) (A u : R⟦X⟧) : R⟦X⟧ :=
+  (u.map τ).subst A - (C π * u + u ^ q)
+
+/-- Changing u in degrees ≥ n changes the defect in degrees ≥ n. -/
+private theorem un318_defect_congr (π : R) (τ : R →+* R) (q : ℕ) {A : R⟦X⟧}
+    (hA : constantCoeff A = 0) {u u' : R⟦X⟧} {n : ℕ} (h : X ^ n ∣ u - u') :
+    X ^ n ∣ un318_defect π τ q A u - un318_defect π τ q A u' := by
+  have hs : HasSubst A := .of_constantCoeff_zero' hA
+  have he : un318_defect π τ q A u - un318_defect π τ q A u' =
+      ((u - u').map τ).subst A - (C π * (u - u') + (u ^ q - u' ^ q)) := by
+    rw [un318_defect, un318_defect, map_sub, subst_sub hs]
+    ring
+  rw [he]
+  refine dvd_sub ?_ (dvd_add (h.mul_left _) (h.trans (sub_dvd_pow_sub_pow _ _ _)))
+  obtain ⟨y, hy⟩ := h
+  rw [hy, map_mul, map_pow, map_X, subst_mul hs, subst_pow hs, subst_X hs]
+  exact (pow_dvd_pow_of_dvd (X_dvd_iff.mpr hA) n).mul_right _
+
+/-- Adding xT^n to u changes the degree-n coefficient of the defect by π^n τ(x) − πx. -/
+private theorem un318_defect_coeff_add {π : R} (τ : R →+* R) {q : ℕ} (hq : 2 ≤ q) {A u : R⟦X⟧}
+    (hA : constantCoeff A = 0) (hA' : coeff 1 A = π) (hu : constantCoeff u = 0) {n : ℕ}
+    (hn : 1 ≤ n) (x : R) :
+    coeff n (un318_defect π τ q A (u + C x * X ^ n)) =
+      coeff n (un318_defect π τ q A u) + (π ^ n * τ x - π * x) := by
+  have hs : HasSubst A := .of_constantCoeff_zero' hA
+  let y := C x * (X : R⟦X⟧) ^ n
+  have hy : constantCoeff y = 0 := by
+    rw [map_mul, map_pow, constantCoeff_X, zero_pow (by omega), mul_zero]
+  have hpow : coeff n ((u + y) ^ q - u ^ q) = 0 := by
+    have hg := (Commute.all (u + y) u).mul_geom_sum₂ q
+    rw [add_sub_cancel_left] at hg
+    have hz : X ∣ ∑ i ∈ Finset.range q, (u + y) ^ i * u ^ (q - 1 - i) := by
+      rw [X_dvd_iff, map_sum]
+      apply Finset.sum_eq_zero
+      intro i hi
+      rw [map_mul, map_pow, map_pow, map_add, hu, hy, add_zero, ← pow_add]
+      exact zero_pow (by have := Finset.mem_range.mp hi; omega)
+    obtain ⟨z, hz⟩ := hz
+    rw [← hg, hz, show y * (X * z) = X ^ (n + 1) * (C x * z) by simp only [y]; ring,
+      coeff_X_pow_mul', ite_eq_right (by omega)]
+  have hAn : coeff n (A ^ n) = π ^ n := by
+    obtain ⟨z, rfl⟩ := X_dvd_iff.mpr hA
+    rw [coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply] at hA'
+    rw [mul_pow, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self,
+      coeff_zero_eq_constantCoeff_apply,
+      map_pow, ← hA']
+  have he : un318_defect π τ q A (u + y) = un318_defect π τ q A u +
+      (C (τ x) * A ^ n - C π * y - ((u + y) ^ q - u ^ q)) := by
+    rw [un318_defect, un318_defect, map_add, subst_add hs]
+    have : (y.map τ).subst A = C (τ x) * A ^ n := by
+      rw [map_mul, map_pow, map_X, map_C, subst_mul hs, subst_pow hs, subst_X hs, subst_C]
+      rfl
+    rw [this]
+    ring
+  change coeff n (un318_defect π τ q A (u + y)) = _
+  rw [he, map_add, map_sub, map_sub, hpow, sub_zero, coeff_C_mul, hAn, coeff_C_mul, coeff_C_mul,
+    coeff_X_pow_self, mul_one, mul_comm (τ x)]
+
+/-- The twisted conjugacy equation u^τ(A(T)) = πu(T) + u(T)^q has a solution u = T + ⋯ when π
+divides every defect: the coefficients are found one at a time from x = d + π^k τ(x). -/
+private theorem un318_exists_conjugacy {π : R} [IsAdicComplete (Ideal.span {π}) R]
+    (τ : R →+* R) (hτ : π ∣ τ π) {q : ℕ} (hq : 2 ≤ q) {A : R⟦X⟧}
+    (hA : constantCoeff A = 0) (hA' : coeff 1 A = π)
+    (hd : ∀ (u : R⟦X⟧) (n : ℕ), π ∣ coeff n (un318_defect π τ q A u)) :
+    ∃ u : R⟦X⟧, constantCoeff u = 0 ∧ coeff 1 u = 1 ∧
+      (u.map τ).subst A = C π * u + u ^ q := by
+  have hs : HasSubst A := .of_constantCoeff_zero' hA
+  have hI : Ideal.span {π} ≤ (Ideal.span {π}).comap τ := by
+    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, Ideal.mem_span_singleton]
+    exact hτ
+  have step (n : ℕ) (u : R⟦X⟧) (hu : constantCoeff u = 0)
+      (hn : X ^ (n + 2) ∣ un318_defect π τ q A u) :
+      ∃ x : R, X ^ (n + 3) ∣ un318_defect π τ q A (u + C x * X ^ (n + 2)) := by
+    obtain ⟨d, hd'⟩ := hd u (n + 2)
+    obtain ⟨x, hx⟩ := un318_fixed_point (Ideal.span {π}) τ hI (c := π ^ (n + 1))
+      (Ideal.pow_mem_of_mem _ (Ideal.mem_span_singleton_self π) _ n.succ_pos) d
+    refine ⟨x, X_pow_dvd_iff.mpr fun m hm ↦ ?_⟩
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hm with hm | rfl
+    · have h := un318_defect_congr π τ q hA (u := u + C x * X ^ (n + 2)) (u' := u) (n := n + 2)
+        (by rw [add_sub_cancel_left]; exact dvd_mul_left _ _)
+      have h' := X_pow_dvd_iff.mp ((dvd_sub_left hn).mp h) m hm
+      exact h'
+    · rw [un318_defect_coeff_add τ hq hA hA' hu (by omega), hd']
+      linear_combination (-π) * hx
+  choose! f hf using step
+  let S : ℕ → R⟦X⟧ := fun n ↦ Nat.rec X (fun k u ↦ u + C (f k u) * X ^ (k + 2)) n
+  have hS (n : ℕ) : S (n + 1) = S n + C (f n (S n)) * X ^ (n + 2) := rfl
+  have hS' (n : ℕ) : constantCoeff (S n) = 0 ∧ X ^ (n + 2) ∣ un318_defect π τ q A (S n) := by
+    induction n with
+    | zero =>
+      refine ⟨constantCoeff_X, X_pow_dvd_iff.mpr fun m hm ↦ ?_⟩
+      change coeff m (un318_defect π τ q A X) = 0
+      rw [un318_defect, map_X, subst_X hs, map_sub, map_add, coeff_C_mul, coeff_X_pow,
+        ite_eq_right (by omega), add_zero, coeff_X]
+      interval_cases m
+      · rw [coeff_zero_eq_constantCoeff_apply, hA, ite_eq_right zero_ne_one, mul_zero, sub_zero]
+      · rw [hA', ite_eq_left rfl, mul_one, sub_self]
+    | succ n ih =>
+      refine ⟨?_, hS n ▸ hf n (S n) ih.1 ih.2⟩
+      rw [hS, map_add, ih.1, map_mul, map_pow, constantCoeff_X, zero_pow (by omega), mul_zero,
+        add_zero]
+  have hdvd (n k : ℕ) : X ^ (n + 2) ∣ S (n + k) - S n := by
+    induction k with
+    | zero => rw [add_zero, sub_self]; exact dvd_zero _
+    | succ k ih =>
+      rw [← add_assoc, hS, add_sub_right_comm]
+      exact dvd_add ih ((pow_dvd_pow _ (by omega)).mul_left _)
+  let u : R⟦X⟧ := mk fun n ↦ coeff n (S n)
+  have hu (n : ℕ) : X ^ n ∣ u - S n := by
+    refine X_pow_dvd_iff.mpr fun m hm ↦ ?_
+    rw [map_sub, coeff_mk]
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hm
+    have h := X_pow_dvd_iff.mp (hdvd m (k + 1)) m (by omega)
+    rw [map_sub, sub_eq_zero, ← add_assoc] at h
+    rw [h, sub_self]
+  refine ⟨u, ?_, ?_, sub_eq_zero.mp (PowerSeries.ext fun n ↦ ?_)⟩
+  · rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk, coeff_zero_eq_constantCoeff_apply,
+      (hS' 0).1]
+  · rw [coeff_mk, show S 1 = _ from hS 0, map_add, coeff_C_mul, coeff_X_pow,
+      ite_eq_right (by omega), mul_zero, add_zero]
+    exact coeff_one_X
+  · have h1 := X_pow_dvd_iff.mp (un318_defect_congr π τ q hA (hu (n + 1))) n n.lt_succ_self
+    rw [map_sub, X_pow_dvd_iff.mp (hS' (n + 1)).2 n (by omega), sub_zero] at h1
+    rw [map_zero]
+    exact h1
+
+/-- If A reduces to T^q and τ lifts the q-power map in characteristic p, with q a power of p,
+then u^τ(A) ≡ u^q. -/
+private theorem un318_map_subst {k : Type*} [CommRing k] (r : R →+* k) (τ : R →+* R) {p f : ℕ}
+    [Fact p.Prime] [CharP k p] (hτ : ∀ x, r (τ x) = r x ^ p ^ f) {A : R⟦X⟧}
+    (hA : constantCoeff A = 0) (hA' : A.map r = X ^ p ^ f) (u : R⟦X⟧) :
+    PowerSeries.map r ((u.map τ).subst A) = (u.map r) ^ p ^ f := by
+  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+  have hs : HasSubst A := .of_constantCoeff_zero' hA
+  have h1 : PowerSeries.map r ((u.map τ).subst A) = ((u.map τ).map r).subst (A.map r) :=
+    map_subst hs _
+  have h2 : (u.map τ).map r = (u.map r).map (iterateFrobenius k p f) := by
+    ext n
+    rw [coeff_map, coeff_map, coeff_map, coeff_map, hτ, iterateFrobenius_def]
+  rw [h1, h2, hA', ← expand_apply (p ^ f) (pow_ne_zero f hp), ← map_expand,
+    map_iterateFrobenius_expand p hp]
+
+/-- The primary polynomials iterate the twists of f(T) = πT + T^q: if u^τ(A) = f(u) and B_n is
+the n-th twisted iterate of A, then P_n(u) = u^{τ^n}(B_n). -/
+private theorem un318_primary_subst {π : R} (τ : R ≃+* R) (q : ℕ) {A u : R⟦X⟧}
+    (hA : constantCoeff A = 0) (hu : constantCoeff u = 0)
+    (h : (u.map (τ : R →+* R)).subst A = C π * u + u ^ q) {B : ℕ → R⟦X⟧} (hB0 : B 0 = X)
+    (hB : ∀ n, constantCoeff (B n) = 0)
+    (hBs : ∀ n, B (n + 1) = (A.map ((τ ^ n : R ≃+* R) : R →+* R)).subst (B n)) (n : ℕ) :
+    (primaryDivisionPoly π τ q n : R⟦X⟧).subst u =
+      (u.map ((τ ^ n : R ≃+* R) : R →+* R)).subst (B n) := by
+  have hsu : HasSubst u := .of_constantCoeff_zero' hu
+  have hsA : HasSubst A := .of_constantCoeff_zero' hA
+  induction n with
+  | zero =>
+    have he : ((τ ^ 0 : R ≃+* R) : R →+* R) = RingHom.id R := rfl
+    rw [primaryDivisionPoly_zero, Polynomial.coe_X, subst_X hsu, hB0, he, map_id, X_subst]
+    rfl
+  | succ n ih =>
+    have hsB : HasSubst (B n) := .of_constantCoeff_zero' (hB n)
+    let t : R →+* R := ((τ ^ n : R ≃+* R) : R →+* R)
+    have hsA' : HasSubst (A.map t) := .of_constantCoeff_zero' (by
+      rw [constantCoeff_map, hA, map_zero])
+    have ht : ((τ ^ (n + 1) : R ≃+* R) : R →+* R) = t.comp (τ : R →+* R) := by
+      ext x
+      rw [pow_succ]
+      rfl
+    have hm : (u.map (t.comp (τ : R →+* R))).subst (A.map t) = C (t π) * u.map t + u.map t ^ q := by
+      have h'' : PowerSeries.map t ((u.map (τ : R →+* R)).subst A) =
+        ((u.map (τ : R →+* R)).map t).subst (A.map t) := map_subst hsA _
+      have h' := congrArg (PowerSeries.map t) h
+      rw [h'', map_add, map_mul, map_pow, map_C] at h'
+      rw [map_comp]
+      exact h'
+    rw [primaryDivisionPoly_succ, Polynomial.coe_add, Polynomial.coe_mul, Polynomial.coe_pow,
+      Polynomial.coe_C, subst_add hsu, subst_mul hsu, subst_pow hsu, ih, hBs, ht,
+      ← subst_comp_subst_apply hsA' hsB, hm, subst_add hsB, subst_mul hsB, subst_pow hsB,
+      subst_C, subst_C]
+    rfl
+
+/-- Substituting B into a series with zero constant term and linear coefficient one gives a unit
+multiple of B. -/
+private theorem un318_span_subst {u B : R⟦X⟧} (hu : constantCoeff u = 0) (hu' : coeff 1 u = 1)
+    (hB : constantCoeff B = 0) : Ideal.span {u.subst B} = Ideal.span {B} := by
+  have hs : HasSubst B := .of_constantCoeff_zero' hB
+  obtain ⟨g, rfl⟩ := X_dvd_iff.mpr hu
+  rw [coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply] at hu'
+  have hg : IsUnit (g.subst B) := by
+    have : IsUnit g := isUnit_iff_constantCoeff.mpr (hu' ▸ isUnit_one)
+    rw [← coe_substAlgHom hs]
+    exact this.map _
+  rw [subst_mul hs, subst_X hs]
+  exact Ideal.span_singleton_mul_right_unit hg B
+
+end Sec9PrimaryConjugacy
+
 section Sec9NormHelpers
 
 variable {F : Type*} [Field F] [NumberField F]
@@ -762,16 +1004,155 @@ theorem adjoin_orbitPolynomial_coeff (f : PowerSeries Rw) (hf0 : PowerSeries.con
     exact ((mem_unitOrbitField_iff Ω (M.divisionIdeal s m) (M.completedScalar w) z).mp hz).2 σ e
       (sec9_acts_of_image M s m Ω f hf0 hf1 hP σ e he)
 
+section Sec9PrimaryParameter
+
+local notation "πw" => algebraMap (𝓞 H) Rw (c.pi v)
+local notation "qv" => v.asIdeal.absNorm
+
+/-- The completed coefficient map carries the powers of the Artin automorphism at v to those of
+the local Frobenius. -/
+private theorem un318_algebraMap_sigma_pow (n : ℕ) (a : 𝓞 H) :
+    algebraMap (𝓞 H) Rw (RingOfIntegers.mapAlgEquiv (g.sigma (primeIdeal v ^ n)) a) =
+      (s.tauInt ^ n) (algebraMap (𝓞 H) Rw a) := by
+  have h1 (a : 𝓞 H) : algebraMap (𝓞 H) Rw
+      (RingOfIntegers.mapAlgEquiv (g.sigma (primeIdeal v)) a) =
+        s.tauInt (algebraMap (𝓞 H) Rw a) := by
+    apply Subtype.ext
+    rw [s.tauInt_coe]
+    exact (s.tau_extends (a : H)).symm
+  have hσ (n : ℕ) : g.sigma (primeIdeal v ^ n) = g.sigma (primeIdeal v) ^ n := by
+    simp only [Ground.sigma, map_pow]
+  rw [hσ]
+  induction n generalizing a with
+  | zero =>
+    rw [pow_zero, pow_zero]
+    rfl
+  | succ n ih =>
+    have e : RingOfIntegers.mapAlgEquiv (g.sigma (primeIdeal v) ^ (n + 1)) a =
+        RingOfIntegers.mapAlgEquiv (g.sigma (primeIdeal v) ^ n)
+          (RingOfIntegers.mapAlgEquiv (g.sigma (primeIdeal v)) a) := by
+      apply RingOfIntegers.ext
+      rw [pow_succ]
+      rfl
+    rw [e, ih, h1, pow_succ, RingAut.mul_apply]
+
+/-- The twisted iterates of the completed prime isogeny, starting from T. In positive degree
+they are the completed prime-power isogenies. -/
+private def un318_iterate : ℕ → PowerSeries Rw
+  | 0 => PowerSeries.X
+  | n + 1 => (M.idealHom (primeIdeal v ^ (n + 1))).toPowerSeries.map (algebraMap (𝓞 H) Rw)
+
+private theorem un318_iterate_zero (n : ℕ) :
+    PowerSeries.constantCoeff (un318_iterate M (v := v) (w := w) n) = 0 := by
+  cases n with
+  | zero => exact PowerSeries.constantCoeff_X
+  | succ n =>
+    rw [un318_iterate, PowerSeries.constantCoeff_map, (M.idealHom _).zero_constantCoeff, map_zero]
+
+private theorem un318_iterate_one :
+    un318_iterate M (v := v) (w := w) 1 =
+      (M.idealHom (primeIdeal v)).toPowerSeries.map (algebraMap (𝓞 H) Rw) :=
+  congrArg (fun I ↦ (M.idealHom I).toPowerSeries.map (algebraMap (𝓞 H) Rw))
+    (pow_one (primeIdeal v))
+
+private theorem un318_iterate_succ (n : ℕ) :
+    un318_iterate M (v := v) (w := w) (n + 1) =
+      ((un318_iterate M (v := v) (w := w) 1).map
+        ((s.tauInt ^ n : Rw ≃+* Rw) : Rw →+* Rw)).subst (un318_iterate M (v := v) (w := w) n) := by
+  cases n with
+  | zero =>
+    have he : ((s.tauInt ^ 0 : Rw ≃+* Rw) : Rw →+* Rw) = RingHom.id Rw := rfl
+    rw [he, PowerSeries.map_id, un318_iterate, PowerSeries.X_subst]
+    rfl
+  | succ n =>
+    let I := primeIdeal v ^ (n + 1)
+    have h1 : (M.idealHom (primeIdeal v ^ (n + 1 + 1))).toPowerSeries =
+        (M.idealHom (I * primeIdeal v)).toPowerSeries :=
+      congrArg (fun J ↦ (M.idealHom J).toPowerSeries) (pow_succ (primeIdeal v) (n + 1))
+    have h2 : PowerSeries.map (algebraMap (𝓞 H) Rw)
+        (((M.idealHom (primeIdeal v)).toPowerSeries.map
+          (RingOfIntegers.mapAlgEquiv (g.sigma I)).toRingHom).subst
+            (M.idealHom I).toPowerSeries) = _ :=
+      PowerSeries.map_subst (.of_constantCoeff_zero' (M.idealHom I).zero_constantCoeff) _
+    rw [un318_iterate_one, un318_iterate, h1, M.idealHom_mul, h2]
+    refine congrArg (fun P ↦ PowerSeries.subst (un318_iterate M (v := v) (w := w) (n + 1)) P) ?_
+    refine PowerSeries.ext fun k ↦ ?_
+    simp only [PowerSeries.coeff_map]
+    exact un318_algebraMap_sigma_pow s (n + 1) _
+
+include s in
+/-- A rational integer in v vanishes in the residue field at w. -/
+private theorem un318_residue_natCast {n : ℕ} (hn : (n : 𝓞 F) ∈ v.asIdeal) :
+    (n : IsLocalRing.ResidueField Rw) = 0 := by
+  have hw : (n : 𝓞 H) ∈ w.asIdeal := by
+    have := s.liesOver
+    rw [← map_natCast (algebraMap (𝓞 F) (𝓞 H))]
+    exact (Ideal.mem_of_liesOver w.asIdeal v.asIdeal _).mp hn
+  rw [← map_natCast (IsLocalRing.residue Rw), ← map_natCast (algebraMap (𝓞 H) Rw)]
+  apply Ideal.Quotient.eq_zero_iff_mem.mpr
+  exact (IsLocalRing.mem_maximalIdeal _).mpr
+    (fun hu ↦ (w.isUnit_algebraMap_adicCompletionIntegers_iff _).mp hu hw)
+
+/-- The twisted conjugacy of the completed prime isogeny to f(T) = π_v T + T^{q_v}: there is
+u = T + ⋯ with u^τ(A(T)) = f(u(T)). -/
+private theorem un318_exists_prime_conjugacy :
+    ∃ u : PowerSeries Rw, PowerSeries.constantCoeff u = 0 ∧ PowerSeries.coeff 1 u = 1 ∧
+      (u.map (s.tauInt : Rw →+* Rw)).subst (un318_iterate M (v := v) (w := w) 1) =
+        PowerSeries.C πw * u + u ^ qv := by
+  let r := IsLocalRing.residue Rw
+  have hπ : Irreducible πw := primeGenerator_uniformizer c s.liesOver
+  have hm := hπ.maximalIdeal_eq
+  have : IsAdicComplete (Ideal.span {πw}) Rw := hm ▸ inferInstance
+  have hA : PowerSeries.coeff 1 (un318_iterate M (v := v) (w := w) 1) = πw := by
+    rw [un318_iterate_one, PowerSeries.coeff_map, M.primeHom_linear]
+  have hτ : πw ∣ s.tauInt πw := by
+    rw [← Ideal.mem_span_singleton, ← hm, IsLocalRing.mem_maximalIdeal]
+    exact (hπ.map s.tauInt.toMulEquiv).not_isUnit
+  refine un318_exists_conjugacy (s.tauInt : Rw →+* Rw) hτ (sec9_two_le_absNorm v)
+    (un318_iterate_zero M 1) hA fun u n ↦ ?_
+  let := Ideal.Quotient.field v.asIdeal
+  let := Fintype.ofFinite (𝓞 F ⧸ v.asIdeal)
+  obtain ⟨p, hp, f, hpprime, hcard⟩ := FiniteField.card' (𝓞 F ⧸ v.asIdeal)
+  have hq : qv = p ^ (f : ℕ) := by
+    rw [Ideal.absNorm_eq_natCard, Nat.card_eq_fintype_card, hcard]
+  have : Fact p.Prime := ⟨hpprime⟩
+  have hv : (p : 𝓞 F) ∈ v.asIdeal :=
+    Ideal.Quotient.eq_zero_iff_mem.mp (by rw [map_natCast, CharP.cast_eq_zero])
+  have : CharP (IsLocalRing.ResidueField Rw) p :=
+    (CharP.charP_iff_prime_eq_zero hpprime).mpr (un318_residue_natCast s hv)
+  have hred : (un318_iterate M (v := v) (w := w) 1).map r = PowerSeries.X ^ p ^ (f : ℕ) := by
+    rw [← hq]
+    exact (M.divisionSeries_reduction s 1).trans (by rw [PNat.one_coe, pow_one])
+  have hmap := un318_map_subst r (s.tauInt : Rw →+* Rw) (f := f)
+    (fun x ↦ hq ▸ s.residue_pow x) (un318_iterate_zero M 1) hred u
+  rw [← Ideal.mem_span_singleton, ← hm, ← IsLocalRing.residue_eq_zero_iff,
+    ← PowerSeries.coeff_map, un318_defect, map_sub, hmap, map_add, map_mul, map_pow,
+    PowerSeries.map_C,
+    (IsLocalRing.residue_eq_zero_iff πw).mpr (hm ▸ Ideal.mem_span_singleton_self _),
+    map_zero, zero_mul, zero_add, hq, sub_self, map_zero]
+
+end Sec9PrimaryParameter
+
 /-- Paper: Complete Lemma III.2.7.3.2, proof, p. 279, with Appendix A, Lemma A.3, p. 45 (the integral parameter
 comparison; the polynomials P_n are (A.1.1)). In an integral change of parameter u with unit
 derivative to the relative Lubin–Tate parameter T = u(X) of f(T) = π_v T + T^{q_v}, the
-division ideal of the integral model at every level 𝔭^n is generated by P_n(u(X)).
-Forward proof: Appendix A, Lemma A.3 (not yet digested). -/
+division ideal of the integral model at every level 𝔭^n is generated by P_n(u(X)). -/
 theorem exists_primaryParameter :
     ∃ u : PowerSeries Rw, PowerSeries.constantCoeff u = 0 ∧ IsUnit (PowerSeries.coeff 1 u) ∧
       ∀ n : ℕ+, M.divisionIdeal s n = Ideal.span {(primaryDivisionPoly
         (algebraMap (𝓞 H) Rw (c.pi v)) s.tauInt v.asIdeal.absNorm n : PowerSeries Rw).subst u} := by
-  sorry
+  obtain ⟨u, hu, hu', h⟩ := un318_exists_prime_conjugacy M s
+  refine ⟨u, hu, hu' ▸ isUnit_one, fun n ↦ ?_⟩
+  have hB : un318_iterate M (v := v) (w := w) n = M.divisionSeries s n := by
+    obtain ⟨n, hn⟩ := n
+    cases n with
+    | zero => exact (Nat.not_lt_zero _ hn).elim
+    | succ n => rfl
+  rw [un318_primary_subst s.tauInt _ (un318_iterate_zero M 1) hu h rfl (un318_iterate_zero M)
+    (un318_iterate_succ M s) n,
+    un318_span_subst (by rw [PowerSeries.constantCoeff_map, hu, map_zero])
+    (by rw [PowerSeries.coeff_map, hu', map_one]) (un318_iterate_zero M n), hB]
+  rfl
 
 section Sec9PrimaryRoots
 

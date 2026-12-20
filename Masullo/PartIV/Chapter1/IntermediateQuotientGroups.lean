@@ -3,7 +3,15 @@ module
 public import Masullo.PartIV.Chapter1.IntermediateQuotientCovers
 import Masullo.PartIV.Chapter1.IntermediateQuotientGroups_Imports
 
-/-! Complete §IV.1.8 (2026-12-13), the two actions on the same disc, pp. 397–398. -/
+/-! Complete §IV.1.8 (2026-12-13), the two actions on the same disc, pp. 397–400.
+
+For the comparison of loops we use maps of covers depending on a finite
+global scalar parameter. On restrictions of continuous covers these maps
+descend to a finite local parameter by density. Every discrete cover admitting
+a lift on a finite-index subgroup is a retract, via such maps, of the
+restriction of an induced continuous cover. This gives the inverse on loops
+directly, keeping the valuation coordinate throughout.
+-/
 
 public section
 
@@ -236,6 +244,34 @@ private theorem induced_through_path {J L : Type 1} [Category.{1} J] [Category.{
   simpa only [NatTrans.comp_app, FintypeCat.comp_apply, Functor.isoWhiskerLeft_hom,
     Functor.whiskerLeft_app] using congrArg (fun f : Φ ⟶ T ⋙ Ψ ↦ f.app Y x) he
 
+-- On every point of the scalar torsor a local loop acts by the same
+-- translation. This formulation also handles paths that move sheet 1.
+private theorem path_translation {B : Base D} (j : Map ⟨B, ⊤⟩ (Z D))
+    (z : Point M ⟨B, ⊤⟩) (α : p.integralFiber ≅ j.restrict M ⋙ z.fiber)
+    (γ : Aut z.fiber) {N : LocalIndex} (R : ScalarCover M N)
+    (y : z.fiber.obj ((j.restrict M).obj R.Y)) :
+    γ.asIso.hom.app _ y = z.fiber.map ((j.restrict M).map
+      (scalarTranslation R ((theta p (induced (j.restrict M) α γ)).val N))) y := by
+  let δ := induced (j.restrict M) α γ
+  let a := (theta p δ).val N
+  let m := scalarTranslation R a
+  let x := α.inv.app R.Y y
+  let j₀ : Map (Z D) (Z D) := ⟨Change.refl _, le_rfl⟩
+  obtain ⟨u, hu⟩ := has_sheet (closedPoint p) (restrictScalar j₀ R) x
+  let r := scalarQuotient N u
+  have hx : IsSheet p R x r := hu
+  have hm : IsSheet p R (p.integralFiber.map m x) (a * r) := fun t ↦ by
+    rw [mul_comm]
+    exact (hx (m.app (closedPoint p).x t)).trans
+      (congrArg (algebraMap _ _) (scalarTranslation_split R a r _ t))
+  have hh : δ.asIso.hom.app R.Y x = p.integralFiber.map m x := by
+    obtain ⟨_, _, hw⟩ := sheet_existsUnique p R (a * r)
+    exact (hw _ (theta_apply p R δ x r hx)).trans (hw _ hm).symm
+  have hy : α.hom.app R.Y x = y := ConcreteCategory.congr_hom (α.inv_hom_id_app R.Y) y
+  have h := induced_through_path (j.restrict M) α γ R.Y x
+  rw [hy, hh, α.hom.naturality_apply, hy] at h
+  exact h.symm
+
 private theorem compatibility_through_path {B : Base D} (j : Map ⟨B, ⊤⟩ (Z D))
     (z : Point M ⟨B, ⊤⟩) (α : p.integralFiber ≅ j.restrict M ⋙ z.fiber)
     (γ : Aut (fiber z)) :
@@ -246,30 +282,12 @@ private theorem compatibility_through_path {B : Base D} (j : Map ⟨B, ⊤⟩ (Z
   let S := restrictScalar j R
   let δ := induced (j.restrict M) α (rightPi z γ)
   let a := (theta p δ).val N
-  -- The path can send the identity sheet to any sheet r. Naturality
-  -- transports its translation by a, and we cancel r at the end.
-  obtain ⟨x, hx, -⟩ := sheet_existsUnique p R 1
-  let y : (fiber z).obj S.Y := α.hom.app R.Y x
-  obtain ⟨r, hr⟩ := has_sheet z S y
+  obtain ⟨y, hr, -⟩ := sheet_unique z S 1
+  let r : Fˣ ⧸ (scalarIndex N).toSubgroup := 1
   let m := scalarTranslation R a
-  have hm : IsSheet p R (p.integralFiber.map m x) a := fun t ↦ by
-    have h := (hx (m.app (closedPoint p).x t)).trans
-      (congrArg (algebraMap _ _) (scalarTranslation_split R a 1 _ t))
-    show (closedPoint p).value R.Y x (m.app (closedPoint p).x t) = _
-    simpa only [one_mul] using h
-  have hh : δ.asIso.hom.app R.Y x = p.integralFiber.map m x := by
-    obtain ⟨w, -, hw⟩ := sheet_existsUnique p R a
-    exact (hw _ (by simpa only [mul_one] using theta_apply p R δ x 1 hx)).trans (hw _ hm).symm
-  have hs : γ.asIso.hom.app S.Y y = (fiber z).map ((right M B).map ((j.restrict M).map m)) y := by
-    calc
-      _ = α.hom.app R.Y (δ.asIso.hom.app R.Y x) := by
-        have h₁ := induced_through_path (j.restrict M) α (rightPi z γ) R.Y x
-        have h₂ := induced_through_path (right M B) (Iso.refl z.fiber) γ
-          ((j.restrict M).obj R.Y) y
-        exact h₂.symm.trans h₁.symm
-      _ = _ := by
-        rw [hh]
-        exact α.hom.naturality_apply m x
+  have hs : γ.asIso.hom.app S.Y y = (fiber z).map ((right M B).map ((j.restrict M).map m)) y :=
+    (induced_through_path (right M B) (Iso.refl z.fiber) γ ((j.restrict M).obj R.Y) y).symm.trans
+      (path_translation p j z α (rightPi z γ) R y)
   have hlabel : Sheet z S (γ.asIso.hom.app S.Y y) (r * (scalarQuotient N).symm a) := by
     rw [hs]
     intro t
@@ -303,21 +321,14 @@ private theorem induced_restrict_twice {J L C : Type 1}
   rw [induced_apply, induced_apply, induced_apply, Iso.refl_symm, Iso.refl_trans, Iso.trans_refl]
   rfl
 
-end
-
-/-- Paper: Complete IV.1.8.1, p. 397. Pullback to the discrete quotient
-allows the two readings of the scalar permutation. -/
-theorem compatibility (γ : Aut (fiber (point p i))) :
-    thetaY p i (rightPi (point p i) γ) = lambdaV F D.v (scalar (point p i) γ) := by
+private theorem scalar_path (γ : Aut (point p i).fiber) :
+    ∃ (j : Map ⟨base A i, ⊤⟩ (Z D)) (α : p.integralFiber ≅ j.restrict M ⋙ (point p i).fiber),
+      thetaY p i γ = theta p (induced (j.restrict M) α γ) := by
   cases i
-  · calc
-      _ = theta p (induced ((ηToV D).restrict M ⋙ (cToη A).restrict M)
-          p.integralPath (rightPi p.pc γ)) :=
-        congrArg (theta p) (induced_restrict_twice ((ηToV D).restrict M) ((cToη A).restrict M)
-          p.integralPath (rightPi p.pc γ))
-      _ = _ :=
-        compatibility_through_path p (composeScalarMap (cToη A) (ηToV D)) p.pc p.integralPath γ
-  · exact compatibility_through_path p (ηToV D) (p.pc.over (cToη A)) p.integralPath γ
+  · exact ⟨composeScalarMap (cToη A) (ηToV D), p.integralPath,
+      congrArg (theta p) (induced_restrict_twice ((ηToV D).restrict M) ((cToη A).restrict M)
+        p.integralPath γ)⟩
+  · exact ⟨ηToV D, p.integralPath, rfl⟩
   · let j : Map (Z D) (Z D) := ⟨Change.refl _, le_rfl⟩
     have h (σ : Aut p.integralFiber) :
         induced (j.restrict M) (Iso.refl p.integralFiber) σ = σ := by
@@ -327,23 +338,713 @@ theorem compatibility (γ : Aut (fiber (point p i))) :
       funext Y
       exact FintypeCat.hom_ext _ _ (induced_through_path (j.restrict M)
         (Iso.refl p.integralFiber) σ Y)
-    exact (congrArg (theta p) (h (rightPi (closedPoint p) γ))).symm.trans
-      (compatibility_through_path p j (closedPoint p) (Iso.refl p.integralFiber) γ)
-  · exact compatibility_through_path p (sToV D) (p.pb.over (barToS D)) (Iso.refl _) γ
-  · calc
-      _ = theta p (induced ((sToV D).restrict M ⋙ (barToS D).restrict M)
-          (Iso.refl p.integralFiber) (rightPi p.pb γ)) :=
-        congrArg (theta p) (induced_restrict_twice ((sToV D).restrict M) ((barToS D).restrict M)
-          (Iso.refl p.integralFiber) (rightPi p.pb γ))
-      _ = _ :=
-        compatibility_through_path p (composeScalarMap (barToS D) (sToV D)) p.pb (Iso.refl _) γ
+    exact ⟨j, Iso.refl _, (congrArg (theta p) (h γ)).symm⟩
+  · exact ⟨sToV D, Iso.refl _, rfl⟩
+  · exact ⟨composeScalarMap (barToS D) (sToV D), Iso.refl _,
+      congrArg (theta p) (induced_restrict_twice ((sToV D).restrict M) ((barToS D).restrict M)
+        (Iso.refl p.integralFiber) γ)⟩
+
+end
+
+/-- Paper: Complete IV.1.8.1, p. 397. Pullback to the discrete quotient
+allows the two readings of the scalar permutation. -/
+theorem compatibility (γ : Aut (fiber (point p i))) :
+    thetaY p i (rightPi (point p i) γ) = lambdaV F D.v (scalar (point p i) γ) := by
+  obtain ⟨j, α, he⟩ := scalar_path p i (rightPi (point p i) γ)
+  exact he.trans (compatibility_through_path p j _ α γ)
+
+section
+
+private def coordinateMap : Aut (fiber (point p i)) →ₜ* middle p i :=
+  { toFun := fun γ ↦ ⟨(rightPi (point p i) γ, scalar (point p i) γ),
+      (mem_middle p i _).2 (compatibility p i γ)⟩
+    map_one' := Subtype.ext (Prod.ext (map_one _) (map_one _))
+    map_mul' := fun x y ↦ Subtype.ext (Prod.ext (map_mul _ x y) (map_mul _ x y))
+    continuous_toFun := ((rightPi (point p i)).continuous.prodMk
+      (scalar (point p i)).continuous).subtype_mk _ }
+
+private theorem intermediate_of_bijective (hf : Function.Bijective (coordinateMap p i)) :
+    ∃! e : Aut (fiber (point p i)) ≃ₜ* middle p i, ∀ γ,
+      (e γ).val = (rightPi (point p i) γ, scalar (point p i) γ) := by
+  let f := coordinateMap p i
+  let e := ContinuousMulEquiv.ofBijectiveOfCompact f.toMonoidHom f.continuous hf
+  have he (γ) : (e γ).val = (rightPi (point p i) γ, scalar (point p i) γ) :=
+    congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact
+      f.toMonoidHom f.continuous hf) γ)
+  exact ⟨e, he, fun e' he' ↦ ContinuousMulEquiv.ext fun γ ↦
+    Subtype.ext ((he' γ).trans (he γ).symm)⟩
+
+local notation "B" => base A i
+local notation "z" => point p i
+local notation "Φ" => fiber (point p i)
+local notation "Ψ" => Point.fiber (point p i)
+local notation "Index" => FiniteIndexNormalSubgroup (GrpCat.of Fˣ)
+local notation "ZCov" => Cover M (Presentation.mk (base A i) ⊤)
+local notation "WCov" => W M (base A i)
+
+private theorem right_eval (γ : Aut Φ) (X : ZCov) (x : (Ψ).obj X) :
+    (rightPi z γ).asIso.hom.app X x = γ.asIso.hom.app ((right M B).obj X) x := by
+  exact congrArg (fun t : Aut Ψ ↦ t.asIso.hom.app X x)
+    (induced_apply (right M B) (Iso.refl (Ψ)) γ)
+
+private theorem translateOne {N : Index} (R : Regular M B N) (γ : Aut Φ)
+    (x : (Φ).obj R.Y) (hx : Sheet z R x 1) :
+    Sheet z R (γ.asIso.hom.app R.Y x) ((scalar z γ).val N) := by
+  let d : Fˣ ⧸ N.toSubgroup := (scalar z γ).val N
+  have ht : Sheet z R (γ.asIso.hom.app R.Y x) (d * 1) := scalar_apply z R γ x 1 hx
+  exact (congrArg (Sheet z R (γ.asIso.hom.app R.Y x)) (mul_one d)).mp ht
+
+local notation "Loc" => {N : OpenNormalSubgroup (D.v.adicCompletion F)ˣ // N.toSubgroup.FiniteIndex}
+
+local notation "incl" => (Units.map (algebraMap F E) : Fˣ →* Eˣ)
+local notation "Full" => LocalCompletion.Arrow (Presentation.mk (base A i) ⊤)
+open scoped TensorProduct
+local notation "ηD" => ProfiniteGrp.ProfiniteCompletion.etaFn (GrpCat.of Fˣ)
+local notation "Arr" => LocalCompletion.Arrow (Zv (base A i))
+local notation "Test" => X M (base A i)
+
+private def globalLabel {U T : Test} (f : Arr U T) : Fˣ :=
+  (discreteArrow_unique f).exists.choose.d
+
+private theorem label_spec {U T : Test} (f : Arr U T) :
+    Units.map (algebraMap F (D.v.adicCompletion F)).toMonoidHom (globalLabel i f) = f.a :=
+  congrArg LocalCompletion.Arrow.a (discreteArrow_unique f).exists.choose_spec
+
+-- Parameterized maps on the test algebras. The dependence on the profinite
+-- scalar is uniformly through a finite quotient, possibly discontinuous at v.
+private structure Param (Y Z' : WCov) where
+  app : ∀ (_d : Dhat) (U : Test), (Z'.alg U).obj →ₐ[U.test.carrier] (Y.alg U).obj
+  finite : ∃ N : Index, ∀ d e : Dhat, d.val N = e.val N → app d = app e
+  natural : ∀ {U T : Test} (f : Arr U T) (d : Dhat) (x : (Z'.alg U).obj),
+    app d T (Z'.pull f x) = Y.pull f (app (ηD (globalLabel i f) * d) U x)
+
+private theorem refine_coord {N L : Index} (h : N ≤ L) {d e : Dhat}
+    (he : d.val N = e.val N) : d.val L = e.val L :=
+  (d.property (homOfLE h)).symm.trans
+    ((congrArg (fun x ↦ (((ProfiniteGrp.ProfiniteCompletion.diagram (GrpCat.of Fˣ)).map
+      (homOfLE h)).hom x)) he).trans (e.property (homOfLE h)))
+
+variable {i}
+variable {Y Z' R₀ : W M (base A i)}
+
+private def Param.thenMap (f : Param i Y Z') (g : Param i Z' R₀) : Param i Y R₀ where
+  app d U := (f.app d U).comp (g.app d U)
+  finite := by
+    obtain ⟨N, hn⟩ := f.finite
+    obtain ⟨L, hl⟩ := g.finite
+    refine ⟨N ⊓ L, fun d e he ↦ ?_⟩
+    rw [hn d e (refine_coord inf_le_left he), hl d e (refine_coord inf_le_right he)]
+  natural := by
+    intro U T a d x
+    rw [AlgHom.comp_apply, g.natural, f.natural, AlgHom.comp_apply]
+
+private def Param.ordinary (f : Y ⟶ Z') : Param i Y Z' where
+  app _ := f.app
+  finite := ⟨.ofSubgroup ⊤, fun _ _ _ ↦ rfl⟩
+  natural a _ x := f.natural a x
+
+private def Param.act (f : Param i Y Z') (d : Dhat) (x : (Φ).obj Y) : (Φ).obj Z' :=
+  (show (Y.alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω from x).comp (f.app d (z).x)
+
+private theorem Param.then_act (f : Param i Y Z') (g : Param i Z' R₀) (d : Dhat) (x : (Φ).obj Y) :
+    (f.thenMap g).act p d x = g.act p d (f.act p d x) := rfl
+
+-- Base change for both products with a finite scalar torsor. The arrow
+-- acts on the label set by the permutation s.
+private theorem cartesian_labels {Q : Presentation D} (Y : Family M Q)
+    {U T : X M Q.base} (a : LocalCompletion.Arrow Q U T)
+    (h : Cartesian (R := Y.alg U) (S := Y.alg T) a (Y.pull a))
+    {I : Type} [Finite I] (s : I ≃ I) :
+    Cartesian (R := CommAlgCat.FiniteEtale.of U.test.carrier (I → (Y.alg U).obj))
+      (S := CommAlgCat.FiniteEtale.of T.test.carrier (I → (Y.alg T).obj)) a
+      (RingHom.pi fun r ↦ (Y.pull a).comp (Pi.evalRingHom _ (s r))) := by
+  classical
+  let := Fintype.ofFinite I
+  let := a.φ.toRingHom.toAlgebra
+  obtain ⟨e, he⟩ := h
+  refine ⟨((Algebra.TensorProduct.piRight U.test.carrier T.test.carrier
+    T.test.carrier (fun _ : I ↦ (Y.alg U).obj)).trans (AlgEquiv.piCongrRight
+      (fun _ ↦ e))).trans (AlgEquiv.piCongrLeft' _ _ s.symm), ?_⟩
+  exact fun t ↦ funext fun r ↦ he (t (s r))
+
+private theorem pull_base {Q : Presentation D} (Y : Family M Q)
+    {U T : X M Q.base} (a : LocalCompletion.Arrow Q U T)
+    (h : Cartesian (R := Y.alg U) (S := Y.alg T) a (Y.pull a)) (r : U.test.carrier) :
+    Y.pull a (algebraMap U.test.carrier (Y.alg U).obj r) =
+      algebraMap T.test.carrier (Y.alg T).obj (a.φ.toRingHom r) := by
+  let := a.φ.toRingHom.toAlgebra
+  obtain ⟨e, he⟩ := h
+  rw [← he, Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul, TensorProduct.smul_tmul',
+    Algebra.smul_def, mul_one, ← e.commutes]
+  rfl
+
+private def Param.select {N : Index} (R : Regular M B N) : Param i Y R.Y where
+  app d U := (Algebra.ofId U.test.carrier (Y.alg U).obj).comp
+    ((Pi.evalAlgHom U.test.carrier (fun _ ↦ U.test.carrier)
+      (d.val N : Fˣ ⧸ N.toSubgroup)).comp (R.split U).toAlgHom)
+  finite := ⟨N, fun _ _ h ↦ by rw [h]⟩
+  natural := by
+    intro U T a d x
+    let r : Fˣ ⧸ N.toSubgroup := d.val N
+    have h := R.diagonal a _ (discreteArrow_unique a).exists.choose_spec x r
+    exact (congrArg (algebraMap T.test.carrier (Y.alg T).obj) h).trans
+      (pull_base Y.toFamily a (Y.cartesian a) _).symm
+
+private theorem select_sheet {N : Index} (R : Regular M B N) (d : Dhat) (x : (Φ).obj Y) :
+    Sheet z R ((Param.select (Y := Y) R).act p d x) (d.val N) := fun t ↦
+  (show (Y.alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω from x).commutes (R.split _ t (d.val N))
+
+-- A product with the finite regular cover, constructed on the actual site.
+private def withLabels (Y : WCov) (N : Index) : WCov := by
+  let I := Fˣ ⧸ N.toSubgroup
+  let L : Family M (Zv B) :=
+    { alg U := CommAlgCat.FiniteEtale.of U.test.carrier (I → (Y.alg U).obj)
+      pull := fun {_ _} a ↦ RingHom.pi fun r ↦
+        (Y.pull a).comp (Pi.evalRingHom _ (QuotientGroup.mk (globalLabel i a) * r)) }
+  have hinj := Units.map_injective (RingHom.injective (algebraMap F (D.v.adicCompletion F)))
+  refine ⟨L, ?_, ?_, ?_⟩
+  · intro U T a
+    exact cartesian_labels Y.toFamily a (Y.cartesian a)
+      (Equiv.mulLeft (QuotientGroup.mk (globalLabel i a) : I))
+  · intro U a ha hφ
+    have h : globalLabel i a = 1 :=
+      hinj ((label_spec i a).trans (ha.trans (map_one _).symm))
+    apply RingHom.ext
+    intro t
+    funext r
+    show Y.pull a (t (QuotientGroup.mk (globalLabel i a) * r)) = t r
+    rw [h, QuotientGroup.mk_one, one_mul, Y.identity a ha hφ]
+    rfl
+  · intro U T V' a b j ha hφ
+    have h : globalLabel i j = globalLabel i a * globalLabel i b := hinj (by
+      rw [map_mul, label_spec, label_spec, label_spec, ha])
+    apply RingHom.ext
+    intro t
+    funext r
+    show Y.pull j (t (QuotientGroup.mk (globalLabel i j) * r)) =
+      Y.pull b (Y.pull a (t (QuotientGroup.mk (globalLabel i a) *
+        (QuotientGroup.mk (globalLabel i b) * r))))
+    rw [h, QuotientGroup.mk_mul, mul_assoc, Y.composition a b j ha hφ]
+    rfl
+
+private def repD (N : Index) (r : Fˣ ⧸ N.toSubgroup) : Dhat :=
+  ηD (QuotientGroup.mk_surjective r).choose
+
+private theorem repD_eq (N : Index) (r : Fˣ ⧸ N.toSubgroup) : (repD N r).val N = r :=
+  (QuotientGroup.mk_surjective r).choose_spec
+
+private def liftParam (f : Param i Y Z') (N : Index)
+    (hn : ∀ d e : Dhat, d.val N = e.val N → f.app d = f.app e) :
+    withLabels Y N ⟶ Z' where
+  app U := AlgHom.pi fun r ↦ f.app (repD N r) U
+  natural := by
+    intro U T a x
+    funext r
+    show f.app (repD N r) T (Z'.pull a x) =
+      Y.pull a (f.app (repD N (QuotientGroup.mk (globalLabel i a) * r)) U x)
+    rw [f.natural, hn (ηD (globalLabel i a) * repD N r)
+      (repD N (QuotientGroup.mk (globalLabel i a) * r)) (by
+        rw [repD_eq]
+        exact congrArg (fun t : Fˣ ⧸ N.toSubgroup ↦ QuotientGroup.mk (globalLabel i a) * t)
+          (repD_eq N r))]
+
+-- Fibre of the product at a specified label, extracted using the idempotent.
+private theorem eval_at {I R S Ω : Type} [CommRing R] [CommRing S] [Field Ω]
+    [Algebra R S] [Algebra R Ω] (u : (I → S) →ₐ[R] Ω) (r : I)
+    (h : ∀ t : I → R, u (fun j ↦ algebraMap R S (t j)) = algebraMap R Ω (t r))
+    (x : I → S) : u x = u (fun _ ↦ x r) := by
+  classical
+  let t : I → R := Pi.single r 1
+  let a := fun j ↦ algebraMap R S (t j)
+  have ha : u a = 1 := (h t).trans (by simp only [t, Pi.single_eq_same, map_one])
+  have he : a * x = a * (fun _ ↦ x r) := by
+    funext j
+    by_cases hj : j = r
+    · subst j
+      rfl
+    · simp only [Pi.mul_apply, a, t, Pi.single_eq_of_ne hj, map_zero, zero_mul]
+  simpa only [map_mul, ha, one_mul] using congrArg u he
+
+private def forgetLabels (Y : WCov) (N : Index) : withLabels Y N ⟶ Y where
+  app U := AlgHom.pi fun _ ↦ AlgHom.id U.test.carrier (Y.alg U).obj
+  natural _ _ := rfl
+
+private def readLabel (Y : WCov) {N : Index} (R : Regular M B N) : withLabels Y N ⟶ R.Y where
+  app U := AlgHom.pi fun r ↦ (Algebra.ofId U.test.carrier (Y.alg U).obj).comp
+    ((Pi.evalAlgHom U.test.carrier (fun _ ↦ U.test.carrier) r).comp (R.split U).toAlgHom)
+  natural := by
+    intro U T a x
+    funext r
+    have h := R.diagonal a _ (discreteArrow_unique a).exists.choose_spec x r
+    exact (congrArg (algebraMap T.test.carrier (Y.alg T).obj) h).trans
+      (pull_base Y.toFamily a (Y.cartesian a) _).symm
+
+private theorem fibre_eval (f : Param i Y Z') (N : Index)
+    (hn : ∀ d e : Dhat, d.val N = e.val N → f.app d = f.app e)
+    (R : Regular M B N) (u : (Φ).obj (withLabels Y N)) (d : Dhat)
+    (hs : Sheet z R ((Φ).map (readLabel Y R) u) (d.val N)) :
+    (Φ).map (liftParam f N hn) u = f.act p d ((Φ).map (forgetLabels Y N) u) := by
+  let h : ((Fˣ ⧸ N.toSubgroup) → (Y.alg (z).x).obj) →ₐ[(z).x.test.carrier] (z).Ω := u
+  have he (t : Fˣ ⧸ N.toSubgroup → (z).x.test.carrier) :
+      h (fun j ↦ algebraMap (z).x.test.carrier (Y.alg (z).x).obj (t j)) =
+        algebraMap (z).x.test.carrier (z).Ω (t (d.val N)) := by
+    have hh := hs ((R.split (z).x).symm t)
+    let eval := fun v : Fˣ ⧸ N.toSubgroup → (z).x.test.carrier ↦
+      h (fun j ↦ algebraMap (z).x.test.carrier (Y.alg (z).x).obj (v j))
+    exact (congrArg eval ((R.split (z).x).apply_symm_apply t)).symm.trans
+      (hh.trans (congrArg (fun v : Fˣ ⧸ N.toSubgroup → (z).x.test.carrier ↦
+        algebraMap (z).x.test.carrier (z).Ω (v (d.val N)))
+        ((R.split (z).x).apply_symm_apply t)))
+  apply AlgHom.ext
+  intro t
+  have h1 := eval_at h (d.val N : Fˣ ⧸ N.toSubgroup) he
+    (fun r ↦ f.app (repD N r) (z).x t)
+  dsimp only at h1
+  rw [hn (repD N (d.val N)) d (repD_eq N _)] at h1
+  exact h1
+
+private theorem discrete_transport (f : Param i Y Z') (γ : Aut Φ) (x : (Φ).obj Y) :
+    f.act p (scalar z γ) (γ.asIso.hom.app Y x) = γ.asIso.hom.app Z' (f.act p 1 x) := by
+  obtain ⟨N, hn⟩ := f.finite
+  obtain ⟨R⟩ := regular_nonempty M B N
+  let u : (Φ).obj (withLabels Y N) :=
+    (show (Y.alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω from x).comp
+      (Pi.evalAlgHom (z).x.test.carrier (fun _ : Fˣ ⧸ N.toSubgroup ↦ (Y.alg (z).x).obj) 1)
+  have hx : (Φ).map (forgetLabels Y N) u = x := rfl
+  have hs : Sheet z R ((Φ).map (readLabel Y R) u) 1 := select_sheet p R 1 x
+  have ht : Sheet z R ((Φ).map (readLabel Y R) (γ.asIso.hom.app (withLabels Y N) u))
+      ((scalar z γ).val N) := by
+    rw [← γ.asIso.hom.naturality_apply]
+    exact translateOne p i R γ _ hs
+  have h := fibre_eval p f N hn R _ (scalar z γ) ht
+  rw [← γ.asIso.hom.naturality_apply, ← γ.asIso.hom.naturality_apply,
+      fibre_eval p f N hn R u 1 hs, hx] at h
+  exact h.symm
+
+variable (i)
+
+-- After marking by a global label the inclusion and projection need
+-- only split on fibres. The two maps may vary with the label.
+private structure Split (Y : WCov) where
+  X : ZCov
+  inc : Param i Y ((right M B).obj X)
+  proj : Param i ((right M B).obj X) Y
+  retract : ∀ (d : Dhat) (x : (Φ).obj Y), proj.act p d (inc.act p d x) = x
+
+-- At each label, take sheet 1 of the induced cover and collapse all
+-- sheets back to Y. These maps come from projection and the diagonal
+-- respectively in the opposite direction on section algebras.
+private theorem split_of_lift (Y : WCov) (N : Index) (L : Loc)
+    (hN : N.toSubgroup ≤ L.val.toSubgroup.comap incl)
+    (Z : Cover M ⟨B, L.val.toSubgroup⟩)
+    (e : ∀ U : Test, (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj)
+    (he : Induction.Agrees Z Y e N.toSubgroup) : Nonempty (Split p i Y) := by
+  let := L.property
+  obtain ⟨T, w, hw⟩ := Induction.exists_induced Z Y e N.toSubgroup hN he
+  let I := Eˣ ⧸ L.val.toSubgroup
+  let inc : Param i Y ((right M B).obj T) :=
+    { app := fun d U ↦ (Pi.evalAlgHom U.test.carrier (fun _ : I ↦ (Y.alg U).obj) 1).comp
+        (w (d.val N) U).toAlgHom
+      finite := ⟨N, fun d e h ↦ by rw [h]⟩
+      natural := fun a d x ↦ hw a _ (label_spec i a).symm (d.val N) x 1 }
+  let proj : Param i ((right M B).obj T) Y :=
+    { app := fun d U ↦ (w (d.val N) U).symm.toAlgHom.comp
+        (AlgHom.pi fun _ : I ↦ AlgHom.id U.test.carrier (Y.alg U).obj)
+      finite := ⟨N, fun d e h ↦ by rw [h]⟩
+      natural := by
+        intro U W a d x
+        apply (w (d.val N) W).injective
+        funext r
+        let b : Fˣ ⧸ N.toSubgroup := QuotientGroup.mk (globalLabel i a)
+        let j : Fˣ ⧸ N.toSubgroup := d.val N
+        show w j W ((w j W).symm (fun _ ↦ Y.pull a x)) r =
+          w j W (T.pull ((denseMap B).onArrow a)
+            ((w (b * j) U).symm (fun _ ↦ x))) r
+        rw [AlgEquiv.apply_symm_apply]
+        refine Eq.trans ?_ (hw a _ (label_spec i a).symm j _ r).symm
+        exact congrArg (Y.pull a) (congrFun ((w (b * j) U).apply_symm_apply
+          (fun _ ↦ x)) r).symm }
+  refine ⟨⟨T, inc, proj, fun d x ↦ ?_⟩⟩
+  apply AlgHom.ext
+  intro t
+  let h : (Y.alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω := x
+  exact congrArg h (congrFun ((w (d.val N) (z).x).apply_symm_apply (fun _ ↦ t)) 1)
+
+-- The finite local quotient attached to a finite global level. Including
+-- the powers of the uniformizer here keeps the valuation coordinate intact.
+private theorem local_level (N : Index) :
+    ∃ L : Loc, L.val.toSubgroup = (N.toSubgroup.map incl).topologicalClosure := by
+  let P := (N.toSubgroup.map incl).topologicalClosure
+  have hc : IsClosed (P : Set Eˣ) := (N.toSubgroup.map incl).isClosed_topologicalClosure
+  have : T1Space (Eˣ ⧸ P) := QuotientGroup.t1Space_iff.mpr hc
+  have hle : N.toSubgroup ≤ P.comap incl := fun b hb ↦
+    (N.toSubgroup.map incl).le_topologicalClosure (Subgroup.mem_map_of_mem _ hb)
+  let q := QuotientGroup.map N.toSubgroup P incl hle
+  have hd : DenseRange (QuotientGroup.mk ∘ incl : Fˣ → Eˣ ⧸ P) :=
+    QuotientGroup.mk_surjective.denseRange.comp D.density.1 QuotientGroup.continuous_mk
+  have hf : (Set.range (QuotientGroup.mk ∘ incl : Fˣ → Eˣ ⧸ P)).Finite :=
+    (Set.finite_range q).subset fun _ ⟨u, hu⟩ ↦ ⟨QuotientGroup.mk u, hu⟩
+  have : Finite (Eˣ ⧸ P) :=
+    Set.finite_univ_iff.mp ((hf.isClosed.closure_eq.symm.trans hd.closure_eq) ▸ hf)
+  have hi : P.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  exact ⟨⟨⟨⟨P, P.isOpen_of_isClosed_of_finiteIndex hc⟩, inferInstance⟩, hi⟩, rfl⟩
+
+private theorem local_value (N : Index) (L : Loc)
+    (hL : L.val.toSubgroup = (N.toSubgroup.map incl).topologicalClosure)
+    (d : Dhat) (b : Fˣ) (hb : QuotientGroup.mk b = d.val N) :
+    (lambdaV F D.v d).val L = QuotientGroup.mk (incl b) := by
+  have hle : N ≤ scalarIndex L := by
+    intro x hx
+    change (QuotientGroup.mk (incl x) : Eˣ ⧸ L.val.toSubgroup) = 1
+    rw [QuotientGroup.eq_one_iff, hL]
+    exact (N.toSubgroup.map incl).le_topologicalClosure (Subgroup.mem_map_of_mem _ hx)
+  have hu := refine_coord (d := d) (e := ηD b) hle hb.symm
+  rw [lambdaV_coordinate, hu]
+  rfl
+
+variable {i}
+variable {C C' : Cover M ⟨base A i, ⊤⟩}
+
+private def globalValue (N : Index) (d : Dhat) : Fˣ ⧸ N.toSubgroup := d.val N
+
+private theorem Param.global_square
+    (f : Param i ((right M B).obj C) ((right M B).obj C')) (N : Index)
+    (hn : ∀ d e : Dhat, d.val N = e.val N → f.app d = f.app e)
+    (d e : Dhat) {U T : Test} (a : Full U T) (b : Fˣ) (ha : a.a = incl b)
+    (hb : (QuotientGroup.mk b : Fˣ ⧸ N.toSubgroup) * globalValue N d = globalValue N e)
+    (x : (C'.alg U).obj) :
+    f.app d T (C'.pull a x) = C.pull a (f.app e U x) := by
+  let v : Arr U T := ⟨a.a, ⟨b, ha.symm⟩, a.φ, a.coeff, a.point⟩
+  have hv : globalLabel i v = b := Units.map_injective
+    (RingHom.injective (algebraMap F E)) ((label_spec i v).trans ha)
+  have he := hn (ηD (globalLabel i v) * d) e (by rw [hv]; exact hb)
+  rw [← he]
+  exact f.natural v d x
+
+-- A pair of labels prescribes a coset of N. Passing to its closure
+-- gives the naturality square for local arrows, even on unstable tests.
+private theorem Param.local_square
+    (f : Param i ((right M B).obj C) ((right M B).obj C')) (N : Index)
+    (hn : ∀ d e : Dhat, d.val N = e.val N → f.app d = f.app e)
+    (L : Loc) (hL : L.val.toSubgroup = (N.toSubgroup.map incl).topologicalClosure)
+    (d e : Dhat) {U T : Test} (a : Full U T)
+    (ha : (QuotientGroup.mk a.a : Eˣ ⧸ L.val.toSubgroup) * (lambdaV F D.v d).val L =
+      (lambdaV F D.v e).val L) (x : (C'.alg U).obj) :
+    f.app d T (C'.pull a x) = C.pull a (f.app e U x) := by
+  obtain ⟨b, hb⟩ := QuotientGroup.mk_surjective
+    (globalValue N e / globalValue N d)
+  have hh : a.a / incl b ∈ closure (N.toSubgroup.map incl : Set Eˣ) := by
+    have ht := local_value N L hL (e / d) b hb
+    have hm : (lambdaV F D.v (e / d)).val L =
+        (lambdaV F D.v e).val L / (lambdaV F D.v d).val L := by
+      rw [map_div]; rfl
+    rw [hm, ← ha, mul_div_cancel_right] at ht
+    rw [← Subgroup.topologicalClosure_coe, ← hL]
+    exact QuotientGroup.eq_iff_div_mem.mp ht
+  refine Coset.square_of_closure (Y := C) (Y' := C') (f.app e) (N.toSubgroup.map incl)
+    (f.app d) (incl b) ?_ ?_ a hh x
+  · rintro V' W' u ⟨t, ht, he⟩
+    exact f.global_square N hn e e u t he.symm (by
+      rw [(QuotientGroup.eq_one_iff (N := N.toSubgroup) t).mpr ht, one_mul])
+  · rintro V' W' u ⟨t, ht, he⟩
+    refine f.global_square N hn d e u (t * b) ?_ ?_
+    · rw [map_mul, he, div_mul_cancel]
+    · rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff (N := N.toSubgroup) t).mpr ht, one_mul, hb,
+        div_mul_cancel]
+
+-- Product with a continuous local torsor.
+private def localProduct (C : ZCov) (L : Loc) : ZCov := by
+  let := L.property
+  let I := Eˣ ⧸ L.val.toSubgroup
+  let T : Family M ⟨B, ⊤⟩ :=
+    { alg U := CommAlgCat.FiniteEtale.of U.test.carrier (I → (C.alg U).obj)
+      pull := fun {_ _} a ↦ RingHom.pi fun r ↦
+        (C.pull a).comp (Pi.evalRingHom _ (QuotientGroup.mk a.a * r)) }
+  refine ⟨T, ?_, ?_, ?_, ?_⟩
+  · intro U W a
+    exact cartesian_labels C.toFamily a (C.descent.cartesian a)
+      (Equiv.mulLeft (QuotientGroup.mk a.a : I))
+  · intro U a ha hφ
+    apply RingHom.ext
+    intro t
+    funext r
+    show C.pull a (t (QuotientGroup.mk a.a * r)) = t r
+    rw [ha, QuotientGroup.mk_one, one_mul, C.descent.identity a ha hφ]
+    rfl
+  · intro U W W' a b j ha hφ
+    apply RingHom.ext
+    intro t
+    funext r
+    show C.pull j (t (QuotientGroup.mk j.a * r)) =
+      C.pull b (C.pull a (t (QuotientGroup.mk a.a * (QuotientGroup.mk b.a * r))))
+    rw [ha, QuotientGroup.mk_mul, mul_assoc, C.descent.composition a b j ha hφ]
+    rfl
+  · intro U S t
+    let := moduleTopology U.test.carrier (C.alg U).obj
+    let : DiscreteTopology I := QuotientGroup.discreteTopology L.val.isOpen'
+    have hq : Continuous (fun a : S.group ↦ (QuotientGroup.mk (S.act a).a : I)) := by
+      simp only [S.scalar]
+      exact QuotientGroup.continuous_mk.comp (continuous_subtypeVal.comp continuous_subtypeVal)
+    have hc : Continuous (fun a : S.group ↦ fun r : I ↦
+        C.pull (S.act a) (t (QuotientGroup.mk (S.act a).a * r))) := by
+      apply continuous_pi
+      intro r
+      apply continuous_iff_continuousAt.mpr
+      intro a
+      have h := C.descent.continuous U S (t (QuotientGroup.mk (S.act a).a * r))
+      refine h.continuousAt.congr_of_eventuallyEq ?_
+      filter_upwards [(isOpen_discrete ({QuotientGroup.mk (S.act a).a} : Set I)).preimage hq
+        |>.mem_nhds (Set.mem_singleton _)] with b hb
+      have he : (QuotientGroup.mk (S.act b).a : I) = QuotientGroup.mk (S.act a).a := hb
+      rw [he]
+    have ht := eq_moduleTopology U.test.carrier (I → (C.alg U).obj)
+    exact ht ▸ hc
+
+private def localFst (C : ZCov) (L : Loc) : localProduct C L ⟶ C where
+  app U := AlgHom.pi fun _ ↦ AlgHom.id U.test.carrier (C.alg U).obj
+  natural _ _ := rfl
+
+private def locRep (L : Loc) (r : Eˣ ⧸ L.val.toSubgroup) : Dhat :=
+  repD (scalarIndex L) ((scalarQuotient L).symm r)
+
+private theorem locRep_eq (L : Loc) (r : Eˣ ⧸ L.val.toSubgroup) :
+    (lambdaV F D.v (locRep L r)).val L = r := by
+  rw [lambdaV_coordinate, locRep, repD_eq, MulEquiv.apply_symm_apply]
+
+private def localLift
+    (f : Param i ((right M B).obj C) ((right M B).obj C')) (N : Index)
+    (hn : ∀ d e : Dhat, d.val N = e.val N → f.app d = f.app e)
+    (L : Loc) (hL : L.val.toSubgroup = (N.toSubgroup.map incl).topologicalClosure) :
+    localProduct C L ⟶ C' where
+  app U := AlgHom.pi fun r ↦ f.app (locRep L r) U
+  natural := by
+    intro U T a x
+    funext r
+    exact f.local_square N hn L hL (locRep L r)
+      (locRep L (QuotientGroup.mk a.a * r)) a (by rw [locRep_eq, locRep_eq]) x
+
+private def localRead (C : ZCov) (j : Map ⟨B, ⊤⟩ (Z D)) {L : Loc}
+    (R : ScalarCover M L) : localProduct C L ⟶ (j.restrict M).obj R.Y where
+  app U := AlgHom.pi fun r ↦ (Algebra.ofId U.test.carrier (C.alg U).obj).comp
+    ((Pi.evalAlgHom U.test.carrier (fun _ ↦ U.test.carrier) r).comp
+      (R.split (j.onTest U)).toAlgHom)
+  natural := by
+    intro U T a x
+    funext r
+    exact (congrArg (algebraMap T.test.carrier (C.alg T).obj)
+      (R.diagonal (j.onArrow a) x r)).trans
+      (pull_base C.toFamily a (C.descent.cartesian a) _).symm
+
+private theorem Param.local_eq
+    (f : Param i ((right M B).obj C) ((right M B).obj C')) (N : Index)
+    (hn : ∀ d e : Dhat, d.val N = e.val N → f.app d = f.app e)
+    (L : Loc) (hL : L.val.toSubgroup = (N.toSubgroup.map incl).topologicalClosure)
+    (d : Dhat) : f.app (locRep L ((lambdaV F D.v d).val L)) = f.app d := by
+  funext U
+  apply AlgHom.ext
+  intro x
+  obtain ⟨a, ha, hφ⟩ := (arrow_laws (Q := ⟨B, ⊤⟩) U).1
+  have h := f.local_square N hn L hL (locRep L ((lambdaV F D.v d).val L)) d a
+    (by rw [locRep_eq, ha, QuotientGroup.mk_one, one_mul]) x
+  rw [C'.descent.identity a ha hφ, C.descent.identity a ha hφ] at h
+  exact h
+
+private def marked (C : ZCov) (L : Loc) (x : (Ψ).obj C) : (Ψ).obj (localProduct C L) :=
+  (show (C.alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω from x).comp
+    (Pi.evalAlgHom (z).x.test.carrier (fun _ : Eˣ ⧸ L.val.toSubgroup ↦ (C.alg (z).x).obj) 1)
+
+-- Read the parameter of a point of the product after applying a loop.
+private theorem marked_label (C : ZCov) (L : Loc) (x : (Ψ).obj C) (γ : Aut Ψ)
+    (t : Eˣ ⧸ L.val.toSubgroup → (z).x.test.carrier) :
+    let v : ((Eˣ ⧸ L.val.toSubgroup) → (C.alg (z).x).obj) →ₐ[(z).x.test.carrier] (z).Ω :=
+      γ.asIso.hom.app (localProduct C L) (marked p C L x)
+    v (fun r ↦ algebraMap (z).x.test.carrier (C.alg (z).x).obj (t r)) =
+      algebraMap (z).x.test.carrier (z).Ω (t ((thetaY p i γ).val L)) := by
+  obtain ⟨j, α, hj⟩ := scalar_path p i γ
+  obtain ⟨R⟩ := scalarCover_nonempty M L
+  let U := j.onTest (z).x
+  let w := (R.split U).symm t
+  let a := (thetaY p i γ).val L
+  let m := scalarTranslation R a
+  let u := marked p C L x
+  let v : ((Eˣ ⧸ L.val.toSubgroup) → (C.alg (z).x).obj) →ₐ[(z).x.test.carrier] (z).Ω :=
+    γ.asIso.hom.app (localProduct C L) u
+  have h : (Ψ).map (localRead C j R) (γ.asIso.hom.app (localProduct C L) u) =
+      (Ψ).map ((j.restrict M).map m) ((Ψ).map (localRead C j R) u) := by
+    rw [← γ.asIso.hom.naturality_apply]
+    dsimp only [m, a]
+    rw [hj]
+    exact path_translation p j (z) α γ R _
+  let l := fun t : Eˣ ⧸ L.val.toSubgroup → (z).x.test.carrier ↦
+    v (fun r ↦ algebraMap (z).x.test.carrier (C.alg (z).x).obj (t r))
+  have h₁ : l (R.split U w) =
+      (show (C.alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω from x)
+        (algebraMap (z).x.test.carrier (C.alg (z).x).obj (R.split U (m.app U w) 1)) :=
+    congrArg (fun y : (Ψ).obj ((j.restrict M).obj R.Y) ↦
+      (show (((j.restrict M).obj R.Y).alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω from y) w) h
+  have he : R.split U (m.app U w) 1 = R.split U w a := by
+    exact (scalarTranslation_split R a 1 U w).trans (congrArg (R.split U w) (one_mul a))
+  rw [he] at h₁
+  have h₂ := h₁.trans ((show (C.alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω from x).commutes _)
+  have hw : R.split U w = t := (R.split U).apply_symm_apply t
+  rw [hw] at h₂
+  exact h₂
+
+private theorem local_transport
+    (f : Param i ((right M B).obj C) ((right M B).obj C')) (m : middle p i) (x : (Ψ).obj C) :
+    f.act p m.val.2 (m.val.1.asIso.hom.app C x) = m.val.1.asIso.hom.app C' (f.act p 1 x) := by
+  obtain ⟨N, hn⟩ := f.finite
+  obtain ⟨L, hL⟩ := local_level (D := D) N
+  let u := marked p C L x
+  let γ := m.val.1
+  let v : ((Eˣ ⧸ L.val.toSubgroup) → (C.alg (z).x).obj) →ₐ[(z).x.test.carrier] (z).Ω :=
+    γ.asIso.hom.app (localProduct C L) u
+  let a := localLift f N hn L hL
+  have hu : (Ψ).map a u = f.act p 1 x := by
+    apply AlgHom.ext
+    intro t
+    have h := f.local_eq N hn L hL 1
+    rw [map_one] at h
+    exact congrArg (fun l ↦ (show (C.alg (z).x).obj →ₐ[(z).x.test.carrier] (z).Ω from x)
+      (l (z).x t)) h
+  have hv : (Ψ).map a (γ.asIso.hom.app (localProduct C L) u) =
+      f.act p m.val.2 ((Ψ).map (localFst C L) (γ.asIso.hom.app (localProduct C L) u)) := by
+    apply AlgHom.ext
+    intro t
+    have h := eval_at v ((thetaY p i γ).val L) (marked_label p C L x γ)
+      (fun r ↦ f.app (locRep L r) (z).x t)
+    dsimp only at h
+    rw [show thetaY p i γ = lambdaV F D.v m.val.2 from (mem_middle p i m.val).1 m.prop,
+      f.local_eq N hn L hL] at h
+    exact h
+  rw [← γ.asIso.hom.naturality_apply, ← γ.asIso.hom.naturality_apply, hu] at hv
+  exact hv.symm
+
+variable (i)
+
+-- Recover a loop from a pair by embedding at sheet 1 and projecting
+-- at its global scalar. Transport of the composite proves naturality.
+private theorem split_inj (spl : ∀ Y : WCov, Split p i Y) (Y : WCov) (d : Dhat) :
+    Function.Injective ((spl Y).inc.act p d) := by
+  intro x y e
+  exact ((spl Y).retract d x).symm.trans
+    ((congrArg ((spl Y).proj.act p d) e).trans ((spl Y).retract d y))
+
+private theorem detect (spl : ∀ Y : WCov, Split p i Y) :
+    Function.Injective (coordinateMap p i) := by
+  intro γ δ he
+  have hg : rightPi z γ = rightPi z δ := congrArg (fun t : middle p i ↦ t.val.1) he
+  have hd : scalar z γ = scalar z δ := congrArg (fun t : middle p i ↦ t.val.2) he
+  apply Aut.ext
+  apply Iso.ext
+  apply NatTrans.ext
+  funext Y
+  apply FintypeCat.hom_ext
+  intro x
+  have enc (τ : Aut Φ) : (spl Y).inc.act p (scalar z τ) (τ.asIso.hom.app Y x) =
+      (rightPi z τ).asIso.hom.app (spl Y).X ((spl Y).inc.act p 1 x) :=
+    (discrete_transport p (spl Y).inc τ x).trans (right_eval p i τ _ _).symm
+  apply split_inj p i spl Y (scalar z γ)
+  rw [enc, hg, hd, enc]
+
+private def move (spl : ∀ Y : WCov, Split p i Y) (m : middle p i) (Y : WCov)
+    (x : (Φ).obj Y) : (Φ).obj Y :=
+  (spl Y).proj.act p m.val.2 (m.val.1.asIso.hom.app (spl Y).X ((spl Y).inc.act p 1 x))
+
+private theorem move_eq (spl : ∀ Y : WCov, Split p i Y) (m : middle p i) (Y : WCov)
+    (x : (Φ).obj Y) :
+    (spl Y).inc.act p m.val.2 (move p i spl m Y x) =
+      m.val.1.asIso.hom.app (spl Y).X ((spl Y).inc.act p 1 x) := by
+  have he := local_transport p ((spl Y).proj.thenMap (spl Y).inc) m ((spl Y).inc.act p 1 x)
+  simp only [Param.then_act, (spl Y).retract] at he
+  exact he
+
+private theorem move_bijective (spl : ∀ Y : WCov, Split p i Y) (m : middle p i) (Y : WCov) :
+    Function.Bijective (move p i spl m Y) := by
+  apply Finite.injective_iff_bijective.mp
+  intro x y he
+  have hh := congrArg ((spl Y).inc.act p m.val.2) he
+  rw [move_eq p i spl, move_eq p i spl] at hh
+  apply split_inj p i spl Y 1
+  exact (ConcreteCategory.congr_hom (m.val.1.asIso.hom_inv_id_app _) _).symm.trans
+    ((congrArg (m.val.1.asIso.inv.app (spl Y).X ·) hh).trans
+      (ConcreteCategory.congr_hom (m.val.1.asIso.hom_inv_id_app _) _))
+
+private theorem move_natural (spl : ∀ Y : WCov, Split p i Y) (m : middle p i)
+    {Y Y₁ : WCov} (f : Param i Y Y₁) (x : (Φ).obj Y) :
+    move p i spl m Y₁ (f.act p 1 x) = f.act p m.val.2 (move p i spl m Y x) := by
+  have he := local_transport p (((spl Y).proj.thenMap f).thenMap (spl Y₁).inc) m
+    ((spl Y).inc.act p 1 x)
+  simp only [Param.then_act, (spl Y).retract] at he
+  apply split_inj p i spl Y₁ m.val.2
+  rw [move_eq p i spl]
+  exact he.symm
+
+private def loop (spl : ∀ Y : WCov, Split p i Y) (m : middle p i) : Aut Φ :=
+  Aut.of (NatIso.ofComponents
+    (fun Y ↦ FintypeCat.equivEquivIso (Equiv.ofBijective _ (move_bijective p i spl m Y)))
+    (fun {_Y _V} f ↦ FintypeCat.hom_ext _ _ fun x ↦
+      move_natural p i spl m (Param.ordinary f) x))
+
+private theorem loop_right (spl : ∀ Y : WCov, Split p i Y) (m : middle p i) :
+    rightPi z (loop p i spl m) = m.val.1 := by
+  apply Aut.ext
+  apply Iso.ext
+  apply NatTrans.ext
+  funext X
+  apply FintypeCat.hom_ext
+  intro x
+  rw [right_eval]
+  let Y := (right M B).obj X
+  have he := local_transport p (spl Y).inc m x
+  exact (congrArg ((spl Y).proj.act p m.val.2) he.symm).trans ((spl Y).retract _ _)
+
+private theorem loop_scalar (spl : ∀ Y : WCov, Split p i Y) (m : middle p i) :
+    scalar z (loop p i spl m) = m.val.2 := by
+  apply Subtype.ext
+  funext N
+  obtain ⟨R⟩ := regular_nonempty M B N
+  obtain ⟨x, hx, -⟩ := sheet_unique z R 1
+  let f : Param i R.Y R.Y := Param.select R
+  have hs : Sheet z R (f.act p 1 x) 1 := select_sheet p R 1 x
+  have ht := translateOne p i R (loop p i spl m) _ hs
+  apply sheet_label_injective (z) R ht
+  show Sheet z R (move p i spl m R.Y (f.act p 1 x)) _
+  rw [move_natural p i spl]
+  exact select_sheet p R _ _
+
+private theorem intermediate_of_splits (spl : ∀ Y : WCov, Split p i Y) :
+    ∃! e : Aut (fiber (point p i)) ≃ₜ* middle p i, ∀ γ,
+      (e γ).val = (rightPi (point p i) γ, scalar (point p i) γ) := by
+  apply intermediate_of_bijective p i
+  exact ⟨detect p i spl, fun m ↦
+    ⟨loop p i spl m, Subtype.ext (Prod.ext (loop_right p i spl m) (loop_scalar p i spl m))⟩⟩
+
+/-- Paper: Complete Lemma IV.1.8.3.1, p. 399, with IV.1.8.2, p. 398, and
+Remark IV.1.8.4.2, p. 400. On a finite-index subgroup of the global scalars
+the algebraic descent maps of Y agree with continuous descent for an open
+finite-index subgroup of the local scalars. Only the restriction of the
+mixed action to the kernel of its finite label is needed. -/
+private theorem exists_finite_lift (Y : WCov) :
+    ∃ (N : Index) (L : Loc), N.toSubgroup ≤ L.val.toSubgroup.comap incl ∧
+      ∃ (Z : Cover M ⟨B, L.val.toSubgroup⟩)
+        (e : ∀ U : Test, (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj),
+        Induction.Agrees Z Y e N.toSubgroup := by
+  obtain ⟨⟨T⟩, h⟩ := Spread.charts M A (base A i) (by cases i <;> simp only [base] <;> tauto)
+  exact Spread.finite_lift Y T h (local_level (D := D))
+
+end
 
 /-- Paper: Complete Theorem IV.1.8.1.1 (iv:intermediate), p. 398,
 and Remark IV.1.8.4.2, p. 400. The two specified maps induce a canonical
 topological group isomorphism, independent of any choice of uniformizer. -/
 theorem intermediate :
     ∃! e : Aut (fiber (point p i)) ≃ₜ* middle p i, ∀ γ,
-      (e γ).val = (rightPi (point p i) γ, scalar (point p i) γ) := by sorry
+      (e γ).val = (rightPi (point p i) γ, scalar (point p i) γ) := by
+  have hs (Y : W M (base A i)) : Nonempty (Split p i Y) := by
+    obtain ⟨N, L, hN, Z, e, he⟩ := exists_finite_lift i Y
+    exact split_of_lift p i Y N L hN Z e he
+  exact intermediate_of_splits p i fun Y ↦ (hs Y).some
 
 /-- Paper: Complete (IV.1.8.1.2), p. 398. Coordinates of a discrete loop. -/
 def intergroup : Aut (fiber (point p i)) ≃ₜ* middle p i :=
@@ -402,8 +1103,9 @@ theorem intergeom :
   have hm (x : Aut p.pc.fiber × Dhat) : x ∈ middle p .geom ↔ h x ∈ geometricGroup e := by
     calc
       x ∈ middle p .geom ↔ thetaC p x.1 = lambdaV F D.v x.2 := mem_middle p .geom x
-      _ ↔ thetaAb e (ab (e.overC x.1)) = lambdaV F D.v x.2 := by rw [thetaAb_apply]
-      _ ↔ h x ∈ geometricGroup e := (mem_geometricGroup e (h x)).symm
+      _ ↔ thetaC p (e.overC.symm (e.overC x.1)) = lambdaV F D.v x.2 := by
+        rw [e.overC.symm_apply_apply]
+      _ ↔ h x ∈ geometricGroup e := Iff.rfl
   let q : middle p .geom ≃ₜ* geometricGroup e :=
     ContinuousMulEquiv.mk' (h.subtype hm) fun x y ↦
       Subtype.ext (Prod.ext (map_mul e.overC x.val.1 y.val.1) rfl)

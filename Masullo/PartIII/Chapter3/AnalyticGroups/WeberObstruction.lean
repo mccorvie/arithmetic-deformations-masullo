@@ -7,6 +7,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Masullo.PartIII.Chapter3.AnalyticGroups.WeberObstruction_Imports
+import Masullo.Meta.StandardResult
 
 /-! Complete, Part III, Chapter 3.
 
@@ -1945,11 +1946,10 @@ is transcendental.
 Standard result: K. Barré-Sirieix, G. Diaz, F. Gramain, G. Philibert, "Une preuve de la
 conjecture de Mahler–Manin", Invent. Math. 124 (1996), 1–9, Théorème (cited as [2] in ADIII):
 for algebraic `0 < |q'| < 1`, `j(q')` is transcendental; here `q' = q²`. -/
-theorem punctured_j_transcendental {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1)
+public standard_result punctured_j_transcendental {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1)
     (hqalg : IsAlgebraic ℚ (q : ℂ)) (L : PeriodPair)
     (hL₁ : L.ω₁ = Real.pi * I) (hL₂ : L.ω₂ = (Real.log q : ℂ)) :
-    Transcendental ℚ (latticeJ L) := by
-  sorry
+    Transcendental ℚ (latticeJ L)
 
 end PuncturedChart
 

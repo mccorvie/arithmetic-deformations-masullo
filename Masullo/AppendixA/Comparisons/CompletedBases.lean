@@ -77,6 +77,13 @@ def shToDp : Sh →+* Dp[p] :=
       (AdicCompletion.evalₐ (Ideal.span (Set.singleton h)) n).toRingHom)
     (fun hle ↦ shToDp_compat p hle)
 
+/-- The completion map is the lift of the quotient maps from the Taylor completion. -/
+theorem shToDp_def :
+    shToDp p = AdicCompletion.liftRingHom (phIdeal p S)
+      (fun n ↦ (Ideal.Quotient.factor (Ideal.pow_right_mono (span_h_le_phIdeal p) n)).comp
+        (AdicCompletion.evalₐ (Ideal.span (Set.singleton h)) n).toRingHom)
+      (fun hle ↦ shToDp_compat p hle) := by rfl
+
 /-- Paper: Complete Definition A.6.1.2, p. 563, display (ADI 6.1.2). The derived reduction `cofib(p^{a+1} : L → L)`
 modulo `p^{a+1}`, functorial in the complex `L` of `Ŝ`-modules (the printed index `a ≥ 1` is
 `a + 1`). -/

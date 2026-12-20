@@ -13,8 +13,10 @@ Lemma 6.1.6 (`lem:i46-crys-edges`), and the comparison conditions used in Theore
 * The `q`-crystalline and prismatic complexes of all smooth `S`-schemes, together with their
   pullbacks on sections over squares lying over `a₀` (in the format of `Action`, Definition 5.9.1),
   form a `QSystem`. The pullbacks are data; they are pinned by the conclusions: on affines, by the
-  graph comparison of Lemma 6.1.6 (`Selected`), and across all smooth schemes, by the comparison
-  with the pullbacks of `𝒦` (`primeNat`) and between the two complexes (`prismSquares`).
+  graph comparison of Lemma 6.1.6 (`Selected` for the pullbacks `u` of the `q`-crystalline
+  complexes, `PrismSelected` for the pullbacks `v` of the prismatic complexes), and across all smooth
+  schemes, by the comparison with the pullbacks of `𝒦` (`primeNat`) and between the two complexes
+  (`prismSquares`, which includes `PrismSelected`).
 * Isomorphisms of complexes of sheaves on `(X₀)_ét` are encoded on presheaves of sections: all sheaf
   complexes involved are K-injective, so their sections compute derived sections, and a strict roof
   of sectionwise quasi-isomorphisms of presheaves (`common`) is the presheaf-level form of an
@@ -82,38 +84,89 @@ structure QSystem where
   Δ : ∀ {Y : Scheme.{0}} (g : Y ⟶ Spec (CommRingCat.of S)), Smooth g → DeltaSite p g
   /-- The pullbacks of the `q`-crystalline complexes. -/
   u : SitePull p (fun g hg ↦ (B g hg).I)
-  /-- The pullbacks of the prismatic complexes. -/
+  /-- The pullbacks of the prismatic complexes (pinned on affines by `PrismSelected`, which is part
+  of `prismSquares`). -/
   v : SitePull p (fun g hg ↦ (Δ g hg).J)
+
+/-- Paper: Complete Lemma A.6.1.6, p. 564 ("natural for inclusions of polynomial graph factors, including those
+inducing a map between different last algebras"). The isomorphisms `e_R : F(R) ≅ RΓ(Spec(R)₀, I)`
+(global sections over the special fibre) identify `F : 𝒞 ⥤ C(D_p)` with the affine sections functor of
+a family `I` of complexes on the special fibres of smooth `S`-schemes with pullbacks `w`: `F` of an
+arrow `φ : R → R'` is the pullback `w` along `Spec R' → Spec R` on global sections. -/
+@[expose] def IsAffineSectionsIso
+    (I : ∀ {Y : Scheme.{0}} (g : Y ⟶ Spec (CommRingCat.of S)), Smooth g →
+      CochainComplex (Sheaf (EtaleSite.thickening g 0).smallEtaleTopology (ModuleCat.{0} Dp[p])) ℤ)
+    (w : SitePull p I) (F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ)
+    (e : ∀ R : AffObj, F.obj R ≅
+      (secFunctor Dp[p] (I (onAffines R) (onAffines_smooth R))).obj (op (topEtale _))) : Prop :=
+  ∀ {R R' : AffObj} (φ : R ⟶ R'),
+    F.map φ ≫ (e R').hom = (e R).hom ≫
+      w (Spec.map (CommRingCat.ofHom (toAlg φ).toRingHom)) (onAffines_map φ)
+        (onAffines_smooth R') (onAffines_smooth R) (topEtale _) (topEtale _)
+        (specialMap _ (onAffines_map φ))
+        ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- Paper: Complete Lemma A.6.1.6, p. 564 ("natural for inclusions of polynomial graph factors, including those
+inducing a map between different last algebras"). `F : 𝒞 ⥤ C(D_p)` is the affine sections functor of
+a family `I` of complexes on the special fibres of smooth `S`-schemes with pullbacks `w`: there are
+identifications `F(R) ≅ RΓ(Spec(R)₀, I)` carrying `F` on arrows to the pullbacks `w`
+(`IsAffineSectionsIso`). -/
+@[expose] def affineSectionsOf
+    (I : ∀ {Y : Scheme.{0}} (g : Y ⟶ Spec (CommRingCat.of S)), Smooth g →
+      CochainComplex (Sheaf (EtaleSite.thickening g 0).smallEtaleTopology (ModuleCat.{0} Dp[p])) ℤ)
+    (w : SitePull p I) (F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ) : Prop :=
+  ∃ e, IsAffineSectionsIso p I w F e
 
 /-- Paper: Complete Lemma A.6.1.6, p. 564 ("natural for inclusions of polynomial graph factors, including those
 inducing a map between different last algebras"). `F : 𝒞 ⥤ C(D_p)` is the affine sections functor of
 the system: `F(R) ≅ RΓ(Spec(R)₀, B)` (global sections over the special fibre), under which `F` of an
-arrow `φ : R → R'` is the pullback `u` along `Spec R' → Spec R` on global sections. -/
+arrow `φ : R → R'` is the pullback `u` along `Spec R' → Spec R` on global sections
+(`affineSectionsOf` for the `q`-crystalline complexes). -/
 @[expose] def affineSections (sys : QSystem p)
     (F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ) : Prop :=
-  ∃ e : ∀ R : AffObj, F.obj R ≅
-      (secFunctor Dp[p] (sys.B (onAffines R) (onAffines_smooth R)).I).obj (op (topEtale _)),
-    ∀ {R R' : AffObj} (φ : R ⟶ R'),
-      F.map φ ≫ (e R').hom = (e R).hom ≫
-        sys.u (Spec.map (CommRingCat.ofHom (toAlg φ).toRingHom)) (onAffines_map φ)
-          (onAffines_smooth R') (onAffines_smooth R) (topEtale _) (topEtale _)
-          (specialMap _ (onAffines_map φ))
-          ((Category.comp_id _).trans (Category.id_comp _).symm)
+  affineSectionsOf p (fun g hg ↦ (sys.B g hg).I) sys.u F
+
+/-- Paper: Complete Lemma A.6.1.6, p. 564. Characterization of `affineSections`. -/
+theorem affineSections_def (sys : QSystem p)
+    (F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ) :
+    affineSections p sys F ↔
+      affineSectionsOf p (fun g hg ↦ (sys.B g hg).I) sys.u F := by rfl
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565 ("natural for `S`-morphisms of smooth schemes"), with the
+proof, p. 83 ("Their naturality follows from the maps on the diagrams just identified"), and
+[BS, Theorem 16.18] (prismatic comparison, "natural for maps of charts"). `F : 𝒞 ⥤ C(D_p)` is the
+affine sections functor of the prismatic complexes: `F(R) ≅ RΓ(Spec(R)₀, Δ)`, under which `F` of an
+arrow `φ : R → R'` is the pullback `v` (`affineSectionsOf` for the prismatic complexes). -/
+@[expose] def prismAffineSections (sys : QSystem p)
+    (F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ) : Prop :=
+  affineSectionsOf p (fun g hg ↦ (sys.Δ g hg).J) sys.v F
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565. Characterization of `prismAffineSections`. -/
+theorem prismAffineSections_def (sys : QSystem p)
+    (F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ) :
+    prismAffineSections p sys F ↔
+      affineSectionsOf p (fun g hg ↦ (sys.Δ g hg).J) sys.v F := by rfl
+
+/-- Paper: Complete Lemmas A.6.1.4–A.6.1.6, pp. 563, 564. The isomorphisms `g_σ`, for strings `σ` with nonempty
+last special fibre, identify the restriction of scalars to `S` of a strict diagram
+`G : 𝒟 ⥤ C(D_p)` on strings with `σ ↦ J_p(P_σ, I_σ)` (`completeComplex`), carrying every face map of
+`G` to the face map `faceComplete` of `J_p`. -/
+@[expose] def IsGraphModelIso (Ch : Choices) (G : Str ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ)
+    (g : ∀ (σ : Str) (hs : SpecialNonempty (last.obj σ)), (G ⋙ resDp p ⋙ restrictSh).obj σ ≅
+      (completeComplex p (idealAt Ch p σ hs)).extend ComplexShape.embeddingUpNat) : Prop :=
+  ∀ {τ σ : Str} (ι : τ ⟶ σ) (hs : SpecialNonempty (last.obj σ)),
+    (G ⋙ resDp p ⋙ restrictSh).map ι ≫ (g σ hs).hom = (g τ (specialNonempty_face ι hs)).hom ≫
+      HomologicalComplex.extendMap
+        (faceComplete p _ (faceVars Ch ι hs) _ (idealAt_face Ch p ι hs))
+        ComplexShape.embeddingUpNat
 
 /-- Paper: Complete Lemmas A.6.1.4–A.6.1.6, pp. 563, 564. A strict diagram `G : 𝒟 ⥤ C(D_p)` on strings is a model of
 the primewise graph complexes: it vanishes on strings with empty last special fibre, and after
 restriction of scalars to `S` it is identified with `σ ↦ J_p(P_σ, I_σ)` (`completeComplex`), the
-identifications carrying every face map of `G` to the face map `faceComplete` of `J_p`. -/
+identifications carrying every face map of `G` to the face map `faceComplete` of `J_p`
+(`IsGraphModelIso`). -/
 @[expose] def graphModel (Ch : Choices) (G : Str ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ) : Prop :=
-  let F := G ⋙ resDp p ⋙ restrictSh
-  (∀ σ, ¬ SpecialNonempty (last.obj σ) → IsZero (G.obj σ)) ∧
-  ∃ e : ∀ (σ : Str) (hs : SpecialNonempty (last.obj σ)),
-      F.obj σ ≅ (completeComplex p (idealAt Ch p σ hs)).extend ComplexShape.embeddingUpNat,
-    ∀ {τ σ : Str} (ι : τ ⟶ σ) (hs : SpecialNonempty (last.obj σ)),
-      F.map ι ≫ (e σ hs).hom = (e τ (specialNonempty_face ι hs)).hom ≫
-        HomologicalComplex.extendMap
-          (faceComplete p _ (faceVars Ch ι hs) _ (idealAt_face Ch p ι hs))
-          ComplexShape.embeddingUpNat
+  (∀ σ, ¬ SpecialNonempty (last.obj σ) → IsZero (G.obj σ)) ∧ ∃ g, IsGraphModelIso p Ch G g
 
 /-- Paper: Complete Lemma A.6.1.6, p. 564 ("The two edge maps thus give a natural zigzag of equivalences for
 inclusions of graph parameters"). A functor `F : 𝒞 ⥤ C(D_p)` is related to the primewise graph
@@ -130,6 +183,17 @@ to the primewise graph complexes by a zigzag natural for all face inclusions (`e
   ∀ Ch : Choices, ∃ F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ,
     affineSections p sys F ∧ edgeComparison p Ch F
 
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565 ("natural for `S`-morphisms of smooth schemes"), and
+[BS, Theorem 16.18]; the prismatic analogue of `Selected`. The pullbacks `v` of the prismatic complexes
+are pinned on affines in the same way as the pullbacks `u` of the `q`-crystalline complexes: for all
+choices `Ch`, the affine sections functor of the prismatic complexes (`prismAffineSections`, with maps
+the pullbacks `v`) is related to the primewise graph complexes by a zigzag natural for all face
+inclusions (`edgeComparison`). Without it the pullbacks `v` would be free data and `prismSquares`
+would hold by conjugating `u` through any comparison of the K-injective complexes. -/
+@[expose] def PrismSelected (sys : QSystem p) : Prop :=
+  ∀ Ch : Choices, ∃ F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ,
+    prismAffineSections p sys F ∧ edgeComparison p Ch F
+
 end System
 
 /-! ### Lemmas 6.1.5–6.1.6: the graph presentation and its naturality -/
@@ -138,29 +202,143 @@ section Graph
 
 variable (Ch : Choices)
 
+/-- Paper: Complete Lemma A.6.1.5, p. 564, `lem:i46-crys-graph`, TeX 5692–5729. The type of the comparison
+of the lemma: for every choice `Ch`, every string `σ` ending at an algebra `R` with étale coordinates
+and nonempty special fibre, and every `q`-crystalline complex `B` on `Spec(R)₀` (Definition 6.1.3), an
+isomorphism `RΓ(Spec(R)₀, B) ≃ J_p(P_σ, I_σ)` in `D(S)`. -/
+@[expose] def GraphComparison :=
+  ∀ (Ch : Choices) (σ : Str) (hs : SpecialNonempty (last.obj σ))
+    (B : QSite p (onAffines (last.obj σ))),
+    DerivedCategory.Q.obj
+        (restrictSh.obj ((resDp p).obj ((secFunctor Dp[p] B.I).obj (op (topEtale _))))) ≅
+      DerivedCategory.Q.obj
+        ((completeComplex p (idealAt Ch p σ hs)).extend ComplexShape.embeddingUpNat)
+
+/-- Paper: Complete Lemma A.6.1.6, p. 564 ("The comparison of the primewise graph complex with `q`-crystalline
+cohomology in Lemma 6.1.5 is given by a zigzag of equivalences natural for inclusions of polynomial
+graph factors"). The comparison `κ` of Lemma 6.1.5 is, on the complexes `sys.B`, given by a natural
+zigzag. For every choice `Ch` there are
+* the affine sections functor `F` of the system, with identifications `e_R : F(R) ≅ RΓ(Spec(R)₀, B)`
+  carrying its maps to the pullbacks `u` (`IsAffineSectionsIso`);
+* a strict graph model `G` with identifications `g_σ : G(σ) ≅ J_p(P_σ, I_σ)` carrying its maps to the
+  face maps of `J_p` (`IsGraphModelIso`), zero on strings with empty last special fibre;
+* a strict roof `G ←l− Z −r→ F ∘ t` of objectwise quasi-isomorphisms of diagrams on strings;
+
+such that at every string `σ` with nonempty last special fibre the isomorphism
+`RΓ(Spec(R)₀, B) ≃ J_p(P_σ, I_σ)` induced by the component of the roof at `σ` is `κ`:
+`g_σ ∘ l_σ = κ_σ ∘ e_{t(σ)} ∘ r_σ` in `D(S)`. -/
+@[expose] def RealizesGraph (sys : QSystem p) (κ : GraphComparison p) : Prop :=
+  let U := resDp p ⋙ restrictSh
+  ∀ Ch : Choices, ∃ (F : AffObj ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ)
+    (e : ∀ R : AffObj, F.obj R ≅
+      (secFunctor Dp[p] (sys.B (onAffines R) (onAffines_smooth R)).I).obj (op (topEtale _)))
+    (G : Str ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ)
+    (g : ∀ (σ : Str) (hs : SpecialNonempty (last.obj σ)), (G ⋙ resDp p ⋙ restrictSh).obj σ ≅
+      (completeComplex p (idealAt Ch p σ hs)).extend ComplexShape.embeddingUpNat)
+    (Z : Str ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℤ) (l : Z ⟶ G) (r : Z ⟶ last ⋙ F),
+    IsAffineSectionsIso p (fun g hg ↦ (sys.B g hg).I) sys.u F e ∧
+    (∀ σ, ¬ SpecialNonempty (last.obj σ) → IsZero (G.obj σ)) ∧ IsGraphModelIso p Ch G g ∧
+    (∀ σ, QuasiIso (l.app σ) ∧ QuasiIso (r.app σ)) ∧
+    ∀ (σ : Str) (hs : SpecialNonempty (last.obj σ)),
+      DerivedCategory.Q.map (U.map (l.app σ)) ≫ DerivedCategory.Q.map (g σ hs).hom =
+        DerivedCategory.Q.map (U.map (r.app σ)) ≫
+          DerivedCategory.Q.map (U.map (e (last.obj σ)).hom) ≫ (κ Ch σ hs (sys.B _ _)).hom
+
+/-- Paper: Complete Lemma A.6.1.6, p. 564. A system on which the comparison of Lemma 6.1.5 is given by a
+natural zigzag (`RealizesGraph`) is selected by the graph comparison (`Selected`). -/
+theorem RealizesGraph.selected {p : Nat.Primes} {sys : QSystem p} {κ : GraphComparison p}
+    (h : RealizesGraph p sys κ) : Selected p sys := by
+  intro Ch
+  obtain ⟨F, e, G, g, Z, l, r, he, h0, hg, hq, -⟩ := h Ch
+  exact ⟨F, ⟨e, he⟩, G, ⟨h0, g, hg⟩, Z, l, r, hq⟩
+
+section rf2B_FaceNaturality
+
+/-- Cancellation in a ladder of squares over a roof. -/
+private theorem rf2B_ladder {C : Type*} [Category* C] {Z Z' G G' F F' B B' J J' : C}
+    {z : Z ⟶ Z'} {l : Z ⟶ G} {l' : Z' ⟶ G'} {r : Z ⟶ F} {r' : Z' ⟶ F'} {a : G ⟶ G'} {f : F ⟶ F'}
+    {e : F ⟶ B} {e' : F' ⟶ B'} {b : B ⟶ B'} {g : G ⟶ J} {g' : G' ⟶ J'} {j : J ⟶ J'}
+    {k : B ⟶ J} {k' : B' ⟶ J'} [Epi r] [Epi e] (hl : z ≫ l' = l ≫ a) (hr : z ≫ r' = r ≫ f)
+    (he : f ≫ e' = e ≫ b) (hg : a ≫ g' = g ≫ j) (h : l ≫ g = r ≫ e ≫ k)
+    (h' : l' ≫ g' = r' ≫ e' ≫ k') : b ≫ k' = k ≫ j := by
+  rw [← cancel_epi e, ← cancel_epi r]
+  calc r ≫ e ≫ b ≫ k' = z ≫ r' ≫ e' ≫ k' := by
+        rw [← Category.assoc e, ← he, Category.assoc, ← Category.assoc r, ← hr, Category.assoc]
+    _ = l ≫ g ≫ j := by
+        rw [← h', ← Category.assoc z, hl, Category.assoc, hg]
+    _ = r ≫ e ≫ k ≫ j := by
+        rw [← Category.assoc l, h, Category.assoc, Category.assoc]
+
+end rf2B_FaceNaturality
+
+/-- Paper: Complete Lemma A.6.1.6, p. 564 ("natural for inclusions of polynomial graph factors, including those
+inducing a map between different last algebras"). A comparison `κ` realized by the zigzag is natural:
+for every face inclusion `ι : τ → σ` it carries the pullback `u` of the system along the induced map
+of last algebras to the face map of the primewise graph complexes. -/
+theorem RealizesGraph.natural {p : Nat.Primes} {sys : QSystem p} {κ : GraphComparison p}
+    (h : RealizesGraph p sys κ) (Ch : Choices) {τ σ : Str} (ι : τ ⟶ σ)
+    (hs : SpecialNonempty (last.obj σ)) :
+    DerivedCategory.Q.map ((resDp p ⋙ restrictSh).map
+        (sys.u (Spec.map (CommRingCat.ofHom (toAlg (last.map ι)).toRingHom))
+          (onAffines_map (last.map ι)) (onAffines_smooth _) (onAffines_smooth _)
+          (topEtale _) (topEtale _) (specialMap _ (onAffines_map (last.map ι)))
+          ((Category.comp_id _).trans (Category.id_comp _).symm))) ≫
+        (κ Ch σ hs (sys.B _ _)).hom =
+      (κ Ch τ (specialNonempty_face ι hs) (sys.B _ _)).hom ≫
+        DerivedCategory.Q.map (HomologicalComplex.extendMap
+          (faceComplete p _ (faceVars Ch ι hs) _ (idealAt_face Ch p ι hs))
+          ComplexShape.embeddingUpNat) := by
+  obtain ⟨F, e, G, g, Z, l, r, he, -, hg, hq, hκ⟩ := h Ch
+  let V := (resDp p ⋙ restrictSh) ⋙ DerivedCategory.Q
+  have : QuasiIso ((resDp p ⋙ restrictSh).map (r.app τ)) := by
+    have := (hq τ).2
+    rw [Functor.comp_map]
+    unfold resDp restrictSh
+    infer_instance
+  have : IsIso (V.map (r.app τ)) := inferInstanceAs (IsIso (DerivedCategory.Q.map _))
+  have : IsIso (V.map (e (last.obj τ)).hom) := inferInstance
+  refine rf2B_ladder (z := V.map (Z.map ι)) (l := V.map (l.app τ)) (l' := V.map (l.app σ))
+    (r := V.map (r.app τ)) (r' := V.map (r.app σ)) (a := V.map (G.map ι))
+    (f := V.map (F.map (last.map ι))) (e := V.map (e (last.obj τ)).hom)
+    (e' := V.map (e (last.obj σ)).hom) ?_ ?_ ?_ ?_
+    (hκ τ (specialNonempty_face ι hs)) (hκ σ hs)
+  · rw [← V.map_comp, ← V.map_comp, l.naturality]
+  · rw [← V.map_comp, ← V.map_comp]
+    exact congrArg V.map (r.naturality ι)
+  · rw [← V.map_comp]
+    exact (congrArg V.map (he (last.map ι))).trans (V.map_comp _ _)
+  · exact (DerivedCategory.Q.map_comp _ _).symm.trans
+      ((congrArg DerivedCategory.Q.map (hg ι hs)).trans (DerivedCategory.Q.map_comp _ _))
+
+/-- Paper: Complete Lemma A.6.1.6, p. 564, `lem:i46-crys-edges`, TeX 5730–5760. The comparison of Lemma 6.1.5 is
+given by a zigzag of equivalences natural for inclusions of polynomial graph factors, including those
+inducing a map between different last algebras: there are a comparison `κ` as in Lemma 6.1.5
+(`GraphComparison`) and a `q`-crystalline system whose affine sections functor, with maps the
+pullbacks of the system, is related to the strict diagram of primewise graph complexes with its face
+maps by a natural zigzag, for all choices, whose component at every string induces `κ`
+(`RealizesGraph`). This is the joint statement from which Lemma 6.1.5 (`crys_graph`) is
+projected, so that both lemmas concern the same `κ`. -/
+theorem crys_edges : ∃ (κ : GraphComparison p) (sys : QSystem p), RealizesGraph p sys κ := by
+  sorry
+
 /-- Paper: Complete Lemma A.6.1.5, p. 564, `lem:i46-crys-graph`, TeX 5692–5729. For a string `σ` ending at an
 algebra `R` with étale coordinates and nonempty special fibre, the primewise graph complex
 `J_p(P_σ, I_σ)` computes the `q`-crystalline complex of Definition 6.1.3 on `Spec R`: for every
 `q`-crystalline complex `B` on `Spec(R)₀`, `RΓ(Spec(R)₀, B) ≃ J_p(P_σ, I_σ)` in `D(S)`. The
-compatibility of these identifications with faces is Lemma 6.1.6 (`crys_edges`). -/
+isomorphism is the value at `(Ch, σ, B)` of the comparison `κ` of `crys_edges`, which the natural
+zigzag of Lemma 6.1.6 induces on the complexes of the selected system. Forward proof: a projection of
+`crys_edges`, which is stated jointly with the zigzag. -/
 theorem crys_graph (σ : Str) (hs : SpecialNonempty (last.obj σ))
     (B : QSite p (onAffines (last.obj σ))) :
     Nonempty (DerivedCategory.Q.obj
         (restrictSh.obj ((resDp p).obj ((secFunctor Dp[p] B.I).obj (op (topEtale _))))) ≅
       DerivedCategory.Q.obj
         ((completeComplex p (idealAt Ch p σ hs)).extend ComplexShape.embeddingUpNat)) := by
-  sorry
+  obtain ⟨κ, -⟩ := crys_edges p
+  exact ⟨κ Ch σ hs B⟩
 
-/-- Paper: Complete Lemma A.6.1.6, p. 564, `lem:i46-crys-edges`, TeX 5730–5760. The comparison of Lemma 6.1.5 is
-given by a zigzag of equivalences natural for inclusions of polynomial graph factors, including those
-inducing a map between different last algebras: there is a `q`-crystalline system whose affine
-sections functor, with maps the pullbacks of the system, is related to the strict diagram of
-primewise graph complexes with its face maps by a natural zigzag, for all choices (`Selected`). -/
-theorem crys_edges : ∃ sys : QSystem p, Selected p sys := by
-  sorry
-
-/-- Paper: Complete Lemma A.6.1.6, p. 564, with Theorem 6.1.7(iii), p. 82 ("These identifications respect the
-affine pullbacks and the changes of étale coordinates") and its proof, p. 83 ("Their compatibility
+/-- Paper: Complete Theorem A.6.1.7(iii), p. 565 ("These identifications respect the
+affine pullbacks and the changes of étale coordinates") and its proof ("Their compatibility
 with the prescribed maps on presentations is the graph comparison of §4.2"). For a selected
 `q`-crystalline system, the complex of every smooth `X` admits chart identifications
 `RΓ(U₀, B) ≃ (q-Ω^•_{R,g})^{∧,L}_p` natural for all maps of charts (`QCrysComplex`). -/
@@ -234,10 +412,17 @@ of components of a presheaf comparison (`primeRoof`), carrying the completed pul
 
 /-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.9), second isomorphism, with the proof, p. 83
 ("Theorem 16.18 transports this identification to the prismatic complex ... together with the
-functorial comparison of [BS, Theorem 16.18]"). The comparison `qΩ ≃ Δ` is natural: there are
-identifications `RΓ(V, B_X) ≃ RΓ(V, Δ_X)` for all smooth `X` and all `V`, carrying the pullbacks `u`
-of the `q`-crystalline complexes to the pullbacks `v` of the prismatic complexes. -/
+functorial comparison of [BS, Theorem 16.18]"). The comparison `qΩ ≃ Δ` is natural and the
+pullbacks `v` of the prismatic complexes are the ones of the prismatic comparison: on affines they
+are the pullbacks of the affine sections functor related to the primewise graph complexes, exactly as
+for the pullbacks `u` (`PrismSelected`), and there are identifications `RΓ(V, B_X) ≃ RΓ(V, Δ_X)` for
+all smooth `X` and all `V`, carrying the pullbacks `u` of the `q`-crystalline complexes to the
+pullbacks `v` of the prismatic complexes.
+Deviation: the pullbacks `v` on affines are pinned by the graph comparison (`PrismSelected`) rather
+than left free; the printed statement leaves the pullbacks on the prismatic side implicit
+("natural for `S`-morphisms of smooth schemes"). -/
 @[expose] def prismSquares (sys : QSystem p) : Prop :=
+  PrismSelected p sys ∧
   ∃ e : ∀ {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S)) (hf : Smooth f)
       (V : (EtaleSite.thickening f 0).Etale),
       DerivedCategory.Q.obj ((secFunctor Dp[p] (sys.B f hf).I).obj (op V)) ≅
@@ -248,6 +433,12 @@ of the `q`-crystalline complexes to the pullbacks `v` of the prismatic complexes
       (t : V.left ⟶ W.left) (ht : t ≫ W.hom = V.hom ≫ specialMap a ha),
       DerivedCategory.Q.map (sys.u a ha hf hg W V t ht) ≫ (e f hf V).hom =
         (e g hg W).hom ≫ DerivedCategory.Q.map (sys.v a ha hf hg W V t ht)
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, with Lemma A.6.1.6, p. 564, and [BS, Theorem 16.18].
+Non-vacuity of `prismSquares`: the system selected by the graph comparison can be chosen with
+pullbacks `v` pinned on affines (`PrismSelected`) and the comparison `qΩ ≃ Δ` natural for them. -/
+theorem prismSquares_nonempty : ∃ sys : QSystem p, Selected p sys ∧ prismSquares p sys := by
+  sorry
 
 /-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (ADI 6.1.5) (`eq:qcompspecial`), with the coefficient ring
 `ℤ` ("The coefficient rings of the three derived categories of sheaves are, in the order displayed,

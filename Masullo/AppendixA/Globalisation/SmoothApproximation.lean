@@ -3,6 +3,7 @@ module
 public import Masullo.AppendixA.Globalisation.FramedTheorem
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.CategoryTheory.Limits.Final
 import Masullo.AppendixA.Globalisation.SmoothApproximation_Imports
 
 /-! Complete, Appendix A.
@@ -73,7 +74,23 @@ theorem popescu (A : Type) [CommRing A] [Algebra S A] (_hA : IsRegularMap A) :
     ∃ (J : Type) (_ : SmallCategory J) (_ : IsFiltered J) (B : J ⥤ CommAlgCat.{0} S)
       (c : Cocone B), Nonempty (IsColimit c) ∧ Nonempty (c.pt ≅ CommAlgCat.of S A) ∧
         ∀ j, Algebra.Smooth S (B.obj j) := by
-  sorry
+  have : IsNoetherianRing A := _hA.1
+  have hreg : Stacks.Smoothing.IsRegularRingMap S A := by
+    refine ⟨_hA.2.1, ?_⟩
+    intro p hp K hK hAlg hFin
+    let : Algebra S K :=
+      ((algebraMap p.ResidueField K).comp (algebraMap S p.ResidueField)).toAlgebra
+    have : IsScalarTower S p.ResidueField K := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    have := _hA.2.2 p K
+    let e := Algebra.TensorProduct.cancelBaseChange S p.ResidueField K K A
+    have hKreg := IsRegularRing.of_ringEquiv e.toRingEquiv
+    exact ⟨inferInstance, hKreg⟩
+  obtain ⟨J, _, _, pres, hp⟩ := Stacks.Smoothing.indSmooth_of_isRegularRingMap S A hreg
+  let E := commAlgCatEquivUnder (CommRingCat.of S)
+  exact ⟨J, inferInstance, inferInstance, pres.diag ⋙ E.inverse,
+    E.inverse.mapCocone pres.cocone, ⟨isColimitOfPreserves E.inverse pres.isColimit⟩,
+    ⟨(E.unitIso.app (CommAlgCat.of S A)).symm⟩,
+    fun j ↦ RingHom.smooth_algebraMap.mp (hp j)⟩
 
 section
 
@@ -367,12 +384,6 @@ colimit cocone of the coherent diagram `cqDiagram`. -/
     (c : cqDiagram T A ⟶ (Functor.const (SmoothPt A)).obj Y) (κ : Y ⟶ L),
     realizesColimit c ∧ IsDerivedCompletion κ
 
-/-- Paper: Complete Definition A.5.10.3, p. 561. For an admissible system and `S → A` regular the complex
-`L(A)` exists. -/
-theorem exists_regularComplex (T : CqSystem) (_hT : Admissible T) (A : Type) [CommRing A]
-    [Algebra S A] (_hA : IsRegularMap A) : ∃ L, IsRegularComplex T A L := by
-  sorry
-
 end RegularComplex
 
 /-! ### Lemmas 5.10.3 and 5.10.4: finality and the special fibre -/
@@ -415,8 +426,11 @@ end SmoothApproximation
 
 section
 
-/-- Finite presentation gives factorizations and eventual equality of factorizations. -/
-private theorem sec5_final_approximation {A : Type} [CommRing A] [Algebra S A]
+/-- Paper: Complete Lemma A.5.10.4, p. 561 (finality of a smooth approximation). For a filtered
+system of smooth `S`-algebras `B_j` with compatible maps `τ_j : B_j → A` presenting `A` as a colimit
+(`IsRingColimit`), the functor `j ↦ (B_j → A)` into the index category of smooth `S`-algebras over
+`A` is final. Finite presentation gives factorizations and eventual equality of factorizations. -/
+theorem sec5_final_approximation {A : Type} [CommRing A] [Algebra S A]
     {J : Type} [SmallCategory J] [IsFiltered J]
     (B : J ⥤ CommAlgCat.{0} S) (hB : ∀ j, Algebra.Smooth S (B.obj j))
     (τ : ∀ j, B.obj j →ₐ[S] A) (hτ : IsRingColimit B τ) :
@@ -575,6 +589,328 @@ private theorem sec5_realizesColimit_iff {R : Type} [CommRing R] {J : Type*} [Ca
     exact ⟨fun a b h ↦ (cancel_epi u).mp h, fun v ↦ ⟨inv u ≫ v, IsIso.hom_inv_id_assoc u v⟩⟩
 end
 
+section
+
+/-- A filtered colimit in commutative algebras has the elementwise presentation used by finality. -/
+private theorem sa338_ringColimit {A J : Type} [CommRing A] [Algebra S A]
+    [SmallCategory J] [IsFiltered J]
+    {B : J ⥤ CommAlgCat.{0} S} (c : Cocone B) (hc : IsColimit c)
+    (e : c.pt ≅ CommAlgCat.of S A) :
+    IsRingColimit B (fun j ↦ (c.ι.app j ≫ e.hom).hom) := by
+  let τ : ∀ j, B.obj j →ₐ[S] A := fun j ↦ (c.ι.app j ≫ e.hom).hom
+  have hτ {j k : J} (u : j ⟶ k) : (τ k).comp (B.map u).hom = τ j := by
+    exact congrArg CommAlgCat.Hom.hom ((Category.assoc _ _ _).symm.trans
+      (congrArg (· ≫ e.hom) (c.w u)))
+  let G := forget (CommAlgCat.{0} S)
+  have : PreservesFilteredColimitsOfSize.{0,0} G :=
+    Stacks.CommAlgCat.forget_preservesFilteredColimitsOfSize
+  let d := G.mapCocone c
+  have hd : IsColimit d := isColimitOfPreserves G hc
+  let e' := G.mapIso e
+  refine ⟨hτ, ?_, ?_⟩
+  · intro a
+    obtain ⟨j, x, hx⟩ := Types.jointly_surjective_of_isColimit hd (e'.inv a)
+    exact ⟨j, x, (congrArg e'.hom hx).trans (ConcreteCategory.congr_hom e'.inv_hom_id a)⟩
+  · intro j x hx
+    have hx' : d.ι.app j x = d.ι.app j (0 : B.obj j) := by
+      apply (ConcreteCategory.bijective_of_isIso (G.map e.hom)).injective
+      exact hx.trans (map_zero (τ j)).symm
+    obtain ⟨k, u, hu⟩ := (Types.FilteredColimit.isColimit_eq_iff' hd x (0 : B.obj j)).mp hx'
+    exact ⟨k, u, hu.trans (map_zero (B.map u).hom)⟩
+
+end
+
+section
+
+open CochainComplex Pretriangulated
+open scoped Pointwise
+
+variable {R : Type} [CommRing R]
+local notation:max "Cx" R:arg => CochainComplex (ModuleCat R) ℤ
+local notation "I[" r "]" => Ideal.span ({r} : Set R)
+local notation "π[" r "]" => Ideal.Quotient.mk (I[r])
+
+/-- The quotient sequence for multiplication by a scalar. -/
+private def sa338_quotientSequence (r : R) (P : Cx R) :
+    ShortComplex (Cx R) := by
+  let adj := ModuleCat.extendRestrictScalarsAdj π[r]
+  let u := (NatTrans.mapHomologicalComplex adj.unit (.up ℤ)).app P
+  refine ShortComplex.mk (r • 𝟙 P) u ?_
+  apply HomologicalComplex.hom_ext
+  intro i
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change adj.unit.app (P.X i) (r • x) = 0
+  let e := TensorProduct.quotTensorEquivQuotSMul (P.X i) (I[r])
+  apply e.injective
+  have he (a : P.X i) : e (adj.unit.app (P.X i) a) = Submodule.Quotient.mk a :=
+    TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul _ a
+  erw [he, map_zero,
+    Submodule.Quotient.mk_eq_zero, Submodule.ideal_span_singleton_smul,
+    Submodule.mem_smul_pointwise_iff_exists]
+  exact ⟨x, Submodule.mem_top, rfl⟩
+
+private theorem sa338_quotientSequence_exact (r : R) (hr : IsRegular r) (P : Cx R)
+    (hP : ∀ i, Module.Flat R (P.X i)) : (sa338_quotientSequence r P).ShortExact := by
+  apply HomologicalComplex.shortExact_of_degreewise_shortExact
+  intro i
+  let adj := ModuleCat.extendRestrictScalarsAdj π[r]
+  let e := TensorProduct.quotTensorEquivQuotSMul (P.X i) (I[r])
+  have he (x : P.X i) : e (adj.unit.app (P.X i) x) = Submodule.Quotient.mk x :=
+    TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul _ x
+  have := hP i
+  dsimp only [sa338_quotientSequence, ShortComplex.mk, ShortComplex.map,
+    HomologicalComplex.eval, NatTrans.mapHomologicalComplex]
+  apply ModuleCat.shortComplex_shortExact
+  · intro x
+    change adj.unit.app (P.X i) x = 0 ↔ x ∈ Set.range (fun a : P.X i ↦ r • a)
+    erw [← e.map_eq_zero_iff, he, Submodule.Quotient.mk_eq_zero,
+      Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+    simp only [Submodule.mem_top, true_and, Set.mem_range]
+  · exact Module.Flat.isSMulRegular_of_isRegular (M := P.X i) hr
+  · intro y
+    obtain ⟨x, hx⟩ := Submodule.mkQ_surjective _ (e y)
+    exact ⟨x, e.injective ((he x).trans hx)⟩
+
+private def sa338_scalarCone (r : R) : Cx R ⥤ Cx R where
+  obj := fun K ↦ mappingCone (r • 𝟙 K)
+  map := fun g ↦ mappingCone.map _ _ g g
+    (by rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id])
+  map_id _ := mappingCone.map_id _
+  map_comp _ _ := mappingCone.map_comp _ _ _ _ _ _ _ _ _
+
+private theorem sa338_scalarCone_preservesQuasiIso (r : R) {K L : Cx R}
+    (g : K ⟶ L) (hg : QuasiIso g) : QuasiIso ((sa338_scalarCone r).map g) := by
+  let T := DerivedCategory.Q.mapTriangle.map
+    (mappingCone.triangleMap (r • 𝟙 K) (r • 𝟙 L) g g
+      (by rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]))
+  exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mp
+    (isIso₃_of_isIso₁₂ T (DerivedCategory.mappingCone_triangle_distinguished _)
+      (DerivedCategory.mappingCone_triangle_distinguished _) (by exact inferInstanceAs
+        (IsIso (DerivedCategory.Q.map g))) (by exact inferInstanceAs
+        (IsIso (DerivedCategory.Q.map g))))
+
+private theorem sa338_scalarCone_quasiIso_of_flat (r : R) (hr : IsRegular r)
+    {P N : Cx R} (b : P ⟶ N) (hP : P.KFlat) (hN : N.KFlat)
+    (hp : ∀ i, Module.Flat R (P.X i)) (hn : ∀ i, Module.Flat R (N.X i))
+    (hi : IsIso ((DerivedExtensionScalars.totalDerivedExtensionScalars.{0,0,0} π[r]).functor.map
+      (DerivedCategory.Q.map b))) : QuasiIso ((sa338_scalarCone r).map b) := by
+  let D := DerivedExtensionScalars.totalDerivedExtensionScalars.{0,0,0} π[r]
+  let E := (ModuleCat.extendScalars π[r]).mapHomologicalComplex (.up ℤ)
+  let U := (ModuleCat.restrictScalars π[r]).mapHomologicalComplex (.up ℤ)
+  let η (K : Cx R) : D.functor.obj (DerivedCategory.Q.obj K) ⟶ DerivedCategory.Q.obj (E.obj K) :=
+    D.comparison.app K
+  have hηP : IsIso (η P) := D.comparison_isIso_of_kFlat P hP
+  have hηN : IsIso (η N) := D.comparison_isIso_of_kFlat N hN
+  have hbq : QuasiIso (E.map b) := by
+    apply (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mp
+    have h : D.functor.map (DerivedCategory.Q.map b) ≫ η N =
+        η P ≫ DerivedCategory.Q.map (E.map b) := D.comparison.naturality b
+    have hi : IsIso (D.functor.map (DerivedCategory.Q.map b) ≫ η N) := inferInstance
+    exact (isIso_comp_left_iff (η P) _).mp (h ▸ hi)
+  let m : sa338_quotientSequence r P ⟶ sa338_quotientSequence r N := by
+    dsimp only [sa338_quotientSequence, ShortComplex.mk]
+    refine ⟨b, b, U.map (E.map b), ?_, ?_⟩
+    · rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
+    · exact (NatTrans.mapHomologicalComplex
+        (ModuleCat.extendRestrictScalarsAdj π[r]).unit (.up ℤ)).naturality b
+  have hnat := mappingCone.map_descShortComplex _ _ m
+  have hPq : QuasiIso (mappingCone.descShortComplex (sa338_quotientSequence r P)) :=
+    mappingCone.quasiIso_descShortComplex (sa338_quotientSequence_exact r hr P hp)
+  have hNq : QuasiIso (mappingCone.descShortComplex (sa338_quotientSequence r N)) :=
+    mappingCone.quasiIso_descShortComplex (sa338_quotientSequence_exact r hr N hn)
+  have hbred : QuasiIso (mappingCone.map _ _ b b m.comm₁₂.symm) := by
+    apply (quasiIso_iff_comp_right _ (mappingCone.descShortComplex (sa338_quotientSequence r N))).mp
+    have he := hnat
+    change _ ≫ _ = _ ≫ U.map (E.map b) at he
+    erw [he]
+    have hbU : QuasiIso (U.map (E.map b)) := by
+      let := hbq
+      infer_instance
+    exact quasiIso_comp _ _ (hφ := hPq) (hφ' := hbU)
+  exact hbred
+
+/-- Flatness of the two-term product, as in StacksFrontier's K-flat factorization. -/
+private theorem sa338_flat_prod {M N : Type} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [Module.Flat R M] [Module.Flat R N] :
+    Module.Flat R (M × N) := by
+  rw [Module.Flat.iff_rTensor_injectiveₛ]
+  intro P _ _ U x y hxy
+  have key {L : Type} [AddCommMonoid L] [Module R L] [Module.Flat R L]
+      (p : M × N →ₗ[R] L) : p.lTensor U x = p.lTensor U y := by
+    apply Module.Flat.rTensor_preserves_injective_linearMap (M := L) U.subtype
+      Subtype.val_injective
+    simpa only [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
+      LinearMap.lTensor_comp_rTensor] using congrArg (p.lTensor P) hxy
+  have hprod (z : TensorProduct R U (M × N)) : TensorProduct.prodRight R R U M N z =
+      ((LinearMap.fst R M N).lTensor U z, (LinearMap.snd R M N).lTensor U z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul => rfl
+    | add _ _ hx hy => simp only [map_add, hx, hy, Prod.mk_add_mk]
+  apply (TensorProduct.prodRight R R U M N).injective
+  rw [hprod, hprod]
+  exact Prod.ext (key _) (key _)
+
+/-- Compare the scalar cone with derived extension of scalars along the principal quotient. -/
+private theorem sa338_cone_scalar_quasiIso (r : R) (hr : IsRegular r)
+    {X Y : Cx R} (f : X ⟶ Y)
+    (hf : IsIso ((DerivedExtensionScalars.totalDerivedExtensionScalars.{0,0,0} π[r]).functor.map
+      (DerivedCategory.Q.map f))) :
+    QuasiIso (mappingCone.map (r • 𝟙 X) (r • 𝟙 Y) f f
+      (by rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id])) := by
+  obtain ⟨P, p, hP, hp, hqp, _⟩ := KFlat.exists_kFlat_resolution X
+  obtain ⟨M, q, hM, hm, hq, _⟩ := KFlat.exists_kFlat_resolution (mappingCone (p ≫ f))
+  obtain ⟨N, b, _, c, e, _, hc, hqc, hT⟩ :=
+    KFlat.exists_factorization_of_quasiIso_toMappingCone (p ≫ f) q hq
+  have hN : N.KFlat := (KFlat.kFlat_two_out_of_three_of_distTriang _ _ _ hT).2.1 hP hM
+  have hn (i : ℤ) : Module.Flat R (N.X i) := by
+    have := hp i
+    have := hm i
+    have : Module.Flat R (P.X i × M.X i) := sa338_flat_prod
+    have : Module.Flat R (↑((P.X i) ⊞ (M.X i)) : Type) :=
+      Module.Flat.of_linearEquiv (ModuleCat.biprodIsoProd (P.X i) (M.X i)).toLinearEquiv
+    exact Module.Flat.of_linearEquiv (e i).toLinearEquiv
+  let D := DerivedExtensionScalars.totalDerivedExtensionScalars.{0,0,0} π[r]
+  have heq : DerivedCategory.Q.map (p ≫ f) = DerivedCategory.Q.map (b ≫ c) :=
+    congrArg DerivedCategory.Q.map hc.symm
+  have hi : IsIso (D.functor.map (DerivedCategory.Q.map b)) := by
+    simp only [Functor.map_comp] at heq
+    have he := congrArg D.functor.map heq
+    simp only [Functor.map_comp] at he
+    have hi : IsIso (D.functor.map (DerivedCategory.Q.map p) ≫
+        D.functor.map (DerivedCategory.Q.map f)) := inferInstance
+    rw [he] at hi
+    exact (isIso_comp_right_iff _ _).mp hi
+  let F := sa338_scalarCone r
+  have eqred : DerivedCategory.Q.map (F.map (p ≫ f)) = DerivedCategory.Q.map (F.map (b ≫ c)) :=
+    congrArg (fun z ↦ DerivedCategory.Q.map (F.map z)) hc.symm
+  have hpF : QuasiIso (F.map p) := sa338_scalarCone_preservesQuasiIso r p hqp
+  have : QuasiIso (F.map c) := sa338_scalarCone_preservesQuasiIso r c hqc
+  have : QuasiIso (F.map b) := sa338_scalarCone_quasiIso_of_flat r hr b hP hN hp hn hi
+  have hcomp : IsIso (DerivedCategory.Q.map (F.map b) ≫ DerivedCategory.Q.map (F.map c)) :=
+    inferInstance
+  simp only [Functor.map_comp] at eqred
+  rw [← eqred] at hcomp
+  have hIsoP : IsIso (DerivedCategory.Q.map (F.map p)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hpF
+  show QuasiIso (F.map f)
+  exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mp
+    ((isIso_comp_left_iff (DerivedCategory.Q.map (F.map p)) _).mp hcomp)
+
+end
+
+section
+
+open CochainComplex DerivedCompletion
+attribute [local instance] Stacks.DerivedProducts.hasProductsOfShape_derivedCategory
+
+/-- Derived extension to the quotient inverts an arrow universal for complete targets. -/
+private theorem sa338_quotient_inverts_reflection {R : Type} [CommRing R] (I : Ideal R)
+    {K K' : DerivedCategory (ModuleCat R)} (η : K ⟶ K')
+    (hη : ∀ E, IsDerivedComplete I E → Function.Bijective (fun g : K' ⟶ E ↦ η ≫ g)) :
+    IsIso ((DerivedExtensionScalars.totalDerivedExtensionScalars.{0,0,0}
+      (Ideal.Quotient.mk I)).functor.map η) := by
+  let φ := Ideal.Quotient.mk I
+  let D := DerivedExtensionScalars.totalDerivedExtensionScalars.{0,0,0} φ
+  let U := (ModuleCat.restrictScalars φ).mapDerivedCategory
+  let adj := @DerivedExtensionScalars.derivedExtensionScalarsAdjunction.{0,0,0}
+    R (R ⧸ I) _ _ φ _ _ D.functor D.comparison D.isLeftDerived
+  rw [isIso_iff_coyoneda_map_bijective]
+  intro T
+  have ht : IsDerivedComplete I (U.obj T) := by
+    apply (isDerivedComplete_restrictScalars_iff R (R ⧸ I) φ I T).mpr
+    rw [Ideal.map_quotient_self]
+    intro x hx
+    obtain rfl := Ideal.mem_bot.mp hx
+    exact isDerivedCompleteAt_of_isNilpotent (by simp)
+  have hEq : (fun g : D.functor.obj K' ⟶ T ↦ D.functor.map η ≫ g) =
+      (adj.homEquiv K T).symm ∘ (fun g ↦ η ≫ g) ∘ adj.homEquiv K' T := by
+    funext g
+    simp only [Function.comp_apply]
+    rw [adj.homEquiv_naturality_left_symm, Equiv.symm_apply_apply]
+  rw [hEq]
+  exact (adj.homEquiv K T).symm.bijective.comp ((hη (U.obj T) ht).comp
+    (adj.homEquiv K' T).bijective)
+
+/-- Represent the principal completion arrow by a chain map with the same source. -/
+private theorem sa338_exists_completion (Y : CochainComplex (ModuleCat Sh) ℤ) :
+    ∃ (L : CochainComplex (ModuleCat Sh) ℤ) (κ : Y ⟶ L), IsDerivedCompletion κ := by
+  let r : Sh := hSh ^ (1 : ℕ)
+  let I := Ideal.span {r}
+  let φ := Ideal.Quotient.mk I
+  let family : Fin 1 → Sh := fun _ ↦ r
+  let K := DerivedCategory.Q.obj Y
+  let K' := (derivedCompletionFunctor Sh family).obj K
+  let η := (derivedCompletionUnit Sh family).app K
+  have href := derivedCompletion_isReflection Sh family
+  have hI : Ideal.span (Set.range family) = I := by rw [show Set.range family = {r} from Set.range_const]
+  rw [hI] at href
+  let e := (DerivedCategory.Q (C := ModuleCat Sh)).objObjPreimageIso K'
+  obtain ⟨L, κ, s, hs, he⟩ := DerivedCategory.left_fac (η ≫ e.inv)
+  let u : K' ≅ DerivedCategory.Q.obj L := e.symm ≪≫ asIso (DerivedCategory.Q.map s)
+  have hu : η ≫ u.hom = DerivedCategory.Q.map κ := by
+    calc
+      _ = (η ≫ e.inv) ≫ DerivedCategory.Q.map s := (Category.assoc _ _ _).symm
+      _ = _ := by rw [he, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  have hl : IsHComplete L := by
+    apply (Derived.complete_iff_derivedComplete _).mpr
+    let U := ModuleCat.restrictScalars (algebraMap S Sh)
+    have eL := U.mapDerivedCategoryFactors.app L
+    have hC : IsDerivedComplete (hIdeal S) (U.mapDerivedCategory.obj (DerivedCategory.Q.obj L)) := by
+      apply (isDerivedComplete_restrictScalars_iff S Sh (algebraMap S Sh) (hIdeal S)
+        (DerivedCategory.Q.obj L)).mpr
+      have hmap : (hIdeal S).map (algebraMap S Sh) = I := by
+        simp only [hIdeal, Algebra.algebraMap_self_apply, Ideal.map_span, Set.image_singleton]
+        exact congrArg (fun x : Sh ↦ Ideal.span {x}) (pow_one hSh).symm
+      rw [hmap]
+      exact fun a ha ↦ (DerivedCompleteRecurrence.isDerivedCompleteAt_iff_of_iso u a).mp
+        (href.1 K a ha)
+    exact fun a ha ↦ (DerivedCompleteRecurrence.isDerivedCompleteAt_iff_of_iso eL a).mp (hC a ha)
+  refine ⟨L, κ, hl, ?_⟩
+  let D := DerivedExtensionScalars.totalDerivedExtensionScalars.{0,0,0} φ
+  have hi : IsIso (D.functor.map η) := sa338_quotient_inverts_reflection I η (href.2 K)
+  have hκ : IsIso (D.functor.map (DerivedCategory.Q.map κ)) := by
+    rw [← hu, Functor.map_comp]
+    infer_instance
+  have hr : IsRegular r := by
+    obtain ⟨e, he⟩ := Masullo.ADI.completion_base
+    let e' : Sh ≃+* PowerSeries ℤ := e
+    have he' : e' hSh = PowerSeries.X := he
+    have : IsDomain Sh := e'.toMulEquiv.isDomain
+    apply isRegular_iff_ne_zero.mpr
+    rw [show r = hSh from pow_one hSh]
+    intro hz
+    exact PowerSeries.X_ne_zero ((he'.symm.trans (congrArg e' hz)).trans e'.map_zero)
+  exact sa338_cone_scalar_quasiIso r hr κ hκ
+
+end
+
+/-- Paper: Complete Definition A.5.10.3, p. 561. For an admissible system and `S → A` regular the complex
+`L(A)` exists. -/
+theorem exists_regularComplex (T : CqSystem) (_hT : Admissible T) (A : Type) [CommRing A]
+    [Algebra S A] (_hA : IsRegularMap A) : ∃ L, IsRegularComplex T A L := by
+  obtain ⟨J, _, _, B, c, ⟨hc⟩, ⟨e⟩, hB⟩ := popescu A _hA
+  let τ : ∀ j, B.obj j →ₐ[S] A := fun j ↦ (c.ι.app j ≫ e.hom).hom
+  have hτ : IsRingColimit B τ := sa338_ringColimit c hc e
+  let F := approxFunctor B hB τ hτ.1
+  have : F.Final := sec5_final_approximation B hB τ hτ
+  let : HasColimitsOfShape (SmoothPt A) (ModuleCat.{0} Sh) :=
+    Functor.Final.hasColimitsOfShape_of_final F
+  have : HasExactColimitsOfShape (SmoothPt A) (ModuleCat.{0} Sh) :=
+    hasExactColimitsOfShape_of_final _ F
+  let G := cqDiagram T A
+  obtain ⟨L, κ, hκ⟩ := sa338_exists_completion (colimit G)
+  refine ⟨L, colimit G, (colimit.cocone G).ι, κ, ?_, hκ⟩
+  rw [sec5_realizesColimit_iff]
+  have hdesc : colimit.desc G (Cocone.mk (colimit G) (colimit.cocone G).ι) = 𝟙 _ := by
+    apply colimit.hom_ext
+    intro j
+    rw [colimit.ι_desc, Category.comp_id]
+    rfl
+  rw [hdesc, (qis Sh).Q.map_id]
+  infer_instance
+
 section SmoothApproximation
 
 variable {A : Type} [CommRing A] [Algebra S A]
@@ -609,6 +945,800 @@ theorem smoothFinality (T : CqSystem) (_hA : IsRegularMap A) (_hT : Admissible T
   rw [he, Functor.map_comp]
   exact (isIso_comp_left_iff _ _).symm
 
+end SmoothApproximation
+
+section
+variable {J : Type} [SmallCategory J] [IsFiltered J]
+variable {A : Type} [CommRing A] [Algebra S A]
+
+/-- The special-fibre ring diagram of a smooth approximation. -/
+private def fibreDiagram (B : J ⥤ CommAlgCat.{0} S) : J ⥤ CommRingCat.{0} where
+  obj i := CommRingCat.of (B.obj i ⧸ hIdeal (B.obj i))
+  map u := CommRingCat.ofHom (fibreHom (B.map u).hom)
+  map_id i := by
+    apply CommRingCat.hom_ext
+    apply Ideal.Quotient.ringHom_ext
+    ext x
+    rw [approx_map_id B]
+    rfl
+  map_comp u v := by
+    apply CommRingCat.hom_ext
+    apply Ideal.Quotient.ringHom_ext
+    ext x
+    rw [approx_map_comp B]
+    rfl
+
+private def fibreCocone (B : J ⥤ CommAlgCat.{0} S) (τ : ∀ i, B.obj i →ₐ[S] A)
+    (hτ : IsRingColimit B τ) : Cocone (fibreDiagram B) where
+  pt := CommRingCat.of (A ⧸ hIdeal A)
+  ι :=
+    { app := fun i ↦ CommRingCat.ofHom (fibreHom (τ i))
+      naturality := fun i k u ↦ by
+        rw [Functor.const_obj_map]
+        erw [Category.comp_id]
+        apply CommRingCat.hom_ext
+        apply Ideal.Quotient.ringHom_ext
+        ext x
+        exact congrArg (Ideal.Quotient.mk (hIdeal A)) (AlgHom.congr_fun (hτ.1 u) x) }
+
+/-- Specialization at h = 0 commutes with the given filtered ring colimit. -/
+private def fibreColimit (B : J ⥤ CommAlgCat.{0} S) (τ : ∀ i, B.obj i →ₐ[S] A)
+    (hτ : IsRingColimit B τ) : IsColimit (fibreCocone B τ hτ) := by
+  apply isColimitOfReflects (forget CommRingCat)
+  apply Types.FilteredColimit.isColimitOf'
+  · intro a
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
+    obtain ⟨i, y, hy⟩ := hτ.2.1 x
+    exact ⟨i, Ideal.Quotient.mk _ y, congrArg (Ideal.Quotient.mk (hIdeal A)) hy.symm⟩
+  · intro i x y hxy
+    obtain ⟨x', rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨y', rfl⟩ := Ideal.Quotient.mk_surjective y
+    have hxy' : (Ideal.Quotient.mk (hIdeal A)) (τ i x') =
+        (Ideal.Quotient.mk (hIdeal A)) (τ i y') := hxy
+    have hx : τ i (x' - y') ∈ hIdeal A := by
+      apply Ideal.Quotient.eq_zero_iff_mem.mp
+      rw [map_sub, map_sub, hxy', sub_self]
+    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp hx
+    obtain ⟨j, b, hb⟩ := hτ.2.1 a
+    let k := IsFiltered.max i j
+    let u := IsFiltered.leftToMax i j
+    let v := IsFiltered.rightToMax i j
+    let z := (B.map u).hom (x' - y') - (B.map v).hom b * algebraMap S (B.obj k) h
+    have hz : τ k z = 0 := by
+      have hu := AlgHom.congr_fun (hτ.1 u) (x' - y')
+      have hv := AlgHom.congr_fun (hτ.1 v) b
+      dsimp only [z]
+      rw [map_sub, map_mul, AlgHom.commutes, show τ k ((B.map u).hom (x' - y')) = _ from hu,
+        show τ k ((B.map v).hom b) = _ from hv, hb, ha, sub_self]
+    obtain ⟨l, w, hw⟩ := hτ.2.2 k z hz
+    have hzero : Ideal.Quotient.mk (hIdeal (B.obj l)) ((B.map (u ≫ w)).hom (x' - y')) = 0 := by
+      have hw' : (B.map w).hom ((B.map u).hom (x' - y')) =
+          (B.map w).hom ((B.map v).hom b) * algebraMap S (B.obj l) h := by
+        dsimp only [z] at hw
+        rw [map_sub, map_mul, AlgHom.commutes, sub_eq_zero] at hw
+        exact hw
+      rw [approx_map_comp B, AlgHom.comp_apply, hw']
+      apply Ideal.Quotient.eq_zero_iff_mem.mpr
+      exact Ideal.mem_span_singleton'.mpr ⟨_, rfl⟩
+    refine ⟨l, u ≫ w, ?_⟩
+    change Ideal.Quotient.mk (hIdeal (B.obj l)) ((B.map (u ≫ w)).hom x') =
+      Ideal.Quotient.mk (hIdeal (B.obj l)) ((B.map (u ≫ w)).hom y')
+    rw [map_sub, map_sub, sub_eq_zero] at hzero
+    exact hzero
+end
+
+section
+
+open KaehlerDifferential
+
+section
+variable {B C D' : Type} [CommRing B] [CommRing C] [CommRing D']
+/-- The semilinear map on Kähler differentials induced by a ring homomorphism. -/
+private def kMap (f : B →+* C) : Ω[B⁄ℤ] →ₛₗ[f] Ω[C⁄ℤ] :=
+  let : Algebra B C := f.toAlgebra
+  let : IsScalarTower ℤ B C := IsScalarTower.of_algebraMap_eq fun z ↦ (map_intCast f z).symm
+  { toFun := map ℤ ℤ B C
+    map_add' := map_add _
+    map_smul' := fun a x ↦ by
+      rw [(map ℤ ℤ B C).map_smul, ← algebraMap_smul C]
+      rfl }
+private theorem kMap_D (f : B →+* C) (a : B) : kMap f (D ℤ B a) = D ℤ C (f a) := by
+  let : Algebra B C := f.toAlgebra
+  let : IsScalarTower ℤ B C := IsScalarTower.of_algebraMap_eq fun z ↦ (map_intCast f z).symm
+  exact map_D ℤ ℤ B C a
+private theorem kMap_ext {P : Type} [AddCommGroup P] [Module C P] {f : B →+* C}
+    {a b : Ω[B⁄ℤ] →ₛₗ[f] P} (h : ∀ x, a (D ℤ B x) = b (D ℤ B x)) : a = b := by
+  apply LinearMap.ext
+  intro x
+  have hx : x ∈ Submodule.span B (Set.range (D ℤ B)) := by rw [span_range_derivation]; trivial
+  induction hx using Submodule.span_induction with
+  | mem y hy => obtain ⟨z, rfl⟩ := hy; exact h z
+  | zero => rw [map_zero, map_zero]
+  | add y z _ _ hy hz => rw [map_add, map_add, hy, hz]
+  | smul r y _ hy => rw [map_smulₛₗ, map_smulₛₗ, hy]
+private theorem kMap_comp (f : B →+* C) (g : C →+* D') (x : Ω[B⁄ℤ]) :
+    kMap g (kMap f x) = kMap (g.comp f) x := by
+  let : RingHomCompTriple f g (g.comp f) := ⟨rfl⟩
+  exact LinearMap.congr_fun (kMap_ext (a := (kMap g).comp (kMap f)) (b := kMap (g.comp f))
+    fun a ↦ by rw [LinearMap.comp_apply, kMap_D, kMap_D, kMap_D]; rfl) x
+private theorem kMap_id (x : Ω[B⁄ℤ]) : kMap (RingHom.id B) x = x :=
+  LinearMap.congr_fun (kMap_ext (a := kMap (RingHom.id B)) (b := LinearMap.id)
+    fun a ↦ by rw [kMap_D]; rfl) x
+end
+
+section
+variable {J : Type} [SmallCategory J] [IsFiltered J]
+variable (F : J ⥤ CommRingCat.{0}) (c : Cocone F) (hc : IsColimit c)
+
+private def extMap {B C : CommRingCat.{0}} (f : B ⟶ C) :
+    ExteriorAlgebra B Ω[B⁄ℤ] →+* ExteriorAlgebra C Ω[C⁄ℤ] :=
+  ExteriorAlgebra.mapₛₗ f.hom (kMap f.hom)
+
+private theorem extMap_comp {B C D : CommRingCat.{0}} (f : B ⟶ C) (g : C ⟶ D) :
+    extMap (f ≫ g) = (extMap g).comp (extMap f) := by
+  apply RingHom.ext
+  intro x
+  exact ExteriorAlgebra.mapₛₗ_eq_comp _ _ _ (fun _ ↦ rfl)
+    (fun m ↦ (kMap_comp f.hom g.hom m).symm) x
+
+/-- The diagram of full exterior algebras of differentials, over varying coefficient rings. -/
+private def extDiag : J ⥤ RingCat.{0} where
+  obj i := RingCat.of (ExteriorAlgebra (F.obj i) Ω[F.obj i⁄ℤ])
+  map f := RingCat.ofHom (extMap (F.map f))
+  map_id i := by
+    rw [F.map_id]
+    apply RingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    exact ExteriorAlgebra.mapₛₗ_eq_self _ (fun _ ↦ rfl) (fun m ↦ kMap_id m) x
+  map_comp f g := by
+    rw [F.map_comp, extMap_comp]
+    rfl
+
+end
+
+
+section
+variable {J : Type} [SmallCategory J] [IsFiltered J]
+variable {F : J ⥤ CommRingCat.{0}} {c : Cocone F}
+
+/-- A relation between exterior forms in the colimit already holds at a later stage.
+Construct a central algebra map and a derivation into the filtered colimit of the exterior
+algebras, then use the universal property of Kähler differentials and the exterior algebra. -/
+private theorem exteriorEventuallyZero (hc : IsColimit c) (i : J)
+    (z : ExteriorAlgebra (F.obj i) Ω[F.obj i⁄ℤ]) (hz : extMap (c.ι.app i) z = 0) :
+    ∃ (k : J) (u : i ⟶ k), extMap (F.map u) z = 0 := by
+  let : Nonempty J := IsFiltered.nonempty
+  let E := extDiag F
+  let C := colimit E
+  let t (i : J) : ExteriorAlgebra (F.obj i) Ω[F.obj i⁄ℤ] →+* C :=
+    (colimit.ι E i).hom
+  let hc' := isColimitOfPreserves (forget CommRingCat) hc
+  let hE := isColimitOfPreserves (forget RingCat) (colimit.isColimit E)
+  have ht {i k : J} (u : i ⟶ k) (x : ExteriorAlgebra (F.obj i) Ω[F.obj i⁄ℤ]) :
+      t k (extMap (F.map u) x) = t i x :=
+    ConcreteCategory.congr_hom (colimit.w E u) x
+  let aC : Cocone (F ⋙ forget CommRingCat) :=
+    { pt := C
+      ι :=
+        { app := fun i ↦ ↾fun x ↦ t i (algebraMap (F.obj i) _ x)
+          naturality := fun i k u ↦ by
+            ext x
+            change t k (algebraMap (F.obj k) _ (F.map u x)) = t i (algebraMap (F.obj i) _ x)
+            rw [← ExteriorAlgebra.mapₛₗ_algebraMap (F.map u).hom (kMap (F.map u).hom)]
+            exact ht u _ } }
+  let a := hc'.desc aC
+  have ha (i : J) (x : F.obj i) : a (c.ι.app i x) = t i (algebraMap (F.obj i) _ x) :=
+    ConcreteCategory.congr_hom (hc'.fac aC i) x
+  have ha₂ (x y : c.pt) : ∃ (i : J) (x' y' : F.obj i),
+      c.ι.app i x' = x ∧ c.ι.app i y' = y :=
+    Types.FilteredColimit.jointly_surjective_of_isColimit₂ hc' x y
+  let a' : c.pt →+* C :=
+    { toFun := a
+      map_zero' := by
+        let i := Classical.arbitrary J
+        rw [← (c.ι.app i).hom.map_zero, ha, map_zero, map_zero]
+      map_one' := by
+        let i := Classical.arbitrary J
+        rw [← (c.ι.app i).hom.map_one, ha, map_one, map_one]
+      map_add' := fun x y ↦ by
+        obtain ⟨i, x', y', rfl, rfl⟩ := ha₂ x y
+        rw [← (c.ι.app i).hom.map_add, ha, ha, ha, map_add, map_add]
+      map_mul' := fun x y ↦ by
+        obtain ⟨i, x', y', rfl, rfl⟩ := ha₂ x y
+        rw [← (c.ι.app i).hom.map_mul, ha, ha, ha, map_mul, map_mul] }
+  have ha' (i : J) (x : F.obj i) :
+      a' (c.ι.app i x) = t i (algebraMap (F.obj i) _ x) := ha i x
+  have hcentral (x : c.pt) (y : C) : a' x * y = y * a' x := by
+    obtain ⟨i, x', rfl⟩ := Types.jointly_surjective_of_isColimit hc' x
+    obtain ⟨j, y', rfl⟩ := Types.jointly_surjective_of_isColimit hE y
+    let k := IsFiltered.max i j
+    let u := IsFiltered.leftToMax i j
+    let v := IsFiltered.rightToMax i j
+    have eqx : c.ι.app k (F.map u x') = c.ι.app i x' := ConcreteCategory.congr_hom (c.w u) x'
+    change a' (c.ι.app i x') * t j y' = t j y' * a' (c.ι.app i x')
+    rw [← eqx, ha', ← ht v y', ← map_mul, ← map_mul, Algebra.commutes]
+  let : Algebra c.pt C := a'.toAlgebra' hcentral
+  let dC : Cocone (F ⋙ forget CommRingCat) :=
+    { pt := C
+      ι :=
+        { app := fun i ↦ ↾fun x ↦ t i (ExteriorAlgebra.ι (F.obj i) (D ℤ (F.obj i) x))
+          naturality := fun i k u ↦ by
+            ext x
+            change t k (ExteriorAlgebra.ι (F.obj k) (D ℤ (F.obj k) (F.map u x))) = _
+            rw [← kMap_D (F.map u).hom, ← ExteriorAlgebra.mapₛₗ_ι]
+            exact ht u _ } }
+  let d := hc'.desc dC
+  have hd (i : J) (x : F.obj i) : d (c.ι.app i x) =
+      t i (ExteriorAlgebra.ι (F.obj i) (D ℤ (F.obj i) x)) :=
+    ConcreteCategory.congr_hom (hc'.fac dC i) x
+  let d' : c.pt →+ C :=
+    { toFun := d
+      map_zero' := by
+        let i := Classical.arbitrary J
+        rw [← (c.ι.app i).hom.map_zero, hd, map_zero, map_zero, map_zero]
+      map_add' := fun x y ↦ by
+        obtain ⟨i, x', y', rfl, rfl⟩ := ha₂ x y
+        rw [← (c.ι.app i).hom.map_add, hd, hd, hd, map_add, map_add, map_add] }
+  let δ : Derivation ℤ c.pt C := Derivation.mk' d'.toIntLinearMap (fun x y ↦ by
+    obtain ⟨i, x', y', rfl, rfl⟩ := ha₂ x y
+    change d (c.ι.app i x' * c.ι.app i y') = _ + _
+    rw [← (c.ι.app i).hom.map_mul, hd, Algebra.smul_def, Algebra.smul_def]
+    change _ = a' (c.ι.app i x') * d (c.ι.app i y') + a' (c.ι.app i y') * d (c.ι.app i x')
+    rw [ha', ha', hd, hd, Derivation.leibniz, map_add, map_smul, map_smul,
+      Algebra.smul_def, Algebra.smul_def, map_add, map_mul, map_mul])
+  have hδ (i : J) (x : F.obj i) :
+      δ (c.ι.app i x) = t i (ExteriorAlgebra.ι (F.obj i) (D ℤ (F.obj i) x)) := hd i x
+  let γ := δ.liftKaehlerDifferential
+  let f (i : J) : F.obj i →+* c.pt := (c.ι.app i).hom
+  have hγat (i : J) (z : Ω[F.obj i⁄ℤ]) :
+      γ (kMap (f i) z) = t i (ExteriorAlgebra.ι (F.obj i) z) := by
+    have hz : z ∈ Submodule.span (F.obj i) (Set.range (D ℤ (F.obj i))) := by
+      rw [span_range_derivation]; trivial
+    induction hz using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨x, rfl⟩ := hy
+      rw [kMap_D]
+      change δ.liftKaehlerDifferential (D ℤ c.pt (f i x)) = _
+      rw [Derivation.liftKaehlerDifferential_comp_D]
+      exact hδ i x
+    | zero => rw [map_zero, map_zero, map_zero, map_zero]
+    | add x y _ _ hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
+    | smul a x _ hx =>
+      simp only [map_smulₛₗ, hx, Algebra.smul_def, map_mul]
+      exact congrArg (· * t i (ExteriorAlgebra.ι (F.obj i) x)) (ha' i a)
+  have hγ (m : Ω[c.pt⁄ℤ]) : γ m * γ m = 0 := by
+    -- Every differential is a finite sum of scalar multiples of generators;
+    -- compare with a common stage through the semilinear Kähler map.
+    have hgen : ∀ m : Ω[c.pt⁄ℤ], ∃ (i : J) (m' : Ω[F.obj i⁄ℤ]), kMap (c.ι.app i).hom m' = m := by
+      intro m
+      have hm : m ∈ Submodule.span c.pt (Set.range (D ℤ c.pt)) := by
+        rw [span_range_derivation]; trivial
+      induction hm using Submodule.span_induction with
+      | mem y hy =>
+        obtain ⟨x, rfl⟩ := hy
+        obtain ⟨i, x', rfl⟩ := Types.jointly_surjective_of_isColimit hc' x
+        exact ⟨i, D ℤ (F.obj i) x', kMap_D _ _⟩
+      | zero =>
+        exact ⟨Classical.arbitrary J, 0, map_zero _⟩
+      | add x y _ _ hx hy =>
+        obtain ⟨i, x', rfl⟩ := hx
+        obtain ⟨j, y', rfl⟩ := hy
+        let k := IsFiltered.max i j
+        let u := IsFiltered.leftToMax i j
+        let v := IsFiltered.rightToMax i j
+        refine ⟨k, kMap (F.map u).hom x' + kMap (F.map v).hom y', ?_⟩
+        rw [map_add, kMap_comp, kMap_comp]
+        exact congrArg₂ (· + ·)
+          (congrArg (fun f : F.obj i →+* c.pt ↦ kMap f x') (congrArg CommRingCat.Hom.hom (c.w u)))
+          (congrArg (fun f : F.obj j →+* c.pt ↦ kMap f y') (congrArg CommRingCat.Hom.hom (c.w v)))
+      | smul a x _ hx =>
+        obtain ⟨i, a', rfl⟩ := Types.jointly_surjective_of_isColimit hc' a
+        obtain ⟨j, x', rfl⟩ := hx
+        let k := IsFiltered.max i j
+        let u := IsFiltered.leftToMax i j
+        let v := IsFiltered.rightToMax i j
+        refine ⟨k, (F.map u a') • kMap (F.map v).hom x', ?_⟩
+        rw [map_smulₛₗ, kMap_comp]
+        exact congrArg₂ (· • ·) (ConcreteCategory.congr_hom (c.w u) a')
+          (congrArg (fun f : F.obj j →+* c.pt ↦ kMap f x') (congrArg CommRingCat.Hom.hom (c.w v)))
+    obtain ⟨i, m', rfl⟩ := hgen m
+    rw [hγat i m', ← map_mul, ExteriorAlgebra.ι_sq_zero, map_zero]
+  let p := ExteriorAlgebra.lift c.pt ⟨γ, hγ⟩
+  have he (i : J) : p.toRingHom.comp (extMap (c.ι.app i)) = t i := by
+    apply ExteriorAlgebra.ringHom_ext
+    · intro a
+      change p (ExteriorAlgebra.mapₛₗ (f i) (kMap (f i)) (algebraMap (F.obj i) _ a)) = _
+      rw [ExteriorAlgebra.mapₛₗ_algebraMap, AlgHom.commutes]
+      exact ha' i a
+    · intro z
+      change p (ExteriorAlgebra.mapₛₗ (f i) (kMap (f i)) (ExteriorAlgebra.ι (F.obj i) z)) = _
+      rw [ExteriorAlgebra.mapₛₗ_ι, ExteriorAlgebra.lift_ι_apply]
+      exact hγat i z
+  have hzero : t i z = t i 0 := by
+    rw [← RingHom.congr_fun (he i) z]
+    change p (extMap (c.ι.app i) z) = t i 0
+    rw [hz, map_zero, map_zero]
+  obtain ⟨k, u, hu⟩ := (Types.FilteredColimit.isColimit_eq_iff' hE z 0).mp hzero
+  change extMap (F.map u) z = extMap (F.map u) 0 at hu
+  exact ⟨k, u, hu.trans (map_zero _)⟩
+end
+
+section
+open Masullo.ADI.EtaleSite
+variable {A B : Type} [CommRing A] [CommRing B]
+
+/-- The ordinary pullback on a fixed degree agrees with the graded exterior-algebra map. -/
+private theorem ordinaryMap_coe (u : A →+* B) (r : ℕ) (x : ⋀[A]^r Ω[A⁄ℤ]) :
+    ((ordinaryMap u).f r x : ⋀[B]^r Ω[B⁄ℤ]).val =
+      ExteriorAlgebra.mapₛₗ u (kMap u) x := by
+  let g : ⋀[A]^r Ω[A⁄ℤ] →ₗ[ℤ] ⋀[B]^r Ω[B⁄ℤ] := ((ordinaryMap u).f r).hom
+  change (g x).val = _
+  have hs := Crystalline.span_range_smul_ιMulti_eq_top (R := ℤ) (D ℤ A)
+    (span_range_derivation ℤ A) r
+  have hx : x ∈ Submodule.span ℤ
+      (Set.range fun b : Fin (r + 1) → A ↦
+        b 0 • exteriorPower.ιMulti A r (fun k ↦ D ℤ A (b k.succ))) := by
+    rw [hs]; trivial
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨b, rfl⟩ := hy
+    have he := ordinaryMap_apply u r (b 0) (fun k ↦ b k.succ)
+    change g (b 0 • exteriorPower.ιMulti A r (fun k ↦ D ℤ A (b k.succ))) = _ at he
+    rw [he]
+    change u (b 0) • (ExteriorAlgebra.ιMulti B r (fun k ↦ D ℤ B (u (b k.succ)))) =
+      ExteriorAlgebra.mapₛₗ u (kMap u)
+        (b 0 • ExteriorAlgebra.ιMulti A r (fun k ↦ D ℤ A (b k.succ)))
+    rw [ExteriorAlgebra.mapₛₗ_smul, ExteriorAlgebra.mapₛₗ_ιMulti]
+    simp only [kMap_D]
+  | zero => simp only [map_zero, Submodule.coe_zero]
+  | add x y _ _ hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
+  | smul a x _ hx =>
+    rw [map_smul]
+    change a • (g x).val = ExteriorAlgebra.mapₛₗ u (kMap u) (a • x.val)
+    rw [map_zsmul, hx]
+end
+
+section
+open Masullo.ADI.EtaleSite
+variable {J : Type} [SmallCategory J] [IsFiltered J]
+variable {F : J ⥤ CommRingCat.{0}} {c : Cocone F}
+
+private theorem formsEventuallyZero (hc : IsColimit c) (i : J) (r : ℕ)
+    (z : ⋀[F.obj i]^r Ω[F.obj i⁄ℤ]) (hz : (ordinaryMap (c.ι.app i).hom).f r z = 0) :
+    ∃ (k : J) (u : i ⟶ k), (ordinaryMap (F.map u).hom).f r z = 0 := by
+  have h0 : extMap (c.ι.app i) z = 0 := by
+    exact (ordinaryMap_coe (c.ι.app i).hom r z).symm.trans (congrArg Subtype.val hz)
+  obtain ⟨k, u, hu⟩ := exteriorEventuallyZero hc i z h0
+  refine ⟨k, u, Subtype.ext ?_⟩
+  exact (ordinaryMap_coe (F.map u).hom r z).trans hu
+end
+
+open Masullo.ADI.EtaleSite
+section
+variable {A B C : Type} [CommRing A] [CommRing B] [CommRing C]
+
+private theorem ordinaryComp (f : A →+* B) (g : B →+* C) :
+    ordinaryMap (g.comp f) = ordinaryMap f ≫ ordinaryMap g := by
+  apply (exists_ordinaryMap (g.comp f)).unique
+  · exact ordinaryMap_apply (g.comp f)
+  · intro r b a
+    change (ordinaryMap g).f r ((ordinaryMap f).f r _) = _
+    rw [ordinaryMap_apply, ordinaryMap_apply]
+    rfl
+
+private theorem ordinaryId : ordinaryMap (RingHom.id A) = 𝟙 (deRhamComplex ℤ A) := by
+  apply (exists_ordinaryMap (RingHom.id A)).unique
+  · exact ordinaryMap_apply _
+  · intro r b a
+    rfl
+end
+
+section
+variable {J : Type} [SmallCategory J] [IsFiltered J]
+variable {F : J ⥤ CommRingCat.{0}} {c : Cocone F}
+
+/-- A finite tuple of elements in a filtered ring colimit lifts to a single stage. -/
+private theorem liftTuple (hc : IsColimit c) (n : ℕ) (b : Fin n → c.pt) :
+    ∃ (i : J) (a : Fin n → F.obj i), ∀ k, c.ι.app i (a k) = b k := by
+  let hC := isColimitOfPreserves (forget CommRingCat) hc
+  induction n with
+  | zero => exact ⟨IsFiltered.nonempty.some, Fin.elim0, fun k ↦ k.elim0⟩
+  | succ n ih =>
+    obtain ⟨i, x, hx⟩ := Types.jointly_surjective_of_isColimit hC (b 0)
+    obtain ⟨j, a, ha⟩ := ih (fun k ↦ b k.succ)
+    let k := IsFiltered.max i j
+    let u := IsFiltered.leftToMax i j
+    let v := IsFiltered.rightToMax i j
+    refine ⟨k, Fin.cons (F.map u x) (fun l ↦ F.map v (a l)), ?_⟩
+    intro l
+    refine Fin.cases ?_ (fun l ↦ ?_) l
+    · exact (ConcreteCategory.congr_hom (c.w u) x).trans hx
+    · exact (ConcreteCategory.congr_hom (c.w v) (a l)).trans (ha l)
+
+/-- Elementary differential forms lift to a stage, as do finite sums of them. -/
+private theorem formsJointlySurj (hc : IsColimit c) (r : ℕ) (x : ⋀[c.pt]^r Ω[c.pt⁄ℤ]) :
+    ∃ (i : J) (y : ⋀[F.obj i]^r Ω[F.obj i⁄ℤ]), (ordinaryMap (c.ι.app i).hom).f r y = x := by
+  have hs := Crystalline.span_range_smul_ιMulti_eq_top (R := ℤ) (D ℤ c.pt)
+    (span_range_derivation ℤ c.pt) r
+  have hx : x ∈ Submodule.span ℤ
+      (Set.range fun b : Fin (r + 1) → c.pt ↦
+        b 0 • exteriorPower.ιMulti c.pt r (fun k ↦ D ℤ c.pt (b k.succ))) := by
+    rw [hs]; trivial
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨b, rfl⟩ := hy
+    obtain ⟨i, a, ha⟩ := liftTuple hc (r + 1) b
+    refine ⟨i, a 0 • exteriorPower.ιMulti (F.obj i) r (fun k ↦ D ℤ (F.obj i) (a k.succ)), ?_⟩
+    rw [ordinaryMap_apply, ha 0]
+    congr 2
+    funext k
+    exact congrArg (D ℤ c.pt) (ha k.succ)
+  | zero =>
+    exact ⟨IsFiltered.nonempty.some, 0, map_zero _⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨i, a, rfl⟩ := hx
+    obtain ⟨j, b, rfl⟩ := hy
+    let k := IsFiltered.max i j
+    let u := IsFiltered.leftToMax i j
+    let v := IsFiltered.rightToMax i j
+    refine ⟨k, (ordinaryMap (F.map u).hom).f r a + (ordinaryMap (F.map v).hom).f r b, ?_⟩
+    rw [map_add]
+    exact congrArg₂ (· + ·)
+      (by
+        have h := ordinaryComp (F.map u).hom (c.ι.app k).hom
+        rw [show (c.ι.app k).hom.comp (F.map u).hom = (c.ι.app i).hom from
+          congrArg CommRingCat.Hom.hom (c.w u)] at h
+        exact (ConcreteCategory.congr_hom (congrArg (fun (f : deRhamComplex ℤ (F.obj i) ⟶ deRhamComplex ℤ c.pt) ↦ f.f r) h) a).symm)
+      (by
+        have h := ordinaryComp (F.map v).hom (c.ι.app k).hom
+        rw [show (c.ι.app k).hom.comp (F.map v).hom = (c.ι.app j).hom from
+          congrArg CommRingCat.Hom.hom (c.w v)] at h
+        exact (ConcreteCategory.congr_hom (congrArg (fun (f : deRhamComplex ℤ (F.obj j) ⟶ deRhamComplex ℤ c.pt) ↦ f.f r) h) b).symm)
+  | smul a x _ hx =>
+    obtain ⟨i, y, rfl⟩ := hx
+    exact ⟨i, a • y, ((ordinaryMap (c.ι.app i).hom).f r).hom.map_smul a y⟩
+
+end
+
+section
+
+@[implicit_reducible] private def ordinaryFunctor : CommRingCat.{0} ⥤ CochainComplex (ModuleCat.{0} ℤ) ℕ where
+  obj B := deRhamComplex ℤ B
+  map u := ordinaryMap u.hom
+  map_id _ := ordinaryId
+  map_comp u v := ordinaryComp u.hom v.hom
+
+/-- The ordinary de Rham complex preserves the filtered colimit of rings. -/
+private def ordinaryColimit {J : Type} [SmallCategory J] [IsFiltered J]
+    {F : J ⥤ CommRingCat.{0}} {c : Cocone F} (hc : IsColimit c) :
+    IsColimit (ordinaryFunctor.mapCocone c) := by
+  apply HomologicalComplex.isColimitOfEval
+  intro r
+  apply isColimitOfReflects (forget (ModuleCat.{0} ℤ))
+  apply Types.FilteredColimit.isColimitOf'
+  · intro x
+    obtain ⟨i, y, hy⟩ := formsJointlySurj hc r x
+    exact ⟨i, y, hy.symm⟩
+  · intro i x y hxy
+    change ⋀[F.obj i]^r Ω[F.obj i⁄ℤ] at x y
+    let g : ⋀[F.obj i]^r Ω[F.obj i⁄ℤ] →ₗ[ℤ] ⋀[c.pt]^r Ω[c.pt⁄ℤ] :=
+      ((ordinaryMap (c.ι.app i).hom).f r).hom
+    change g x = g y at hxy
+    have hzero : g (x-y) = 0 := by rw [map_sub, sub_eq_zero]; exact hxy
+    obtain ⟨k, u, hu⟩ := formsEventuallyZero hc i r (x-y) hzero
+    exact ⟨k, u, sub_eq_zero.mp ((map_sub ((ordinaryMap (F.map u).hom).f r).hom x y).symm.trans hu)⟩
+
+local notation "emb" => ComplexShape.embeddingUpNat
+
+private def ordinarySh : CommRingCat.{0} ⥤ CochainComplex (ModuleCat.{0} Sh) ℤ :=
+  ordinaryFunctor ⋙ (ModuleCat.restrictScalars ADII.completedBaseAug).mapHomologicalComplex (.up ℕ) ⋙
+    ComplexShape.embeddingUpNat.extendFunctor _
+
+private theorem extendPreservesColimit {J : Type} [SmallCategory J] [IsFiltered J] :
+    PreservesColimitsOfShape J (ComplexShape.embeddingUpNat.extendFunctor (ModuleCat.{0} Sh)) := by
+  apply HomologicalComplex.preservesColimitsOfShape_of_eval
+  intro n
+  by_cases hn : ∃ k, ComplexShape.embeddingUpNat.f k = n
+  · obtain ⟨k, hk⟩ := hn
+    exact preservesColimitsOfShape_of_natIso (ComplexShape.embeddingUpNat.extendFunctorCompEvalIso _ hk).symm
+  · apply Functor.preservesColimitsOfShape_of_isZero
+    apply (IsZero.iff_id_eq_zero _).mpr
+    apply NatTrans.ext
+    funext X
+    exact (X.isZero_extend_X emb n (fun k hk ↦ hn ⟨k, hk⟩)).eq_of_src _ _
+
+/-- The same colimit after restriction of scalars and extension to integer degrees. -/
+private def ordinaryShColimit {J : Type} [SmallCategory J] [IsFiltered J]
+    {F : J ⥤ CommRingCat.{0}} {c : Cocone F} (hc : IsColimit c) :
+    IsColimit (ordinarySh.mapCocone c) := by
+  let E := (ModuleCat.restrictScalars ADII.completedBaseAug).mapHomologicalComplex (.up ℕ)
+  have : PreservesColimitsOfShape J E := by
+    apply HomologicalComplex.preservesColimitsOfShape_of_eval
+    intro n
+    exact inferInstanceAs (PreservesColimitsOfShape J
+      (HomologicalComplex.eval _ _ n ⋙ ModuleCat.restrictScalars ADII.completedBaseAug))
+  let : PreservesColimitsOfShape J (ComplexShape.embeddingUpNat.extendFunctor (ModuleCat.{0} Sh)) :=
+    extendPreservesColimit
+  exact isColimitOfPreserves (E ⋙ ComplexShape.embeddingUpNat.extendFunctor _) (ordinaryColimit hc)
+
+end
+
+end
+
+section
+
+open CochainComplex CochainComplex.mappingCone
+local notation:max "Cx" R:arg => CochainComplex (ModuleCat R) ℤ
+
+section
+variable {J : Type} [SmallCategory J]
+variable {F : J ⥤ Cx Sh} {c : Cocone F} [HasColimitsOfShape J (ModuleCat.{0} Sh)]
+
+/-- The scalar cone commutes with colimits, degreewise by the universal property of its
+two summands. -/
+private def derivedRedColimit (hc : IsColimit c) (m : ℕ+) :
+    IsColimit ((derivedRedFunctor m).mapCocone c) := by
+  apply HomologicalComplex.isColimitOfEval
+  intro n
+  let s (X : Cx Sh) : X ⟶ X := (hSh ^ (m : ℕ)) • 𝟙 X
+  let l (X : Cx Sh) : X.X (n+1) ⟶ (derivedRed m X).X n :=
+    (mappingCone.inl (s X)).v (n+1) n (by omega)
+  let r (X : Cx Sh) : X.X n ⟶ (derivedRed m X).X n :=
+    (mappingCone.inr (s X)).f n
+  let p (X : Cx Sh) : (derivedRed m X).X n ⟶ X.X (n+1) :=
+    (mappingCone.fst (s X)).val.v n (n+1) rfl
+  let q (X : Cx Sh) : (derivedRed m X).X n ⟶ X.X n :=
+    (mappingCone.snd (s X)).v n n (add_zero n)
+  have hl {X Y : Cx Sh} (u : X ⟶ Y) :
+      l X ≫ (derivedRedMap m u).f n = u.f (n+1) ≫ l Y := by
+    dsimp only [l, s, derivedRedMap, mappingCone.map]
+    erw [mappingCone.inl_v_desc_f,
+      HomComplex.Cochain.comp_v _ _ (zero_add (-1)) (n+1) (n+1) n (add_zero _) (by omega),
+      HomComplex.Cochain.ofHom_v]
+    rfl
+  have hr {X Y : Cx Sh} (u : X ⟶ Y) :
+      r X ≫ (derivedRedMap m u).f n = u.f n ≫ r Y := by
+    dsimp only [r, s, derivedRedMap, mappingCone.map]
+    erw [mappingCone.inr_f_desc_f, HomologicalComplex.comp_f]
+  have huv (X : Cx Sh) {W : ModuleCat.{0} Sh} (a : X.X (n+1) ⟶ W) (b : X.X n ⟶ W) :
+      l X ≫ (p X ≫ a + q X ≫ b) = a ∧ r X ≫ (p X ≫ a + q X ≫ b) = b := by
+    constructor
+    · dsimp only [l, p, q, s]
+      erw [Preadditive.comp_add, inl_v_fst_v_assoc, inl_v_snd_v_assoc, zero_comp, add_zero]
+    · dsimp only [r, p, q, s]
+      erw [Preadditive.comp_add, inr_f_fst_v_assoc, inr_f_snd_v_assoc, zero_comp, zero_add]
+  let E := HomologicalComplex.eval (ModuleCat.{0} Sh) (.up ℤ)
+  let hc₁ := isColimitOfPreserves (E (n+1)) hc
+  let hc₂ := isColimitOfPreserves (E n) hc
+  let V := (E n).mapCocone ((derivedRedFunctor m).mapCocone c)
+  let a (t : Cocone ((F ⋙ derivedRedFunctor m) ⋙ E n)) : Cocone (F ⋙ E (n+1)) :=
+    { pt := t.pt
+      ι :=
+        { app := fun i ↦ l (F.obj i) ≫ t.ι.app i
+          naturality := fun i j u ↦ by
+            erw [Functor.const_obj_map, Category.comp_id]
+            have h := t.w u
+            change (derivedRedMap m (F.map u)).f n ≫ t.ι.app j = t.ι.app i at h
+            change (F.map u).f (n+1) ≫ l (F.obj j) ≫ t.ι.app j = _
+            erw [← Category.assoc, ← hl, Category.assoc, h] } }
+  let b (t : Cocone ((F ⋙ derivedRedFunctor m) ⋙ E n)) : Cocone (F ⋙ E n) :=
+    { pt := t.pt
+      ι :=
+        { app := fun i ↦ r (F.obj i) ≫ t.ι.app i
+          naturality := fun i j u ↦ by
+            erw [Functor.const_obj_map, Category.comp_id]
+            have h := t.w u
+            change (derivedRedMap m (F.map u)).f n ≫ t.ι.app j = t.ι.app i at h
+            change (F.map u).f n ≫ r (F.obj j) ≫ t.ι.app j = _
+            erw [← Category.assoc, ← hr, Category.assoc, h] } }
+  let d (t : Cocone ((F ⋙ derivedRedFunctor m) ⋙ E n)) : V.pt ⟶ t.pt :=
+    p c.pt ≫ hc₁.desc (a t) + q c.pt ≫ hc₂.desc (b t)
+  have hd₁ (t : Cocone ((F ⋙ derivedRedFunctor m) ⋙ E n)) :
+      l c.pt ≫ d t = hc₁.desc (a t) := (huv _ _ _).1
+  have hd₂ (t : Cocone ((F ⋙ derivedRedFunctor m) ⋙ E n)) :
+      r c.pt ≫ d t = hc₂.desc (b t) := (huv _ _ _).2
+  refine { desc := d, fac := ?_, uniq := ?_ }
+  · intro t i
+    change (derivedRedMap m (c.ι.app i)).f n ≫ d t = t.ι.app i
+    apply mappingCone.ext_from (s (F.obj i)) (n+1) n rfl
+    · change l (F.obj i) ≫ _ = _
+      erw [← Category.assoc, hl, Category.assoc, hd₁]
+      exact hc₁.fac (a t) i
+    · change r (F.obj i) ≫ _ = _
+      erw [← Category.assoc, hr, Category.assoc, hd₂]
+      exact hc₂.fac (b t) i
+  · intro t e he
+    apply mappingCone.ext_from (s c.pt) (n+1) n rfl
+    · change l c.pt ≫ e = l c.pt ≫ d t
+      rw [hd₁]
+      apply hc₁.hom_ext
+      intro i
+      have hi := he i
+      change (derivedRedMap m (c.ι.app i)).f n ≫ e = t.ι.app i at hi
+      change (c.ι.app i).f (n+1) ≫ l c.pt ≫ e = _
+      erw [← Category.assoc, ← hl, Category.assoc, hi]
+      exact (hc₁.fac (a t) i).symm
+    · change r c.pt ≫ e = r c.pt ≫ d t
+      rw [hd₂]
+      apply hc₂.hom_ext
+      intro i
+      have hi := he i
+      change (derivedRedMap m (c.ι.app i)).f n ≫ e = t.ι.app i at hi
+      change (c.ι.app i).f n ≫ r c.pt ≫ e = _
+      erw [← Category.assoc, ← hr, Category.assoc, hi]
+      exact (hc₂.fac (b t) i).symm
+
+end
+
+end
+
+section
+
+open Pretriangulated CochainComplex CochainComplex.mappingCone
+open Masullo.ADIV.PrimeComparison.FiniteFixed (exchangeIso)
+
+section
+variable {R : Type} [CommRing R]
+local notation:max "Cx" R:arg => CochainComplex (ModuleCat R) ℤ
+
+private theorem scalarComm (r : R) {X Y : Cx R} (f : X ⟶ Y) :
+    (r • 𝟙 X) ≫ f = f ≫ (r • 𝟙 Y) := by
+  rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
+
+private theorem scalarMap (r : R) {X Y : Cx R} (f : X ⟶ Y) :
+    mappingCone.map f f (r • 𝟙 X) (r • 𝟙 Y) (scalarComm r f).symm =
+      r • 𝟙 (mappingCone f) := by
+  apply HomologicalComplex.hom_ext
+  intro n
+  rw [mappingCone.ext_from_iff _ (n + 1) n rfl]
+  simp [mappingCone.map, Linear.smul_comp, Linear.comp_smul]
+
+/-- A scalar reduction of a morphism is a quasi-isomorphism precisely when that scalar
+acts invertibly on the morphism’s cone in the derived category. -/
+private theorem scalarConeQuasiIso_iff (r : R) {X Y : Cx R} (f : X ⟶ Y) :
+    QuasiIso (mappingCone.map (r • 𝟙 X) (r • 𝟙 Y) f f (scalarComm r f)) ↔
+      IsIso (r • 𝟙 (DerivedCategory.Q.obj (mappingCone f))) := by
+  let a := mappingCone.map (r • 𝟙 X) (r • 𝟙 Y) f f (scalarComm r f)
+  let b := mappingCone.map f f (r • 𝟙 X) (r • 𝟙 Y) (scalarComm r f).symm
+  let e : mappingCone a ≅ mappingCone b :=
+    exchangeIso (r • 𝟙 X) (r • 𝟙 Y) f f (scalarComm r f)
+  have hT (K L : Cx R) (u : K ⟶ L) :
+      IsZero (DerivedCategory.Q.obj (mappingCone u)) ↔ IsIso (DerivedCategory.Q.map u) :=
+    (DerivedCategory.Q.mapTriangle.obj (mappingCone.triangle u)).isZero₃_iff_isIso₁
+      (DerivedCategory.mappingCone_triangle_distinguished u)
+  change QuasiIso a ↔ _
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso, ← hT, ← DerivedCategory.Q.map_id,
+    ← Functor.Linear.map_smul, ← scalarMap r f, ← hT]
+  exact ⟨fun h ↦ h.of_iso (DerivedCategory.Q.mapIso e).symm,
+    fun h ↦ h.of_iso (DerivedCategory.Q.mapIso e)⟩
+
+
+end
+section
+
+attribute [local instance] Stacks.DerivedProducts.hasProductsOfShape_derivedCategory
+
+private theorem hCompleteAt (X : CochainComplex (ModuleCat.{0} Sh) ℤ) (hc : IsHComplete X) :
+    IsDerivedCompleteAt (DerivedCategory.Q.obj X) hSh := by
+  let U := ModuleCat.restrictScalars (algebraMap S Sh)
+  have hC : IsDerivedComplete (hIdeal S)
+      (DerivedCategory.Q.obj (restrictSh.obj X)) :=
+    (Derived.complete_iff_derivedComplete _).mp hc
+  have hh : IsDerivedComplete (hIdeal S) (U.mapDerivedCategory.obj (DerivedCategory.Q.obj X)) := by
+    intro a ha
+    exact (DerivedCompleteRecurrence.isDerivedCompleteAt_iff_of_iso
+      (U.mapDerivedCategoryFactors.app X) a).mpr (hC a ha)
+  have h' := (isDerivedComplete_restrictScalars_iff S Sh (algebraMap S Sh) (hIdeal S)
+    (DerivedCategory.Q.obj X)).mp hh
+  apply h'
+  rw [hIdeal, Algebra.algebraMap_self_apply, Ideal.map_span, Set.image_singleton]
+  exact Ideal.mem_span_singleton_self _
+
+/-- On derived-complete complexes, a quasi-isomorphism modulo h is a quasi-isomorphism. -/
+private theorem completeConeNakayama {X Y : CochainComplex (ModuleCat.{0} Sh) ℤ}
+    (f : X ⟶ Y) (hX : IsHComplete X) (hY : IsHComplete Y)
+    (hf : QuasiIso (derivedRedMap 1 f)) : QuasiIso f := by
+  have hi : IsIso (hSh • 𝟙 (DerivedCategory.Q.obj (mappingCone f))) := by
+    let r : Sh := hSh ^ ((1 : ℕ+) : ℕ)
+    have hr : r = hSh := pow_one _
+    rw [← hr]
+    exact (scalarConeQuasiIso_iff r f).mp hf
+  let T := DerivedCategory.Q.mapTriangle.obj (mappingCone.triangle f)
+  have : IsIso (hSh • 𝟙 T.obj₃) := hi
+  have hT : T ∈ distTriang _ := DerivedCategory.mappingCone_triangle_distinguished f
+  have hcomplete : IsDerivedCompleteAt T.obj₃ hSh :=
+    isDerivedCompleteAt_of_distTriang (rot_of_distTriang _ (rot_of_distTriang _ hT))
+      (isDerivedCompleteAt_map (CategoryTheory.shiftFunctor _ (1 : ℤ)) _ _ (hCompleteAt X hX))
+      (isDerivedCompleteAt_map (CategoryTheory.shiftFunctor _ (1 : ℤ)) _ _ (hCompleteAt Y hY))
+  have hbij : Function.Bijective (fun g : T.obj₃ ⟶ T.obj₃ ↦ (hSh • 𝟙 T.obj₃) ≫ g) :=
+    ⟨fun _ _ e ↦ (cancel_epi _).mp e,
+      fun g ↦ ⟨inv (hSh • 𝟙 T.obj₃) ≫ g, IsIso.hom_inv_id_assoc _ _⟩⟩
+  have hz : IsZero T.obj₃ := (IsZero.iff_id_eq_zero _).mpr
+    (DerivedComplete.eq_zero_of_isDerivedCompleteAt_of_bijective hcomplete hbij (𝟙 _))
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
+  exact (T.isZero₃_iff_isIso₁ hT).mp hz
+end
+
+section
+open Masullo.ADI.AffineDiagram
+/-- The constructed localization at quasi-isomorphisms also detects quasi-isomorphisms. -/
+private theorem sec5_quasiIso_of_qis_iso {X Y : CochainComplex (ModuleCat.{0} Sh) ℤ}
+    (f : X ⟶ Y) (hf : IsIso ((qis Sh).Q.map f)) : QuasiIso f := by
+  have hinv : (qis Sh).IsInvertedBy (DerivedCategory.Q (C := ModuleCat.{0} Sh)) :=
+    fun _ _ u hu ↦ (DerivedCategory.isIso_Q_map_iff_quasiIso _ u).mpr hu
+  let H := Localization.Construction.lift (DerivedCategory.Q (C := ModuleCat.{0} Sh)) hinv
+  have hfac : (qis Sh).Q ⋙ H = DerivedCategory.Q :=
+    Localization.Construction.fac _ hinv
+  have hiso : IsIso (((qis Sh).Q ⋙ H).map f) :=
+    inferInstanceAs (IsIso (H.map ((qis Sh).Q.map f)))
+  rw [hfac] at hiso
+  exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mp hiso
+
+/-- Recover the smooth complex using the singleton identity approximation and derived Nakayama. -/
+private theorem approxSmoothClause {A : Type} [CommRing A] [Algebra S A]
+    (T : CqSystem) (hA : IsRegularMap A) (hT : Admissible T)
+    (L : CochainComplex (ModuleCat.{0} Sh) ℤ) (hL : IsRegularComplex T A L)
+    (hs : Algebra.Smooth S A) :
+    Nonempty (DerivedCategory.Q.obj L ≅ DerivedCategory.Q.obj (Cq (T.M (CommAlgCat.of S A) hs))) := by
+  obtain ⟨Y, c, κ, hc, hκ⟩ := hL
+  let J := Discrete PUnit
+  let B : J ⥤ CommAlgCat.{0} S := (Functor.const J).obj (CommAlgCat.of S A)
+  let τ : ∀ j, B.obj j →ₐ[S] A := fun _ ↦ AlgHom.id S _
+  have hB (j : J) : Algebra.Smooth S (B.obj j) := hs
+  have hτ : IsRingColimit B τ :=
+    ⟨fun _ ↦ AlgHom.comp_id _, fun a ↦ ⟨⟨PUnit.unit⟩, a, rfl⟩,
+      fun i x hx ↦ ⟨i, 𝟙 i, hx⟩⟩
+  let F := approxFunctor B hB τ hτ.1
+  let G := F ⋙ cqDiagram T A
+  let X := Cq (T.M (CommAlgCat.of S A) hs)
+  let j : J := ⟨PUnit.unit⟩
+  let cX : Cocone G :=
+    { pt := X,
+      ι :=
+        { app := fun i ↦ 𝟙 X
+          naturality := fun i k u ↦ by
+            rw [Functor.const_obj_map]
+            change T.θ hs hs (AlgHom.id S A) ≫ 𝟙 X = 𝟙 X ≫ 𝟙 X
+            rw [T.map_id] } }
+  have hcX : IsColimit cX :=
+    { desc := fun s ↦ s.ι.app j
+      fac := fun s i ↦ by
+        rw [show i = j from Subsingleton.elim _ _]
+        exact Category.id_comp _
+      uniq := fun s m e ↦ (Category.id_comp m).symm.trans (e j) }
+  have hcv := (smoothFinality T hA hT B hB τ hτ Y c).mp hc
+  rw [sec5_realizesColimit_iff] at hcv
+  let cY := Cocone.mk Y (Functor.whiskerLeft F c)
+  let e := hcX.coconePointUniqueUpToIso (colimit.isColimit G)
+  let g : X ⟶ Y := hcX.desc cY
+  have hg : g = e.hom ≫ colimit.desc G cY := by
+    apply hcX.hom_ext
+    intro i
+    rw [hcX.fac, ← Category.assoc, IsColimit.comp_coconePointUniqueUpToIso_hom]
+    exact (colimit.ι_desc cY i).symm
+  have hgq : QuasiIso g := by
+    have hi : IsIso ((qis Sh).Q.map g) := by
+      rw [hg, Functor.map_comp]
+      exact IsIso.comp_isIso
+    exact sec5_quasiIso_of_qis_iso g hi
+  have hf : QuasiIso (derivedRedMap 1 (g ≫ κ)) := by
+    change QuasiIso ((derivedRedFunctor 1).map (g ≫ κ))
+    rw [Functor.map_comp]
+    exact quasiIso_comp _ _ (hφ := derivedRedMap_quasiIso 1 g hgq) (hφ' := hκ.2)
+  have hcomplete : IsHComplete X := (T.M (CommAlgCat.of S A) hs).global.2.1 _
+  have hq := completeConeNakayama (g ≫ κ) hcomplete hκ.1 hf
+  let : IsIso (DerivedCategory.Q.map (g ≫ κ)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hq
+  exact ⟨(asIso (DerivedCategory.Q.map (g ≫ κ))).symm⟩
+end
+
+end
+
+section SmoothApproximation
+
+variable {A : Type} [CommRing A] [Algebra S A]
+
 /-- Paper: Complete Lemma A.5.10.5, p. 561, `lem:i46-approx-fibre`, display (A.5.10.3), TeX 5585–5601. For
 `S → A` regular and an admissible system, `L(A) ⊗^L_Ŝ ℤ ≃ Ω^•_{(A/hA)/ℤ}` (with the derived reduction represented by the
 cofibre of `h` and the de Rham complex regarded over `Ŝ` through `q ↦ 1`). If `A` is smooth (and
@@ -622,7 +1752,44 @@ theorem approxFibre (T : CqSystem) (_hA : IsRegularMap A) (_hT : Admissible T)
           ComplexShape.embeddingUpNat)) ∧
       ∀ hs : Algebra.Smooth S A,
         Nonempty (DerivedCategory.Q.obj L ≅ DerivedCategory.Q.obj (Cq (T.M (CommAlgCat.of S A) hs))) := by
-  sorry
+  refine ⟨?_, fun hs ↦ approxSmoothClause T _hA _hT L _hL hs⟩
+  obtain ⟨J, _, _, B, cB, ⟨hcB⟩, ⟨eB⟩, hB⟩ := popescu A _hA
+  let τ : ∀ j, B.obj j →ₐ[S] A := fun j ↦ (cB.ι.app j ≫ eB.hom).hom
+  have hτ : IsRingColimit B τ := sa338_ringColimit cB hcB eB
+  let P := approxFunctor B hB τ hτ.1
+  let X := P ⋙ cqDiagram T A
+  obtain ⟨Y, c, κ, hc, hκ⟩ := _hL
+  have hc' := (smoothFinality T _hA _hT B hB τ hτ Y c).mp hc
+  rw [sec5_realizesColimit_iff] at hc'
+  let g := colimit.desc X (Cocone.mk Y (Functor.whiskerLeft P c))
+  have hg : QuasiIso g := sec5_quasiIso_of_qis_iso g hc'
+  have hred : QuasiIso (derivedRedMap 1 (g ≫ κ)) := by
+    change QuasiIso ((derivedRedFunctor 1).map (g ≫ κ))
+    rw [Functor.map_comp]
+    exact quasiIso_comp _ _ (hφ := derivedRedMap_quasiIso 1 g hg) (hφ' := hκ.2)
+  obtain ⟨G, e, he, D, d, hd, Z, l, r, hZ⟩ := _hT.2 A
+  let eD : P ⋙ D ≅ X ⋙ derivedRedFunctor 1 :=
+    NatIso.ofComponents (fun j ↦ d (P.obj j)) (fun u ↦ hd (P.map u))
+  let eG : P ⋙ G ≅ fibreDiagram B ⋙ ordinarySh :=
+    NatIso.ofComponents (fun j ↦ e (P.obj j)) (fun u ↦ he (P.map u))
+  let l' := Functor.whiskerLeft P l
+  let r' := Functor.whiskerLeft P r
+  have hl' := sec5_colim_quasiIso l' (fun j ↦ (hZ (P.obj j)).1)
+  have hr' := sec5_colim_quasiIso r' (fun j ↦ (hZ (P.obj j)).2)
+  let eR := (colimit.isColimit (X ⋙ derivedRedFunctor 1)).coconePointUniqueUpToIso
+    (derivedRedColimit (colimit.isColimit X) 1)
+  let eC := (colimit.isColimit (fibreDiagram B ⋙ ordinarySh)).coconePointUniqueUpToIso
+    (ordinaryShColimit (fibreColimit B τ hτ))
+  let Q := DerivedCategory.Q (C := ModuleCat.{0} Sh)
+  let : IsIso (Q.map (derivedRedMap 1 (g ≫ κ))) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hred
+  let : IsIso (Q.map (colimMap l')) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hl'
+  let : IsIso (Q.map (colimMap r')) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hr'
+  exact ⟨(asIso (Q.map (derivedRedMap 1 (g ≫ κ)))).symm ≪≫ Q.mapIso eR.symm ≪≫
+    Q.mapIso (colim.mapIso eD).symm ≪≫ (asIso (Q.map (colimMap l'))).symm ≪≫
+    asIso (Q.map (colimMap r')) ≪≫ Q.mapIso (colim.mapIso eG) ≪≫ Q.mapIso eC⟩
 
 end SmoothApproximation
 
@@ -650,7 +1817,7 @@ structure InheritedPresentation (A : Type) [CommRing A] [Algebra S A] where
   /-- `B → B_i` is étale and the coordinates of `B_i` are inherited from `B`. -/
   inherited : ∀ i, EtaleSite.Inherited base (sys.obj i) (ι i)
   /-- Transition maps are over `B`. -/
-  over : ∀ {i k} (u : i ⟶ k), AlgHom.comp (sys.map u) (ι i) = ι k
+  «over» : ∀ {i k} (u : i ⟶ k), AlgHom.comp (sys.map u) (ι i) = ι k
   /-- The maps `B_i → A`. -/
   τ : ∀ i, (sys.obj i).ring →ₐ[S] A
   /-- `A` is the colimit of the system. -/
@@ -928,7 +2095,7 @@ private theorem sec5_line_cq_nonzero (T : CqSystem) (hs : Algebra.Smooth S A₁)
   let f := Spec.map (CommRingCat.ofHom (algebraMap S A₁))
   let c : EtaleChartOver f :=
     { R := B, dim := 1, chart := Graph.identityChart 1, map := 𝟙 X,
-      etale := inferInstance, over := Category.id_comp f }
+      etale := inferInstance, «over» := Category.id_comp f }
   have hc : IsIso c.fibreTo := c.isPullback_fibreTo.isIso_snd_of_isIso
   let v := @asIso _ _ _ _ c.fibreTo hc
   let u : c.fibreObj ≅ topEtale (EtaleSite.thickening f 0) :=
@@ -980,7 +2147,7 @@ private def sec5_line_presentation : InheritedPresentation A₁ where
   sys := (Functor.const _).obj ℒ
   ι := fun _ ↦ AlgHom.id S _
   inherited := fun _ ↦ ⟨RingHom.Etale.of_bijective Function.bijective_id, rfl, fun _ ↦ rfl⟩
-  over := fun _ ↦ AlgHom.comp_id _
+  «over» := fun _ ↦ AlgHom.comp_id _
   τ := fun _ ↦ AlgHom.id S _
   colim := ⟨fun _ ↦ AlgHom.comp_id _, fun a ↦ ⟨⟨PUnit.unit⟩, a, rfl⟩,
     fun i _ hx ↦ ⟨i, 𝟙 i, hx⟩⟩

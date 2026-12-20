@@ -2,6 +2,7 @@ module
 
 public import Masullo.PartIV.Chapter2.IntegralShimuraPoints
 import Masullo.PartIV.Chapter2.OrdinarySupersingular_Imports
+import Masullo.Meta.StandardResult
 
 /-! Complete IV.2.9.3, pp. 439–440. Two points of the same Hodge type. -/
 
@@ -397,8 +398,10 @@ structure SWClassification (U : ShimuraUntilt ℓ) where
 attribute [instance] SWClassification.field SWClassification.closed
 
 /-- Paper: Complete IV.2.9.3, p. 440. The classification at the
-specified untilt with the integral Tate module, not its isogeny class. -/
-theorem scholze_weinstein (U : ShimuraUntilt ℓ) : Nonempty (SWClassification U) := by sorry
+specified untilt with the integral Tate module, not its isogeny class.
+Standard result: Scholze–Weinstein [SW, Theorem B] and [BerLect, Theorem 12.1.5,
+Proposition 12.4.6, Remark 12.4.7]. -/
+public standard_result scholze_weinstein (U : ShimuraUntilt ℓ) : Nonempty (SWClassification U)
 
 section TateTwist
 
@@ -693,13 +696,32 @@ dimension one and connected reduction, hence supersingular. -/
     (V : Submodule U.C (Fin 2 → U.C)) : Prop :=
   (S.group V).HasDimension S.s 1 ∧ ∀ x : (S.group V).pts S.s, p • x = 0 → x = 0
 
+section CyclotomicPeriods
+
+/-- Paper: Complete IV.2.9.2–3, pp. 439–440. The remaining framing problem at
+the original period point, restricted to the annulus between |p| and 1.
+Find a Frobenius comparison with a simple determinant whose reduction
+annihilates (ι(x),1). This is the matrix form of choosing an isomorphism
+of the modified bundle with some E_b. -/
+private theorem cyclotomic_annulus_periods (ℓ : FirstDivision M p) (x : ℓ.k.E)
+    (h₀ : ‖(p : ℂ_[p])‖ < ‖ℓ.k.ι x‖) (h₁ : ‖ℓ.k.ι x‖ < 1) :
+    PlaneFraming.HasPeriods ℓ.C (ℓ.k.ι x) := by sorry
+
+end CyclotomicPeriods
+
 /-- Paper: Complete Proposition IV.2.9.3.1, p. 440. Hodge specialization
 of the actual integral comparison and a choice of framing. -/
 theorem firstPlane_specializes (U : ShimuraUntilt ℓ) (a : disc[ℓ])
     (X : Shtuka.{0,0,0,0} M.G ℤ₀ 2) (e : Module.Basis (Fin 2) S₀ X.carrier)
     (h : PlaneEdge ℓ a (X := X) e) :
     ∃ y : ShimuraPoint ℓ 2, y.U = U ∧ y.d = 1 ∧ y.FromIntegral X ∧
-      y.flag = shimuraLine (y.U.cyclotomic (ℓ.k.red a)) := by sorry
+      y.flag = shimuraLine (y.U.cyclotomic (ℓ.k.red a)) := by
+  rw [PlaneEdge, firstPlaneMatrix_def] at h
+  obtain ⟨Y, _, hY⟩ := minuscule_local_shimura p
+  refine PlaneFraming.from_annulus U a X e h Y ?_ (cyclotomic_annulus_periods ℓ)
+  intro D hD K
+  obtain ⟨S, _⟩ := hY 2 D 1 hD
+  exact ⟨S K⟩
 
 section ReductionDichotomy
 
@@ -830,6 +852,22 @@ private theorem BTGroup.pTorsion_card_dichotomy {A k : Type} [CommRing A] [Field
 
 end ReductionDichotomy
 
+section OrdinaryDimension
+
+private theorem dimension_unique {A k : Type} [CommRing A] [Field k] {n d e : ℕ}
+    (X : BTGroup p A n) (s : A →+* k) (hd : X.HasDimension s d)
+    (he : X.HasDimension s e) : d = e := by
+  obtain ⟨_, b, hb, hsb⟩ := (X.hasDimension_iff s).mp hd
+  obtain ⟨_, c, hc, hsc⟩ := (X.hasDimension_iff s).mp he
+  have h : Submodule.span k (Set.range b) = Submodule.span k (Set.range c) :=
+    SetLike.coe_injective (hsb.symm.trans hsc)
+  have hf : Module.finrank k (Submodule.span k (Set.range b)) =
+      Module.finrank k (Submodule.span k (Set.range c)) := by rw [h]
+  rw [finrank_span_eq_card hb, finrank_span_eq_card hc, Fintype.card_fin, Fintype.card_fin] at hf
+  exact hf
+
+end OrdinaryDimension
+
 /-- Paper: Complete proof of IV.2.9.3.1, p. 440. A rational line
 is a summand in an integral basis. In the ordinary case the height-one
 étale quotient has zero flag and cuts out that line on Tate modules,
@@ -841,7 +879,32 @@ theorem ordinary_tate_quotient (S : SWClassification U) (V : Submodule U.C (Fin 
       (∀ r x, f.app U.integral ((S.tate V).atLevel r x) =
         (S.tate (n := 1) ⊥).atLevel r (fun _ => (g⁻¹.val.mulVec x) 1)) ∧
       V = LinearMap.ker (Matrix.toLin' (Matrix.of fun (_ : Fin 1) (j : Fin 2) =>
-        U.red (U.Z.zp (g⁻¹.val 1 j)))) := by sorry
+        U.red (U.Z.zp (g⁻¹.val 1 j)))) := by
+  let W : Submodule U.C (Fin 1 → U.C) := ⊥
+  obtain ⟨e⟩ := h.2
+  have hp : 1 < p := (Fact.out : p.Prime).one_lt
+  have : Nontrivial (Fin p) := Fin.nontrivial_iff_two_le.mpr hp
+  let x₀ : {x : (S.group V).pts S.s // p • x = 0} := ⟨0, smul_zero _⟩
+  obtain ⟨i, hi⟩ := exists_ne (e x₀)
+  let x := e.symm i
+  have hne : x.val ≠ 0 := fun he =>
+    hi ((e.apply_symm_apply i).symm.trans (congrArg e (show x = x₀ from Subtype.ext he)))
+  obtain ⟨hdom, hval, _⟩ := U.geom
+  obtain ⟨app, nat, z, hz, hn⟩ := TorsionReduction.exists_torsion_map U.integral
+    U.faithful U.plus S.s S.reduction (S.group V) (S.group W) (S.tate V) (S.tate W)
+    x.val x.property hne
+  let f : BTHom (S.group V) (S.group W) := ⟨app, nat⟩
+  obtain ⟨A, hA⟩ := (S.hom V W).surjective f
+  obtain ⟨t, rfl⟩ := ((S.tate V).image 1 z).mpr (by rw [pow_one]; exact hz)
+  have ht : (S.tate W).atLevel 1 (A.val.mulVec t) ≠ 0 := by
+    rw [← S.action V W A, hA]
+    exact hn
+  have hv := dimension_unique _ S.s (S.dimension V) h.1
+  obtain ⟨g, he, hspan, hk⟩ := TorsionReduction.primitive_kernel (S.tate W)
+    (U.red.comp U.Z.zp) V hv A.val A.property t ht
+  refine ⟨g, S.hom V W A, hspan, fun r u => ?_, hk⟩
+  rw [S.action, he]
+  rfl
 
 section OrdinaryProof
 

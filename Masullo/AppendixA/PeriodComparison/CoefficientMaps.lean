@@ -190,6 +190,41 @@ private theorem sec7h_frob_sub_pow_mem_span_p (p : Nat.Primes) [Fact p.val.Prime
 
 end Sec7hTopologiesHelpers
 
+section PeriodMapPolynomial
+
+local notation "Sh" => AdicCompletion (Ideal.span (Set.singleton h)) S
+
+private theorem rel343_08_periodMapDp_polynomial (p : Nat.Primes) [Fact p.val.Prime]
+    (C : Type) [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C]
+    [NormedAlgebra ℚ_[p.val] C] [Fact ¬IsUnit ((p.val : ℕ) : valuationRing C)]
+    [IsAdicComplete (Ideal.span {((p.val : ℕ) : valuationRing C)}) (valuationRing C)]
+    (ε : tilt(p.val, C)) (hε : IsRootSystem p.val C ε) (s : S) :
+    periodMapDp p C ε hε (algebraMap S Dp[p] s) =
+      Masullo.ADII.Scholze.periodBase p.val C ε hε (algebraMap S Sh s) := by
+  have hmap : shToDp p (algebraMap S Sh s) = algebraMap S Dp[p] s := by
+    apply AdicCompletion.ext_evalₐ
+    intro n
+    rw [shToDp_def, AdicCompletion.evalₐ_liftRingHom, RingHom.comp_apply]
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
+      Ideal.Quotient.algebraMap_eq, Ideal.Quotient.factor_mk]
+  rw [← hmap]
+  exact RingHom.congr_fun (periodMapDp_spec p C ε hε).1 _
+
+end PeriodMapPolynomial
+
+section PeriodMapParameter
+
+private theorem rel343_08_periodMapDp_h (p : Nat.Primes) [Fact p.val.Prime]
+    (C : Type) [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C]
+    [NormedAlgebra ℚ_[p.val] C] [Fact ¬IsUnit ((p.val : ℕ) : valuationRing C)]
+    [IsAdicComplete (Ideal.span {((p.val : ℕ) : valuationRing C)}) (valuationRing C)]
+    (ε : tilt(p.val, C)) (hε : IsRootSystem p.val C ε) :
+    periodMapDp p C ε hε (algebraMap S Dp[p] h) = mu p.val C ε := by
+  exact (rel343_08_periodMapDp_polynomial p C ε hε h).trans
+    (Masullo.ADII.Scholze.periodBase_h p.val C ε hε)
+
+end PeriodMapParameter
+
 section PeriodScalars
 
 /-- Paper: Complete Lemma A.7.6.2, p. 591, `lem:i7-period-scalars`, TeX 7525–7558. The identities
@@ -209,7 +244,29 @@ theorem period_scalars (p : Nat.Primes) [Fact p.val.Prime]
     (periodThetaTilde p C).comp (φinf(p.val, C)).toRingHom = periodTheta p C ∧
     (periodTheta p C).comp (periodMapDpMinus p C ε hε) =
       (periodThetaTilde p C).comp (periodMapDp p C ε hε) := by
-  sorry
+  have hd : periodMapDp p C ε hε (algebraMap S Dp[p] (qInt p.val)) =
+      periodXiTilde p C ε hε := by
+    rw [rel343_08_periodMapDp_polynomial, periodXiTilde]
+    exact Masullo.ADII.Scholze.periodBase_qInt p.val C ε hε
+  have hθ : Function.Surjective (periodTheta p C) ∧
+      RingHom.ker (periodTheta p C) = Ideal.span {xi p.val C ε hε} :=
+    Masullo.ADII.Scholze.fontaineTheta_ker p.val C ε hε
+  refine ⟨?_, ?_, hd, hθ.1.comp (φinf(p.val, C)).symm.surjective, ?_, ?_, ?_⟩
+  · apply RingHom.ext
+    intro x
+    exact ((φinf(p.val, C)).apply_symm_apply (periodMapDp p C ε hε x)).symm
+  · rw [periodMapDpMinus, RingHom.comp_apply, hd, periodXiTilde]
+    exact (φinf(p.val, C)).symm_apply_apply _
+  · have hker : RingHom.ker (periodThetaTilde p C) =
+        (RingHom.ker (periodTheta p C)).comap (φinf(p.val, C)).symm.toRingHom := rfl
+    rw [hker, hθ.2]
+    refine (Ideal.comap_symm (φinf(p.val, C))).trans ?_
+    rw [Ideal.map_span, Set.image_singleton]
+    rfl
+  · apply RingHom.ext
+    intro x
+    exact congrArg (periodTheta p C) ((φinf(p.val, C)).symm_apply_apply x)
+  · rw [periodThetaTilde, periodMapDpMinus, RingHom.comp_assoc]
 
 /-- Paper: Complete Lemma A.7.6.2, p. 591 ("The ideals `(p, μ), (p, ξ), (p, ξ̃)` induce the same topology on
 `A`"). The three ideals are mutually cofinal under powers. -/
@@ -253,6 +310,25 @@ theorem period_topologies_agree (p : Nat.Primes) [Fact p.val.Prime]
     exact sec7h_span_pair_pow_le _ _ _ p.val hp_mem
       ((Submodule.sub_mem_iff_right _ hξt_mem).mp hdiff_mem)
 
+section PeriodMapIdeals
+
+private theorem rel343_08_periodMapDp_map_ideals (p : Nat.Primes) [Fact p.val.Prime]
+    (C : Type) [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C]
+    [NormedAlgebra ℚ_[p.val] C] [Fact ¬IsUnit ((p.val : ℕ) : valuationRing C)]
+    [IsAdicComplete (Ideal.span {((p.val : ℕ) : valuationRing C)}) (valuationRing C)]
+    (ε : tilt(p.val, C)) (hε : IsRootSystem p.val C ε) (a b : ℕ) :
+    (Ideal.span {((p.val : ℕ) : Dp[p]) ^ a, (algebraMap S Dp[p] h) ^ b}).map
+        (periodMapDp p C ε hε) =
+      Ideal.span {((p.val : ℕ) : Ainf(p.val, C)) ^ a, (mu p.val C ε) ^ b} ∧
+    (Ideal.span {((p.val : ℕ) : Dp[p]) ^ a, (algebraMap S Dp[p] (qInt p.val)) ^ b}).map
+        (periodMapDp p C ε hε) =
+      Ideal.span {((p.val : ℕ) : Ainf(p.val, C)) ^ a, (periodXiTilde p C ε hε) ^ b} := by
+  constructor
+  · rw [Ideal.map_span, Set.image_pair, map_pow, map_pow, map_natCast, rel343_08_periodMapDp_h]
+  · rw [Ideal.map_span, Set.image_pair, map_pow, map_pow, map_natCast, (period_scalars p C ε hε).2.2.1]
+
+end PeriodMapIdeals
+
 /-- Paper: Complete Lemma A.7.6.2, p. 591, display (ADI 7.6.5). Compatibility of `f : D_p → A_inf` with the
 finite-precision ideals `(pᵃ, hᵇ) ↦ (pᵃ, μᵇ)` and `(pᵃ, dᵇ) ↦ (pᵃ, ξ̃ᵇ)`. -/
 theorem periodMapDp_ideal_le (p : Nat.Primes) [Fact p.val.Prime]
@@ -266,7 +342,37 @@ theorem periodMapDp_ideal_le (p : Nat.Primes) [Fact p.val.Prime]
     Ideal.span {((p.val : ℕ) : Dp[p]) ^ a, (algebraMap S Dp[p] (qInt p.val)) ^ b} ≤
       (Ideal.span {((p.val : ℕ) : Ainf(p.val, C)) ^ a, (periodXiTilde p C ε hε) ^ b}).comap
         (periodMapDp p C ε hε) := by
-  sorry
+  obtain ⟨hh, hd⟩ := rel343_08_periodMapDp_map_ideals p C ε hε a b
+  exact ⟨Ideal.map_le_iff_le_comap.mp hh.le, Ideal.map_le_iff_le_comap.mp hd.le⟩
+
+section PeriodMapFlatness
+
+private theorem rel343_08_periodMapDp_flat (p : Nat.Primes) [Fact p.val.Prime]
+    (C : Type) [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C]
+    [NormedAlgebra ℚ_[p.val] C] [Fact ¬IsUnit ((p.val : ℕ) : valuationRing C)]
+    [IsAdicComplete (Ideal.span {((p.val : ℕ) : valuationRing C)}) (valuationRing C)]
+    (ε : tilt(p.val, C)) (hε : IsRootSystem p.val C ε) :
+    (periodMapDp p C ε hε).Flat := by
+  obtain ⟨e, he⟩ := exists_apEquiv_adic p
+  let f := periodMapDp p C ε hε
+  have heh : e (algebraMap S Dp[p] h) = PowerSeries.X := (he h).trans (toAp_h p)
+  have hX : (f.comp e.symm.toRingHom) PowerSeries.X = mu p.val C ε := by
+    rw [← heh, RingHom.comp_apply]
+    exact (congrArg f (e.symm_apply_apply (algebraMap S Dp[p] h))).trans
+      (rel343_08_periodMapDp_h p C ε hε)
+  have heq := Masullo.ADII.Scholze.periodBaseDp_unique p.val C ε hε (f.comp e.symm.toRingHom) hX
+  apply (RingHom.Flat.comp_iff_of_bijective_right
+    (f := f) (g := e.symm.toRingHom) e.symm.bijective).mp
+  rw [heq]
+  exact Masullo.ADII.Scholze.periodBaseDp_flat p.val C ε hε
+
+private theorem rel343_08_flat_quotient_of_map_eq {R T : Type*} [CommRing R] [CommRing T]
+    {f : R →+* T} (hf : f.Flat) {I : Ideal R} {J : Ideal T} (hJ : I.map f = J)
+    (hIJ : I ≤ J.comap f) : (Ideal.quotientMap J f hIJ).Flat := by
+  subst J
+  exact RingHom.flat_quotientMap f hf I
+
+end PeriodMapFlatness
 
 /-- Paper: Complete Lemma A.7.6.2, p. 591, display (ADI 7.6.5) (`eq:i7-period-flat`), TeX 7526–7558. At every
 precision `(a, b)`, both finite-level scalar extensions
@@ -287,7 +393,10 @@ theorem period_finite_flat (p : Nat.Primes) [Fact p.val.Prime]
        (Dp[p] ⧸ Ideal.span {((p.val : ℕ) : Dp[p]) ^ a, (algebraMap S Dp[p] (qInt p.val)) ^ b})
        (Ainf(p.val, C) ⧸
          Ideal.span {((p.val : ℕ) : Ainf(p.val, C)) ^ a, (periodXiTilde p C ε hε) ^ b})) := by
-  sorry
+  have hf := rel343_08_periodMapDp_flat p C ε hε
+  obtain ⟨hh, hd⟩ := rel343_08_periodMapDp_map_ideals p C ε hε a b
+  obtain ⟨h₁, h₂⟩ := periodMapDp_ideal_le p C ε hε a b
+  exact ⟨rel343_08_flat_quotient_of_map_eq hf hh h₁, rel343_08_flat_quotient_of_map_eq hf hd h₂⟩
 
 end PeriodScalars
 

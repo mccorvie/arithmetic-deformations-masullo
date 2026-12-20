@@ -59,7 +59,7 @@ theorem inclusion_cocontinuous (Y : SmSch) :
   rw [← induced_eq]
   infer_instance
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Covers on the induced site are
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Covers on the induced site are
 exactly the sieves containing a Zariski open cover at the fixed index. -/
 theorem covering (X : Obj(Y)) (R : Sieve X) :
     R ∈ J(Y) X ↔ ∀ x ∈ X.obj.W,

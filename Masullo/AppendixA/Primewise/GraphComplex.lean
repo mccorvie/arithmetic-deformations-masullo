@@ -641,7 +641,10 @@ private theorem sec4d_jackson_mul_S (i : Fin e) (s : S) (c : envelopeAlg p I) :
       algebraMap S (envelopeAlg p I) s * jackson p I i c := by
   rw [IsScalarTower.algebraMap_apply S (Sp p) (envelopeAlg p I), sec4d_jackson_mul_Sp]
 
-private theorem sec4d_jackson_rect (i : Fin e) (a m : ℕ) (y : envelopeAlg p I)
+/-- Paper: Complete Lemma A.4.1.9, p. 509. The integral Jackson operator `∇ᵢ` on `E^alg(P, I)`
+preserves the rectangular ideals `(pᵃ, hᵐ)`, which is what lets it descend to the quotients
+defining `E_{p,m}` and to the completion `E_p`. -/
+theorem sec4d_jackson_rect (i : Fin e) (a m : ℕ) (y : envelopeAlg p I)
     (hy : y ∈ rectIdeal p (envelopeAlg p I) a m) :
     jackson p I i y ∈ rectIdeal p (envelopeAlg p I) a m := by
   rw [rectIdeal, Ideal.mem_span_pair] at hy ⊢

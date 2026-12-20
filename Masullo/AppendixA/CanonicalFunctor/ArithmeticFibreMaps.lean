@@ -674,96 +674,7 @@ evaluation for the `p`-adic topology of the target (as `IsContinuousEval` on str
       (e.f r x : AdicCompletion (Ideal.span {((p.val : ℕ) : Sm m)})
         (⋀[Rm (constFamily.obj P.R).ring m]^r (Ω[Rm (constFamily.obj P.R).ring m⁄Sm m]))).val n = 0
 
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569, with Lemma 4.2.8, p. 46, display (A.4.2.9). For a presentation
-and each prime `p` there is a unique continuous cochain map `e_{p,m,P} : J_{p,m}(P, I_P) →
-D_{p,m}(R_S)[1/p]` which on polynomial forms applies the inverse Taylor operator `T_J⁻¹` of (4.2.19)
-and then evaluates under `P → R_S`, with bounded `p`-power denominators (none for `p > m`). This is
-`exists_evalP` of `I/Sec4k` for the presentation in place of the graph of a string. -/
-theorem exists_presEvalP (P : ZPres) :
-    ∃! e : primeEntry p m P ⟶ (resC m).obj ((ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R))),
-      (∀ (r : ℕ) (b : P[P.n]) (J : Fin r ↪o Fin P.n) (y : Rm P[P.n] m),
-        rmLocOf _ m y = (taylorDenom m : RmLoc P[P.n] m) *
-          taylorSetInv (Graph.identityChart P.n) m J (rmLocOf _ m (rmMk _ m b)) →
-        e.f r (presPolyForm p m P b J) =
-          (ratC m).map ((pUnitC m p ((dFunctor m).obj (constFamily.obj P.R))).f r)
-            (presEvalForm m P J y ⊗ₜ[ℤ] ((taylorDenom m : ℚ)⁻¹))) ∧
-      ∃ k : ℕ, (m < p.val → k = 0) ∧
-        ∃ e' : primeEntry p m P ⟶ (resC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
-          (((p.val ^ k : ℕ) : ℤ) • e = e' ≫ (resC m).map (ratUnitC m _)) ∧
-            IsContinuousPresEval p m P e' := by
-  sorry
-
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. The ordinary evaluation `e_{p,m,P}` over `S`. -/
-def presEvalP (P : ZPres) :
-    primeEntry p m P ⟶ (resC m).obj ((ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R))) :=
-  (exists_presEvalP p m P).exists.choose
-
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. Characterizing lemma of `presEvalP`. -/
-theorem presEvalP_spec (P : ZPres) :
-    (∀ (r : ℕ) (b : P[P.n]) (J : Fin r ↪o Fin P.n) (y : Rm P[P.n] m),
-      rmLocOf _ m y = (taylorDenom m : RmLoc P[P.n] m) *
-        taylorSetInv (Graph.identityChart P.n) m J (rmLocOf _ m (rmMk _ m b)) →
-      (presEvalP p m P).f r (presPolyForm p m P b J) =
-        (ratC m).map ((pUnitC m p ((dFunctor m).obj (constFamily.obj P.R))).f r)
-          (presEvalForm m P J y ⊗ₜ[ℤ] ((taylorDenom m : ℚ)⁻¹))) ∧
-    ∃ k : ℕ, (m < p.val → k = 0) ∧
-      ∃ e' : primeEntry p m P ⟶ (resC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
-        (((p.val ^ k : ℕ) : ℤ) • presEvalP p m P = e' ≫ (resC m).map (ratUnitC m _)) ∧
-          IsContinuousPresEval p m P e' :=
-  (exists_presEvalP p m P).exists.choose_spec
-
-section Sec7a2Transpose
-
-private theorem sec7a2_transpose_unique (m : ℕ) (K : CochainComplex (ModuleCat.{0} S) ℕ)
-    (L : CochainComplex (ModuleCat.{0} (Sm m)) ℕ) (g : K ⟶ (resC m).obj L) :
-    ∃! e : (toSmC m).obj K ⟶ L, toSmUnitC m K ≫ (resC m).map e = g := by
-  refine ⟨{ f := fun r ↦ ((ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv
-      (K.X r) (L.X r)).symm (g.f r), comm' := ?_ }, ?_, ?_⟩
-  · intro i j _
-    have h1 := (ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv_naturality_left_symm
-      (K.d i j) (g.f j)
-    have h2 := (ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv_naturality_right_symm
-      (g.f i) (L.d i j)
-    have h3 : g.f i ≫ (ModuleCat.restrictScalars (algebraMap S (Sm m))).map (L.d i j) =
-        K.d i j ≫ g.f j := g.comm i j
-    exact (h2.symm.trans (congrArg _ h3)).trans h1
-  · ext r : 1
-    exact ((ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv_unit _ _ _).symm.trans
-      (Equiv.apply_symm_apply _ _)
-  · intro e' he'
-    ext r : 1
-    have h : (ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv _ _ (e'.f r) =
-        g.f r :=
-      ((ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv_unit _ _ _).trans
-        (HomologicalComplex.congr_hom he' r)
-    exact (Equiv.eq_symm_apply _).2 h
-
-end Sec7a2Transpose
-
-/-- Paper: Complete proof of Lemma A.7.1.3, with Definition A.4.2.10, pp. 516, 569. `e_{p,m,P}` over `S_m`: the unique
-transpose of `presEvalP` under extension of scalars along `S → S_m`. -/
-theorem exists_presEvalSm (P : ZPres) :
-    ∃! e : (toSmC m).obj (primeEntry p m P) ⟶ (ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
-      toSmUnitC m _ ≫ (resC m).map e = presEvalP p m P :=
-  sec7a2_transpose_unique m _ _ (presEvalP p m P)
-
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. `e_{p,m,P}` over `S_m`. -/
-def presEvalSm (P : ZPres) :
-    (toSmC m).obj (primeEntry p m P) ⟶ (ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)) :=
-  (exists_presEvalSm p m P).exists.choose
-
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. `presEvalSm` is the transpose of `presEvalP`. -/
-theorem presEvalSm_spec (P : ZPres) :
-    toSmUnitC m _ ≫ (resC m).map (presEvalSm p m P) = presEvalP p m P :=
-  (exists_presEvalSm p m P).exists.choose_spec
-
-end Evaluation
-
-section Fibre
-
-variable (m : ℕ)
-
-section Sec7a2RationalProduct
+section Sec7a2PresEvalUniqueness
 
 private theorem sec7a2_rm_pushout (A : Type) [CommRing A] [Algebra S A] (m : ℕ)
     [Algebra A (Rm A m)] [IsScalarTower S A (Rm A m)] [IsScalarTower S (Sm m) (Rm A m)]
@@ -892,83 +803,6 @@ private theorem sec7a2_rat_unit_injective (m : ℕ) (M : ModuleCat.{0} (Sm m))
     (TensorProduct.mk ℤ ℚ M 1)).1 h
   exact (smul_right_injective M (nonZeroDivisors.coe_ne_zero s)) (hs.trans (smul_zero _).symm)
 
-private theorem sec7a2_rat_jointly_injective {ι : Type} (m : ℕ)
-    (M : ModuleCat.{0} (Sm m)) (N : ι → ModuleCat.{0} (Sm m))
-    (f : ∀ i, M ⟶ N i) (hN : ∀ i, Module.IsTorsionFree ℤ (N i))
-    (hf : ∀ y : M, (∀ i, f i y = 0) → y = 0)
-    (x : (ratC m).obj M) (hx : ∀ i, (ratC m).map (f i) x = 0) : x = 0 := by
-  let z : M ⊗[ℤ] ℚ := x
-  let c := TensorProduct.comm ℤ M ℚ
-  let u := TensorProduct.mk ℤ ℚ M 1
-  obtain ⟨⟨y, s⟩, hs⟩ := IsLocalizedModule.surj (nonZeroDivisors ℤ) u (c z)
-  have hz : (s : ℤ) • z = y ⊗ₜ[ℤ] (1 : ℚ) := by
-    apply c.injective
-    rw [map_zsmul]
-    exact hs.trans (TensorProduct.comm_tmul ℤ M ℚ y 1).symm
-  have hs' : (s : ℤ) • x = (ratUnit m).app M y := hz
-  have hy : y = 0 := hf y fun i ↦ by
-    have := hN i
-    apply sec7a2_rat_unit_injective m (N i)
-    have hn := congrArg (fun g : M ⟶ (ratC m).obj (N i) ↦ g y) ((ratUnit m).naturality (f i))
-    change (ratUnit m).app (N i) (f i y) = (ratC m).map (f i) ((ratUnit m).app M y) at hn
-    rw [hn, ← hs', map_zsmul, hx i, smul_zero]
-  have hzero : c z = 0 := (IsLocalizedModule.smul_inj u s _ _).1 (by
-    rw [smul_zero]
-    exact hs.trans (hy ▸ map_zero u))
-  exact c.injective (hzero.trans (map_zero c).symm)
-
-private theorem sec7a2_product_degree_jointly_injective {ι : Type} (m r : ℕ)
-    (K : ι → CochainComplex (ModuleCat.{0} (Sm m)) ℕ) (y : (∏ᶜ K).X r)
-    (hy : ∀ i, (Pi.π K i).f r y = 0) : y = 0 := by
-  let F := HomologicalComplex.eval (ModuleCat.{0} (Sm m)) (.up ℕ) r
-  let cmp := piComparison F K
-  have : IsIso cmp := inferInstanceAs (IsIso (piComparison F K))
-  let e := ModuleCat.piIsoPi (fun i ↦ (K i).X r)
-  apply (ModuleCat.mono_iff_injective (cmp ≫ e.hom)).1 inferInstance
-  funext i
-  have hi : cmp ≫ e.hom ≫ ModuleCat.ofHom (LinearMap.proj i) = (Pi.π K i).f r := by
-    rw [ModuleCat.piIsoPi_hom_ker_subtype]
-    exact piComparison_comp_π F K i
-  have hy' := congrArg (fun g : (∏ᶜ K).X r ⟶ (K i).X r ↦ g y) hi
-  rw [map_zero, Pi.zero_apply]
-  exact hy'.trans (hy i)
-
-private theorem sec7a2_rat_product_mono {ι : Type} (m : ℕ)
-    (K : ι → CochainComplex (ModuleCat.{0} (Sm m)) ℕ)
-    (hK : ∀ i r, Module.IsTorsionFree ℤ ((K i).X r)) :
-    Mono (piComparison (ratCC m) K) := by
-  apply HomologicalComplex.mono_of_mono_f
-  intro r
-  rw [ModuleCat.mono_iff_injective]
-  apply (injective_iff_map_eq_zero _).2
-  intro x hx
-  refine sec7a2_rat_jointly_injective m ((∏ᶜ K).X r) (fun i ↦ (K i).X r)
-    (fun i ↦ (Pi.π K i).f r) (fun i ↦ hK i r)
-    (sec7a2_product_degree_jointly_injective m r K) x (fun i ↦ ?_)
-  have hi := HomologicalComplex.congr_hom (piComparison_comp_π (ratCC m) K i) r
-  rw [HomologicalComplex.comp_f] at hi
-  have hi' := congrArg (fun g : ((ratCC m).obj (∏ᶜ K)).X r ⟶ ((ratCC m).obj (K i)).X r ↦ g x) hi
-  rw [ModuleCat.comp_apply, hx, map_zero] at hi'
-  exact hi'.symm
-
-private def sec7a2_ratUnitWith (m : ℕ) (q : ℚ) :
-    𝟭 (CochainComplex (ModuleCat.{0} (Sm m)) ℕ) ⟶ ratCC m where
-  app _K :=
-    { f := fun _r ↦ ModuleCat.ofHom
-        { toFun := fun x ↦ x ⊗ₜ[ℤ] q
-          map_add' := fun x y ↦ TensorProduct.add_tmul x y q
-          map_smul' := fun c x ↦ (TensorProduct.smul_tmul' c x q).symm }
-      comm' := fun _ _ _ ↦ rfl }
-  naturality _ _ _ := HomologicalComplex.hom_ext _ _ fun _ ↦ rfl
-
-private theorem sec7a2_clear_ratUnitWith (m : ℕ) (K : CochainComplex (ModuleCat.{0} (Sm m)) ℕ)
-    {N : ℕ} (hN : 0 < N) :
-    (N : ℤ) • (sec7a2_ratUnitWith m (N : ℚ)⁻¹).app K = ratUnitC m K := by
-  ext r x
-  change (N : ℤ) • (x ⊗ₜ[ℤ] (N : ℚ)⁻¹) = x ⊗ₜ[ℤ] (1 : ℚ)
-  rw [← TensorProduct.tmul_smul, zsmul_eq_mul, Int.cast_natCast,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hN.ne')]
-
 private theorem sec7a2_tensor_zsmul_injective (M : Type) [AddCommGroup M] {N : ℕ} (hN : 0 < N) :
     Function.Injective ((AddCommGroup.toIntModule (M := M ⊗[ℤ] ℚ)).smul (N : ℤ)) := by
   intro y z hyz
@@ -980,125 +814,6 @@ private theorem sec7a2_tensor_zsmul_injective (M : Type) [AddCommGroup M] {N : �
   change (N : ℤ) • c y = (N : ℤ) • c z
   rw [← map_smul c, ← map_smul c]
   exact congrArg c ((int_smul_eq_zsmul _ _ _).trans (hyz.trans (int_smul_eq_zsmul _ _ _).symm))
-
-private theorem sec7a2_presEvalP_common_denom (m : ℕ) (P : ZPres) :
-    ∃ N : ℕ, 0 < N ∧ ∀ p : Nat.Primes,
-      ∃ e' : primeEntry p m P ⟶ (resC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
-        (N : ℤ) • presEvalP p m P = e' ≫ (resC m).map (ratUnitC m _) := by
-  choose k hk h' using fun p : Nat.Primes ↦ (presEvalP_spec p m P).2
-  choose e' he' _ using h'
-  let S_p : Finset ℕ := (Finset.range (m + 1)).filter Nat.Prime
-  let N : ℕ := ∏ q ∈ S_p, if hq : q.Prime then q ^ k ⟨q, hq⟩ else 1
-  have hN : 0 < N := Finset.prod_pos fun q _ ↦ by
-    split_ifs with hq
-    · exact Nat.pow_pos hq.pos
-    · exact Nat.one_pos
-  refine ⟨N, hN, fun p ↦ ?_⟩
-  by_cases hpm : p.val ≤ m
-  · have hmem : p.val ∈ S_p :=
-      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hpm), p.property⟩
-    have hdvd : p.val ^ k p ∣ N := by
-      have h := Finset.dvd_prod_of_mem (fun q ↦ if hq : q.Prime then q ^ k ⟨q, hq⟩ else 1) hmem
-      rwa [dite_eq_left p.property] at h
-    obtain ⟨d, hd⟩ := hdvd
-    refine ⟨(d : ℤ) • e' p, ?_⟩
-    rw [hd, Nat.cast_mul, mul_comm, mul_smul, he' p, Preadditive.zsmul_comp]
-  · have hk0 : k p = 0 := hk p (Nat.lt_of_not_ge hpm)
-    have h1 : presEvalP p m P = e' p ≫ (resC m).map (ratUnitC m _) := by
-      have h := he' p
-      rwa [hk0, pow_zero, Nat.cast_one, one_zsmul] at h
-    exact ⟨(N : ℤ) • e' p, by rw [h1, Preadditive.zsmul_comp]⟩
-
-end Sec7a2RationalProduct
-
-/-- Paper: Complete proof of Lemma A.7.1.3, with Definition A.4.2.10, pp. 516, 569, display (A.4.2.13). The product
-evaluation `e_P : ∏_p J_{p,m}(P, I_P) → W_m(R_S) = (∏_p D_{p,m}(R_S)) ⊗ ℚ`, taken on the product
-before rationalization: its components are the `e_{p,m,P}` (as `evalProd_spec` on strings; unique since
-the comparison of the rationalized product with the product of rationalizations is mono). -/
-theorem exists_presEvalProd (P : ZPres) :
-    ∃! e : (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P)) ⟶ wComplex m (constFamily.obj P.R),
-      e ≫ piComparison (ratCC m) (fun p ↦ (dpFunctor m p).obj (constFamily.obj P.R)) =
-        Limits.Pi.map fun p ↦ presEvalSm p m P := by
-  obtain ⟨N, hN, hb⟩ := sec7a2_presEvalP_common_denom m P
-  choose integral hintegral using hb
-  choose t ht using fun p ↦ (sec7a2_transpose_unique m _ _ (integral p)).exists
-  have : (resC m).Additive := inferInstanceAs
-    ((ModuleCat.restrictScalars (algebraMap S (Sm m))).mapHomologicalComplex (.up ℕ)).Additive
-  have hclear (p : Nat.Primes) :
-      t p ≫ ratUnitC m _ = (N : ℤ) • presEvalSm p m P := by
-    refine (sec7a2_transpose_unique m _ _ ((N : ℤ) • presEvalP p m P)).unique ?_ ?_
-    · rw [Functor.map_comp, ← Category.assoc, ht p, hintegral p]
-    · rw [Functor.map_zsmul, Preadditive.comp_zsmul, presEvalSm_spec]
-  let D := fun p : Nat.Primes ↦ (dpFunctor m p).obj (constFamily.obj P.R)
-  let E := fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P)
-  let unit := sec7a2_ratUnitWith m (N : ℚ)⁻¹
-  let e : ∏ᶜ E ⟶ (ratCC m).obj (∏ᶜ D) :=
-    Limits.Pi.map (f := E) (g := D) t ≫ unit.app (∏ᶜ D)
-  have he : e ≫ piComparison (ratCC m) D =
-      Limits.Pi.map (f := E) (g := fun p ↦ (ratCC m).obj (D p)) (fun p ↦ presEvalSm p m P) := by
-    apply Pi.hom_ext
-    intro p
-    have hnat : unit.app (∏ᶜ D) ≫ (ratCC m).map (Pi.π D p) =
-        Pi.π D p ≫ unit.app (D p) := (unit.naturality (Pi.π D p)).symm
-    simp only [e, Category.assoc, piComparison_comp_π, Limits.Pi.map_π, hnat, Limits.Pi.map_π_assoc]
-    have hscaled : (N : ℤ) • (Pi.π E p ≫ t p ≫ unit.app (D p)) =
-        (N : ℤ) • (Pi.π E p ≫ presEvalSm p m P) := by
-      calc
-        _ = Pi.π E p ≫ t p ≫ ((N : ℤ) • unit.app (D p)) := by
-          simp only [Preadditive.comp_zsmul]
-        _ = _ := by
-          rw [sec7a2_clear_ratUnitWith m (D p) hN, hclear, Preadditive.comp_zsmul]
-    ext r x
-    apply sec7a2_tensor_zsmul_injective ((D p).X r) hN
-    exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (HomologicalComplex.congr_hom hscaled r)) x
-  have : Mono (piComparison (ratCC m) D) := sec7a2_rat_product_mono m D fun p r ↦ by
-    have : Module.IsTorsionFree ℤ (((dFunctor m).obj (constFamily.obj P.R)).X r) :=
-      sec7a2_forms_torsionFree (constFamily.obj P.R) m r
-    exact sec7a2_completion_torsionFree p
-  exact ⟨e, he, fun _ he' ↦ (cancel_mono (piComparison (ratCC m) D)).1 (he'.trans he.symm)⟩
-
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. The product evaluation `e_P`. -/
-def presEvalProd (P : ZPres) :
-    (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P)) ⟶ wComplex m (constFamily.obj P.R) :=
-  (exists_presEvalProd m P).exists.choose
-
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. `presEvalProd` has components `e_{p,m,P}`. -/
-theorem presEvalProd_spec (P : ZPres) :
-    presEvalProd m P ≫ piComparison (ratCC m) (fun p ↦ (dpFunctor m p).obj (constFamily.obj P.R)) =
-      Limits.Pi.map fun p ↦ presEvalSm p m P :=
-  (exists_presEvalProd m P).exists.choose_spec
-
-/-- Paper: Complete Definition A.7.1.2, p. 569, display (A.7.1.3), with (ADI 4.2.14). The mapping fiber of
-`diag − ev : (D_m(R_S) ⊗ ℚ) ⊕ ∏_p J_{p,m}(P, I_P) → W_m(R_S)` for an evaluation `ev` on the
-product (the mapping cocone, as `fiber` on strings). -/
-@[expose] def PresFibre (P : 𝒫)
-    (ev : (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P.obj)) ⟶
-      wComplex m (constFamily.obj P.obj.R)) :=
-  CochainComplex.mappingCocone ((extZ m).map
-    (biprod.desc (diagW m (constFamily.obj P.obj.R)) (-ev)))
-
-/-- Paper: Complete Definition A.7.1.2, p. 569, display (A.7.1.3). The arithmetic fiber
-`F_m(R, P) = F_m(P, I_P)`, with `ev` the inverse Taylor evaluation `presEvalProd`. -/
-@[expose] def presFibre (P : 𝒫) : CochainComplex (ModuleCat.{0} (Sm m)) ℤ :=
-  PresFibre m P (presEvalProd m P.obj)
-
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569 ("An arrow of `𝒫` gives a map on each entry of the
-arithmetic fiber diagram"). The map of sources `(D_m ⊗ ℚ) ⊕ ∏_p J_{p,m}` induced by an arrow:
-de Rham functoriality of `R → R'` and the primewise maps. -/
-@[expose] def presSourceMap {P P' : 𝒫} (f : P ⟶ P') :
-    (ratCC m).obj ((dFunctor m).obj (constFamily.obj P.obj.R)) ⊞
-        (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P.obj)) ⟶
-      (ratCC m).obj ((dFunctor m).obj (constFamily.obj P'.obj.R)) ⊞
-        (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P'.obj)) :=
-  biprod.map ((ratCC m).map ((dFunctor m).map (constFamily.map f.hom.base)))
-    (Limits.Pi.map fun p ↦ (toSmC m).map (primeMap p m f.hom))
-
-/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. The map `W_m(R_S) → W_m(R'_S)` induced by `R → R'`. -/
-@[expose] def presTargetMap {P P' : 𝒫} (f : P ⟶ P') :
-    wComplex m (constFamily.obj P.obj.R) ⟶ wComplex m (constFamily.obj P'.obj.R) :=
-  (ratCC m).map (Limits.Pi.map fun p ↦ (dpFunctor m p).map (constFamily.map f.hom.base))
-
-section Sec7a2PresEvalNat
 
 private def sec7a2_ofHPrec (p : Nat.Primes) {e : ℕ} (I : Ideal (MvPolynomial (Fin e) (Sp p)))
     (m : ℕ) (y : envelopeAlg p I) : envelopeHPrec p I m :=
@@ -1353,6 +1068,641 @@ private theorem sec7a2_presEval_unique (p : Nat.Primes) (m : ℕ) (P : ZPres) (A
   have hscaled : ((p.val ^ k : ℕ) : ℤ) • e₁ = ((p.val ^ k : ℕ) : ℤ) • e₂ := by
     rw [hf₁, hf₂, hφ_eq]
   exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (HomologicalComplex.congr_hom hscaled r)) x
+
+end Sec7a2PresEvalUniqueness
+
+section Sec7a2GraphEvaluation
+
+private def w353_23_polynomialPresentation (n : ℕ) : Presentation P[n] P[n] where
+  lambda := (toric_polynomial (Fin n)).choose
+  special := (toric_polynomial (Fin n)).choose_spec.1
+  adams_q := fun _ hn ↦ (toric_polynomial (Fin n)).choose_spec.2.1.adams_eq_pow hn
+  flat := inferInstance
+  finiteType := inferInstance
+  smooth := (inferInstance : Algebra.Smooth S P[n])
+  ε := AlgHom.id S P[n]
+  onto := Function.surjective_id
+  arity := 0
+  equation := Fin.elim0
+  generates := by
+    rw [Set.range_eq_empty, Ideal.span_empty]
+    exact ((RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id).symm
+
+private def w353_23_polynomialFrame (n : ℕ) : FramedPresentation (Graph.identityChart n) where
+  toPolynomialPresentation := ⟨n, w353_23_polynomialPresentation n,
+    (toric_polynomial (Fin n)).choose_spec.2.2⟩
+  coord := Function.Embedding.refl _
+  auxiliary := @Equiv.equivOfIsEmpty _ _ (inferInstanceAs (IsEmpty (Fin 0)))
+    ⟨fun j ↦ j.2 ⟨j.1, rfl⟩⟩
+  extendsChart := by
+    change (AlgHom.id S P[n]).comp (MvPolynomial.rename id) = (Graph.identityChart n).map
+    rw [MvPolynomial.rename_id, Graph.identityChart_map]
+    rfl
+  regular := by
+    change RingTheory.Sequence.IsRegular P[n] (List.ofFn (Fin.elim0 : Fin 0 → P[n]))
+    rw [List.ofFn_zero]
+    exact RingTheory.Sequence.IsRegular.nil _ _
+  jacobian := by
+    have : IsEmpty (Fin (w353_23_polynomialPresentation n).arity) := inferInstanceAs (IsEmpty (Fin 0))
+    rw [Matrix.det_isEmpty]
+    exact isUnit_one
+
+private def w353_23_polynomialObject (n : ℕ) : AffObj :=
+  ⟨CommAlgCat.of S P[n], n, ⟨Graph.identityChart n⟩⟩
+
+private def w353_23_polynomialChoice (n : ℕ) (R : AffObj) :
+    Σ (d : ℕ) (g : Chart S R.ring d), Nontrivial R.ring → FramedPresentation g :=
+  if hr : R = w353_23_polynomialObject n then
+    hr.symm ▸ ⟨n, Graph.identityChart n, fun _ ↦ w353_23_polynomialFrame n⟩
+  else ⟨choices_nonempty.some.dim R, choices_nonempty.some.chart R, choices_nonempty.some.pres R⟩
+
+private def w353_23_polynomialChoices (n : ℕ) : Choices where
+  dim R := (w353_23_polynomialChoice n R).1
+  chart R := (w353_23_polynomialChoice n R).2.1
+  pres R := (w353_23_polynomialChoice n R).2.2
+
+private theorem w353_23_polynomialChoice_self (n : ℕ) :
+    w353_23_polynomialChoice n (w353_23_polynomialObject n) =
+      ⟨n, Graph.identityChart n, fun _ ↦ w353_23_polynomialFrame n⟩ := by
+  rw [w353_23_polynomialChoice, dite_eq_left rfl]
+
+private def w353_23_augString (P : ZPres) : Str :=
+  ofHom (show w353_23_polynomialObject P.n ⟶ constFamily.obj P.R from P.augS)
+
+private theorem w353_23_graphBlock (P : ZPres)
+    (hs : SpecialNonempty (last.obj (w353_23_augString P))) :
+    ∃ (Ch : Choices) (ι : Fin P.n ↪o Fin (vars Ch (w353_23_augString P) hs)),
+      ∀ j, (aug Ch (w353_23_augString P) hs) (MvPolynomial.X (ι j)) =
+        P.augS (MvPolynomial.X j) := by
+  let Ch := w353_23_polynomialChoices P.n
+  let σ := w353_23_augString P
+  have hp : posVars Ch σ hs (0 : Fin 2) = P.n := by
+    change ((w353_23_polynomialChoice P.n (w353_23_polynomialObject P.n)).2.2 _).vars = P.n
+    rw [w353_23_polynomialChoice_self]
+    rfl
+  let ι := (Fin.castOrderIso hp.symm).toOrderEmbedding.trans (blockEmb Ch σ hs 0)
+  refine ⟨Ch, ι, fun j ↦ ?_⟩
+  let j' : Fin (posVars Ch σ hs (0 : Fin 2)) := Fin.cast hp.symm j
+  have hvar : ι j = block Ch σ hs 0 j' := blockEmb_apply Ch σ hs 0 j'
+  rw [hvar]
+  have haug : aug Ch σ hs (MvPolynomial.X (block Ch σ hs 0 j')) =
+      toAlg (σ.arr.map (homOfLE (Fin.le_last (0 : Fin 2))))
+        ((posPres Ch σ hs 0).data.ε (MvPolynomial.X j')) :=
+    (MvPolynomial.aeval_X _ _).trans
+      (congrArg (fun a : (Σ i, Fin (posVars Ch σ hs i)) ↦
+        toAlg (σ.arr.map (homOfLE (Fin.le_last a.1)))
+          ((posPres Ch σ hs a.1).data.ε (MvPolynomial.X a.2)))
+        (Equiv.symm_apply_apply finSigmaFinEquiv ⟨0, j'⟩))
+  rw [haug]
+  change P.augS _ = P.augS (MvPolynomial.X j)
+  have hε (j₀ : Fin (posVars Ch σ hs (0 : Fin 2))) :
+      (posPres Ch σ hs 0).data.ε (MvPolynomial.X j₀) = MvPolynomial.X (Fin.cast hp j₀) := by
+    let hn : Nontrivial (w353_23_polynomialObject P.n).ring :=
+      nontrivial_of_specialNonempty (specialNonempty_pos σ hs (0 : Fin 2))
+    revert j₀
+    change ∀ j₀ : Fin ((w353_23_polynomialChoice P.n (w353_23_polynomialObject P.n)).2.2 hn).vars,
+      ((w353_23_polynomialChoice P.n (w353_23_polynomialObject P.n)).2.2 hn).data.ε
+        (MvPolynomial.X j₀) = MvPolynomial.X (@Fin.cast _ P.n hp j₀)
+    have H : ∀ (frame : Σ (d : ℕ) (g : Chart S (w353_23_polynomialObject P.n).ring d),
+        Nontrivial (w353_23_polynomialObject P.n).ring → FramedPresentation g),
+        frame = ⟨P.n, Graph.identityChart P.n, fun _ ↦ w353_23_polynomialFrame P.n⟩ →
+        ∀ (hv : (frame.2.2 hn).vars = P.n) (j₁ : Fin (frame.2.2 hn).vars),
+          (frame.2.2 hn).data.ε (MvPolynomial.X j₁) = MvPolynomial.X (Fin.cast hv j₁) := by
+      rintro _ rfl hv j₁
+      rfl
+    exact H _ (w353_23_polynomialChoice_self P.n) hp
+  exact congrArg P.augS ((hε j').trans (congrArg (MvPolynomial.X (R := S)) (Fin.ext rfl)))
+
+private theorem w353_23_taylorInv_rename {n n' r : ℕ} (κ : Fin n ↪o Fin n') (m : ℕ)
+    (J : Fin r ↪o Fin n) (b : RmLoc P[n] m) :
+    taylorSetInv (Graph.identityChart n') m (J.trans κ) (rmLocMap (MvPolynomial.rename κ) m b) =
+      rmLocMap (MvPolynomial.rename κ) m (taylorSetInv (Graph.identityChart n) m J b) := by
+  let F := rmLocMap (MvPolynomial.rename (R := S) κ) m
+  let T := taylorChart (Graph.identityChart n) m
+  let T' := taylorChart (Graph.identityChart n') m
+  let U := taylorChartInv (Graph.identityChart n) m
+  let U' := taylorChartInv (Graph.identityChart n') m
+  have hInv (i : Fin n) (z : RmLoc P[n] m) : U' (κ i) (F z) = F (U i z) := by
+    have h1 : T i (U i z) = z :=
+      LinearMap.congr_fun (taylorChart_inv (Graph.identityChart n) m i).1 z
+    have h2 : ∀ w, U' (κ i) (T' (κ i) w) = w := fun w ↦
+      LinearMap.congr_fun (taylorChart_inv (Graph.identityChart n') m (κ i)).2 w
+    have h3 : T' (κ i) (F (U i z)) = F z :=
+      (taylorChart_rename m κ.toEmbedding i (U i z)).trans (congrArg F h1)
+    rw [← h3, h2]
+  have hList (L : List (Fin n)) :
+      ∀ a, (L.map (fun i ↦ U' (κ i))).prod (F a) = F ((L.map U).prod a) := by
+    induction L with
+    | nil => intro a; rfl
+    | cons i L ih =>
+      intro a
+      simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ih]
+      exact hInv i _
+  change (List.ofFn fun k ↦ U' (κ (J k))).prod (F b) =
+    F ((List.ofFn fun k ↦ U (J k)).prod b)
+  rw [List.ofFn_comp' J U, List.ofFn_comp' J (fun i ↦ U' (κ i))]
+  exact hList (List.ofFn J) b
+
+private theorem w353_23_face_poly {n n' r : ℕ} (p : Nat.Primes) (m : ℕ)
+    (I : Ideal (MvPolynomial (Fin n) (Sp p))) (ι : Fin n ↪o Fin n')
+    (I' : Ideal (MvPolynomial (Fin n') (Sp p)))
+    (hi : I ≤ I'.comap (MvPolynomial.rename ι : MvPolynomial (Fin n) (Sp p) →ₐ[Sp p] _))
+    (J : Fin r ↪o Fin n) (b : P[n]) :
+    (faceHPrec p I ι I' m hi).f r (fun K ↦ if K = J then
+      (rectSystem p (envelopeAlg p I) m).of (algebraMap _ (envelopeAlg p I) (toSp p n b)) else 0) =
+      (fun K ↦ if K = J.trans ι then
+        (rectSystem p (envelopeAlg p I') m).of
+          (algebraMap _ (envelopeAlg p I') (toSp p n' (MvPolynomial.rename ι b))) else 0) := by
+  let pol : envelopeHPrec p I m := (rectSystem p (envelopeAlg p I) m).of
+    (algebraMap (MvPolynomial (Fin n) (Sp p)) (envelopeAlg p I) (toSp p n b))
+  have hcoeff : envelopeHPrecMap p I ι.toEmbedding I' hi m pol =
+      (rectSystem p (envelopeAlg p I') m).of
+        (algebraMap _ (envelopeAlg p I') (toSp p n' (MvPolynomial.rename ι b))) := by
+    apply Subtype.ext
+    funext a
+    change hPrecToRect p I' m a (envelopeHPrecMap p I ι.toEmbedding I' hi m pol) = _
+    rw [envelopeHPrecMap_proj p I ι.toEmbedding I' hi m a pol]
+    change envelopeRectMap p I ι.toEmbedding I' hi a m (toEnvelopeRect p I a m _) = _
+    rw [envelopeRectMap_reduce, envelopeAlgMap_algebraMap]
+    change toEnvelopeRect p I' a m (algebraMap _ (envelopeAlg p I')
+      (MvPolynomial.rename ι (toSp p n b))) = toEnvelopeRect p I' a m
+        (algebraMap _ (envelopeAlg p I') (toSp p n' (MvPolynomial.rename ι b)))
+    rw [toSp, toSp, MvPolynomial.mapAlgHom_apply, MvPolynomial.mapAlgHom_apply, MvPolynomial.map_rename]
+  let x : (hPrecComplex p I m).X r := fun K ↦ if K = J then pol else 0
+  funext K
+  change (faceHPrec p I ι I' m hi).f r x K = _
+  by_cases hK : ∃ L : Fin r ↪o Fin n, K = L.trans ι
+  · obtain ⟨L, rfl⟩ := hK
+    rw [(faceHPrec_spec p I ι I' m hi).1 r x L]
+    change envelopeHPrecMap p I ι.toEmbedding I' hi m (if L = J then pol else 0) = _
+    have hL : L.trans ι = J.trans ι ↔ L = J := by
+      constructor
+      · intro h
+        exact RelEmbedding.ext fun k ↦ ι.injective (congrArg (fun K : Fin r ↪o Fin n' ↦ K k) h)
+      · rintro rfl
+        rfl
+    by_cases he : L = J
+    · rw [ite_eq_left he, ite_eq_left (hL.mpr he)]
+      exact hcoeff
+    · rw [ite_eq_right he, ite_eq_right (hL.not.mpr he), map_zero]
+      rfl
+  · have hz (L : Fin r ↪o Fin n) : K ≠ L.trans ι := fun h ↦ hK ⟨L, h⟩
+    rw [(faceHPrec_spec p I ι I' m hi).2 r x K hz, ite_eq_right (hz J)]
+    rfl
+
+private theorem w353_23_face_rect_zero {n n' : ℕ} (p : Nat.Primes) (m a r : ℕ)
+    (I : Ideal (MvPolynomial (Fin n) (Sp p))) (ι : Fin n ↪o Fin n')
+    (I' : Ideal (MvPolynomial (Fin n') (Sp p)))
+    (hi : I ≤ I'.comap (MvPolynomial.rename ι : MvPolynomial (Fin n) (Sp p) →ₐ[Sp p] _))
+    (x : (hPrecComplex p I m).X r) (hx : ∀ J, hPrecToRect p I m a (x J) = 0)
+    (K : Fin r ↪o Fin n') :
+    hPrecToRect p I' m a ((faceHPrec p I ι I' m hi).f r x K) = 0 := by
+  by_cases hK : ∃ J : Fin r ↪o Fin n, K = J.trans ι
+  · obtain ⟨J, rfl⟩ := hK
+    rw [(faceHPrec_spec p I ι I' m hi).1, envelopeHPrecMap_proj, hx, map_zero]
+  · rw [(faceHPrec_spec p I ι I' m hi).2 _ _ _ (fun J h ↦ hK ⟨J, h⟩), map_zero]
+
+
+private theorem w353_23_graphIdeal (P : ZPres) (p : Nat.Primes) (Ch : Choices)
+    (hs : SpecialNonempty (last.obj (w353_23_augString P)))
+    (ι : Fin P.n ↪o Fin (vars Ch (w353_23_augString P) hs))
+    (hι : ∀ j, aug Ch (w353_23_augString P) hs (MvPolynomial.X (ι j)) =
+      P.augS (MvPolynomial.X j)) :
+    P.idealAt p ≤ (idealAt Ch p (w353_23_augString P) hs).comap (MvPolynomial.rename ι) := by
+  let σ := w353_23_augString P
+  have hc : (augAt Ch p σ hs).comp (MvPolynomial.rename ι) = P.augAt p := by
+    apply MvPolynomial.algHom_ext
+    intro j
+    change augAt Ch p σ hs (MvPolynomial.rename ι (MvPolynomial.X j)) =
+      P.augAt p (MvPolynomial.X j)
+    rw [MvPolynomial.rename_X, augAt, ZPres.augAt, MvPolynomial.aeval_X, MvPolynomial.aeval_X, hι]
+    rfl
+  intro x hx
+  change (augAt Ch p σ hs) (MvPolynomial.rename ι x) = 0
+  exact (AlgHom.congr_fun hc x).trans hx
+
+private theorem w353_23_graphEvalForm (P : ZPres) (m : ℕ) (Ch : Choices)
+    (hs : SpecialNonempty (last.obj (w353_23_augString P)))
+    (ι : Fin P.n ↪o Fin (vars Ch (w353_23_augString P) hs))
+    (hι : ∀ j, aug Ch (w353_23_augString P) hs (MvPolynomial.X (ι j)) =
+      P.augS (MvPolynomial.X j))
+    {r : ℕ} (J : Fin r ↪o Fin P.n) (y : Rm P[P.n] m) :
+    evalForm Ch m (w353_23_augString P) hs (J.trans ι) (rmMap (MvPolynomial.rename ι) m y) =
+      presEvalForm m P J y := by
+  let σ := w353_23_augString P
+  let A := (constFamily.obj P.R).ring
+  have haug (b : P[P.n]) : aug Ch σ hs (MvPolynomial.rename ι b) = P.augS b := by
+    have hc : (aug Ch σ hs).comp (MvPolynomial.rename ι) = P.augS := by
+      apply MvPolynomial.algHom_ext
+      intro j
+      rw [AlgHom.comp_apply, MvPolynomial.rename_X]
+      exact hι j
+    exact AlgHom.congr_fun hc b
+  have hred : rmMap (aug Ch σ hs) m (rmMap (MvPolynomial.rename ι) m y) = rmMap P.augS m y := by
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+    change rmMap (aug Ch σ hs) m (rmMap (MvPolynomial.rename ι) m (rmMk _ m b)) =
+      rmMap P.augS m (rmMk _ m b)
+    rw [rmMap_mk, rmMap_mk, rmMap_mk, haug]
+    rfl
+  have hcoord (j : Fin r) :
+      rmMap (aug Ch σ hs) m (rmMk _ m (MvPolynomial.X ((J.trans ι) j))) =
+        rmMap P.augS m (rmMk _ m (MvPolynomial.X (J j))) := by
+    rw [rmMap_mk, rmMap_mk]
+    exact congrArg (rmMk A m) (hι (J j))
+  let coefficient : Rm A m := rmMap (aug Ch σ hs) m (rmMap (MvPolynomial.rename ι) m y)
+  let coordinate (j : Fin r) : Rm A m :=
+    rmMap (aug Ch σ hs) m (rmMk _ m (MvPolynomial.X ((J.trans ι) j)))
+  let coefficient' : Rm A m := rmMap P.augS m y
+  let coordinate' (j : Fin r) : Rm A m := rmMap P.augS m (rmMk _ m (MvPolynomial.X (J j)))
+  change coefficient • exteriorPower.ιMulti (Rm A m) r
+      (fun j ↦ KaehlerDifferential.D (Sm m) (Rm A m) (coordinate j)) =
+    coefficient' • exteriorPower.ιMulti (Rm A m) r
+      (fun j ↦ KaehlerDifferential.D (Sm m) (Rm A m) (coordinate' j))
+  exact congrArg₂ (fun (c : Rm A m) (u : Fin r → Rm A m) ↦
+    c • exteriorPower.ιMulti (Rm A m) r (fun j ↦ KaehlerDifferential.D (Sm m) (Rm A m) (u j)))
+    hred (funext hcoord)
+
+private theorem w353_23_isZero_map {C D : Type 1} [Category.{0} C] [Category.{0} D]
+    [HasZeroMorphisms C] [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms] {X : C}
+    (hX : IsZero X) : IsZero (F.obj X) :=
+  (IsZero.iff_id_eq_zero _).2 (by rw [← F.map_id, hX.eq_of_src (𝟙 X) 0, Functor.map_zero])
+
+private theorem w353_23_eval_exists (p : Nat.Primes) (m : ℕ) (P : ZPres) :
+    ∃ e : primeEntry p m P ⟶ (resC m).obj ((ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R))),
+      (∀ (r : ℕ) (b : P[P.n]) (J : Fin r ↪o Fin P.n) (y : Rm P[P.n] m),
+        rmLocOf _ m y = (taylorDenom m : RmLoc P[P.n] m) *
+          taylorSetInv (Graph.identityChart P.n) m J (rmLocOf _ m (rmMk _ m b)) →
+        e.f r (presPolyForm p m P b J) =
+          (ratC m).map ((pUnitC m p ((dFunctor m).obj (constFamily.obj P.R))).f r)
+            (presEvalForm m P J y ⊗ₜ[ℤ] ((taylorDenom m : ℚ)⁻¹))) ∧
+      ∃ k : ℕ, (m < p.val → k = 0) ∧
+        ∃ e' : primeEntry p m P ⟶ (resC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
+          (((p.val ^ k : ℕ) : ℤ) • e = e' ≫ (resC m).map (ratUnitC m _)) ∧
+            IsContinuousPresEval p m P e' := by
+  let A := constFamily.obj P.R
+  by_cases hA : SpecialNonempty A
+  · let σ := w353_23_augString P
+    have hs : SpecialNonempty (last.obj σ) := hA
+    obtain ⟨Ch, ι, hι⟩ := w353_23_graphBlock P hs
+    let I := P.idealAt p
+    let I' := idealAt Ch p σ hs
+    let hI := w353_23_graphIdeal P p Ch hs ι hι
+    let F : primeEntry p m P ⟶ primeComplex Ch p m σ hs := faceHPrec p I ι I' m hI
+    obtain ⟨e, he, -⟩ := exists_evalP Ch p m σ hs
+    refine ⟨F ≫ e, ?_, ?_⟩
+    · intro r b J y hy
+      let ρ : P[P.n] →ₐ[S] P[vars Ch σ hs] := MvPolynomial.rename ι
+      have hy' : rmLocOf _ m (rmMap ρ m y) = (taylorDenom m : RmLoc P[vars Ch σ hs] m) *
+          taylorSetInv (Graph.identityChart _) m (J.trans ι) (rmLocOf _ m (rmMk _ m (ρ b))) := by
+        have hmap := congrArg (rmLocMap ρ m) hy
+        rw [rmLocMap_of, map_mul, map_natCast, ← w353_23_taylorInv_rename ι,
+          rmLocMap_of, rmMap_mk] at hmap
+        exact hmap
+      let x : (hPrecComplex p I m).X r := fun K ↦ if K = J then
+        (rectSystem p (envelopeAlg p I) m).of (algebraMap _ (envelopeAlg p I) (toSp p P.n b)) else 0
+      let x' : (hPrecComplex p I' m).X r := fun K ↦ if K = J.trans ι then
+        (rectSystem p (envelopeAlg p I') m).of (algebraMap _ (envelopeAlg p I') (toSp p _ (ρ b))) else 0
+      have hx : presPolyForm p m P b J = x := by
+        funext K
+        change (if K = J then _ else 0) = (if K = J then _ else 0)
+        split_ifs <;> rfl
+      have hx' : polyForm Ch p m σ hs (ρ b) (J.trans ι) = x' := by
+        funext K
+        change (if K = J.trans ι then _ else 0) = (if K = J.trans ι then _ else 0)
+        split_ifs <;> rfl
+      have hF : F.f r (presPolyForm p m P b J) = polyForm Ch p m σ hs (ρ b) (J.trans ι) :=
+        (congrArg (fun z : (primeEntry p m P).X r ↦ F.f r z) hx).trans
+          ((w353_23_face_poly p m I ι I' hI J b).trans hx'.symm)
+      change e.f r (F.f r (presPolyForm p m P b J)) = _
+      rw [hF]
+      refine (he.1 r (ρ b) (J.trans ι) _ hy').trans ?_
+      have hform := w353_23_graphEvalForm P m Ch hs ι hι J y
+      exact congrArg (fun x ↦ (ratC m).map ((pUnitC m p ((dFunctor m).obj A)).f r)
+        (x ⊗ₜ[ℤ] ((taylorDenom m : ℚ)⁻¹))) hform
+    · obtain ⟨k, hk, e₀, he₀, hc⟩ := he.2
+      refine ⟨k, hk, F ≫ e₀, ?_, ?_⟩
+      · let n : ℤ := ((p.val ^ k : ℕ) : ℤ)
+        have hmul : F ≫ (n • e) = n • (F ≫ e) := Preadditive.comp_zsmul _ _ _
+        exact hmul.symm.trans ((congrArg (F ≫ ·) he₀).trans (Category.assoc _ _ _).symm)
+      · intro a
+        obtain ⟨b, hb⟩ := hc a
+        refine ⟨b, fun r x hx ↦ ?_⟩
+        exact hb r (F.f r x) (w353_23_face_rect_zero p m b r I ι I' hI x hx)
+  · have hd : IsZero ((dFunctor m).obj A) := isZero_dComplex_of_not_specialNonempty m A hA
+    have hp : IsZero ((dpFunctor m p).obj A) :=
+      w353_23_isZero_map ((pCompletion m p).mapHomologicalComplex (.up ℕ)) hd
+    have hq : IsZero ((ratCC m).obj ((dpFunctor m p).obj A)) :=
+      w353_23_isZero_map ((ratC m).mapHomologicalComplex (.up ℕ)) hp
+    refine ⟨0, ?_, 0, fun _ ↦ rfl, 0, by rw [smul_zero, zero_comp], ?_⟩
+    · intro r b J y hy
+      have hz := w353_23_isZero_map (HomologicalComplex.eval _ (.up ℕ) r) hq
+      exact (ModuleCat.isZero_iff_subsingleton.mp hz).elim _ _
+    · intro a
+      refine ⟨0, fun r x hx ↦ ?_⟩
+      let M := ⋀[Rm A.ring m]^r (Ω[Rm A.ring m⁄Sm m])
+      let D := AdicCompletion (Ideal.span {((p.val : ℕ) : Sm m)}) M
+      have hz := w353_23_isZero_map (HomologicalComplex.eval _ (.up ℕ) r) hp
+      have hzero : ((0 : primeEntry p m P ⟶ (resC m).obj ((dpFunctor m p).obj A)).f r x : D) = 0 :=
+        (ModuleCat.isZero_iff_subsingleton.mp hz).elim _ _
+      exact (congrArg (fun z : D ↦ z.val a) hzero).trans (map_zero (AdicCompletion.eval _ _ a))
+
+end Sec7a2GraphEvaluation
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569, with Lemma 4.2.8, p. 46, display (A.4.2.9). For a presentation
+and each prime `p` there is a unique continuous cochain map `e_{p,m,P} : J_{p,m}(P, I_P) →
+D_{p,m}(R_S)[1/p]` which on polynomial forms applies the inverse Taylor operator `T_J⁻¹` of (4.2.19)
+and then evaluates under `P → R_S`, with bounded `p`-power denominators (none for `p > m`). This is
+`exists_evalP` of `I/Sec4k` for the presentation in place of the graph of a string. -/
+theorem exists_presEvalP (P : ZPres) :
+    ∃! e : primeEntry p m P ⟶ (resC m).obj ((ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R))),
+      (∀ (r : ℕ) (b : P[P.n]) (J : Fin r ↪o Fin P.n) (y : Rm P[P.n] m),
+        rmLocOf _ m y = (taylorDenom m : RmLoc P[P.n] m) *
+          taylorSetInv (Graph.identityChart P.n) m J (rmLocOf _ m (rmMk _ m b)) →
+        e.f r (presPolyForm p m P b J) =
+          (ratC m).map ((pUnitC m p ((dFunctor m).obj (constFamily.obj P.R))).f r)
+            (presEvalForm m P J y ⊗ₜ[ℤ] ((taylorDenom m : ℚ)⁻¹))) ∧
+      ∃ k : ℕ, (m < p.val → k = 0) ∧
+        ∃ e' : primeEntry p m P ⟶ (resC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
+          (((p.val ^ k : ℕ) : ℤ) • e = e' ≫ (resC m).map (ratUnitC m _)) ∧
+            IsContinuousPresEval p m P e' := by
+  obtain ⟨e, he⟩ := w353_23_eval_exists p m P
+  refine ⟨e, he, fun e₁ he₁ ↦ ?_⟩
+  refine sec7a2_presEval_unique p m P (constFamily.obj P.R) e₁ e ?_ ?_ ?_
+  · intro r b J
+    obtain ⟨-, y, hy⟩ := taylorDenom_clears (Graph.identityChart P.n) m J (rmMk _ m b)
+    exact (he₁.1 r b J y hy.symm).trans (he.1 r b J y hy.symm).symm
+  · obtain ⟨k, -, e', h, hc⟩ := he₁.2
+    exact ⟨k, e', h, hc⟩
+  · obtain ⟨k, -, e', h, hc⟩ := he.2
+    exact ⟨k, e', h, hc⟩
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. The ordinary evaluation `e_{p,m,P}` over `S`. -/
+def presEvalP (P : ZPres) :
+    primeEntry p m P ⟶ (resC m).obj ((ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R))) :=
+  (exists_presEvalP p m P).exists.choose
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. Characterizing lemma of `presEvalP`. -/
+theorem presEvalP_spec (P : ZPres) :
+    (∀ (r : ℕ) (b : P[P.n]) (J : Fin r ↪o Fin P.n) (y : Rm P[P.n] m),
+      rmLocOf _ m y = (taylorDenom m : RmLoc P[P.n] m) *
+        taylorSetInv (Graph.identityChart P.n) m J (rmLocOf _ m (rmMk _ m b)) →
+      (presEvalP p m P).f r (presPolyForm p m P b J) =
+        (ratC m).map ((pUnitC m p ((dFunctor m).obj (constFamily.obj P.R))).f r)
+          (presEvalForm m P J y ⊗ₜ[ℤ] ((taylorDenom m : ℚ)⁻¹))) ∧
+    ∃ k : ℕ, (m < p.val → k = 0) ∧
+      ∃ e' : primeEntry p m P ⟶ (resC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
+        (((p.val ^ k : ℕ) : ℤ) • presEvalP p m P = e' ≫ (resC m).map (ratUnitC m _)) ∧
+          IsContinuousPresEval p m P e' :=
+  (exists_presEvalP p m P).exists.choose_spec
+
+section Sec7a2Transpose
+
+private theorem sec7a2_transpose_unique (m : ℕ) (K : CochainComplex (ModuleCat.{0} S) ℕ)
+    (L : CochainComplex (ModuleCat.{0} (Sm m)) ℕ) (g : K ⟶ (resC m).obj L) :
+    ∃! e : (toSmC m).obj K ⟶ L, toSmUnitC m K ≫ (resC m).map e = g := by
+  refine ⟨{ f := fun r ↦ ((ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv
+      (K.X r) (L.X r)).symm (g.f r), comm' := ?_ }, ?_, ?_⟩
+  · intro i j _
+    have h1 := (ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv_naturality_left_symm
+      (K.d i j) (g.f j)
+    have h2 := (ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv_naturality_right_symm
+      (g.f i) (L.d i j)
+    have h3 : g.f i ≫ (ModuleCat.restrictScalars (algebraMap S (Sm m))).map (L.d i j) =
+        K.d i j ≫ g.f j := g.comm i j
+    exact (h2.symm.trans (congrArg _ h3)).trans h1
+  · ext r : 1
+    exact ((ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv_unit _ _ _).symm.trans
+      (Equiv.apply_symm_apply _ _)
+  · intro e' he'
+    ext r : 1
+    have h : (ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv _ _ (e'.f r) =
+        g.f r :=
+      ((ModuleCat.extendRestrictScalarsAdj (algebraMap S (Sm m))).homEquiv_unit _ _ _).trans
+        (HomologicalComplex.congr_hom he' r)
+    exact (Equiv.eq_symm_apply _).2 h
+
+end Sec7a2Transpose
+
+/-- Paper: Complete proof of Lemma A.7.1.3, with Definition A.4.2.10, pp. 516, 569. `e_{p,m,P}` over `S_m`: the unique
+transpose of `presEvalP` under extension of scalars along `S → S_m`. -/
+theorem exists_presEvalSm (P : ZPres) :
+    ∃! e : (toSmC m).obj (primeEntry p m P) ⟶ (ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
+      toSmUnitC m _ ≫ (resC m).map e = presEvalP p m P :=
+  sec7a2_transpose_unique m _ _ (presEvalP p m P)
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. `e_{p,m,P}` over `S_m`. -/
+def presEvalSm (P : ZPres) :
+    (toSmC m).obj (primeEntry p m P) ⟶ (ratCC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)) :=
+  (exists_presEvalSm p m P).exists.choose
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. `presEvalSm` is the transpose of `presEvalP`. -/
+theorem presEvalSm_spec (P : ZPres) :
+    toSmUnitC m _ ≫ (resC m).map (presEvalSm p m P) = presEvalP p m P :=
+  (exists_presEvalSm p m P).exists.choose_spec
+
+end Evaluation
+
+section Fibre
+
+variable (m : ℕ)
+
+section Sec7a2RationalProduct
+
+private theorem sec7a2_rat_jointly_injective {ι : Type} (m : ℕ)
+    (M : ModuleCat.{0} (Sm m)) (N : ι → ModuleCat.{0} (Sm m))
+    (f : ∀ i, M ⟶ N i) (hN : ∀ i, Module.IsTorsionFree ℤ (N i))
+    (hf : ∀ y : M, (∀ i, f i y = 0) → y = 0)
+    (x : (ratC m).obj M) (hx : ∀ i, (ratC m).map (f i) x = 0) : x = 0 := by
+  let z : M ⊗[ℤ] ℚ := x
+  let c := TensorProduct.comm ℤ M ℚ
+  let u := TensorProduct.mk ℤ ℚ M 1
+  obtain ⟨⟨y, s⟩, hs⟩ := IsLocalizedModule.surj (nonZeroDivisors ℤ) u (c z)
+  have hz : (s : ℤ) • z = y ⊗ₜ[ℤ] (1 : ℚ) := by
+    apply c.injective
+    rw [map_zsmul]
+    exact hs.trans (TensorProduct.comm_tmul ℤ M ℚ y 1).symm
+  have hs' : (s : ℤ) • x = (ratUnit m).app M y := hz
+  have hy : y = 0 := hf y fun i ↦ by
+    have := hN i
+    apply sec7a2_rat_unit_injective m (N i)
+    have hn := congrArg (fun g : M ⟶ (ratC m).obj (N i) ↦ g y) ((ratUnit m).naturality (f i))
+    change (ratUnit m).app (N i) (f i y) = (ratC m).map (f i) ((ratUnit m).app M y) at hn
+    rw [hn, ← hs', map_zsmul, hx i, smul_zero]
+  have hzero : c z = 0 := (IsLocalizedModule.smul_inj u s _ _).1 (by
+    rw [smul_zero]
+    exact hs.trans (hy ▸ map_zero u))
+  exact c.injective (hzero.trans (map_zero c).symm)
+
+private theorem sec7a2_product_degree_jointly_injective {ι : Type} (m r : ℕ)
+    (K : ι → CochainComplex (ModuleCat.{0} (Sm m)) ℕ) (y : (∏ᶜ K).X r)
+    (hy : ∀ i, (Pi.π K i).f r y = 0) : y = 0 := by
+  let F := HomologicalComplex.eval (ModuleCat.{0} (Sm m)) (.up ℕ) r
+  let cmp := piComparison F K
+  have : IsIso cmp := inferInstanceAs (IsIso (piComparison F K))
+  let e := ModuleCat.piIsoPi (fun i ↦ (K i).X r)
+  apply (ModuleCat.mono_iff_injective (cmp ≫ e.hom)).1 inferInstance
+  funext i
+  have hi : cmp ≫ e.hom ≫ ModuleCat.ofHom (LinearMap.proj i) = (Pi.π K i).f r := by
+    rw [ModuleCat.piIsoPi_hom_ker_subtype]
+    exact piComparison_comp_π F K i
+  have hy' := congrArg (fun g : (∏ᶜ K).X r ⟶ (K i).X r ↦ g y) hi
+  rw [map_zero, Pi.zero_apply]
+  exact hy'.trans (hy i)
+
+private theorem sec7a2_rat_product_mono {ι : Type} (m : ℕ)
+    (K : ι → CochainComplex (ModuleCat.{0} (Sm m)) ℕ)
+    (hK : ∀ i r, Module.IsTorsionFree ℤ ((K i).X r)) :
+    Mono (piComparison (ratCC m) K) := by
+  apply HomologicalComplex.mono_of_mono_f
+  intro r
+  rw [ModuleCat.mono_iff_injective]
+  apply (injective_iff_map_eq_zero _).2
+  intro x hx
+  refine sec7a2_rat_jointly_injective m ((∏ᶜ K).X r) (fun i ↦ (K i).X r)
+    (fun i ↦ (Pi.π K i).f r) (fun i ↦ hK i r)
+    (sec7a2_product_degree_jointly_injective m r K) x (fun i ↦ ?_)
+  have hi := HomologicalComplex.congr_hom (piComparison_comp_π (ratCC m) K i) r
+  rw [HomologicalComplex.comp_f] at hi
+  have hi' := congrArg (fun g : ((ratCC m).obj (∏ᶜ K)).X r ⟶ ((ratCC m).obj (K i)).X r ↦ g x) hi
+  rw [ModuleCat.comp_apply, hx, map_zero] at hi'
+  exact hi'.symm
+
+private def sec7a2_ratUnitWith (m : ℕ) (q : ℚ) :
+    𝟭 (CochainComplex (ModuleCat.{0} (Sm m)) ℕ) ⟶ ratCC m where
+  app _K :=
+    { f := fun _r ↦ ModuleCat.ofHom
+        { toFun := fun x ↦ x ⊗ₜ[ℤ] q
+          map_add' := fun x y ↦ TensorProduct.add_tmul x y q
+          map_smul' := fun c x ↦ (TensorProduct.smul_tmul' c x q).symm }
+      comm' := fun _ _ _ ↦ rfl }
+  naturality _ _ _ := HomologicalComplex.hom_ext _ _ fun _ ↦ rfl
+
+private theorem sec7a2_clear_ratUnitWith (m : ℕ) (K : CochainComplex (ModuleCat.{0} (Sm m)) ℕ)
+    {N : ℕ} (hN : 0 < N) :
+    (N : ℤ) • (sec7a2_ratUnitWith m (N : ℚ)⁻¹).app K = ratUnitC m K := by
+  ext r x
+  change (N : ℤ) • (x ⊗ₜ[ℤ] (N : ℚ)⁻¹) = x ⊗ₜ[ℤ] (1 : ℚ)
+  rw [← TensorProduct.tmul_smul, zsmul_eq_mul, Int.cast_natCast,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hN.ne')]
+
+private theorem sec7a2_presEvalP_common_denom (m : ℕ) (P : ZPres) :
+    ∃ N : ℕ, 0 < N ∧ ∀ p : Nat.Primes,
+      ∃ e' : primeEntry p m P ⟶ (resC m).obj ((dpFunctor m p).obj (constFamily.obj P.R)),
+        (N : ℤ) • presEvalP p m P = e' ≫ (resC m).map (ratUnitC m _) := by
+  choose k hk h' using fun p : Nat.Primes ↦ (presEvalP_spec p m P).2
+  choose e' he' _ using h'
+  let S_p : Finset ℕ := (Finset.range (m + 1)).filter Nat.Prime
+  let N : ℕ := ∏ q ∈ S_p, if hq : q.Prime then q ^ k ⟨q, hq⟩ else 1
+  have hN : 0 < N := Finset.prod_pos fun q _ ↦ by
+    split_ifs with hq
+    · exact Nat.pow_pos hq.pos
+    · exact Nat.one_pos
+  refine ⟨N, hN, fun p ↦ ?_⟩
+  by_cases hpm : p.val ≤ m
+  · have hmem : p.val ∈ S_p :=
+      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hpm), p.property⟩
+    have hdvd : p.val ^ k p ∣ N := by
+      have h := Finset.dvd_prod_of_mem (fun q ↦ if hq : q.Prime then q ^ k ⟨q, hq⟩ else 1) hmem
+      rwa [dite_eq_left p.property] at h
+    obtain ⟨d, hd⟩ := hdvd
+    refine ⟨(d : ℤ) • e' p, ?_⟩
+    rw [hd, Nat.cast_mul, mul_comm, mul_smul, he' p, Preadditive.zsmul_comp]
+  · have hk0 : k p = 0 := hk p (Nat.lt_of_not_ge hpm)
+    have h1 : presEvalP p m P = e' p ≫ (resC m).map (ratUnitC m _) := by
+      have h := he' p
+      rwa [hk0, pow_zero, Nat.cast_one, one_zsmul] at h
+    exact ⟨(N : ℤ) • e' p, by rw [h1, Preadditive.zsmul_comp]⟩
+
+end Sec7a2RationalProduct
+
+/-- Paper: Complete proof of Lemma A.7.1.3, with Definition A.4.2.10, pp. 516, 569, display (A.4.2.13). The product
+evaluation `e_P : ∏_p J_{p,m}(P, I_P) → W_m(R_S) = (∏_p D_{p,m}(R_S)) ⊗ ℚ`, taken on the product
+before rationalization: its components are the `e_{p,m,P}` (as `evalProd_spec` on strings; unique since
+the comparison of the rationalized product with the product of rationalizations is mono). -/
+theorem exists_presEvalProd (P : ZPres) :
+    ∃! e : (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P)) ⟶ wComplex m (constFamily.obj P.R),
+      e ≫ piComparison (ratCC m) (fun p ↦ (dpFunctor m p).obj (constFamily.obj P.R)) =
+        Limits.Pi.map fun p ↦ presEvalSm p m P := by
+  obtain ⟨N, hN, hb⟩ := sec7a2_presEvalP_common_denom m P
+  choose integral hintegral using hb
+  choose t ht using fun p ↦ (sec7a2_transpose_unique m _ _ (integral p)).exists
+  have : (resC m).Additive := inferInstanceAs
+    ((ModuleCat.restrictScalars (algebraMap S (Sm m))).mapHomologicalComplex (.up ℕ)).Additive
+  have hclear (p : Nat.Primes) :
+      t p ≫ ratUnitC m _ = (N : ℤ) • presEvalSm p m P := by
+    refine (sec7a2_transpose_unique m _ _ ((N : ℤ) • presEvalP p m P)).unique ?_ ?_
+    · rw [Functor.map_comp, ← Category.assoc, ht p, hintegral p]
+    · rw [Functor.map_zsmul, Preadditive.comp_zsmul, presEvalSm_spec]
+  let D := fun p : Nat.Primes ↦ (dpFunctor m p).obj (constFamily.obj P.R)
+  let E := fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P)
+  let unit := sec7a2_ratUnitWith m (N : ℚ)⁻¹
+  let e : ∏ᶜ E ⟶ (ratCC m).obj (∏ᶜ D) :=
+    Limits.Pi.map (f := E) (g := D) t ≫ unit.app (∏ᶜ D)
+  have he : e ≫ piComparison (ratCC m) D =
+      Limits.Pi.map (f := E) (g := fun p ↦ (ratCC m).obj (D p)) (fun p ↦ presEvalSm p m P) := by
+    apply Pi.hom_ext
+    intro p
+    have hnat : unit.app (∏ᶜ D) ≫ (ratCC m).map (Pi.π D p) =
+        Pi.π D p ≫ unit.app (D p) := (unit.naturality (Pi.π D p)).symm
+    simp only [e, Category.assoc, piComparison_comp_π, Limits.Pi.map_π, hnat, Limits.Pi.map_π_assoc]
+    have hscaled : (N : ℤ) • (Pi.π E p ≫ t p ≫ unit.app (D p)) =
+        (N : ℤ) • (Pi.π E p ≫ presEvalSm p m P) := by
+      calc
+        _ = Pi.π E p ≫ t p ≫ ((N : ℤ) • unit.app (D p)) := by
+          simp only [Preadditive.comp_zsmul]
+        _ = _ := by
+          rw [sec7a2_clear_ratUnitWith m (D p) hN, hclear, Preadditive.comp_zsmul]
+    ext r x
+    apply sec7a2_tensor_zsmul_injective ((D p).X r) hN
+    exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (HomologicalComplex.congr_hom hscaled r)) x
+  have : Mono (piComparison (ratCC m) D) := sec7a2_rat_product_mono m D fun p r ↦ by
+    have : Module.IsTorsionFree ℤ (((dFunctor m).obj (constFamily.obj P.R)).X r) :=
+      sec7a2_forms_torsionFree (constFamily.obj P.R) m r
+    exact sec7a2_completion_torsionFree p
+  exact ⟨e, he, fun _ he' ↦ (cancel_mono (piComparison (ratCC m) D)).1 (he'.trans he.symm)⟩
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. The product evaluation `e_P`. -/
+def presEvalProd (P : ZPres) :
+    (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P)) ⟶ wComplex m (constFamily.obj P.R) :=
+  (exists_presEvalProd m P).exists.choose
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. `presEvalProd` has components `e_{p,m,P}`. -/
+theorem presEvalProd_spec (P : ZPres) :
+    presEvalProd m P ≫ piComparison (ratCC m) (fun p ↦ (dpFunctor m p).obj (constFamily.obj P.R)) =
+      Limits.Pi.map fun p ↦ presEvalSm p m P :=
+  (exists_presEvalProd m P).exists.choose_spec
+
+/-- Paper: Complete Definition A.7.1.2, p. 569, display (A.7.1.3), with (ADI 4.2.14). The mapping fiber of
+`diag − ev : (D_m(R_S) ⊗ ℚ) ⊕ ∏_p J_{p,m}(P, I_P) → W_m(R_S)` for an evaluation `ev` on the
+product (the mapping cocone, as `fiber` on strings). -/
+@[expose] def PresFibre (P : 𝒫)
+    (ev : (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P.obj)) ⟶
+      wComplex m (constFamily.obj P.obj.R)) :=
+  CochainComplex.mappingCocone ((extZ m).map
+    (biprod.desc (diagW m (constFamily.obj P.obj.R)) (-ev)))
+
+/-- Paper: Complete Definition A.7.1.2, p. 569, display (A.7.1.3). The arithmetic fiber
+`F_m(R, P) = F_m(P, I_P)`, with `ev` the inverse Taylor evaluation `presEvalProd`. -/
+@[expose] def presFibre (P : 𝒫) : CochainComplex (ModuleCat.{0} (Sm m)) ℤ :=
+  PresFibre m P (presEvalProd m P.obj)
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569 ("An arrow of `𝒫` gives a map on each entry of the
+arithmetic fiber diagram"). The map of sources `(D_m ⊗ ℚ) ⊕ ∏_p J_{p,m}` induced by an arrow:
+de Rham functoriality of `R → R'` and the primewise maps. -/
+@[expose] def presSourceMap {P P' : 𝒫} (f : P ⟶ P') :
+    (ratCC m).obj ((dFunctor m).obj (constFamily.obj P.obj.R)) ⊞
+        (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P.obj)) ⟶
+      (ratCC m).obj ((dFunctor m).obj (constFamily.obj P'.obj.R)) ⊞
+        (∏ᶜ fun p : Nat.Primes ↦ (toSmC m).obj (primeEntry p m P'.obj)) :=
+  biprod.map ((ratCC m).map ((dFunctor m).map (constFamily.map f.hom.base)))
+    (Limits.Pi.map fun p ↦ (toSmC m).map (primeMap p m f.hom))
+
+/-- Paper: Complete proof of Lemma A.7.1.3, p. 569. The map `W_m(R_S) → W_m(R'_S)` induced by `R → R'`. -/
+@[expose] def presTargetMap {P P' : 𝒫} (f : P ⟶ P') :
+    wComplex m (constFamily.obj P.obj.R) ⟶ wComplex m (constFamily.obj P'.obj.R) :=
+  (ratCC m).map (Limits.Pi.map fun p ↦ (dpFunctor m p).map (constFamily.map f.hom.base))
+
+section Sec7a2PresEvalNat
 
 private theorem sec7a2_taylorChartInv_rename {n n' : ℕ} (m : ℕ) (κ : Fin n ↪ Fin n') (i : Fin n)
     (b : RmLoc P[n] m) :

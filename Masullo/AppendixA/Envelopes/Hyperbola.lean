@@ -1005,6 +1005,96 @@ theorem comparison (g : Chart S R 1) (_hg : ∀ p, g.map p = algebraMap B R p) :
             presentation.data.completedModule) =
           if I = J.trans (Fin.castAddOrderEmb 1) then presentation.coeff (Graph.left 1 1 p) else 0 := by sorry
 
+section
+
+private theorem sw340_r21_numerator_annihilates (N : ℕ) :
+    numerA N ∈ (U₀.level N N).colon Set.univ := by
+  rw [Submodule.mem_colon]
+  intro a _
+  obtain ⟨b, hb, hab⟩ := mul_tail N a (U₀.generator fun _ ↦ N) (const_generator_mem le_rfl)
+  have hb' : b ∈ U₀.tail N := hb
+  have hab' : (b.val : L) = a.val * (U₀.generator fun _ ↦ N).val := hab
+  let b' : U₀.mixedSpan := b
+  have he : numerA N • a = algebraMap S A (d N) • b' := by
+    apply Subtype.ext
+    rw [smul_val, smul_val, show b'.val = b.val from rfl, hab', generator_val, mul_left_comm,
+      factorial_symbol', mul_comm]
+  rw [he, Presentation.level]
+  exact Submodule.mem_sup_right (Submodule.smul_mem_pointwise_smul _ _ _ hb')
+
+/-- The image of `XY - 1` is nilpotent modulo the annihilator of each finite quotient. -/
+private theorem sw340_r21_level_unit (N : ℕ) :
+    IsUnit (Ideal.Quotient.mk ((U₀.level N N).colon Set.univ) x) := by
+  let C : Ideal A := (U₀.level N N).colon Set.univ
+  let ρ : A →+* A ⧸ C.radical := Ideal.Quotient.mk C.radical
+  let u : A := x*y-1
+  have hh : ρ (algebraMap S A h) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr <| by
+    refine ⟨N, Submodule.mem_colon.mpr fun a _ ↦ ?_⟩
+    rw [Presentation.level]
+    exact Submodule.mem_sup_left (Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top)
+  have hfactor (i : ℕ) : ρ (x*y - algebraMap S A Polynomial.X ^ i) = ρ u := by
+    have hq := congrArg (ρ.comp (algebraMap S A)) (qInt_mul_h i)
+    simp only [RingHom.comp_apply, map_mul, map_sub, map_pow, map_one, hh, mul_zero] at hq
+    simp only [u, map_sub, map_pow, map_one, sub_eq_zero.mp hq.symm]
+  have hprod : ρ (numerA N) = ρ u ^ N := by
+    simp only [numerA, map_prod, hfactor, Finset.prod_const, Finset.card_range]
+  have hu : u ∈ C.radical := Ideal.mem_radical_of_pow_mem
+    (Ideal.Quotient.eq_zero_iff_mem.mp <| by
+      rw [map_pow, ← hprod]
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr
+        (Ideal.le_radical (sw340_r21_numerator_annihilates N)))
+  let π : A →+* A ⧸ C := Ideal.Quotient.mk C
+  have hn : IsNilpotent (π u) := by
+    obtain ⟨k, hk⟩ := Ideal.mem_radical_iff.mp hu
+    exact ⟨k, (map_pow π u k).symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hk)⟩
+  have hxy : IsUnit (π (x*y)) := by
+    rw [show (x*y : A) = 1 + u by dsimp only [u]; ring, map_add, map_one]
+    exact hn.isUnit_one_add
+  obtain ⟨b, hb⟩ := hxy.exists_right_inv
+  rw [map_mul, mul_assoc] at hb
+  exact IsUnit.of_mul_eq_one _ hb
+
+private theorem sw340_r21_quotient_smul_bijective {P M : Type*} [CommRing P]
+    [AddCommGroup M] [Module P M] (K : Submodule P M) (a : P)
+    (ha : IsUnit (Ideal.Quotient.mk (K.colon Set.univ) a)) :
+    Function.Bijective (fun z : M ⧸ K ↦ a • z) := by
+  obtain ⟨b, hb⟩ := ha.exists_right_inv
+  obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective b
+  have hc : a*c - 1 ∈ K.colon Set.univ := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    rw [map_sub, map_mul, hb, map_one, sub_self]
+  have h (z : M ⧸ K) : (a*c) • z = z := by
+    obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective K z
+    change (a*c) • (Submodule.Quotient.mk m : M ⧸ K) = Submodule.Quotient.mk m
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq]
+    convert Submodule.mem_colon.mp hc m (Set.mem_univ _) using 1
+    rw [sub_smul, one_smul]
+  refine ⟨Function.LeftInverse.injective (g := fun z ↦ c • z) (fun z ↦ ?_),
+    Function.RightInverse.surjective (g := fun z ↦ c • z) (fun z ↦ ?_)⟩
+  · change c • (a • z) = z
+    rw [smul_smul, mul_comm, h]
+  · change a • (c • z) = z
+    rw [smul_smul, h]
+
+end
+
+/-- Paper: Complete Example A.3.3.12, p. 475. The coefficient `X` becomes a unit in the completed
+envelope: multiplication by `X` on the doubly completed coefficient module is bijective. -/
+theorem mulX_bijective : Function.Bijective (mulX 1) := by
+  change Function.Bijective (fun z : U₀.completedModule ↦ (x^1 : A) • z)
+  rw [pow_one]
+  have h n := sw340_r21_quotient_smul_bijective (U₀.level (n+1) (n+1)) x
+    (sw340_r21_level_unit (n+1))
+  refine ⟨fun z w hzw ↦ Subtype.ext (funext fun n ↦ (h n).1
+    (congrArg (fun v : U₀.completedModule ↦ v.val n) hzw)), fun z ↦ ?_⟩
+  choose w hw using fun n ↦ (h n).2 (z.val n)
+  refine ⟨⟨w, fun n ↦ (h n).1 ?_⟩, Subtype.ext (funext hw)⟩
+  let f := Submodule.factor (U₀.level_anti (Nat.le_succ (n+1)) (Nat.le_succ (n+1)))
+  change x • f (w (n+1)) = x • w n
+  rw [← map_smul, show x • w (n+1) = z.val (n+1) from hw (n+1),
+    show x • w n = z.val n from hw n]
+  exact z.property n
+
 /-- Paper: Complete Definition A.3.3.9, p. 474. The Laurent chart, XY−1 and its first two corrected
 powers jointly realize the regular presentation and a nonzero derivative. -/
 theorem witness :

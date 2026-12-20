@@ -548,9 +548,697 @@ theorem equations_generate (s : F.Selectors) (E : Finset Idx) (hne : E.Nonempty)
       rw [← hcomp, AlgHom.comp_apply, show F.augment E hne x = 0 from hx, map_zero]
     exact Ideal.Quotient.eq_zero_iff_mem.mp h0
 
+/- The finite tensor-product and fresh-variable arguments adapt the
+   corresponding regularity proof in PresentationSites/WordComplexes.lean
+   to the distinct vertex algebras of an étale flag. -/
+section FaceRegularTensor
+
+open scoped PiTensorProduct
+
+private theorem sw339_11_lift_single {k : Type*} [CommRing k] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {A : ι → Type*} [∀ i, CommRing (A i)] [∀ i, Algebra k (A i)] {B : Type*}
+    [CommRing B] [Algebra k B] (f : ∀ i, A i →ₐ[k] B) :
+    ∃ g : (⨂[k] i, A i) →ₐ[k] B, ∀ i x, g (PiTensorProduct.singleAlgHom i x) = f i x := by
+  refine ⟨PiTensorProduct.liftAlgHom
+    ((MultilinearMap.mkPiAlgebra k ι B).compLinearMap fun i ↦ (f i).toLinearMap) ?_ ?_, ?_⟩
+  · simp only [MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebra_apply,
+      AlgHom.toLinearMap_apply, Pi.one_apply, map_one, Finset.prod_const_one]
+  · intro x y
+    simp only [MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebra_apply,
+      AlgHom.toLinearMap_apply, Pi.mul_apply, map_mul, Finset.prod_mul_distrib]
+  · intro i x
+    rw [PiTensorProduct.singleAlgHom_apply]
+    refine (PiTensorProduct.lift.tprod (R := k) _).trans ?_
+    simp only [MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebra_apply,
+      AlgHom.toLinearMap_apply, MonoidHom.mulSingle_apply]
+    rw [Finset.prod_eq_single i]
+    · rw [Pi.mulSingle_eq_same]
+    · intro j _ hj
+      rw [Pi.mulSingle_eq_of_ne hj, map_one]
+    · intro hi
+      exact absurd (Finset.mem_univ i) hi
+
+section FaceTensorCons
+
+variable {k : Type} [CommRing k]
+
+/-- Splitting off the first factor of a finite tensor product of algebras. -/
+private theorem sw339_11_cons {m : ℕ} (A : Fin (m + 1) → Type) [∀ i, CommRing (A i)]
+    [∀ i, Algebra k (A i)] :
+    ∃ e : (⨂[k] i, A i) ≃ₐ[k] A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ),
+      (∀ x, e (PiTensorProduct.singleAlgHom 0 x) = x ⊗ₜ 1) ∧
+      ∀ i x, e (PiTensorProduct.singleAlgHom i.succ x) =
+        1 ⊗ₜ PiTensorProduct.singleAlgHom (R := k) (A := fun i : Fin m ↦ A i.succ) i x := by
+  obtain ⟨f, hf⟩ := sw339_11_lift_single (k := k) (A := A)
+    (B := A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ))
+    (fun i ↦ Fin.cases (motive := fun i ↦ A i →ₐ[k] A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ))
+      Algebra.TensorProduct.includeLeft
+      (fun i ↦ Algebra.TensorProduct.includeRight.comp
+        (PiTensorProduct.singleAlgHom (R := k) (A := fun i : Fin m ↦ A i.succ) i)) i)
+  obtain ⟨g, hg⟩ := sw339_11_lift_single (k := k) (A := fun i : Fin m ↦ A i.succ)
+    (B := ⨂[k] i, A i) (fun i ↦ PiTensorProduct.singleAlgHom (R := k) (A := A) i.succ)
+  have h0 : ∀ x, f (PiTensorProduct.singleAlgHom 0 x) = x ⊗ₜ 1 := fun x ↦ hf 0 x
+  have hs : ∀ (i : Fin m) x, f (PiTensorProduct.singleAlgHom i.succ x) =
+      1 ⊗ₜ PiTensorProduct.singleAlgHom (R := k) (A := fun i : Fin m ↦ A i.succ) i x :=
+    fun i x ↦ hf i.succ x
+  let g' : A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ) →ₐ[k] (⨂[k] i, A i) :=
+    Algebra.TensorProduct.productMap (PiTensorProduct.singleAlgHom (R := k) (A := A) 0) g
+  refine ⟨AlgEquiv.ofAlgHom f g' ?_ ?_, h0, hs⟩
+  · refine Algebra.TensorProduct.ext' fun x y ↦ ?_
+    have h2 : (f.comp g) = Algebra.TensorProduct.includeRight :=
+      PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun x ↦ by
+        change f (g (PiTensorProduct.singleAlgHom i x)) = 1 ⊗ₜ PiTensorProduct.singleAlgHom i x
+        rw [hg, hs]
+    change f (g' (x ⊗ₜ y)) = x ⊗ₜ y
+    rw [Algebra.TensorProduct.productMap_apply_tmul, map_mul, h0]
+    refine (congrArg _ (DFunLike.congr_fun h2 y)).trans ?_
+    rw [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
+      one_mul]
+  · refine PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun x ↦ ?_
+    change g' (f (PiTensorProduct.singleAlgHom i x)) = PiTensorProduct.singleAlgHom i x
+    refine Fin.cases (motive := fun i ↦ ∀ x : A i, g' (f (PiTensorProduct.singleAlgHom i x)) =
+      PiTensorProduct.singleAlgHom (R := k) (A := A) i x) (fun x ↦ ?_) (fun i x ↦ ?_) i x
+    · rw [h0, Algebra.TensorProduct.productMap_apply_tmul, map_one, mul_one]
+    · rw [hs, Algebra.TensorProduct.productMap_apply_tmul, map_one, one_mul, hg]
+
+/-- A finite tensor product of flat algebras is flat. -/
+private theorem sw339_11_flat : ∀ {m : ℕ} (A : Fin m → Type) [∀ i, CommRing (A i)]
+    [∀ i, Algebra k (A i)] [∀ i, Module.Flat k (A i)], Module.Flat k (⨂[k] i, A i)
+  | 0, A, _, _, _ => Module.Flat.of_linearEquiv (PiTensorProduct.isEmptyEquiv (Fin 0))
+  | m + 1, A, _, _, _ => by
+    obtain ⟨e, -, -⟩ := sw339_11_cons (k := k) A
+    have := sw339_11_flat (fun i : Fin m ↦ A i.succ)
+    exact Module.Flat.of_linearEquiv e.toLinearEquiv
+
+/-- A finite tensor product of flat ring maps is flat. -/
+private theorem sw339_11_flat_map : ∀ {m : ℕ} (A B : Fin m → Type) [∀ i, CommRing (A i)]
+    [∀ i, Algebra k (A i)] [∀ i, CommRing (B i)] [∀ i, Algebra k (B i)]
+    (f : ∀ i, A i →ₐ[k] B i) (_ : ∀ i, (f i).toRingHom.Flat)
+    (F : (⨂[k] i, A i) →ₐ[k] ⨂[k] i, B i)
+    (_ : ∀ i x, F (PiTensorProduct.singleAlgHom i x) = PiTensorProduct.singleAlgHom i (f i x)),
+    F.toRingHom.Flat
+  | 0, A, B, _, _, _, _, f, _, F, _ => by
+    refine RingHom.Flat.of_bijective ?_
+    let a := PiTensorProduct.isEmptyEquiv (R := k) (Fin 0) (s := A)
+    let b := PiTensorProduct.isEmptyEquiv (R := k) (Fin 0) (s := B)
+    have h : ∀ x, F x = b.symm (a x) := fun x ↦ by
+      refine LinearMap.congr_fun (f := F.toLinearMap) (g := (a.trans b.symm).toLinearMap)
+        (PiTensorProduct.ext (MultilinearMap.ext fun y ↦ ?_)) x
+      have hy : PiTensorProduct.tprod k y = 1 :=
+        congrArg (PiTensorProduct.tprod k) (Subsingleton.elim _ _)
+      change F (PiTensorProduct.tprod k y) = b.symm (a (PiTensorProduct.tprod k y))
+      rw [PiTensorProduct.isEmptyEquiv_apply_tprod, hy, map_one, LinearEquiv.eq_symm_apply]
+      exact PiTensorProduct.isEmptyEquiv_apply_tprod (R := k) (Fin 0) (s := B) 1
+    have h' : (F.toRingHom : (⨂[k] i, A i) → ⨂[k] i, B i) = (a.trans b.symm) := funext h
+    rw [h']
+    exact (a.trans b.symm).bijective
+  | m + 1, A, B, _, _, _, _, f, hf, F, hF => by
+    obtain ⟨e, he0, hes⟩ := sw339_11_cons (k := k) A
+    obtain ⟨e', he0', hes'⟩ := sw339_11_cons (k := k) B
+    obtain ⟨G, hG⟩ := sw339_11_lift_single (k := k) (A := fun i : Fin m ↦ A i.succ)
+      (B := ⨂[k] i : Fin m, B i.succ) (fun i ↦ (PiTensorProduct.singleAlgHom (R := k)
+        (A := fun i : Fin m ↦ B i.succ) i).comp (f i.succ))
+    have hGf := sw339_11_flat_map (fun i : Fin m ↦ A i.succ) (fun i : Fin m ↦ B i.succ)
+      (fun i ↦ f i.succ) (fun i ↦ hf i.succ) G hG
+    have hcomp : F = (e'.symm.toAlgHom.comp (Algebra.TensorProduct.map (f 0) G)).comp
+        e.toAlgHom := by
+      refine PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun x ↦ ?_
+      change F (PiTensorProduct.singleAlgHom i x) =
+        e'.symm (Algebra.TensorProduct.map (f 0) G (e (PiTensorProduct.singleAlgHom i x)))
+      rw [hF, AlgEquiv.eq_symm_apply]
+      refine Fin.cases (motive := fun i ↦ ∀ x : A i, e' (PiTensorProduct.singleAlgHom i (f i x)) =
+        Algebra.TensorProduct.map (f 0) G (e (PiTensorProduct.singleAlgHom i x)))
+        (fun x ↦ ?_) (fun i x ↦ ?_) i x
+      · rw [he0, he0', Algebra.TensorProduct.map_tmul, map_one]
+      · rw [hes, hes', Algebra.TensorProduct.map_tmul, map_one, hG]
+        rfl
+    rw [hcomp]
+    have he : (e.toAlgHom.toRingHom).Flat := RingHom.Flat.of_bijective e.bijective
+    have he' : (e'.symm.toAlgHom.toRingHom).Flat := RingHom.Flat.of_bijective e'.symm.bijective
+    exact he.comp ((RingHom.Flat.tensorProductMap (hf 0) hGf).comp he')
+
+end FaceTensorCons
+
+section FaceTensorRegular
+
+open RingTheory.Sequence
+
+private theorem sw339_11_wr_map {A B : Type} [CommRing A] [CommRing B] (f : A →+* B) (hf : f.Flat)
+    {l : List A} (hl : IsWeaklyRegular A l) : IsWeaklyRegular B (l.map f) := by
+  let := f.toAlgebra
+  have : Module.Flat A B := hf
+  exact hl.of_flat
+
+/-- Concatenation through a quotient ring. -/
+private theorem sw339_11_wr_append {A B : Type} [CommRing A] [CommRing B] (f : A →+* B)
+    (hf : Function.Surjective f) {l l' : List A} (hk : RingHom.ker f = Ideal.ofList l)
+    (hl : IsWeaklyRegular A l) (hl' : IsWeaklyRegular B (l'.map f)) :
+    IsWeaklyRegular A (l ++ l') := by
+  let := f.toAlgebra
+  have hk' : (Ideal.ofList l • ⊤ : Submodule A A) = LinearMap.ker (Algebra.linearMap A B) := by
+    rw [Ideal.smul_eq_mul, Ideal.mul_top, ← hk]
+    rfl
+  rw [isWeaklyRegular_append_iff]
+  refine ⟨hl, ?_⟩
+  rw [((Submodule.quotEquivOfEq _ _ hk').trans
+    ((Algebra.linearMap A B).quotKerEquivOfSurjective hf)).isWeaklyRegular_congr]
+  have h : IsWeaklyRegular B (l'.map (algebraMap A B)) := hl'
+  exact (isWeaklyRegular_map_algebraMap_iff B B l').mp h
+
+/-- The factor lists, in the order of the factors, form a weakly regular sequence of a finite
+tensor product with quotient the tensor product of the quotients. -/
+private theorem sw339_11_factors {k : Type} [CommRing k] : ∀ {m : ℕ} (A B : Fin m → Type)
+    [∀ i, CommRing (A i)] [∀ i, Algebra k (A i)] [∀ i, CommRing (B i)] [∀ i, Algebra k (B i)]
+    [∀ i, Module.Flat k (A i)] [∀ i, Module.Flat k (B i)]
+    (f : ∀ i, A i →ₐ[k] B i) (_ : ∀ i, Function.Surjective (f i)) (l : ∀ i, List (A i))
+    (_ : ∀ i, RingHom.ker (f i) = Ideal.ofList (l i)) (_ : ∀ i, IsWeaklyRegular (A i) (l i))
+    (F : (⨂[k] i, A i) →ₐ[k] ⨂[k] i, B i)
+    (_ : ∀ i x, F (PiTensorProduct.singleAlgHom i x) = PiTensorProduct.singleAlgHom i (f i x)),
+    Function.Surjective F ∧
+      RingHom.ker F = Ideal.ofList ((List.finRange m).flatMap fun i ↦
+        (l i).map (PiTensorProduct.singleAlgHom (R := k) (A := A) i)) ∧
+      IsWeaklyRegular (⨂[k] i, A i) ((List.finRange m).flatMap fun i ↦
+        (l i).map (PiTensorProduct.singleAlgHom (R := k) (A := A) i))
+  | 0, A, B, _, _, _, _, _, _, f, _, l, _, _, F, _ => by
+    let a := PiTensorProduct.isEmptyEquiv (R := k) (Fin 0) (s := A)
+    let b := PiTensorProduct.isEmptyEquiv (R := k) (Fin 0) (s := B)
+    have h : ∀ x, F x = b.symm (a x) := fun x ↦ by
+      refine LinearMap.congr_fun (f := F.toLinearMap) (g := (a.trans b.symm).toLinearMap)
+        (PiTensorProduct.ext (MultilinearMap.ext fun y ↦ ?_)) x
+      have hy : PiTensorProduct.tprod k y = 1 :=
+        congrArg (PiTensorProduct.tprod k) (Subsingleton.elim _ _)
+      change F (PiTensorProduct.tprod k y) = b.symm (a (PiTensorProduct.tprod k y))
+      rw [PiTensorProduct.isEmptyEquiv_apply_tprod, hy, map_one, LinearEquiv.eq_symm_apply]
+      exact PiTensorProduct.isEmptyEquiv_apply_tprod (R := k) (Fin 0) (s := B) 1
+    have h' : (F : (⨂[k] i, A i) → ⨂[k] i, B i) = (a.trans b.symm) := funext h
+    have hb : Function.Bijective F := h' ▸ (a.trans b.symm).bijective
+    refine ⟨hb.2, ?_, ?_⟩
+    · rw [List.finRange_zero, List.flatMap_nil, Ideal.ofList_nil]
+      exact (RingHom.injective_iff_ker_eq_bot (F : (⨂[k] i, A i) →+* ⨂[k] i, B i)).mp hb.1
+    · rw [List.finRange_zero, List.flatMap_nil]
+      exact .nil _ _
+  | m + 1, A, B, _, _, _, _, _, _, f, hf, l, hk, hl, F, hF => by
+    obtain ⟨e, he0, hes⟩ := sw339_11_cons (k := k) A
+    obtain ⟨e', he0', hes'⟩ := sw339_11_cons (k := k) B
+    obtain ⟨G, hG⟩ := sw339_11_lift_single (k := k) (A := fun i : Fin m ↦ A i.succ)
+      (B := ⨂[k] i : Fin m, B i.succ) (fun i ↦ (PiTensorProduct.singleAlgHom (R := k)
+        (A := fun i : Fin m ↦ B i.succ) i).comp (f i.succ))
+    obtain ⟨hGs, hGk, hGl⟩ := sw339_11_factors (fun i : Fin m ↦ A i.succ)
+      (fun i : Fin m ↦ B i.succ) (fun i ↦ f i.succ) (fun i ↦ hf i.succ) (fun i ↦ l i.succ)
+      (fun i ↦ hk i.succ) (fun i ↦ hl i.succ) G hG
+    have hFe : ∀ x, e' (F x) = Algebra.TensorProduct.map (f 0) G (e x) := by
+      refine DFunLike.congr_fun (F := (⨂[k] i, A i) →ₐ[k] B 0 ⊗[k] (⨂[k] i : Fin m, B i.succ))
+        (f := e'.toAlgHom.comp F)
+        (g := (Algebra.TensorProduct.map (f 0) G).comp e.toAlgHom) ?_
+      refine PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun x ↦ ?_
+      change e' (F (PiTensorProduct.singleAlgHom i x)) =
+        Algebra.TensorProduct.map (f 0) G (e (PiTensorProduct.singleAlgHom i x))
+      rw [hF]
+      refine Fin.cases (motive := fun i ↦ ∀ x : A i, e' (PiTensorProduct.singleAlgHom i (f i x)) =
+        Algebra.TensorProduct.map (f 0) G (e (PiTensorProduct.singleAlgHom i x)))
+        (fun x ↦ ?_) (fun i x ↦ ?_) i x
+      · rw [he0, he0', Algebra.TensorProduct.map_tmul, map_one]
+      · rw [hes, hes', Algebra.TensorProduct.map_tmul, map_one, hG]
+        rfl
+    set Λ := (List.finRange m).flatMap fun i ↦
+      (l i.succ).map (PiTensorProduct.singleAlgHom (R := k) (A := fun i : Fin m ↦ A i.succ) i)
+      with hΛ
+    have hlist : ((List.finRange (m + 1)).flatMap fun i ↦
+        (l i).map (PiTensorProduct.singleAlgHom (R := k) (A := A) i)).map e =
+        (l 0).map (Algebra.TensorProduct.includeLeft :
+          A 0 →ₐ[k] A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ)) ++
+        Λ.map (Algebra.TensorProduct.includeRight :
+          (⨂[k] i : Fin m, A i.succ) →ₐ[k] A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ)) := by
+      rw [List.finRange_succ, List.flatMap_cons, List.map_append, List.map_map, hΛ]
+      congr 1
+      · exact List.map_congr_left fun x _ ↦ he0 x
+      · rw [List.flatMap_map, List.map_flatMap, List.map_flatMap]
+        refine congrArg (fun q ↦ List.flatMap q (List.finRange m)) (funext fun i ↦ ?_)
+        rw [List.map_map, List.map_map]
+        exact List.map_congr_left fun x _ ↦ hes i x
+    have hflat := sw339_11_flat (k := k) (fun i : Fin m ↦ A i.succ)
+    have hl0 : IsWeaklyRegular (A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ))
+        ((l 0).map (Algebra.TensorProduct.includeLeft :
+          A 0 →ₐ[k] A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ))) :=
+      (hl 0).of_flat
+    have hΛr : IsWeaklyRegular (B 0 ⊗[k] (⨂[k] i : Fin m, A i.succ))
+        (Λ.map (Algebra.TensorProduct.includeRight :
+          (⨂[k] i : Fin m, A i.succ) →ₐ[k] B 0 ⊗[k] (⨂[k] i : Fin m, A i.succ))) := by
+      refine sw339_11_wr_map (Algebra.TensorProduct.includeRight :
+          (⨂[k] i : Fin m, A i.succ) →ₐ[k] B 0 ⊗[k] (⨂[k] i : Fin m, A i.succ)).toRingHom ?_ hGl
+      let := Algebra.TensorProduct.rightAlgebra (R := k) (A := B 0) (B := ⨂[k] i : Fin m, A i.succ)
+      exact RingHom.flat_algebraMap_iff.mpr (Module.Flat.of_linearEquiv
+        (Algebra.TensorProduct.commRight k (⨂[k] i : Fin m, A i.succ) (B 0)).symm.toLinearEquiv)
+    have happ := sw339_11_wr_append
+      (Algebra.TensorProduct.map (f 0) (AlgHom.id k (⨂[k] i : Fin m, A i.succ))).toRingHom
+      (TensorProduct.map_surjective (hf 0) Function.surjective_id)
+      (l' := Λ.map (Algebra.TensorProduct.includeRight :
+          (⨂[k] i : Fin m, A i.succ) →ₐ[k] A 0 ⊗[k] (⨂[k] i : Fin m, A i.succ)))
+      ((Algebra.TensorProduct.rTensor_ker _ (hf 0)).trans (by
+        rw [hk 0]; exact Ideal.map_ofList _ _)) hl0 (by
+        rw [List.map_map]
+        convert hΛr using 1
+        refine List.map_congr_left fun x _ ↦ ?_
+        change Algebra.TensorProduct.map (f 0) (AlgHom.id k _) (1 ⊗ₜ x) = 1 ⊗ₜ x
+        rw [Algebra.TensorProduct.map_tmul, map_one]
+        rfl)
+    have hsurj : Function.Surjective (Algebra.TensorProduct.map (f 0) G) :=
+      TensorProduct.map_surjective (hf 0) hGs
+    refine ⟨fun y ↦ ?_, ?_, ?_⟩
+    · obtain ⟨z, hz⟩ := hsurj (e' y)
+      exact ⟨e.symm z, e'.injective (by rw [hFe, e.apply_symm_apply, hz])⟩
+    · have hker : RingHom.ker (Algebra.TensorProduct.map (f 0) G) = Ideal.ofList
+          (((List.finRange (m + 1)).flatMap fun i ↦
+            (l i).map (PiTensorProduct.singleAlgHom (R := k) (A := A) i)).map e) := by
+        rw [hlist, Ideal.ofList_append, Algebra.TensorProduct.map_ker _ _ (hf 0) hGs, hk 0, hGk]
+        exact congrArg₂ _ (Ideal.map_ofList _ _) (Ideal.map_ofList _ _)
+      have h1 := (Ideal.map_ofList e.toRingEquiv.toRingHom _).trans hker.symm
+      refine Ideal.ext fun x ↦ ?_
+      have h2 : x ∈ RingHom.ker F ↔ e x ∈ RingHom.ker (Algebra.TensorProduct.map (f 0) G) := by
+        rw [RingHom.mem_ker, RingHom.mem_ker, ← hFe]
+        exact (map_eq_zero_iff e' e'.injective).symm
+      rw [h2, ← h1]
+      exact Ideal.mem_map_of_equiv e.toRingEquiv _ |>.trans
+        ⟨fun ⟨y, hy, h⟩ ↦ e.injective h ▸ hy, fun h ↦ ⟨x, h, rfl⟩⟩
+    · refine (AddEquiv.isWeaklyRegular_congr (e := e.toLinearEquiv.toAddEquiv) (bs := List.map e _)
+        (List.forall₂_map_right_iff.mpr (List.forall₂_same.mpr fun r _ x ↦ map_mul e r x))).mpr ?_
+      rw [hlist]
+      exact happ
+
+end FaceTensorRegular
+
+section FaceElimination
+
+open RingTheory.Sequence
+
+/-- Weak regularity of a list, tested at each element modulo an arbitrary admissible prefix. -/
+private theorem sw339_11_prefix {W α : Type} [CommRing W] {l₀ : List W} (h₀ : IsWeaklyRegular W l₀)
+    (eq : α → W) (r : α → α → Prop) (H : ∀ a (L' : List α), (∀ b ∈ L', r b a) →
+      IsSMulRegular (W ⧸ Ideal.ofList (l₀ ++ L'.map eq)) (eq a)) (L : List α) (hL : L.Pairwise r) :
+    IsWeaklyRegular W (l₀ ++ L.map eq) := by
+  induction L using List.reverseRecOn with
+  | nil => rwa [List.map_nil, List.append_nil]
+  | append_singleton L a ih =>
+    rw [List.pairwise_append] at hL
+    rw [List.map_append, ← List.append_assoc, isWeaklyRegular_append_iff]
+    refine ⟨ih hL.1, (isWeaklyRegular_singleton_iff _ _).mpr ?_⟩
+    have h : (Ideal.ofList (l₀ ++ L.map eq) • ⊤ : Submodule W W) =
+        Ideal.ofList (l₀ ++ L.map eq) := by rw [Ideal.smul_eq_mul, Ideal.mul_top]
+    rw [h]
+    exact H a L fun b hb ↦ hL.2.2 b hb a (List.mem_singleton_self a)
+
+/-- A ring map to polynomials over a quotient that splits the quotient map detects regularity. -/
+private theorem sw339_11_nzd {W : Type} [CommRing W] (l : List W)
+    (θ : W →+* Polynomial (W ⧸ Ideal.ofList l)) (hl : ∀ g ∈ l, θ g = 0) (a : W ⧸ Ideal.ofList l)
+    (ev : ∀ w, (θ w).eval a = Ideal.Quotient.mk (Ideal.ofList l) w) (x : W)
+    (hx : ∀ g, θ x * g = 0 → g = 0) : IsSMulRegular (W ⧸ Ideal.ofList l) x := by
+  have hJ : Ideal.ofList l ≤ RingHom.ker θ := Ideal.span_le.mpr fun g hg ↦ hl g hg
+  refine isSMulRegular_iff_right_eq_zero_of_smul.mpr fun m hm ↦ ?_
+  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective m
+  have h1 : x * f ∈ Ideal.ofList l := Ideal.Quotient.eq_zero_iff_mem.mp hm
+  have h2 : θ x * θ f = 0 := by rw [← map_mul]; exact hJ h1
+  rw [← ev, hx _ h2, Polynomial.eval_zero]
+
+/-- Multiplication by `aX - 1` is injective on polynomials, for every `a`. -/
+private theorem sw339_11_mul_X_sub_one {B : Type} [CommRing B] (a : B) (g : Polynomial B)
+    (h : (Polynomial.C a * Polynomial.X - 1) * g = 0) : g = 0 := by
+  have hg : g = Polynomial.C a * (Polynomial.X * g) := by
+    rw [sub_mul, one_mul, sub_eq_zero, mul_assoc] at h
+    exact h.symm
+  ext n
+  rw [Polynomial.coeff_zero]
+  induction n with
+  | zero => rw [hg, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul_zero, mul_zero]
+  | succ n ih => rw [hg, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul, ih, mul_zero]
+
+/-- The equations `U_p s_p - 1` in distinct fresh variables extend any weakly regular sequence. -/
+private theorem sw339_11_pairs {T σ : Type} [CommRing T] {l₀ : List T} (h₀ : IsWeaklyRegular T l₀)
+    (s : σ → T) (L : List σ) (hL : L.Nodup) :
+    IsWeaklyRegular (MvPolynomial σ T) (l₀.map MvPolynomial.C ++
+      L.map fun p ↦ MvPolynomial.X p * MvPolynomial.C (s p) - 1) := by
+  classical
+  refine sw339_11_prefix (sw339_11_wr_map MvPolynomial.C
+    (RingHom.flat_algebraMap_iff.mpr inferInstance) h₀) _ (· ≠ ·) (fun q L' hq ↦ ?_) L hL
+  set l := l₀.map MvPolynomial.C ++
+    L'.map fun p ↦ (MvPolynomial.X p * MvPolynomial.C (s p) - 1 : MvPolynomial σ T) with hl
+  let mk := Ideal.Quotient.mk (Ideal.ofList l)
+  have hmk : ∀ g ∈ l, mk g = 0 := fun g hg ↦
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span hg)
+  let θ : MvPolynomial σ T →+* Polynomial (MvPolynomial σ T ⧸ Ideal.ofList l) :=
+    MvPolynomial.eval₂Hom ((Polynomial.C.comp mk).comp MvPolynomial.C) fun p ↦
+      if p = q then Polynomial.C (mk (MvPolynomial.X p)) * Polynomial.X
+      else Polynomial.C (mk (MvPolynomial.X p))
+  have hC : ∀ t, θ (MvPolynomial.C t) = Polynomial.C (mk (MvPolynomial.C t)) := fun t ↦
+    MvPolynomial.eval₂Hom_C _ _ _
+  have hX : ∀ p, θ (MvPolynomial.X p) =
+      if p = q then Polynomial.C (mk (MvPolynomial.X p)) * Polynomial.X
+      else Polynomial.C (mk (MvPolynomial.X p)) := fun p ↦ MvPolynomial.eval₂Hom_X' _ _ _
+  refine sw339_11_nzd l θ (fun g hg ↦ ?_) 1 (fun w ↦ ?_) _ fun g hg ↦ ?_
+  · have hg0 := hmk g hg
+    rw [hl, List.mem_append, List.mem_map, List.mem_map] at hg
+    rcases hg with ⟨t, -, rfl⟩ | ⟨p, hp, rfl⟩
+    · rw [hC, hg0, map_zero]
+    · rw [map_sub, map_mul, map_one, hC, hX, ite_eq_right (hq p hp), ← map_mul, ← map_one Polynomial.C,
+        ← map_sub, ← map_one mk, ← map_mul, ← map_sub, hg0, map_zero]
+  · refine RingHom.congr_fun (f := (Polynomial.evalRingHom 1).comp θ) (g := mk)
+      (MvPolynomial.ringHom_ext (fun t ↦ ?_) fun p ↦ ?_) w
+    · change (θ (MvPolynomial.C t)).eval 1 = _
+      rw [hC, Polynomial.eval_C]
+    · change (θ (MvPolynomial.X p)).eval 1 = _
+      rw [hX]
+      split_ifs
+      · rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X, mul_one]
+      · rw [Polynomial.eval_C]
+  · rw [map_sub, map_mul, map_one, hC, hX, ite_eq_left rfl, mul_right_comm, ← map_mul] at hg
+    exact sw339_11_mul_X_sub_one _ g hg
+
+/-- The consecutive differences of the variables in a tensor power of a polynomial ring form a
+weakly regular sequence. -/
+private theorem sw339_11_differences (k : Type) [CommRing k] (n d : ℕ) :
+    IsWeaklyRegular (⨂[k] _ : Fin (n + 1), MvPolynomial (Fin d) k)
+      (((List.finRange n).flatMap fun b ↦ (List.finRange d).map fun j ↦ (b, j)).map fun p ↦
+        PiTensorProduct.singleAlgHom (R := k) (A := fun _ : Fin (n + 1) ↦ MvPolynomial (Fin d) k)
+          p.1.succ (MvPolynomial.X p.2) -
+        PiTensorProduct.singleAlgHom (R := k) (A := fun _ : Fin (n + 1) ↦ MvPolynomial (Fin d) k)
+          p.1.castSucc (MvPolynomial.X p.2)) := by
+  set t : Fin (n + 1) → Fin d → ⨂[k] _ : Fin (n + 1), MvPolynomial (Fin d) k := fun b j ↦
+    PiTensorProduct.singleAlgHom (R := k) (A := fun _ : Fin (n + 1) ↦ MvPolynomial (Fin d) k)
+      b (MvPolynomial.X j) with ht
+  change IsWeaklyRegular _ (List.map (fun p : Fin n × Fin d ↦
+    t p.1.succ p.2 - t p.1.castSucc p.2) _)
+  rw [← List.nil_append (List.map _ _)]
+  refine sw339_11_prefix (.nil _ _) _
+    (fun p q ↦ p.1 < q.1 ∨ (p.1 = q.1 ∧ p.2 ≠ q.2)) (fun q L' hq ↦ ?_) _ ?_
+  · set l := ([] : List (⨂[k] _ : Fin (n + 1), MvPolynomial (Fin d) k)) ++
+      L'.map (fun p : Fin n × Fin d ↦ t p.1.succ p.2 - t p.1.castSucc p.2) with hl
+    let mk := Ideal.Quotient.mkₐ k (Ideal.ofList l)
+    have hmk : ∀ g ∈ l, mk g = 0 := fun g hg ↦
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span hg)
+    obtain ⟨θ, hθ⟩ := sw339_11_lift_single (k := k)
+      (A := fun _ : Fin (n + 1) ↦ MvPolynomial (Fin d) k)
+      (B := Polynomial ((⨂[k] _ : Fin (n + 1), MvPolynomial (Fin d) k) ⧸ Ideal.ofList l))
+      (fun b ↦ MvPolynomial.aeval fun j ↦ if b = q.1.succ ∧ j = q.2 then Polynomial.X
+        else Polynomial.C (mk (t b j)))
+    have hθt : ∀ b j, θ (t b j) = if b = q.1.succ ∧ j = q.2 then Polynomial.X
+        else Polynomial.C (mk (t b j)) := fun b j ↦
+      (hθ b _).trans (MvPolynomial.aeval_X _ _)
+    have hc : ∀ j, θ (t q.1.castSucc j) = Polynomial.C (mk (t q.1.castSucc j)) := fun j ↦ by
+      rw [hθt, ite_eq_right fun h ↦ (Fin.castSucc_lt_succ (i := q.1)).ne h.1]
+    refine sw339_11_nzd l θ.toRingHom (fun g hg ↦ ?_) (mk (t q.1.succ q.2)) (fun w ↦ ?_) _ fun g hg ↦ ?_
+    · have hg0 := hmk g hg
+      rw [hl, List.nil_append, List.mem_map] at hg
+      obtain ⟨p, hp, rfl⟩ := hg
+      change θ (t p.1.succ p.2 - t p.1.castSucc p.2) = 0
+      have h1 : ¬ (p.1.succ = q.1.succ ∧ p.2 = q.2) := fun h ↦ by
+        have h' := Fin.succ_injective _ h.1
+        rcases hq p hp with h2 | h2
+        · exact h2.ne h'
+        · exact h2.2 h.2
+      have h2 : ¬ (p.1.castSucc = q.1.succ ∧ p.2 = q.2) := fun h ↦ by
+        have h' := congrArg Fin.val h.1
+        rw [Fin.val_castSucc, Fin.val_succ] at h'
+        rcases hq p hp with h2 | h2
+        · have := Fin.lt_def.mp h2
+          omega
+        · rw [h2.1] at h'
+          omega
+      rw [map_sub, hθt, hθt, ite_eq_right h1, ite_eq_right h2, ← map_sub, ← map_sub, hg0, map_zero]
+    · let evk : Polynomial ((⨂[k] _ : Fin (n + 1), MvPolynomial (Fin d) k) ⧸ Ideal.ofList l) →ₐ[k]
+          ((⨂[k] _ : Fin (n + 1), MvPolynomial (Fin d) k) ⧸ Ideal.ofList l) :=
+        (Polynomial.aeval (R := (⨂[k] _ : Fin (n + 1), MvPolynomial (Fin d) k) ⧸ Ideal.ofList l)
+          (mk (t q.1.succ q.2))).restrictScalars k
+      have hev : ∀ f, evk f = f.eval (mk (t q.1.succ q.2)) := fun f ↦
+        congrFun (Polynomial.coe_aeval_eq_eval _) f
+      refine (hev _).symm.trans (DFunLike.congr_fun (f := evk.comp θ) (g := mk) ?_ w)
+      refine PiTensorProduct.algHom_ext fun b ↦ MvPolynomial.algHom_ext fun j ↦ ?_
+      change evk (θ (t b j)) = mk (t b j)
+      rw [hev, hθt]
+      split_ifs with h
+      · rw [Polynomial.eval_X, h.1, h.2]
+      · rw [Polynomial.eval_C]
+    · change θ (t q.1.succ q.2 - t q.1.castSucc q.2) * g = 0 at hg
+      rw [map_sub, hc, hθt, ite_eq_left ⟨rfl, rfl⟩] at hg
+      exact (Polynomial.monic_X_sub_C _).mul_right_eq_zero_iff.mp hg
+  · refine List.pairwise_flatMap.mpr ⟨fun b _ ↦ ?_, ?_⟩
+    · exact List.pairwise_map.mpr ((List.nodup_finRange d).imp fun h ↦ .inr ⟨rfl, h⟩)
+    · refine (List.pairwise_lt_finRange n).imp fun {b c} h x hx y hy ↦ ?_
+      obtain ⟨j, -, rfl⟩ := List.mem_map.mp hx
+      obtain ⟨j', -, rfl⟩ := List.mem_map.mp hy
+      exact .inl h
+
+end FaceElimination
+
+end FaceRegularTensor
+
+section FaceRegular
+
+open RingTheory.Sequence
+open scoped PiTensorProduct
+
+private theorem sw339_11_tensor_regular {k : Type} [CommRing k] {m d : ℕ}
+    (A B : Fin (m + 1) → Type) [∀ i, CommRing (A i)] [∀ i, Algebra k (A i)]
+    [∀ i, Module.Flat k (A i)] [∀ i, CommRing (B i)] [∀ i, Algebra k (B i)]
+    [∀ i, Module.Flat k (B i)] (f : ∀ i, A i →ₐ[k] B i) (hf : ∀ i, Function.Surjective (f i))
+    (l : ∀ i, List (A i)) (hk : ∀ i, RingHom.ker (f i) = Ideal.ofList (l i))
+    (hl : ∀ i, IsWeaklyRegular (A i) (l i)) (a : ∀ i, Fin d → A i)
+    (g : ∀ i, MvPolynomial (Fin d) k →ₐ[k] B i) (hg : ∀ i, (g i).toRingHom.Flat)
+    (ha : ∀ i j, f i (a i j) = g i (MvPolynomial.X j)) :
+    IsWeaklyRegular (⨂[k] i, A i) (((List.finRange (m + 1)).flatMap fun i ↦
+        (l i).map (PiTensorProduct.singleAlgHom (R := k) (A := A) i)) ++
+      ((List.finRange m).flatMap fun b ↦ (List.finRange d).map fun j ↦ (b, j)).map fun p ↦
+        PiTensorProduct.singleAlgHom (R := k) (A := A) p.1.succ (a p.1.succ p.2) -
+        PiTensorProduct.singleAlgHom (R := k) (A := A) p.1.castSucc (a p.1.castSucc p.2)) := by
+  obtain ⟨φ, hφ⟩ := sw339_11_lift_single (k := k) (A := A)
+    (fun i ↦ (PiTensorProduct.singleAlgHom (R := k) (A := B) i).comp (f i))
+  obtain ⟨γ, hγ⟩ := sw339_11_lift_single (k := k)
+    (A := fun _ : Fin (m + 1) ↦ MvPolynomial (Fin d) k)
+    (fun i ↦ (PiTensorProduct.singleAlgHom (R := k) (A := B) i).comp (g i))
+  obtain ⟨hφs, hφk, hφl⟩ := sw339_11_factors A B f hf l hk hl φ hφ
+  have hγf := sw339_11_flat_map (fun _ : Fin (m + 1) ↦ MvPolynomial (Fin d) k) B g hg γ hγ
+  refine sw339_11_wr_append φ.toRingHom hφs hφk hφl ?_
+  have h := sw339_11_wr_map γ.toRingHom hγf (sw339_11_differences k m d)
+  rw [List.map_map] at h ⊢
+  convert h using 1
+  refine List.map_congr_left fun p _ ↦ ?_
+  change φ (_ - _) = γ (_ - _)
+  rw [map_sub, map_sub, hφ, hφ, hγ, hγ, AlgHom.comp_apply, AlgHom.comp_apply,
+    AlgHom.comp_apply, AlgHom.comp_apply, ha, ha]
+
+private theorem sw339_11_ofFn {A : Type} [CommRing A] {m : ℕ} (f : Fin m → A) :
+    Ideal.span (Set.range f) = Ideal.ofList (List.ofFn f) :=
+  congrArg Ideal.span (Set.ext fun p ↦ (List.mem_ofFn' f p).symm)
+
+private theorem sw339_11_zip_tail {α β : Type} {m : ℕ} (e : Fin (m + 1) → α)
+    (f : α → α → β) :
+    (List.ofFn e).zipWith f (List.ofFn e).tail =
+      List.ofFn (fun i : Fin m ↦ f (e i.castSucc) (e i.succ)) := by
+  apply List.ext_getElem
+  · simp only [List.length_zipWith, List.length_tail, List.length_ofFn]
+    omega
+  · intro i hi hj
+    simp only [List.getElem_zipWith, List.getElem_tail, List.getElem_ofFn]
+    rfl
+
+private def sw339_11_pairList {α : Type} [LT α] [DecidableLT α] (l : List α) :
+    List {p : α × α // p.1 < p.2} :=
+  l.flatMap fun i ↦ l.filterMap fun j ↦ if h : i < j then some ⟨(i,j),h⟩ else none
+
+private theorem sw339_11_pairList_nodup {α : Type} [LT α] [DecidableLT α]
+    (l : List α) (hl : l.Nodup) : (sw339_11_pairList l).Nodup := by
+  refine List.nodup_flatMap.mpr ⟨fun i _ ↦ ?_, ?_⟩
+  · refine hl.filterMap fun j j' p hj hj' ↦ ?_
+    rw [Option.mem_def] at hj hj'
+    split_ifs at hj hj'
+    exact (congrArg (fun q : {q : α × α // q.1 < q.2} ↦ q.1.2) (Option.some_inj.mp hj)).trans
+      (congrArg (fun q : {q : α × α // q.1 < q.2} ↦ q.1.2) (Option.some_inj.mp hj')).symm
+  · refine hl.imp fun {i i'} h p hp hp' ↦ h ?_
+    obtain ⟨j, -, hj⟩ := List.mem_filterMap.mp hp
+    obtain ⟨j', -, hj'⟩ := List.mem_filterMap.mp hp'
+    split_ifs at hj hj'
+    exact (congrArg (fun q : {q : α × α // q.1 < q.2} ↦ q.1.1) (Option.some_inj.mp hj)).trans
+      (congrArg (fun q : {q : α × α // q.1 < q.2} ↦ q.1.1) (Option.some_inj.mp hj')).symm
+
+variable (E : Finset (Fin (n + 1))) {m : ℕ} (e : Fin (m + 1) ≃ E)
+
+local notation "Pair(" E ")" => {p : E × E // Prod.fst p < Prod.snd p}
+local notation "Factors(" F "," e ")" =>
+  (fun i ↦ P[PolynomialPresentation.vars (PresentationFlag.vertex F (Subtype.val (e i)))])
+local notation "Tensor(" F "," e ")" => (⨂[S] i, Factors(F,e) i)
+local notation "Ambient(" F "," E ")" =>
+  P[Fintype.card (((i : E) × Fin (PolynomialPresentation.vars
+    (PresentationFlag.vertex F (Subtype.val i)))) ⊕ Pair(E))]
+
+private theorem sw339_11_ambient :
+    ∃ u : Ambient(F,E) ≃ₐ[S] MvPolynomial Pair(E) Tensor(F,e),
+      (∀ i x, u (F.block E (e i) x) = MvPolynomial.C (PiTensorProduct.singleAlgHom i x)) ∧
+      ∀ p : Pair(E), u (MvPolynomial.X (F.faceIndex E (Sum.inr p))) = MvPolynomial.X p := by
+  let label := Equiv.sigmaCongrLeft (β := fun i : E ↦ Fin (F.vertex i.val).vars) e
+  let b : ∀ i, Factors(F,e) i →ₐ[S] MvPolynomial Pair(E) Tensor(F,e) := fun i ↦
+    (IsScalarTower.toAlgHom S Tensor(F,e) (MvPolynomial Pair(E) Tensor(F,e))).comp (PiTensorProduct.singleAlgHom (R := S) (A := Factors(F,e)) i)
+  let f : Ambient(F,E) →ₐ[S] MvPolynomial Pair(E) Tensor(F,e) := MvPolynomial.aeval
+    (fun k ↦ match (F.faceIndex E).symm k with
+      | Sum.inl p => b (label.symm p).1 (MvPolynomial.X (label.symm p).2)
+      | Sum.inr p => MvPolynomial.X p)
+  have hb : ∀ i x, f (F.block E (e i) x) = b i x := by
+    intro i x
+    refine AlgHom.congr_fun (φ₁ := f.comp (F.block E (e i))) (φ₂ := b i)
+      (MvPolynomial.algHom_ext fun t ↦ ?_) x
+    simp only [AlgHom.comp_apply, block, MvPolynomial.rename_X, f, MvPolynomial.aeval_X,
+      Equiv.symm_apply_apply]
+    exact congrArg (fun p : (i : Fin (m + 1)) × Fin (F.vertex (e i).val).vars ↦
+      b p.1 (MvPolynomial.X p.2)) (label.symm_apply_apply ⟨i, t⟩)
+  have hv : ∀ p : Pair(E), f (MvPolynomial.X (F.faceIndex E (Sum.inr p))) = MvPolynomial.X p :=
+    fun p ↦ by simp only [f, MvPolynomial.aeval_X, Equiv.symm_apply_apply]
+  obtain ⟨g, hg⟩ := sw339_11_lift_single (k := S) (A := Factors(F,e))
+    (fun i ↦ F.block E (e i))
+  let v : MvPolynomial Pair(E) Tensor(F,e) →ₐ[S] Ambient(F,E) :=
+    MvPolynomial.aevalTower g (fun p ↦ MvPolynomial.X (F.faceIndex E (Sum.inr p)))
+  have hcb : ∀ i x, v (b i x) = F.block E (e i) x := fun i x ↦ by
+    simp only [b, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', v, MvPolynomial.aevalTower_algebraMap, hg]
+  have hcv : ∀ p, v (MvPolynomial.X p) = MvPolynomial.X (F.faceIndex E (Sum.inr p)) :=
+    MvPolynomial.aevalTower_X _ _
+  refine ⟨AlgEquiv.ofAlgHom f v ?_ ?_, hb, hv⟩
+  · refine MvPolynomial.algHom_ext' (PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun x ↦ ?_)
+      (fun p ↦ ?_)
+    · change f (v (b i x)) = b i x
+      rw [hcb, hb]
+    · rw [AlgHom.comp_apply, AlgHom.id_apply, hcv, hv]
+  · refine MvPolynomial.algHom_ext fun k ↦ ?_
+    obtain ⟨c, rfl⟩ := (F.faceIndex E).surjective k
+    rcases c with ⟨i, t⟩ | p
+    · obtain ⟨j, rfl⟩ := e.surjective i
+      rw [AlgHom.comp_apply, AlgHom.id_apply, ← show F.block E (e j) (MvPolynomial.X t) =
+        MvPolynomial.X (F.faceIndex E (Sum.inl ⟨e j,t⟩)) from MvPolynomial.rename_X _ _,
+        hb, hcb]
+    · rw [AlgHom.comp_apply, AlgHom.id_apply, hv, hcv]
+
+private theorem sw339_11_constants (s : F.Selectors) :
+    ∃ c : Pair(E) → Tensor(F,e),
+      ∀ (u : Ambient(F,E) ≃ₐ[S] MvPolynomial Pair(E) Tensor(F,e))
+        (_hu : ∀ i x, u (F.block E (e i) x) = MvPolynomial.C (PiTensorProduct.singleAlgHom i x))
+        (p : Pair(E)), u (gen_inc F E p.1.1 p.1.2 (s.value p.2)) = MvPolynomial.C (c p) := by
+  let label := Equiv.sigmaCongrLeft (β := fun i : E ↦ Fin (F.vertex i.val).vars) e
+  let φ : ∀ i : E, P[(F.vertex i.val).vars] →ₐ[S] Tensor(F,e) := fun i ↦ MvPolynomial.aeval
+    (fun k ↦ let p := label.symm ⟨i,k⟩
+      PiTensorProduct.singleAlgHom (R := S) (A := Factors(F,e)) p.1 (MvPolynomial.X p.2))
+  let ψ : ∀ p : Pair(E), P[(F.vertex p.1.1.val).vars + (F.vertex p.1.2.val).vars] →ₐ[S] Tensor(F,e) :=
+    fun p ↦ MvPolynomial.aeval (Fin.addCases (fun k ↦ φ p.1.1 (MvPolynomial.X k))
+      (fun k ↦ φ p.1.2 (MvPolynomial.X k)))
+  refine ⟨fun p ↦ ψ p (s.value p.2), fun u hu p ↦ ?_⟩
+  have hφ (i : E) (x : P[(F.vertex i.val).vars]) :
+      u (F.block E i x) = MvPolynomial.C (φ i x) := by
+    obtain ⟨j, rfl⟩ := e.surjective i
+    rw [hu]
+    apply congrArg MvPolynomial.C
+    refine AlgHom.congr_fun (φ₁ := PiTensorProduct.singleAlgHom (R := S) (A := Factors(F,e)) j) (φ₂ := φ (e j))
+      (MvPolynomial.algHom_ext fun k ↦ ?_) x
+    have hlabel : label.symm ⟨e j, k⟩ = ⟨j, k⟩ := label.symm_apply_apply ⟨j, k⟩
+    simpa only [φ, MvPolynomial.aeval_X] using congrArg (fun p : (i : Fin (m + 1)) × Fin (F.vertex (e i).val).vars ↦
+      PiTensorProduct.singleAlgHom (R := S) (A := Factors(F,e)) p.1 (MvPolynomial.X p.2))
+      hlabel.symm
+  refine AlgHom.congr_fun (φ₁ := u.toAlgHom.comp (gen_inc F E p.1.1 p.1.2))
+    (φ₂ := (IsScalarTower.toAlgHom S Tensor(F,e) (MvPolynomial Pair(E) Tensor(F,e))).comp (ψ p))
+    (MvPolynomial.algHom_ext fun k ↦ ?_) (s.value p.2)
+  induction k using Fin.addCases with
+  | left k =>
+    change u (gen_inc F E p.1.1 p.1.2 (MvPolynomial.X (Fin.castAdd _ k))) = _
+    have h := congrArg u (gen_inc_left F E p.1.1 p.1.2 (MvPolynomial.X k))
+    rw [← show Graph.left _ _ (MvPolynomial.X k) =
+      (MvPolynomial.X (Fin.castAdd _ k) : P[_ + _]) from MvPolynomial.rename_X _ _]
+    exact h.trans ((hφ _ _).trans (by
+      simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', ψ,
+        Graph.left, MvPolynomial.rename_X, MvPolynomial.aeval_X, Fin.addCases_left, MvPolynomial.algebraMap_eq]))
+  | right k =>
+    change u (gen_inc F E p.1.1 p.1.2 (MvPolynomial.X (Fin.natAdd _ k))) = _
+    have h := congrArg u (gen_inc_right F E p.1.1 p.1.2 (MvPolynomial.X k))
+    rw [← show Graph.right _ _ (MvPolynomial.X k) =
+      (MvPolynomial.X (Fin.natAdd _ k) : P[_ + _]) from MvPolynomial.rename_X _ _]
+    exact h.trans ((hφ _ _).trans (by
+      simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', ψ,
+        Graph.right, MvPolynomial.rename_X, MvPolynomial.aeval_X, Fin.addCases_right, MvPolynomial.algebraMap_eq]))
+
+variable (s : F.Selectors)
+
+private theorem sw339_11_face_weaklyRegular (hl : Finset.univ.sort (· ≤ ·) = List.ofFn e) :
+    IsWeaklyRegular P[F.faceSize E] (F.equations s E) := by
+  let g : ∀ i, P[F.dim] →ₐ[S] F.rings.obj (e i).val := fun i ↦
+    (F.rings.map (homOfLE (Fin.zero_le (e i).val))).hom.comp F.aux.map
+  have hg : ∀ i, (g i).toRingHom.Flat := fun i ↦
+    (RingHom.Etale.iff_flat_and_formallyUnramified.mp
+      (RingHom.Etale.stableUnderComposition _ _ F.aux.etale (F.etale (Fin.zero_le (e i).val)))).1
+  have hflat : ∀ i : Fin (m + 1), Module.Flat S (F.rings.obj (e i).val) := by
+    intro i
+    refine RingHom.flat_algebraMap_iff.mp ?_
+    rw [← (g i).comp_algebraMap]
+    exact (RingHom.flat_algebraMap_iff.mpr inferInstance).comp (hg i)
+  have hT := sw339_11_tensor_regular Factors(F,e) (fun i ↦ F.rings.obj (e i).val)
+    (fun i ↦ (F.vertex (e i).val).data.ε) (fun i ↦ (F.vertex (e i).val).data.onto)
+    (fun i ↦ List.ofFn (F.vertex (e i).val).data.equation)
+    (fun i ↦ (F.vertex (e i).val).data.generates.symm.trans (sw339_11_ofFn _))
+    (fun i ↦ (F.regular (e i).val).toIsWeaklyRegular)
+    (fun i ↦ F.lift (e i).val) g hg (fun i k ↦ F.lift_spec (e i).val k)
+  obtain ⟨u, hu, hv⟩ := sw339_11_ambient F E e
+  obtain ⟨c, hc⟩ := sw339_11_constants F E e s
+  have h := sw339_11_pairs hT c (sw339_11_pairList (List.ofFn e))
+    (sw339_11_pairList_nodup _ (List.nodup_ofFn.mpr e.injective))
+  refine (u.toRingEquiv.toAddEquiv.isWeaklyRegular_congr (bs := (F.equations s E).map u)
+    (List.forall₂_map_right_iff.mpr
+      (List.forall₂_same.mpr fun r _ x ↦ map_mul u r x))).mpr ?_
+  convert h using 1
+  simp only [equations, hl, sw339_11_zip_tail, faceSize, List.map_append]
+  let append := @List.append (MvPolynomial Pair(E) Tensor(F,e))
+  refine congrArg₂ append (congrArg₂ append ?_ ?_) ?_
+  · rw [List.ofFn_eq_map, List.flatMap_map, List.map_flatMap, List.map_flatMap]
+    refine congrArg (fun f ↦ List.flatMap f (List.finRange (m + 1))) (funext fun i ↦ ?_)
+    rw [List.map_map, List.map_map]
+    exact List.map_congr_left fun p _ ↦ hu i p
+  · rw [List.ofFn_eq_map, ← List.flatMap_def, List.map_flatMap, List.map_map, List.map_flatMap]
+    refine congrArg (fun f ↦ List.flatMap f (List.finRange m)) (funext fun i ↦ ?_)
+    simp only [List.ofFn_eq_map, List.map_map]
+    exact List.map_congr_left fun k _ ↦ by simp only [Function.comp_apply, map_sub, hu]
+  · rw [sw339_11_pairList, List.map_flatMap, List.map_flatMap]
+    refine congrArg (fun f ↦ List.flatMap f (List.ofFn e)) (funext fun i ↦ ?_)
+    rw [List.map_filterMap, List.map_filterMap]
+    refine congrArg (fun f ↦ List.filterMap f (List.ofFn e)) (funext fun j ↦ ?_)
+    split_ifs with hij
+    · let p : Pair(E) := ⟨(i,j),hij⟩
+      change some (u (gen_selEq F s E i j hij)) = some (MvPolynomial.X p * MvPolynomial.C (c p) - 1)
+      apply congrArg some
+      calc
+        u (gen_selEq F s E i j hij) =
+            u ((MvPolynomial.X (F.faceIndex E (Sum.inr p)) : Ambient(F,E)) *
+              (show Ambient(F,E) from gen_inc F E i j (s.value hij)) - 1) :=
+          congrArg u (gen_selEq_eq F s E i j hij)
+        _ = _ := by
+          have hcoeff := hc u hu p
+          change u (gen_inc F E i j (s.value hij)) = _ at hcoeff
+          rw [map_sub, map_mul, map_one, hv, hcoeff]
+    · rfl
+
+end FaceRegular
+
 /-- Paper: Complete Proposition A.3.6.11, p. 504. The ordered face list is regular. -/
 theorem equations_regular (s : F.Selectors) (E : Finset Idx) (hne : E.Nonempty) :
-    RingTheory.Sequence.IsRegular (P[F.faceSize E]) (F.equations s E) := by sorry
+    RingTheory.Sequence.IsRegular (P[F.faceSize E]) (F.equations s E) := by
+  let L : List E := Finset.univ.sort (· ≤ ·)
+  have hpos : 0 < L.length := by
+    rw [Finset.length_sort, Finset.card_univ]
+    let : Nonempty E := ⟨⟨_, E.max'_mem hne⟩⟩
+    exact Fintype.card_pos
+  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
+  let e := Fintype.orderIsoFinOfCardEq E (by
+    simpa only [L, Finset.length_sort, Finset.card_univ] using hm)
+  have hL : L = List.ofFn e.toEquiv := by
+    apply (Finset.univ.sortedLT_sort).eq_of_mem_iff
+    · rw [List.ofFn_eq_map, List.sortedLT_iff_pairwise, List.pairwise_map]
+      exact (List.pairwise_lt_finRange _).imp fun hij ↦ e.strictMono hij
+    · intro i
+      rw [Finset.mem_sort, List.mem_ofFn]
+      exact ⟨fun _ ↦ e.surjective i, fun _ ↦ Finset.mem_univ i⟩
+  refine ⟨sw339_11_face_weaklyRegular F E e.toEquiv s hL, ?_⟩
+  rw [Ideal.smul_eq_mul, Ideal.mul_top]
+  let := F.nonzero (E.max' hne)
+  exact ((F.equations_generate s E hne) ▸ (RingHom.ker_ne_top (F.augment E hne).toRingHom)).symm
 
 section FaceHelpers
 

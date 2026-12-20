@@ -576,7 +576,11 @@ completed forms, tensoring with the line V h̄ᵐ for the second deformation. -/
     (x.v.asIdeal.ramificationIdx ℤ) (residueChar x.v) x.v.asIdeal.absNorm
 
 /-- Paper: Complete IV.2.5.2 (3), p. 424. The two décalage comparisons
-on the formal site of X, before taking derived sections. -/
+on the formal site of X, before taking derived sections. The hypotheses `qc`, `sep` are the
+printed standing hypotheses "smooth quasi-compact separated X over B" under which (IV.2.5.2.1)
+and the comparisons (1)–(4) are introduced (the same fields as `CrystalModel.qc`/`.sep`); they
+are kept because the existence of the comparison is not known to be local on the formal site
+(see `.agent/REPORT.md`). -/
 theorem sheafComparisons_exist (x : PlaceIndex F H) (X : Sm)
     (qc : QuasiCompact X.obj.hom) (sep : IsSeparated X.obj.hom) :
     Nonempty (sheafComparisons G x X (formsC (g := g) x X)) := by sorry
@@ -617,6 +621,81 @@ structure TowerComparison (x : PlaceIndex F H) {M : DerivedCategory (ModuleCat.{
     (canonicalLocalGround g x.liesOver).intMap)).mapDerivedCategory.obj
       (laurentComplex (PowerSeries.C π[x]) (G.localDivisionFactor x.v x.w 1) L.prism)) frobenius
 
+section CompletionTransport
+
+open CochainComplex (mappingCone)
+
+/-- Transport a mapping cone along an isomorphism intertwining the two endomorphisms. -/
+private def sw341_11_coneIso {A : Type} [CommRing A]
+    {K L : CochainComplex (ModuleCat.{0} A) ℤ}
+    (f : K ⟶ K) (g : L ⟶ L) (e : K ≅ L) (h : f ≫ e.hom = e.hom ≫ g) :
+    mappingCone f ≅ mappingCone g where
+  hom := mappingCone.map f g e.hom e.hom h
+  inv := mappingCone.map g f e.inv e.inv (by
+    rw [Iso.comp_inv_eq, Category.assoc, h, e.inv_hom_id_assoc])
+  hom_inv_id := by
+    rw [← mappingCone.map_comp]
+    simp only [e.hom_inv_id, mappingCone.map_id]
+  inv_hom_id := by
+    rw [← mappingCone.map_comp]
+    simp only [e.inv_hom_id, mappingCone.map_id]
+
+/-- A cochain isomorphism identifies the two Koszul towers and their Milnor cocones. -/
+private def sw341_11_completionIso {A : Type} [CommRing A]
+    (t : A) {K L : CochainComplex (ModuleCat.{0} A) ℤ} (e : K ≅ L) :
+    derivedElemCompletion t K ≅ derivedElemCompletion t L := by
+  let level (m : ℕ) : derivedElemStage t K m ≅ derivedElemStage t L m :=
+    sw341_11_coneIso _ _ e (by
+      simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id])
+  have step (m : ℕ) : derivedElemStep t K m ≫ (level m).hom =
+      (level (m + 1)).hom ≫ derivedElemStep t L m := by
+    rw [derivedElemStep_def, derivedElemStep_def]
+    dsimp only [level, sw341_11_coneIso, derivedElemStage]
+    rw [← mappingCone.map_comp, ← mappingCone.map_comp]
+    congr 1
+    simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
+  let prod := Pi.mapIso level
+  refine (shiftFunctor _ (-1 : ℤ)).mapIso
+    (sw341_11_coneIso (derivedElemOneMinusShift t K) (derivedElemOneMinusShift t L) prod ?_)
+  apply Pi.hom_ext
+  intro m
+  rw [Category.assoc, Pi.mapIso_hom_π, ← Category.assoc, derivedElemOneMinusShift_π,
+    Preadditive.sub_comp, Category.assoc, step, Category.assoc, derivedElemOneMinusShift_π,
+    Preadditive.comp_sub, Pi.mapIso_hom_π, Pi.mapIso_hom_π_assoc]
+
+end CompletionTransport
+
+section ResidueRing
+
+/-- Identify the two residue rings compatibly with their maps from the global disc. -/
+private theorem sw341_11_residueEquiv (w : HeightOneSpectrum (𝓞 H))
+    (q : S →+* (𝓞 H ⧸ w.asIdeal))
+    (hq : q = (Ideal.Quotient.mk w.asIdeal).comp PowerSeries.constantCoeff) :
+    ∃ e : specialResidue w ≃+* (𝓞 H ⧸ w.asIdeal),
+      e.toRingHom.comp (Ideal.Quotient.mk (idealWH w)) = q := by
+  have hsurj : Function.Surjective q := by
+    rw [hq]
+    intro z
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective z
+    exact ⟨PowerSeries.C a, by rw [RingHom.comp_apply, PowerSeries.constantCoeff_C]⟩
+  have hker : RingHom.ker q = idealWH w := by
+    have hcompl := (discUnitMonoid_eq_compl_idealWH w).1
+    have hq' : (discUnitMonoid w : Set S) = ((RingHom.ker q : Ideal S) : Set S)ᶜ := by
+      ext f
+      simp only [discUnitMonoid, Submonoid.coe_comap, Set.mem_preimage, Ideal.mem_primeCompl_iff,
+        Set.mem_compl_iff, SetLike.mem_coe, RingHom.mem_ker, hq, RingHom.comp_apply,
+        Ideal.Quotient.eq_zero_iff_mem]
+    exact SetLike.coe_injective (compl_injective (hq'.symm.trans hcompl))
+  let e : (S ⧸ idealWH w) ≃+* (𝓞 H ⧸ w.asIdeal) :=
+    (Ideal.quotEquivOfEq hker.symm).trans (RingHom.quotientKerEquivOfSurjective hsurj)
+  refine ⟨e, RingHom.ext fun f => ?_⟩
+  show e (Ideal.Quotient.mk (idealWH w) f) = q f
+  dsimp only [e]
+  rw [RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    RingHom.quotientKerEquivOfSurjective_apply_mk]
+
+end ResidueRing
+
 /-- Paper: Complete IV.2.5.2, p. 425. In local degree greater than one,
 the completed affine line has nonzero residue cohomology in every positive
 even degree, so perfection is a genuine restriction. -/
@@ -628,7 +707,48 @@ theorem affineLine_residue (x : PlaceIndex F H)
       ((adamsComplexExtFunctor G).obj R))
     (∀ m : ℕ, 0 < m → Nontrivial ((DerivedCategory.homologyFunctor
       (ModuleCat.{0} (𝓞 H ⧸ x.w.asIdeal)) (2 * (m : ℤ))).obj ((bc q).obj K))) ∧
-      ¬ StacksDraft.Perfect.IsPerfect K := by sorry
+      ¬ StacksDraft.Perfect.IsPerfect K := by
+  intro q R K
+  let q₀ := Ideal.Quotient.mk (idealWH x.w)
+  obtain ⟨e, he⟩ := sw341_11_residueEquiv x.w q rfl
+  let p : (affineLineAlgebra H).obj ≅ R :=
+    CommAlgCat.isoMk (MvPolynomial.uniqueAlgEquiv (𝓞 H) (Fin 1))
+  let C := deformedDeRhamAffine G (affineLineAlgebra H)
+  let eC : C ≅ K := DerivedCategory.Q.mapIso
+    (sw341_11_completionIso PowerSeries.X ((adamsComplexExtFunctor G).mapIso p))
+  let eK : (bc e.toRingHom).obj ((bc q₀).obj C) ≅ (bc q).obj K :=
+    (baseChangeComp q₀ e.toRingHom).app C ≪≫
+      eqToIso (congrArg (fun f => (bc f).obj C) he) ≪≫ (bc q).mapIso eC
+  have h (m : ℕ) (hm : 0 < m) :
+      Nontrivial ((DerivedCategory.homologyFunctor
+        (ModuleCat.{0} (𝓞 H ⧸ x.w.asIdeal)) (2 * (m : ℤ))).obj ((bc q).obj K)) := by
+    rw [← not_subsingleton_iff_nontrivial, ← ModuleCat.isZero_iff_subsingleton]
+    intro hz
+    apply deformedDeRham_affineLine_higher G x.liesOver degree m hm
+    let N := (bc q₀).obj C
+    let H₀ := DerivedCategory.homologyFunctor (ModuleCat.{0} (specialResidue x.w)) (2 * (m : ℤ))
+    let H₁ := DerivedCategory.homologyFunctor (ModuleCat.{0} (𝓞 H ⧸ x.w.asIdeal)) (2 * (m : ℤ))
+    let res := ModuleCat.restrictScalars e.symm.toRingHom
+    let ι := RingHom.id (𝓞 H ⧸ x.w.asIdeal)
+    let resIso : res.mapDerivedCategory.obj N ≅ (bc e.toRingHom).obj N :=
+      (CochainComplex.DerivedExtensionScalars.totalDerivedExtensionScalarsId.{0, 0} _).app
+        (res.mapDerivedCategory.obj N) ≪≫
+        (StacksDraft.DerivedRingIso.derivedExtensionScalarsRestrictIso
+          e.toRingHom e.symm.toRingHom e.symm_apply_apply e.apply_symm_apply ι).app N
+    have hz' : IsZero (res.obj (H₀.obj N)) := hz.of_iso
+      (((res.mapDerivedCategoryHomologyIso (2 * (m : ℤ))).app N).symm ≪≫
+        H₁.mapIso (resIso ≪≫ eK))
+    have hs := ModuleCat.isZero_iff_subsingleton.mp hz'
+    exact ModuleCat.isZero_iff_subsingleton.mpr hs
+  refine ⟨h, fun hp => ?_⟩
+  obtain ⟨P, _, b, _, hPb, _, _, ⟨eP⟩⟩ :=
+    StacksDraft.Perfect.isPerfect_derivedExtensionScalars q K hp
+  let m := b.toNat + 1
+  have hb : b < 2 * (m : ℤ) := by omega
+  have hP := DerivedCategory.isZero_of_isLE (DerivedCategory.Q.obj P) b _ hb
+  have hz := hP.of_iso ((DerivedCategory.homologyFunctor _ _).mapIso eP)
+  exact (not_subsingleton_iff_nontrivial.mpr (h m (Nat.zero_lt_succ _)))
+    (ModuleCat.isZero_iff_subsingleton.mp hz)
 
 /-- Paper: Complete IV.2.5.2, p. 424. Joint test at the point, structure
 coefficients, operators with nonzero higher factorial terms, and invertible

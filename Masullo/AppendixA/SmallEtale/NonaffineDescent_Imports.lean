@@ -1,3 +1,13 @@
 module
 
+public import Masullo.PartI.Chapter3.EtaleDescent.Sheaves.FormsAcyclic
+public import StacksFrontier.Algebra.Homology.DerivedCategory.KInjective.AdjointAndProducts
+public import StacksFrontier.Algebra.Homology.DerivedCategory.RightDerivedFunctorInjective.Leray
+public import StacksFrontier.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlusResolution
+public import StacksFrontier.CategoryTheory.Sites.Cohomology.Acyclicity.TotallyAcyclicGlobalSections
+public import StacksFrontier.CategoryTheory.Sites.Cohomology.HigherDirectImage.InjectiveModuleSheafAcyclicityAtMorphismUniverse
+public import StacksFrontier.CategoryTheory.Sites.Modules.ModuleSheavesAsConstantRingModules
+public import StacksFrontier.Homology.DerivedComplete.LeftOrthogonal
+public import StacksFrontier.Homology.DerivedComplete.PrincipalRecurrence
+
 /-! Proof-only imports for inherited descent on an open with an étale chart. -/

@@ -38,18 +38,18 @@ Page numbers refer to the complete manuscript. Earlier references lead to Lean c
 
 | Number | Page | Item | Earlier result |
 |---|---:|---|---|
-| <a id="r-b-5-1-1"></a>B.5.1.1 | 613 | Proposition · Fano type and simple connectedness | — |
-| <a id="r-b-5-2-1"></a>B.5.2.1 | 614 | Theorem · Conditional toricity of the geometric generic fibre | — |
-| <a id="r-b-5-2-2"></a>B.5.2.2 | 614 | Example | — |
-| <a id="r-b-5-2-3"></a>B.5.2.3 | 614 | Example | — |
+| <a id="r-b-5-1-1"></a>B.5.1.1 | 613 | Proposition · Fano type and simple connectedness · [Lean](#lean-r-b-5-1-1) | — |
+| <a id="r-b-5-2-1"></a>B.5.2.1 | 614 | Theorem · Conditional toricity of the geometric generic fibre · [Lean](#lean-r-b-5-2-1) | — |
+| <a id="r-b-5-2-2"></a>B.5.2.2 | 614 | Example · [Lean](#lean-r-b-5-2-2) | — |
+| <a id="r-b-5-2-3"></a>B.5.2.3 | 614 | Example · [Lean](#lean-r-b-5-2-3) | — |
 ## The field bound for a torus action
 
 | Number | Page | Item | Earlier result |
 |---|---:|---|---|
-| <a id="r-b-6-1-1"></a>B.6.1.1 | 616 | Lemma · Quadratic extensions outside $L^{\mathrm{cyc}}$ | — |
-| <a id="r-b-6-2-1"></a>B.6.2.1 | 616 | Theorem · The field requirements of (Q1) and (Q4) fail for a common invariant torus | — |
-| <a id="r-b-6-3-1"></a>B.6.3.1 | 617 | Proposition · A rigid boundary gives a common invariant torus | — |
-| <a id="r-b-6-3-2"></a>B.6.3.2 | 618 | Example | — |
+| <a id="r-b-6-1-1"></a>B.6.1.1 | 616 | Lemma · Quadratic extensions outside $L^{\mathrm{cyc}}$ · [Lean](#lean-r-b-6-1-1) | — |
+| <a id="r-b-6-2-1"></a>B.6.2.1 | 616 | Theorem · The field requirements of (Q1) and (Q4) fail for a common invariant torus · [Lean](#lean-r-b-6-2-1) | — |
+| <a id="r-b-6-3-1"></a>B.6.3.1 | 617 | Proposition · A rigid boundary gives a common invariant torus · [Lean](#lean-r-b-6-3-1) | — |
+| <a id="r-b-6-3-2"></a>B.6.3.2 | 618 | Example · [Lean](#lean-r-b-6-3-2) | — |
 
 ## Direct Lean citations
 
@@ -168,9 +168,12 @@ The declaration index groups theorems by the paper, kind and number in their cit
 |---|---|
 | [`AppendixB.chebotarev_geomFrob_dense`](../../Masullo/AppendixB/CohomologyDetection.lean#L57) | No gap found |
 | [`AppendixB.etaleCoh_psiPullback_eq_geomFrob`](../../Masullo/AppendixB/CohomologyDetection.lean#L841) | No gap found |
-| [`AppendixB.etaleCoh_galoisAction_abelian`](../../Masullo/AppendixB/CohomologyDetection.lean#L857) | No gap found |
-| [`AppendixB.etaleCoh_psiPullback_pure`](../../Masullo/AppendixB/CohomologyDetection.lean#L880) | No gap found |
-| [`AppendixB.frobenius_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2134) | Depends on a gap |
+| [`AppendixB.etaleCoh_galoisAction_abelian`](../../Masullo/AppendixB/CohomologyDetection.lean#L866) | No gap found |
+| [`AppendixB.etaleCoh_psiPullback_pure`](../../Masullo/AppendixB/CohomologyDetection.lean#L889) | No gap found |
+| [`AppendixB.frobenius_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2308) | Depends on a gap |
+| [`AppendixB.exists_isGeomFrobGaloisMap`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L379) | No gap found |
+| [`AppendixB.geomSpecialFiberEndo_comp_inv_isPowerFrobenius`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L392) | No gap found |
+| [`AppendixB.CohomologyRealization.specialPullback_geomFrob_eq_specialFrob`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L1152) | No gap found |
 
 <a id="lean-r-b-4-2-1"></a>
 ### [B.4.2.1](B.md#r-b-4-2-1)
@@ -178,29 +181,35 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`AppendixB.globalCFT_unramified_abelian_factorsThrough_narrowClassGroup`](../../Masullo/AppendixB/CohomologyDetection.lean#L363) | No gap found |
-| [`AppendixB.diagonalHodgeNumbers_of_noCMSubfield`](../../Masullo/AppendixB/CohomologyDetection.lean#L1105) | No gap found |
-| [`AppendixB.hodge_vanishing_of_jointInputs`](../../Masullo/AppendixB/CohomologyDetection.lean#L1166) | No gap found |
-| [`AppendixB.oddEtaleCoh_subsingleton_of_noCMSubfield`](../../Masullo/AppendixB/CohomologyDetection.lean#L1207) | No gap found |
-| [`AppendixB.evenTwistedEtaleCoh_factorsThrough_narrowClassGroup`](../../Masullo/AppendixB/CohomologyDetection.lean#L1222) | No gap found |
-| [`AppendixB.bettiCoh_spanned_by_cycles_over_narrowHilbert`](../../Masullo/AppendixB/CohomologyDetection.lean#L1268) | No gap found |
-| [`AppendixB.untwisted_action_scalar_on_narrowHilbert`](../../Masullo/AppendixB/CohomologyDetection.lean#L1316) | No gap found |
-| [`AppendixB.jointGeometricInputs_rat_witness`](../../Masullo/AppendixB/CohomologyDetection.lean#L1840) | Open here |
-| [`AppendixB.abelian_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2082) | No gap found |
-| [`AppendixB.cyclotomic_ramification_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2186) | No gap found |
-| [`AppendixB.factorsThroughNarrowClassGroup_iff_fixingSubgroup_le_ker`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L613) | No gap found |
+| [`AppendixB.tatePowerQuotient_apply`](../../Masullo/AppendixB/CohomologyDetection.lean#L1130) | No gap found |
+| [`AppendixB.HasNormInfinityType.exists_rayClassField_le_ker`](../../Masullo/AppendixB/CohomologyDetection.lean#L1136) | No gap found |
+| [`AppendixB.HasNormInfinityType.tatePowerQuotient_finiteOrder`](../../Masullo/AppendixB/CohomologyDetection.lean#L1206) | No gap found |
+| [`AppendixB.PadicHodgeTheory.abelian_deRham_noCM_constituents`](../../Masullo/AppendixB/CohomologyDetection.lean#L1222) | No gap found |
+| [`AppendixB.diagonalHodgeNumbers_of_noCMSubfield`](../../Masullo/AppendixB/CohomologyDetection.lean#L1260) | No gap found |
+| [`AppendixB.hodge_vanishing_of_jointInputs`](../../Masullo/AppendixB/CohomologyDetection.lean#L1321) | No gap found |
+| [`AppendixB.hodge_vanishing_of_noCMSubfield`](../../Masullo/AppendixB/CohomologyDetection.lean#L1340) | Open here |
+| [`AppendixB.oddEtaleCoh_subsingleton_of_noCMSubfield`](../../Masullo/AppendixB/CohomologyDetection.lean#L1381) | No gap found |
+| [`AppendixB.evenTwistedEtaleCoh_factorsThrough_narrowClassGroup`](../../Masullo/AppendixB/CohomologyDetection.lean#L1396) | No gap found |
+| [`AppendixB.bettiCoh_spanned_by_cycles_over_narrowHilbert`](../../Masullo/AppendixB/CohomologyDetection.lean#L1442) | No gap found |
+| [`AppendixB.untwisted_action_scalar_on_narrowHilbert`](../../Masullo/AppendixB/CohomologyDetection.lean#L1490) | No gap found |
+| [`AppendixB.jointGeometricInputs_rat_witness`](../../Masullo/AppendixB/CohomologyDetection.lean#L2014) | Open here |
+| [`AppendixB.abelian_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2256) | No gap found |
+| [`AppendixB.cyclotomic_ramification_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2360) | No gap found |
+| [`AppendixB.hasNormInfinityType_cyclotomic`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L664) | No gap found |
+| [`AppendixB.factorsThroughNarrowClassGroup_iff_fixingSubgroup_le_ker`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L836) | No gap found |
 
 <a id="lean-r-b-4-2-2"></a>
 ### [B.4.2.2](B.md#r-b-4-2-2)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`AppendixB.realQuadraticTwo_numberField`](../../Masullo/AppendixB/CohomologyDetection.lean#L1379) | No gap found |
-| [`AppendixB.realQuadraticTwo_degree`](../../Masullo/AppendixB/CohomologyDetection.lean#L1387) | No gap found |
-| [`AppendixB.realQuadraticTwo_classGroup_and_narrowClassGroup_trivial`](../../Masullo/AppendixB/CohomologyDetection.lean#L1529) | No gap found |
-| [`AppendixB.realQuadraticTwo_etaleCoh_directSum_tateTwist`](../../Masullo/AppendixB/CohomologyDetection.lean#L1588) | No gap found |
-| [`AppendixB.realQuadraticTwo_surface_bettiH2_spanned_by_divisors`](../../Masullo/AppendixB/CohomologyDetection.lean#L1619) | No gap found |
-| [`AppendixB.surface_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2048) | Open here |
-| [`AppendixB.CohomologyRealization.cycleMapBetti_transfer`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L851) | No gap found |
+| [`AppendixB.realQuadraticTwo_numberField`](../../Masullo/AppendixB/CohomologyDetection.lean#L1553) | No gap found |
+| [`AppendixB.realQuadraticTwo_degree`](../../Masullo/AppendixB/CohomologyDetection.lean#L1561) | No gap found |
+| [`AppendixB.realQuadraticTwo_classGroup_and_narrowClassGroup_trivial`](../../Masullo/AppendixB/CohomologyDetection.lean#L1703) | No gap found |
+| [`AppendixB.realQuadraticTwo_etaleCoh_directSum_tateTwist`](../../Masullo/AppendixB/CohomologyDetection.lean#L1762) | No gap found |
+| [`AppendixB.realQuadraticTwo_surface_bettiH2_spanned_by_divisors`](../../Masullo/AppendixB/CohomologyDetection.lean#L1793) | No gap found |
+| [`AppendixB.surface_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2222) | Open here |
+| [`AppendixB.CohomologyRealization.cycleMapBetti_transfer`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L1118) | No gap found |
 
 <a id="lean-r-b-4-2-3"></a>
 ### [B.4.2.3](B.md#r-b-4-2-3)
@@ -212,8 +221,128 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`AppendixB.cmThreeTorsionField_containsCMSubfield`](../../Masullo/AppendixB/CohomologyCMExample.lean#L151) | No gap found |
 | [`AppendixB.cmSurfaceIntersectionMatrix_det`](../../Masullo/AppendixB/CohomologyCMExample.lean#L198) | No gap found |
 | [`AppendixB.periodicField_le_maxAbelian`](../../Masullo/AppendixB/CohomologyDetection.lean#L820) | No gap found |
-| [`AppendixB.cmEllipticSquare_fullLambda_nonDiagonal_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L1669) | Open here |
-| [`AppendixB.periodicField_le_product_of_invariantSection`](../../Masullo/AppendixB/CohomologyDetection.lean#L1745) | No gap found |
-| [`AppendixB.product_realizes_questionQ4_of_invariantSection`](../../Masullo/AppendixB/CohomologyDetection.lean#L1798) | No gap found |
-| [`AppendixB.product_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2411) | No gap found |
-| [`AppendixB.exists_fullLambdaProductStructure`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L271) | No gap found |
+| [`AppendixB.cmEllipticSquare_fullLambda_nonDiagonal_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L1843) | Open here |
+| [`AppendixB.periodicField_le_product_of_invariantSection`](../../Masullo/AppendixB/CohomologyDetection.lean#L1919) | No gap found |
+| [`AppendixB.product_realizes_questionQ4_of_invariantSection`](../../Masullo/AppendixB/CohomologyDetection.lean#L1972) | No gap found |
+| [`AppendixB.product_example`](../../Masullo/AppendixB/CohomologyDetection.lean#L2585) | No gap found |
+| [`AppendixB.exists_fullLambdaProductStructure`](../../Masullo/AppendixB/CohomologyInterfaces.lean#L452) | No gap found |
+
+<a id="lean-r-b-5-1-1"></a>
+### [B.5.1.1](B.md#r-b-5-1-1)
+
+| Lean declaration | Dependency scan |
+|---|---|
+| [`AppendixB.IsFanoType.isRationallyConnected`](../../Masullo/AppendixB/Toricity.lean#L415) | Open here |
+| [`AppendixB.IsFanoType.isEtaleSimplyConnected`](../../Masullo/AppendixB/Toricity.lean#L429) | Open here |
+| [`AppendixB.projectiveLine_positivity`](../../Masullo/AppendixB/Toricity.lean#L600) | Open here |
+| [`AppendixB.isFanoType_of_euler_ne_zero`](../../Masullo/AppendixB/Toricity.lean#L2446) | Open here |
+| [`AppendixB.isRationallyConnected_of_euler_ne_zero`](../../Masullo/AppendixB/Toricity.lean#L2452) | Depends on a gap |
+| [`AppendixB.isEtaleSimplyConnected_of_euler_ne_zero`](../../Masullo/AppendixB/Toricity.lean#L2461) | Depends on a gap |
+| [`AppendixB.euler_eq_one_of_hasDiagonalHodge`](../../Masullo/AppendixB/Toricity.lean#L2470) | No gap found |
+| [`AppendixB.positivity_of_hasDiagonalHodge`](../../Masullo/AppendixB/Toricity.lean#L2490) | Depends on a gap |
+| [`AppendixB.genericJoint`](../../Masullo/AppendixB/Toricity.lean#L5969) | Depends on a gap |
+
+<a id="lean-r-b-5-2-1"></a>
+### [B.5.2.1](B.md#r-b-5-2-1)
+
+| Lean declaration | Dependency scan |
+|---|---|
+| [`AppendixB.IsToric.structureSheafEuler_eq_one`](../../Masullo/AppendixB/Toricity.lean#L494) | Open here |
+| [`AppendixB.awzInDimension_two`](../../Masullo/AppendixB/Toricity.lean#L580) | Open here |
+| [`AppendixB.projectiveLine_positivity`](../../Masullo/AppendixB/Toricity.lean#L600) | Open here |
+| [`AppendixB.existsUnique_isCupProduct`](../../Masullo/AppendixB/Toricity.lean#L1002) | No gap found |
+| [`AppendixB.ToricStructure.isCohomologyGeneratedBy`](../../Masullo/AppendixB/Toricity.lean#L1067) | Open here |
+| [`AppendixB.isToric_of_isEtaleSimplyConnected`](../../Masullo/AppendixB/Toricity.lean#L2515) | Open here |
+| [`AppendixB.euler_ne_zero_of_isToric`](../../Masullo/AppendixB/Toricity.lean#L2524) | Depends on a gap |
+| [`AppendixB.isToric_iff_euler_ne_zero`](../../Masullo/AppendixB/Toricity.lean#L2538) | Depends on a gap |
+| [`AppendixB.euler_ne_zero_iff_isEtaleSimplyConnected`](../../Masullo/AppendixB/Toricity.lean#L2549) | Depends on a gap |
+| [`AppendixB.toricity_of_dim_le_two`](../../Masullo/AppendixB/Toricity.lean#L2559) | Depends on a gap |
+| [`AppendixB.isToric_of_noCMSubfield`](../../Masullo/AppendixB/Toricity.lean#L2572) | Depends on a gap |
+| [`AppendixB.betti_generated_of_noCMSubfield`](../../Masullo/AppendixB/Toricity.lean#L2593) | Depends on a gap |
+| [`AppendixB.concreteJoint`](../../Masullo/AppendixB/Toricity.lean#L5526) | Depends on a gap |
+| [`AppendixB.genericJoint`](../../Masullo/AppendixB/Toricity.lean#L5969) | Depends on a gap |
+
+<a id="lean-r-b-5-2-2"></a>
+### [B.5.2.2](B.md#r-b-5-2-2)
+
+| Lean declaration | Dependency scan |
+|---|---|
+| [`AppendixB.powerRingHom_single`](../../Masullo/AppendixB/Toricity.lean#L2667) | No gap found |
+| [`AppendixB.nonempty_hirzebruchModel`](../../Masullo/AppendixB/Toricity.lean#L3141) | No gap found |
+| [`AppendixB.HirzebruchModel.existsUnique_iso`](../../Masullo/AppendixB/Toricity.lean#L3631) | No gap found |
+| [`AppendixB.HirzebruchModel.smooth_projective`](../../Masullo/AppendixB/Toricity.lean#L4200) | No gap found |
+| [`AppendixB.HirzebruchModel.isToric`](../../Masullo/AppendixB/Toricity.lean#L4207) | Open here |
+| [`AppendixB.HirzebruchModel.exists_fullLambda`](../../Masullo/AppendixB/Toricity.lean#L4213) | No gap found |
+| [`AppendixB.HirzebruchModel.cohomologyRing`](../../Masullo/AppendixB/Toricity.lean#L4289) | Open here |
+| [`AppendixB.HirzebruchModel.anticanonical_degree`](../../Masullo/AppendixB/Toricity.lean#L4319) | Open here |
+| [`AppendixB.HirzebruchModel.not_isFanoVariety`](../../Masullo/AppendixB/Toricity.lean#L5290) | No gap found |
+| [`AppendixB.exists_hasDiagonalHodge_not_isFanoVariety`](../../Masullo/AppendixB/Toricity.lean#L5424) | Depends on a gap |
+| [`AppendixB.genericJoint`](../../Masullo/AppendixB/Toricity.lean#L5969) | Depends on a gap |
+
+<a id="lean-r-b-5-2-3"></a>
+### [B.5.2.3](B.md#r-b-5-2-3)
+
+| Lean declaration | Dependency scan |
+|---|---|
+| [`AppendixB.exists_isInGeneralPosition`](../../Masullo/AppendixB/Toricity.lean#L6306) | No gap found |
+| [`AppendixB.frameJoint`](../../Masullo/AppendixB/Toricity.lean#L6312) | No gap found |
+| [`AppendixB.blowUpFourPoints_smooth_projective`](../../Masullo/AppendixB/Toricity.lean#L6330) | Open here |
+| [`AppendixB.blowUpFourPoints_isEtaleSimplyConnected`](../../Masullo/AppendixB/Toricity.lean#L6337) | Open here |
+| [`AppendixB.blowUpFourPoints_simplyConnected`](../../Masullo/AppendixB/Toricity.lean#L6343) | Open here |
+| [`AppendixB.blowUpFourPoints_isCohomologyGeneratedBy`](../../Masullo/AppendixB/Toricity.lean#L6350) | Open here |
+| [`AppendixB.blowUpFourPoints_not_isToric`](../../Masullo/AppendixB/Toricity.lean#L6362) | Open here |
+| [`AppendixB.blowUpFourPoints_not_geomGenericFiber`](../../Masullo/AppendixB/Toricity.lean#L6367) | Depends on a gap |
+
+<a id="lean-r-b-6-1-1"></a>
+### [B.6.1.1](B.md#r-b-6-1-1)
+
+| Lean declaration | Dependency scan |
+|---|---|
+| [`AppendixB.TorusFieldBound.splitsAtRealPlaces_def`](../../Masullo/AppendixB/TorusFieldBound.lean#L69) | No gap found |
+| [`AppendixB.TorusFieldBound.splitsAtRealPlaces_bot`](../../Masullo/AppendixB/TorusFieldBound.lean#L74) | No gap found |
+| [`AppendixB.TorusFieldBound.exists_infinitely_many_quadratic_outside_cyclotomic`](../../Masullo/AppendixB/TorusFieldBound.lean#L658) | No gap found |
+| [`AppendixB.TorusFieldBound.exists_numberField_one_lt_finrank`](../../Masullo/AppendixB/TorusFieldBound.lean#L685) | No gap found |
+| [`AppendixB.TorusFieldBound.quadratic_joint_witness`](../../Masullo/AppendixB/TorusFieldBound.lean#L3150) | No gap found |
+
+<a id="lean-r-b-6-2-1"></a>
+### [B.6.2.1](B.md#r-b-6-2-1)
+
+| Lean declaration | Dependency scan |
+|---|---|
+| [`AppendixB.TorusFieldBound.TorusEmbedding.stable_def`](../../Masullo/AppendixB/TorusFieldBound.lean#L803) | No gap found |
+| [`AppendixB.TorusFieldBound.hasCommonInvariantTorus_def`](../../Masullo/AppendixB/TorusFieldBound.lean#L911) | No gap found |
+| [`AppendixB.TorusFieldBound.questionQ1_iff_exists_levelwise`](../../Masullo/AppendixB/TorusFieldBound.lean#L1022) | No gap found |
+| [`AppendixB.TorusFieldBound.levelwise_witness`](../../Masullo/AppendixB/TorusFieldBound.lean#L1028) | No gap found |
+| [`AppendixB.TorusFieldBound.torus_periodicField_le_cyclotomic`](../../Masullo/AppendixB/TorusFieldBound.lean#L2050) | Open here |
+| [`AppendixB.TorusFieldBound.torus_missing_quadratic_extensions`](../../Masullo/AppendixB/TorusFieldBound.lean#L2060) | Depends on a gap |
+| [`AppendixB.TorusFieldBound.torus_fails_levelwiseFieldRequirementQ1`](../../Masullo/AppendixB/TorusFieldBound.lean#L2074) | Depends on a gap |
+| [`AppendixB.TorusFieldBound.torus_not_realizes_maxAbelian`](../../Masullo/AppendixB/TorusFieldBound.lean#L2094) | Depends on a gap |
+| [`AppendixB.TorusFieldBound.hasCommonInvariantTorus_witness`](../../Masullo/AppendixB/TorusFieldBound.lean#L2109) | No gap found |
+| [`AppendixB.TorusFieldBound.projectiveLine_joint_witness`](../../Masullo/AppendixB/TorusFieldBound.lean#L2133) | No gap found |
+
+<a id="lean-r-b-6-3-1"></a>
+### [B.6.3.1](B.md#r-b-6-3-1)
+
+| Lean declaration | Dependency scan |
+|---|---|
+| [`AppendixB.TorusFieldBound.powerTranslateHom_single`](../../Masullo/AppendixB/TorusFieldBound.lean#L747) | No gap found |
+| [`AppendixB.TorusFieldBound.hasCommonInvariantTorus_of_splitToric`](../../Masullo/AppendixB/TorusFieldBound.lean#L920) | No gap found |
+| [`AppendixB.TorusFieldBound.linearlyEquivalent_def`](../../Masullo/AppendixB/TorusFieldBound.lean#L949) | No gap found |
+| [`AppendixB.TorusFieldBound.isRigidDivisor_def`](../../Masullo/AppendixB/TorusFieldBound.lean#L964) | No gap found |
+| [`AppendixB.TorusFieldBound.isWeilDivisor_primeDivisor`](../../Masullo/AppendixB/TorusFieldBound.lean#L977) | No gap found |
+| [`AppendixB.TorusFieldBound.TorusEmbedding.isBoundaryPrimeDivisor_def`](../../Masullo/AppendixB/TorusFieldBound.lean#L998) | No gap found |
+| [`AppendixB.TorusFieldBound.powerTranslateSpec_def`](../../Masullo/AppendixB/TorusFieldBound.lean#L2162) | No gap found |
+| [`AppendixB.TorusFieldBound.rigid_boundary_psi_eq_powerTranslate`](../../Masullo/AppendixB/TorusFieldBound.lean#L2169) | Open here |
+| [`AppendixB.TorusFieldBound.rigid_boundary_torus_stable`](../../Masullo/AppendixB/TorusFieldBound.lean#L2545) | Depends on a gap |
+| [`AppendixB.TorusFieldBound.rigid_boundary_periodicField_le_cyclotomic_of_norm_two`](../../Masullo/AppendixB/TorusFieldBound.lean#L2569) | Open here |
+| [`AppendixB.TorusFieldBound.rigid_boundary_periodicField_le_cyclotomic`](../../Masullo/AppendixB/TorusFieldBound.lean#L2586) | Depends on a gap |
+
+<a id="lean-r-b-6-3-2"></a>
+### [B.6.3.2](B.md#r-b-6-3-2)
+
+| Lean declaration | Dependency scan |
+|---|---|
+| [`AppendixB.TorusFieldBound.isRigidDivisor_of_selfIntersection`](../../Masullo/AppendixB/TorusFieldBound.lean#L2864) | No gap found |
+| [`AppendixB.TorusFieldBound.hexagon_periodicField_bound`](../../Masullo/AppendixB/TorusFieldBound.lean#L2921) | Depends on a gap |
+| [`AppendixB.TorusFieldBound.hexagon_joint_witness`](../../Masullo/AppendixB/TorusFieldBound.lean#L2985) | Open here |
+| [`AppendixB.TorusFieldBound.hexagon_all_lifts`](../../Masullo/AppendixB/TorusFieldBound.lean#L3120) | Depends on a gap |

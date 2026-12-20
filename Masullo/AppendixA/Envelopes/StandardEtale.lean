@@ -632,6 +632,65 @@ theorem zero_target [Subsingleton R] (V : Presentation A R)
     rw [V.generates]
     exact (Ideal.eq_top_iff_one _).mpr (Subsingleton.elim _ _)) m N
 
+section hk2_zero_complex
+
+private theorem hk2_quasiIso_of_isZero {K L : CochainComplex (ModuleCat.{0} S) ℕ}
+    (hK : ∀ i, Limits.IsZero (K.X i)) (hL : ∀ i, Limits.IsZero (L.X i)) (f : K ⟶ L) :
+    QuasiIso f := by
+  rw [quasiIso_iff]
+  intro i
+  rw [quasiIsoAt_iff_isIso_homologyMap]
+  have h1 : Limits.IsZero (K.homology i) := by
+    rw [← HomologicalComplex.exactAt_iff_isZero_homology]
+    exact ShortComplex.exact_of_isZero_X₂ _ (hK i)
+  have h2 : Limits.IsZero (L.homology i) := by
+    rw [← HomologicalComplex.exactAt_iff_isZero_homology]
+    exact ShortComplex.exact_of_isZero_X₂ _ (hL i)
+  exact h1.isIso h2 _
+
+private theorem hk2_completedModule_subsingleton (V : Presentation A R)
+    (hlev : ∀ m N : ℕ+, V.level m N = ⊤) : Subsingleton V.completedModule := by
+  refine ⟨fun x y ↦ Subtype.ext (funext fun n ↦ ?_)⟩
+  have hn : V.level (n+1) (n+1) = ⊤ := hlev ⟨n+1, n.succ_pos⟩ ⟨n+1, n.succ_pos⟩
+  have : Subsingleton (V.mixedSpan ⧸ V.level (n+1) (n+1)) :=
+    Submodule.Quotient.subsingleton_iff.mpr hn
+  exact Subsingleton.elim _ _
+
+end hk2_zero_complex
+
+/-- Paper: Complete Proposition A.3.3.15, p. 477. Companion of `comparison` for the zero algebra
+`R = 0` (a standard étale algebra with `α` nilpotent modulo `P`). There the two equations generate
+the unit ideal, so no framed presentation exists (`FramedPresentation.regular` fails) and
+`comparison` carries `[Nontrivial R]`. The augmented presentation still exists with the specified
+equations and augmentation, all its finite-level coefficient quotients vanish by `zero_target`,
+and every map between the two complexes, which have zero terms, is a quasi-isomorphism. -/
+theorem comparison_of_subsingleton [Subsingleton R] (hp : p.Monic)
+    (hunit : IsUnit (algebraMap (AdjoinRoot p) R (AdjoinRoot.mk p p.derivative)))
+    (g : Chart S R d) (_hg : ∀ b, g.map b = algebraMap B R b) :
+    ∃ (V : Presentation A R) (t : ∀ i : Fin (d+2), V.lambda.IsLine (MvPolynomial.X i)),
+      List.ofFn V.equation = equations p α ∧
+      V.ε Z = algebraMap (AdjoinRoot p) R (AdjoinRoot.root p) ∧
+      V.ε U * algebraMap (AdjoinRoot p) R a₀ = 1 ∧
+      (∀ b, V.ε (Graph.left d 2 b) = g.map b) ∧
+      (∀ m N : ℕ+, V.level m N = ⊤) ∧
+      ∃ j : g.complex ⟶ (⟨d+2, V, t⟩ : PolynomialPresentation R).complex, QuasiIso j := by
+  let V := stdPres p α hp hunit
+  let t : ∀ i : Fin (d+2), V.lambda.IsLine (MvPolynomial.X i) :=
+    (toric_polynomial (Fin (d+2))).choose_spec.2.2
+  have hlev : ∀ m N : ℕ+, V.level m N = ⊤ :=
+    zero_target p α V t (stdPres_equation p α hp hunit)
+  have hεleft (b : B) : V.ε (Graph.left d 2 b) = g.map b := (stdAug_left p α b).trans (_hg b).symm
+  refine ⟨V, t, stdPres_equation p α hp hunit, stdAug_Z p α, ?_, hεleft, hlev, 0, ?_⟩
+  · change stdAug p α U * _ = 1
+    rw [stdAug_U, mul_comm, IsLocalization.Away.mul_invSelf]
+  · have := hk2_completedModule_subsingleton p α V hlev
+    have hH : Subsingleton (AdicCompletion (hIdeal R) R) := Module.subsingleton R _
+    refine hk2_quasiIso_of_isZero (fun r ↦ ?_) (fun r ↦ ?_) 0
+    · exact ModuleCat.isZero_of_iff_subsingleton.mpr (inferInstance :
+        Subsingleton ((Fin r ↪o Fin d) → AdicCompletion (hIdeal R) R))
+    · exact ModuleCat.isZero_of_iff_subsingleton.mpr (inferInstance :
+        Subsingleton ((Fin r ↪o Fin (d+2)) → V.completedModule))
+
 /-- Paper: Complete Definition A.3.3.13, p. 476. Taking P(Z)=Z and α=1 recovers the nonzero
 polynomial line, with a unit derivative and two proper regular equations. -/
 theorem line_witness :

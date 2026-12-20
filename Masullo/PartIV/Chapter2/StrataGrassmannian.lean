@@ -1,6 +1,7 @@
 module
 
 public import Masullo.PartIV.Chapter2.ElementaryDivisors
+public import Masullo.PartIV.Chapter2.StrataGrassmannian_Lattices
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
@@ -61,6 +62,310 @@ private theorem completeDVR_expansion (K O : Type u) [Field K] [CommRing O] [IsD
 
 end DiscExpansionAux
 
+section RegularExpansion
+
+-- The principal-ideal form of adic completeness for the completed ring.
+private theorem rel343_15_completion_span_complete {A : Type u} [CommRing A] (p : A) :
+    IsAdicComplete (Ideal.span {algebraMap A (AdicCompletion (Ideal.span {p}) A) p})
+      (AdicCompletion (Ideal.span {p}) A) := by
+  simpa only [Ideal.map_span, Set.image_singleton] using
+    AdicCompletion.isAdicComplete_self (Ideal.span {p}) (Submodule.fg_span_singleton p)
+
+private theorem rel343_15_regular_expansion (C D : Type u) [CommRing C] [CommRing D]
+    (t : C) [IsAdicComplete (Ideal.span {t}) C]
+    (ht : IsLeftRegular t) (q : C →+* D) (hq : RingHom.ker q = Ideal.span {t})
+    (s : D →+* C) (hs : ∀ a, q (s a) = a) :
+    ∃ e : C ≃+* PowerSeries D, e t = PowerSeries.X ∧
+      ∀ a, e (s a) = PowerSeries.C a := by
+  have hsurj : Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp s) := by
+    intro y
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+    refine ⟨q x, Ideal.Quotient.eq.2 ?_⟩
+    rw [← hq, RingHom.mem_ker, map_sub, hs, sub_self]
+  obtain ⟨φ, hsur, hC, hX⟩ := MvPowerSeries.exists_surjective_ringHom_of_isAdicComplete
+    s hsurj (fun _ : Unit => t) (by rw [Set.range_const])
+  have hX' : φ (PowerSeries.X : PowerSeries D) = t := hX ()
+  have hqt : q t = 0 := by
+    apply RingHom.mem_ker.mp
+    rw [hq]
+    exact Ideal.mem_span_singleton_self t
+  have hconst (p : PowerSeries D) : q (φ p) = PowerSeries.constantCoeff p := by
+    obtain ⟨w, hw⟩ : PowerSeries.X ∣ p - PowerSeries.C (PowerSeries.constantCoeff p) := by
+      rw [PowerSeries.X_dvd_iff, map_sub, PowerSeries.constantCoeff_C, sub_self]
+    have he := congrArg (fun p => q (φ p)) hw
+    have hc (a : D) : q (φ (PowerSeries.C a)) = a :=
+      (congrArg q (RingHom.congr_fun hC a)).trans (hs a)
+    simp only [map_sub, map_mul, hX', hqt, hc, zero_mul] at he
+    exact sub_eq_zero.mp he
+  have hinj : Function.Injective φ := by
+    apply (injective_iff_map_eq_zero φ).2
+    intro p hp
+    apply PowerSeries.ext
+    intro n
+    induction n using Nat.strong_induction_on with
+    | ind n ih =>
+      obtain ⟨w, hw⟩ := PowerSeries.X_pow_dvd_iff.2 ih
+      have he := hp
+      rw [hw, map_mul, map_pow, hX'] at he
+      have hzero := (ht.pow n) (he.trans (mul_zero _).symm)
+      have hc : PowerSeries.coeff 0 w = 0 := by
+        rw [PowerSeries.coeff_zero_eq_constantCoeff, ← hconst, hzero, map_zero]
+      rw [hw, PowerSeries.coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, hc]
+      exact map_zero _ |>.symm
+  let e := (RingEquiv.ofBijective φ ⟨hinj, hsur⟩).symm
+  exact ⟨e, e.toEquiv.eq_symm_apply.1 hX'.symm,
+    fun a => e.toEquiv.eq_symm_apply.1 (RingHom.congr_fun hC a).symm⟩
+
+end RegularExpansion
+
+section LocalizedQuotient
+
+open Algebra.TensorProduct
+
+private theorem rel343_15_localized_weierstrass_quotient
+    (V B K W : Type u) [CommRing V] [CommRing B] [CommRing K] [CommRing W]
+    [Algebra V B] [Algebra V K] [Algebra B W] [Algebra K W] [Algebra V W]
+    [IsScalarTower V B W] [IsScalarTower V K W]
+    (a : V) [IsLocalization.Away (algebraMap V B a) W]
+    (L : Type u) [CommRing L] [Algebra (PowerSeries B) L]
+    [IsLocalization.Away (PowerSeries.C (algebraMap V B a)) L]
+    (I : Ideal V) [IsAdicComplete I V] [IsAdicComplete (I.map (algebraMap V B)) B]
+    {d e : PowerSeries V} {P : Polynomial V}
+    (h : d.IsWeierstrassFactorizationAt P e I) :
+    let dB := PowerSeries.map (algebraMap V B) d
+    let J := Ideal.span {dB}
+    let Q := PowerSeries V ⧸ Ideal.span {d}
+    ∃ b : (L ⧸ J.map (algebraMap (PowerSeries B) L)) ≃+* (W ⊗[K] (K ⊗[V] Q)),
+      ∀ x : B, b (Ideal.Quotient.mk _ (algebraMap (PowerSeries B) L (PowerSeries.C x))) =
+        algebraMap B W x ⊗ₜ[K] 1 := by
+  let f := algebraMap V B
+  let dB := PowerSeries.map f d
+  let aB := PowerSeries.C (f a)
+  let J := Ideal.span {dB}
+  let Q := PowerSeries V ⧸ Ideal.span {d}
+  let QB := PowerSeries B ⧸ J
+  let U := L ⧸ J.map (algebraMap (PowerSeries B) L)
+  have hB : dB.IsWeierstrassFactorizationAt (P.map f) (PowerSeries.map f e) (I.map f) := by
+    refine ⟨⟨h.isDistinguishedAt.toIsWeaklyEisensteinAt.map f,
+      h.isDistinguishedAt.monic.map f⟩, h.isUnit.map _, ?_⟩
+    change PowerSeries.map f d = _
+    rw [h.eq_mul, map_mul, Polynomial.polynomial_map_coe]
+  let bQ : B ⊗[V] Q ≃ₐ[B] QB :=
+    (Algebra.TensorProduct.congr AlgEquiv.refl h.algEquivQuotient.symm).trans
+      ((AdjoinRoot.algebraTensorAlgEquiv B P).trans hB.algEquivQuotient)
+  have htype : algebraMap B QB (f a) = Ideal.Quotient.mk J aB := rfl
+  have : IsLocalization.Away (algebraMap B QB (f a)) U := by
+    rw [htype]
+    exact IsLocalization.Away.quotient aB J
+  let l : U ≃ₐ[QB] QB ⊗[B] W := IsLocalization.algEquiv
+    (Submonoid.powers (algebraMap B QB (f a))) _ _
+  let t : QB ⊗[B] W ≃ₐ[B] (B ⊗[V] Q) ⊗[B] W :=
+    Algebra.TensorProduct.congr bQ.symm AlgEquiv.refl
+  let c := Algebra.TensorProduct.comm B (B ⊗[V] Q) W
+  let b₁ := Algebra.TensorProduct.cancelBaseChange V B B W Q
+  let b₂ := Algebra.TensorProduct.cancelBaseChange V K K W Q
+  refine ⟨l.toRingEquiv.trans (t.toRingEquiv.trans (c.toRingEquiv.trans
+    (b₁.toRingEquiv.trans b₂.symm.toRingEquiv))), fun x => ?_⟩
+  have hU : (Ideal.Quotient.mk _ (algebraMap (PowerSeries B) L (PowerSeries.C x)) : U) =
+      algebraMap QB U (algebraMap B QB x) := rfl
+  rw [hU]
+  change b₂.symm (b₁ (c (t (l (algebraMap QB U (algebraMap B QB x)))))) = _
+  rw [l.commutes]
+  change b₂.symm (b₁ (c (bQ.symm (algebraMap B QB x) ⊗ₜ[B] (1 : W)))) = _
+  rw [bQ.symm.commutes]
+  change b₂.symm (b₁ (c ((x ⊗ₜ[V] (1 : Q)) ⊗ₜ[B] (1 : W)))) = _
+  rw [Algebra.TensorProduct.comm_tmul, Algebra.TensorProduct.cancelBaseChange_tmul, Algebra.smul_def,
+    mul_one, Algebra.TensorProduct.cancelBaseChange_symm_tmul, Algebra.TensorProduct.one_def]
+
+end LocalizedQuotient
+
+section FamilyResidue
+
+variable {F H : Type u} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (G : IntegralModel c)
+variable {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+
+-- Adapted from ModuliDescent.complete_ringTower. Solve the telescope equation levelwise. Nilpotence gives uniqueness, so the solutions
+-- automatically commute with the transition maps.
+private theorem rel343_15_complete_ringTower {A : ℕ → Type*} [∀ n, CommRing (A n)]
+    {L : Type*} [CommRing L] {t : ∀ n, A (n + 1) →+* A n} {π : ∀ n, L →+* A n}
+    (l : TauCeti.IsRingTowerLimit t π) {I : Ideal L} (hI : I.FG)
+    (h : ∀ n, I ^ n ≤ RingHom.ker (π n)) : IsAdicComplete I L := by
+  have sep : IsHausdorff I L := by
+    refine ⟨fun x hx => l.ext fun n => ?_⟩
+    have hn := hx n
+    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top] at hn
+    rw [map_zero]
+    exact h n hn
+  refine (TauCeti.isAdicComplete_iff_isDerivedComplete_and_isHausdorff hI).mpr
+    ⟨TauCeti.isDerivedComplete_iff.mpr ?_, sep⟩
+  intro a ha
+  have hd (n : ℕ) : Function.Bijective (TauCeti.telescope (A n) (π n a)) := by
+    apply TauCeti.isDerivedComplete_span_singleton_iff.mp
+    apply TauCeti.IsDerivedComplete.of_pow_smul_eq_bot (k := n)
+    have hz : π n a ^ n = 0 := (map_pow _ _ _).symm.trans (h n (Ideal.pow_mem_pow ha n))
+    rw [Ideal.span_singleton_pow, hz, Ideal.span_singleton_zero, Submodule.bot_smul]
+  have natural (x : ℕ → L) (n : ℕ) :
+      TauCeti.telescope (A n) (π n a) (fun k => π n (x k)) =
+        fun k => π n (TauCeti.telescope L a x k) := by
+    funext k
+    simp only [TauCeti.telescope_apply, smul_eq_mul, map_sub, map_mul]
+  constructor
+  · intro x y e
+    exact funext fun k => l.ext fun n => congrFun ((hd n).1
+      ((natural x n).trans (by rw [e, natural]))) k
+  · intro y
+    choose z hz using fun n => (hd n).2 (fun k => π n (y k))
+    have compat (n : ℕ) : (fun k => t n (z (n + 1) k)) = z n := by
+      apply (hd n).1
+      rw [hz]
+      funext k
+      have e := congrArg (t n) (congrFun (hz (n + 1)) k)
+      simp only [TauCeti.telescope_apply, smul_eq_mul, map_sub, map_mul, l.τ_π] at e ⊢
+      exact e
+    refine ⟨fun k => l.lift (fun n => z n k) (fun n => congrFun (compat n) k),
+      funext fun k => l.ext fun n => ?_⟩
+    simpa only [TauCeti.telescope_apply, smul_eq_mul, map_sub, map_mul, l.π_lift]
+      using congrFun (hz n) k
+
+private theorem rel343_15_localCoeffRing_complete {g : Ground F H} {v : HeightOneSpectrum (𝓞 F)}
+    {w : HeightOneSpectrum (𝓞 H)} (s : LocalGround g v w) (R : Type*)
+    [CommRing R] [Algebra (𝓞 F) R] :
+    IsAdicComplete ((IsLocalRing.maximalIdeal (w.adicCompletionIntegers H)).map
+      (LocalCoeffRing.fromInt F H w R)) (LocalCoeffRing F H w R) := by
+  have fg : (IsLocalRing.maximalIdeal (w.adicCompletionIntegers H)).FG := by
+    rw [← localUniformizer_span_eq_maximalIdeal s _ (canonicalLocalUniformizer_irreducible v)]
+    exact Submodule.fg_span_singleton _
+  refine rel343_15_complete_ringTower (LocalCoeffRing.isRingTowerLimit F H w R) (fg.map _) fun n => ?_
+  rw [← Ideal.map_pow, Ideal.map_le_iff_le_comap]
+  intro x hx
+  rw [Ideal.mem_comap, RingHom.mem_ker, LocalCoeffRing.π_fromInt]
+  have he : algebraMap (w.adicCompletionIntegers H) (LocalCoeffQuot H w n) x = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr hx
+  rw [he, TensorProduct.zero_tmul]
+
+
+private theorem rel343_15_divisionFactor_weierstrass (hw : w.asIdeal.LiesOver v.asIdeal) (j : ℕ) :
+    ∃ (P : Polynomial (w.adicCompletionIntegers H)) (e : PowerSeries (w.adicCompletionIntegers H)),
+      (G.localDivisionFactor v w j).IsWeierstrassFactorizationAt P e
+        (IsLocalRing.maximalIdeal (w.adicCompletionIntegers H)) := by
+  cases j with
+  | zero =>
+    refine ⟨Polynomial.X, 1, ⟨⟨⟨?_⟩, Polynomial.monic_X⟩, isUnit_one, ?_⟩⟩
+    · intro n hn
+      have hn' : n = 0 := by simpa only [Polynomial.natDegree_X, Nat.lt_one_iff] using hn
+      rw [hn', Polynomial.coeff_X_zero]
+      exact Ideal.zero_mem _
+    · rw [Polynomial.coe_X, mul_one]
+      exact PowerSeries.map_X _
+  | succ j =>
+    obtain ⟨P, e, hm, hE, _, hfactor⟩ := G.localDivisionFactor_exists_eisenstein hw j
+    exact ⟨P, e, ⟨⟨⟨hE.mem⟩, hm⟩, e.isUnit, hfactor.trans (mul_comm _ _)⟩⟩
+
+private theorem rel343_15_division_residue_finite (hw : w.asIdeal.LiesOver v.asIdeal) (j : ℕ) :
+    letI := divisionDisc_isDomain G hw j
+    letI := divisionDisc_isDiscreteValuationRing G hw j
+    let V := w.adicCompletionIntegers H
+    let K := FractionRing V
+    let E := IsLocalRing.ResidueField (DivisionDisc G v w (𝓞 F) j)
+    ∃ i : K →+* E,
+      (∀ a : V, i (algebraMap V K a) = IsLocalRing.residue _
+        (toDivisionDisc G v w (𝓞 F) j (LocalDisc.fromBase F H w (𝓞 F) (PowerSeries.C a)))) ∧
+      letI := i.toAlgebra
+      Module.Finite K E ∧ Algebra.IsSeparable K E ∧
+      Nonempty (E ≃ₐ[K] K ⊗[V] (PowerSeries V ⧸ Ideal.span {G.localDivisionFactor v w j})) := by
+  have := divisionDisc_isDomain G hw j
+  have := divisionDisc_isDiscreteValuationRing G hw j
+  let V := w.adicCompletionIntegers H
+  let K := FractionRing V
+  let E := IsLocalRing.ResidueField (DivisionDisc G v w (𝓞 F) j)
+  let a : V := algebraMap (𝓞 H) V (algebraMap (𝓞 F) (𝓞 H) (canonicalGlobalUniformizer v))
+  let : IsDiscreteValuationRing V :=
+    inferInstanceAs (IsDiscreteValuationRing (w.adicCompletionIntegers H))
+  have ha : Irreducible a := by
+    have h := localUniformizer_irreducible (canonicalLocalGround g hw) _
+      (canonicalLocalUniformizer_irreducible v)
+    rw [canonicalLocalUniformizer_eq, (canonicalLocalGround g hw).intMap_extends] at h
+    exact h
+  have : IsLocalization.Away a K := ha.isLocalizationAway_fractionRing
+  let I := Ideal.span {G.localDivisionFactor v w j}
+  let Q := PowerSeries V ⧸ I
+  let T := Localization.Away (algebraMap V Q a)
+  obtain ⟨e, he⟩ := divisionDisc_residueField_iso G hw j
+  have he' (x : PowerSeries V) : e (IsLocalRing.residue _
+      (toDivisionDisc G v w (𝓞 F) j (LocalDisc.fromBase F H w (𝓞 F) x))) =
+      algebraMap Q T (Ideal.Quotient.mk I x) := he x
+  obtain ⟨P, u, hP⟩ := rel343_15_divisionFactor_weierstrass G hw j
+  have hfin : Module.Finite V Q := by
+    have : Module.Finite V (AdjoinRoot P) :=
+      Module.Finite.of_basis (AdjoinRoot.powerBasis' hP.isDistinguishedAt.monic).basis
+    let eQ : AdjoinRoot P ≃ₐ[V] Q := hP.algEquivQuotient
+    exact Module.Finite.equiv eQ.toLinearEquiv
+  let l : K →+* T := IsLocalization.Away.lift (g := (algebraMap Q T).comp (algebraMap V Q)) a
+    (IsLocalization.Away.algebraMap_isUnit (algebraMap V Q a))
+  have hl (x : V) : l (algebraMap V K x) = algebraMap Q T (algebraMap V Q x) :=
+    IsLocalization.Away.lift_eq a _ x
+  let : Algebra K T := l.toAlgebra
+  have : IsScalarTower V K T := IsScalarTower.of_algebraMap_eq fun x =>
+    ((IsScalarTower.algebraMap_apply V Q T x).trans (hl x).symm)
+  have hloc : IsLocalization (Algebra.algebraMapSubmonoid Q (Submonoid.powers a)) T := by
+    rw [Algebra.algebraMapSubmonoid_powers]
+    infer_instance
+  have : Algebra.IsPushout V K Q T :=
+    (Algebra.isPushout_of_isLocalization (Submonoid.powers a) K Q T).symm
+  have hT : Module.Finite K T := Module.Finite.equiv (Algebra.IsPushout.equiv V K Q T).toLinearEquiv
+  let i : K →+* E := e.symm.toRingHom.comp l
+  let : Algebra K E := i.toAlgebra
+  refine ⟨i, fun x => ?_, ?_⟩
+  · apply e.injective
+    exact (e.apply_symm_apply (l (algebraMap V K x))).trans
+      ((hl x).trans (he' (PowerSeries.C x)).symm)
+  · let et : E ≃ₐ[K] T := AlgEquiv.ofCommutes e fun x => e.apply_symm_apply (l x)
+    have : Module.Finite K E := Module.Finite.equiv et.symm.toLinearEquiv
+    have : CharZero K := inferInstanceAs (CharZero (FractionRing (w.adicCompletionIntegers H)))
+    exact ⟨‹Module.Finite K E›, Algebra.IsSeparable.of_integral K E,
+      ⟨et.trans (Algebra.IsPushout.equiv V K Q T).symm⟩⟩
+
+private theorem rel343_15_family_factor_regular (hw : w.asIdeal.LiesOver v.asIdeal) (j : ℕ)
+    (R : Type u) [CommRing R] [Algebra (𝓞 F) R] :
+    IsLeftRegular (divisionFactorDisc G v w R j) := by
+  let V := w.adicCompletionIntegers H
+  let B := LocalCoeffRing F H w R
+  let J := IsLocalRing.maximalIdeal V
+  let f : V →+* B := LocalCoeffRing.fromInt F H w R
+  have := rel343_15_localCoeffRing_complete (canonicalLocalGround g hw) R
+  obtain ⟨P, e, h⟩ := rel343_15_divisionFactor_weierstrass G hw j
+  have hdist : (P.map f).IsDistinguishedAt (J.map f) :=
+    ⟨h.isDistinguishedAt.toIsWeaklyEisensteinAt.map f, h.isDistinguishedAt.monic.map f⟩
+  have hP : ((P.map f : Polynomial B) : PowerSeries B) ∈ nonZeroDivisors (PowerSeries B) :=
+    mem_nonZeroDivisors_iff_left.mpr fun q hq =>
+      (hdist.isWeierstrassDivisorAt'.eq_zero_of_mul_eq (r := 0)
+        (by simp) (by rw [hq]; simp)).1
+  let D := LocalDisc F H w R
+  let L := LocalDiscInv F H v w R
+  let d : D := familyDivisionFactor G v w R j
+  have hd : d ∈ nonZeroDivisors D := by
+    apply mem_nonZeroDivisors_iff_left.mpr
+    intro x hx
+    let eD := LocalDisc.ringEquiv F H w R
+    apply eD.injective
+    rw [map_zero]
+    have hx' := congrArg eD hx
+    rw [map_mul, map_zero] at hx'
+    have hd' : eD d = ((P.map f : Polynomial B) : PowerSeries B) * PowerSeries.map f e := by
+      change PowerSeries.map f (G.localDivisionFactor v w j) = _
+      rw [h.eq_mul, map_mul, Polynomial.polynomial_map_coe]
+    rw [hd', mul_assoc] at hx'
+    exact (IsUnit.mul_right_inj (h.isUnit.map (PowerSeries.map f))).mp
+      ((mem_nonZeroDivisors_iff_left.mp hP _ hx').trans (mul_zero _).symm)
+  have ht : divisionFactorInv G v w R j ∈ nonZeroDivisors L :=
+    IsLocalization.nonZeroDivisors_le_comap
+      (Submonoid.powers (localDiscUniformizer F H v w R)) L hd
+  have ht' : IsRegular (divisionFactorInv G v w R j) := isRegular_iff_mem_nonZeroDivisors.mpr ht
+  exact ht'.adicCompletion.left
+
+end FamilyResidue
+
 section Disc
 variable {F H : Type u} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
 variable {g : Ground F H} {c : CoherentGenerators g} (G : IntegralModel c)
@@ -120,7 +425,132 @@ theorem divisionDisc_family_expansion (hw : w.asIdeal.LiesOver v.asIdeal) (j : �
       ∃ e : DivisionDisc G v w R j ≃+* PowerSeries (E ⊗[K] W),
         e (divisionFactorDisc G v w R j) = PowerSeries.X ∧
         ∀ a : B, e (toDivisionDisc G v w R j (PowerSeries.C a)) =
-          PowerSeries.C (1 ⊗ₜ[K] algebraMap B W a) := by sorry
+          PowerSeries.C (1 ⊗ₜ[K] algebraMap B W a) := by
+  have := divisionDisc_isDomain G hw j
+  have := divisionDisc_isDiscreteValuationRing G hw j
+  let V := w.adicCompletionIntegers H
+  let K := FractionRing V
+  let E := IsLocalRing.ResidueField (DivisionDisc G v w (𝓞 F) j)
+  let B := LocalCoeffRing F H w R
+  let a : V := algebraMap (𝓞 H) V (algebraMap (𝓞 F) (𝓞 H) (canonicalGlobalUniformizer v))
+  let f : V →+* B := LocalCoeffRing.fromInt F H w R
+  let π := f a
+  let W := Localization.Away π
+  let : IsDiscreteValuationRing V :=
+    inferInstanceAs (IsDiscreteValuationRing (w.adicCompletionIntegers H))
+  have ha : Irreducible a := by
+    have h := localUniformizer_irreducible (canonicalLocalGround g hw) _
+      (canonicalLocalUniformizer_irreducible v)
+    rw [canonicalLocalUniformizer_eq, (canonicalLocalGround g hw).intMap_extends] at h
+    exact h
+  have : IsLocalization.Away a K := ha.isLocalizationAway_fractionRing
+  obtain ⟨i, hi, hfin, hsep, ⟨e⟩⟩ := rel343_15_division_residue_finite G hw j
+  let l : K →+* W := IsLocalization.Away.lift (g := (algebraMap B W).comp f) a
+    (IsLocalization.Away.algebraMap_isUnit π)
+  have hl (x : V) : l (algebraMap V K x) = algebraMap B W (f x) :=
+    IsLocalization.Away.lift_eq a _ x
+  refine ⟨i, l, hi, hl, hfin, hsep, ?_⟩
+  let : Algebra K E := i.toAlgebra
+  let : Algebra K W := l.toAlgebra
+  let : Algebra V B := f.toAlgebra
+  have : IsScalarTower V B W := inferInstanceAs (IsScalarTower V B (Localization.Away π))
+  have : IsScalarTower V K W := IsScalarTower.of_algebraMap_eq fun x =>
+    (IsScalarTower.algebraMap_apply V B W x).trans (hl x).symm
+  obtain ⟨P, u, hP⟩ := rel343_15_divisionFactor_weierstrass G hw j
+  have := rel343_15_localCoeffRing_complete (canonicalLocalGround g hw) R
+  let L := LocalDiscInv F H v w R
+  let D := LocalDisc F H w R
+  have hp : (PowerSeries.C π : D) = localDiscUniformizer F H v w R := by
+    change PowerSeries.C (f a) = PowerSeries.map f (PowerSeries.C a)
+    exact (PowerSeries.map_C _ _).symm
+  let eD := LocalDisc.ringEquiv F H w R
+  let : Algebra (PowerSeries B) L := ((algebraMap D L).comp eD.symm.toRingHom).toAlgebra
+  have hloc : IsLocalization.Away (localDiscUniformizer F H v w R) L :=
+    instIsLocalizationLocalDiscInv F H v w R
+  have : IsLocalization.Away (PowerSeries.C π) L := by
+    have h := IsLocalization.isLocalization_of_base_ringEquiv
+      (Submonoid.powers (localDiscUniformizer F H v w R)) L eD
+    rw [Submonoid.map_powers] at h
+    have he : eD (localDiscUniformizer F H v w R) = PowerSeries.C π :=
+      (congrArg eD hp).symm
+    rwa [he] at h
+  obtain ⟨b, hb⟩ := rel343_15_localized_weierstrass_quotient V B K W a L
+    (IsLocalRing.maximalIdeal V) hP
+  let C := DivisionDisc G v w R j
+  let z := divisionFactorDisc G v w R j
+  let I := Ideal.span {divisionFactorInv G v w R j}
+  let J := Ideal.span {z}
+  have hI : I = (Ideal.span {PowerSeries.map (algebraMap V B) (G.localDivisionFactor v w j)}).map
+      (algebraMap (PowerSeries B) L) := by
+    rw [Ideal.map_span, Set.image_singleton]
+    rfl
+  let q₁ : C →+* (L ⧸ I) := (AdicCompletion.evalOneₐ I).toRingHom
+  have hsur : Function.Surjective q₁ := AdicCompletion.evalOneₐ_surjective I
+  have hker : RingHom.ker q₁ = J := by
+    rw [show RingHom.ker q₁ = I.map (algebraMap L C) from
+      AdicCompletion.ker_evalOneₐ_eq_map I (Submodule.fg_span_singleton _),
+      Ideal.map_span, Set.image_singleton]
+    rfl
+  let c : (W ⊗[K] (K ⊗[V] (PowerSeries V ⧸ Ideal.span {G.localDivisionFactor v w j}))) ≃ₐ[W]
+      W ⊗[K] E := Algebra.TensorProduct.congr AlgEquiv.refl e.symm
+  let b' : (L ⧸ I) ≃+* (W ⊗[K] E) := (Ideal.quotEquivOfEq hI).trans
+    (b.trans c.toRingEquiv)
+  let q := b'.toRingHom.comp q₁
+  let q₂ := (toDivisionDisc G v w R j).comp PowerSeries.C
+  have hq₂ (x : B) : q (q₂ x) = algebraMap W (W ⊗[K] E) (algebraMap B W x) := by
+    change b' (q₁ (algebraMap L C (algebraMap D L (PowerSeries.C x)))) = _
+    rw [show q₁ (algebraMap L C (algebraMap D L (PowerSeries.C x))) =
+      Ideal.Quotient.mk I (algebraMap D L (PowerSeries.C x)) from AdicCompletion.evalOneₐ_of I _]
+    change c (b (Ideal.quotEquivOfEq hI (Ideal.Quotient.mk I (algebraMap D L (PowerSeries.C x))))) = _
+    rw [Ideal.quotEquivOfEq_mk]
+    change c (b (Ideal.Quotient.mk _ (algebraMap (PowerSeries B) L (PowerSeries.C x)))) = _
+    rw [hb]
+    change algebraMap B W x ⊗ₜ[K] e.symm 1 = _
+    rw [map_one]
+    rfl
+  have hu : IsUnit (q₂ π) := by
+    change IsUnit (toDivisionDisc G v w R j (PowerSeries.C π))
+    rw [hp]
+    exact (IsLocalization.Away.algebraMap_isUnit (localDiscUniformizer F H v w R)).map
+      (algebraMap L C)
+  let k : W →+* C := IsLocalization.Away.lift π hu
+  have hk (x : B) : k (algebraMap B W x) = q₂ x := IsLocalization.Away.lift_eq π hu x
+  let : Algebra W C := k.toAlgebra
+  have hq (x : W) : q (k x) = algebraMap W (W ⊗[K] E) x := by
+    have he : q.comp k = algebraMap W (W ⊗[K] E) := by
+      apply IsLocalization.ringHom_ext (Submonoid.powers π)
+      ext x
+      exact (congrArg q (hk x)).trans (hq₂ x)
+    exact RingHom.congr_fun he x
+  have hc : IsAdicComplete J C :=
+    rel343_15_completion_span_complete (divisionFactorInv G v w R j)
+  have hqker : RingHom.ker q = J := by
+    rw [RingHom.ker_comp_of_injective _ b'.injective, hker]
+  have hqs : Function.Surjective q := b'.surjective.comp hsur
+  let qe := AlgEquiv.ofCommutes
+    ((Ideal.quotEquivOfEq hqker.symm).trans (RingHom.quotientKerEquivOfSurjective hqs))
+    (R := W) (fun x => hq x)
+  have : Algebra.FormallyEtale K E := (Algebra.FormallyEtale.iff_isSeparable K E).2 hsep
+  have : Algebra.FormallySmooth W (W ⊗[K] E) := inferInstance
+  obtain ⟨s, hs⟩ := Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete qe.symm.toAlgHom
+  have hsec (y : W ⊗[K] E) : q (s y) = y := by
+    have h := AlgHom.congr_fun hs y
+    exact (congrArg qe h).trans (qe.apply_symm_apply y)
+  obtain ⟨h, hz, hbase⟩ := rel343_15_regular_expansion C (W ⊗[K] E) z
+    (rel343_15_family_factor_regular G hw j R) q hqker s.toRingHom hsec
+  let eC := (Algebra.TensorProduct.comm K W E).toRingEquiv
+  let eP := RingEquiv.ofBijective (PowerSeries.map eC.toRingHom)
+    ⟨PowerSeries.map_injective _ eC.injective, PowerSeries.map_surjective _ eC.surjective⟩
+  refine ⟨h.trans eP, ?_, fun x => ?_⟩
+  · change PowerSeries.map eC.toRingHom (h z) = _
+    rw [hz, PowerSeries.map_X]
+  · have hx : s (algebraMap W (W ⊗[K] E) (algebraMap B W x)) = q₂ x :=
+      (s.commutes _).trans (hk x)
+    change PowerSeries.map eC.toRingHom (h (q₂ x)) = _
+    rw [← hx]
+    change PowerSeries.map eC.toRingHom (h (s.toRingHom _)) = _
+    rw [hbase, PowerSeries.map_C, Algebra.TensorProduct.algebraMap_apply]
+    rfl
 end Disc
 
 /-- Paper: Complete IV.2.4.1, p. 418. Affine test points over the specified base. -/
@@ -144,11 +574,6 @@ local notation "Mat" R:max r:max => Matrix (Fin r) (Fin r) R
 
 section Lattices
 variable {R S : Type u} [CommRing R] [CommRing S] {r : ℕ}
-
-/-- Paper: Complete IV.2.4.1, p. 418. Dimension of the b-th image, with signed
-subtraction before truncating at zero. -/
-@[expose] def smithRank (μ : Fin r → ℤ) (N b : ℕ) : ℕ :=
-  ∑ i, ((N : ℤ) - μ i - b).toNat
 
 /-- Paper: Complete IV.2.4.1, p. 418. The sum of the positive root pairings. -/
 @[expose] def smithDimension (μ : Fin r → ℤ) : ℕ :=
@@ -199,37 +624,6 @@ theorem smithRank_injective {μ ν : Fin r → ℤ} (hμ : Antitone μ) (hν : A
   exact le_antisymm (smithRank_le_of_eq hμ hν N a b e i)
     (smithRank_le_of_eq hν hμ N b a (fun j h => (e j h).symm) i)
 
-/-- Paper: Complete IV.2.4.1, p. 418. The image of the standard lattice under C. -/
-@[expose] def seriesLattice (C : Mat (LaurentSeries R) r) : Lat R r :=
-  Submodule.span _ (Set.range fun j => fun i => C i j)
-
-/-- Paper: Complete IV.2.4.1, p. 418. Translate a lattice by any integral power of z. -/
-@[expose] def shiftLattice (a : ℤ) (L : Lat R r) : Lat R r :=
-  Submodule.span _ ((fun x => (HahnSeries.single a 1 : LaurentSeries R) • x) '' (L : Set _))
-
-/-- Paper: Complete IV.2.4.1, p. 418. Image of U modulo V as a coefficient module. -/
-@[expose] def latticeImage (U V : Lat R r) :=
-  let M := Submodule.span R (V : Set (Fin r → LaurentSeries R))
-  (Submodule.span R (U : Set (Fin r → LaurentSeries R))).map M.mkQ
-
-/-- Paper: Complete IV.2.4.1, p. 418. A bounded lattice, with projective finite
-quotients on both sides (the direct summand condition in the finite Grassmannian). -/
-@[expose] def latticeBound (N : ℕ) (L U : Lat R r) : Prop :=
-  shiftLattice N L ≤ U ∧ U ≤ shiftLattice (-(N : ℤ)) L ∧
-  Module.Finite R (latticeImage U (shiftLattice N L)) ∧
-  Module.Projective R (latticeImage U (shiftLattice N L)) ∧
-  Module.Finite R (latticeImage (shiftLattice (-(N : ℤ)) L) U) ∧
-  Module.Projective R (latticeImage (shiftLattice (-(N : ℤ)) L) U)
-
-/-- Paper: Complete IV.2.4.1, p. 418. Equation (IV.2.4.1.1) in families.
-The image of each power splits in the finite window, also over nonreduced bases. -/
-@[expose] def smithStratum (μ : Fin r → ℤ) (N : ℕ) (L U : Lat R r) : Prop :=
-  latticeBound N L U ∧ ∀ b ≤ 2*N,
-    let I := latticeImage (shiftLattice b U) (shiftLattice N L)
-    let W := latticeImage (shiftLattice (-(N : ℤ)) L) (shiftLattice N L)
-    (∃ J, I ⊓ J = ⊥ ∧ I ⊔ J = W) ∧
-    ∀ p : PrimeSpectrum R, Module.rankAtStalk (R := R) I p = smithRank μ N b
-
 /-- Paper: Complete IV.2.4.1, p. 418. The geometric double coset, in arbitrary
 fixed integral bases, with negative powers allowed. -/
 @[expose] def smithCoset (μ : Fin r → ℤ) (C : Mat (LaurentSeries R) r) : Prop :=
@@ -237,67 +631,9 @@ fixed integral bases, with negative powers allowed. -/
     let i := algebraMap (PowerSeries R) (LaurentSeries R)
     C = A.val.map i * Matrix.diagonal (fun j => HahnSeries.single (μ j) 1) * B.val.map i
 
+open SmithAux
+
 section ColumnLattices
-
-local notation "ι₀" => algebraMap (PowerSeries R) (LaurentSeries R)
-
-private theorem mem_seriesLattice (C : Mat (LaurentSeries R) r)
-    (x : Fin r → LaurentSeries R) :
-    x ∈ seriesLattice C ↔ ∃ v : Fin r → PowerSeries R, C *ᵥ (ι₀ ∘ v) = x := by
-  rw [seriesLattice, ← Fintype.range_linearCombination, LinearMap.mem_range]
-  have he (v : Fin r → PowerSeries R) :
-      Fintype.linearCombination (PowerSeries R) (fun j i => C i j) v = C *ᵥ (ι₀ ∘ v) := by
-    funext i
-    simp only [Fintype.linearCombination_apply, Finset.sum_apply, Algebra.smul_def,
-      Pi.mul_apply, Pi.algebraMap_apply, Matrix.mulVec, dotProduct, Function.comp_apply, mul_comm]
-  simp only [he]
-
-private theorem seriesLattice_mul_left (A C : Mat (LaurentSeries R) r) :
-    seriesLattice (A * C) =
-      (seriesLattice C).map (A.mulVecLin.restrictScalars (PowerSeries R)) := by
-  ext x
-  simp only [mem_seriesLattice, ← Matrix.mulVec_mulVec, Submodule.mem_map,
-    LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply]
-  constructor
-  · rintro ⟨v, hv⟩
-    exact ⟨_, ⟨v, rfl⟩, hv⟩
-  · rintro ⟨_, ⟨v, rfl⟩, hv⟩
-    exact ⟨v, hv⟩
-
-private theorem seriesLattice_mul_right (C : Mat (LaurentSeries R) r)
-    (B : GL (Fin r) (PowerSeries R)) :
-    seriesLattice (C * B.val.map ι₀) = seriesLattice C := by
-  ext x
-  simp only [mem_seriesLattice, ← Matrix.mulVec_mulVec]
-  have he (v : Fin r → PowerSeries R) :
-      B.val.map ι₀ *ᵥ (ι₀ ∘ v) = ι₀ ∘ (B.val *ᵥ v) :=
-    (funext (RingHom.map_mulVec ι₀ B.val v)).symm
-  simp only [he]
-  constructor
-  · rintro ⟨v, hv⟩
-    exact ⟨_, hv⟩
-  · rintro ⟨v, hv⟩
-    refine ⟨B.inv *ᵥ v, ?_⟩
-    rwa [Matrix.mulVec_mulVec, B.val_inv, Matrix.one_mulVec]
-
-private theorem monomial_add (a b : ℤ) :
-    (HahnSeries.single a 1 : LaurentSeries R) * HahnSeries.single b 1 =
-      HahnSeries.single (a + b) 1 := by
-  rw [HahnSeries.single_mul_single, one_mul]
-
-private def monomialDiagonal (a : Fin r → ℤ) : Mat (LaurentSeries R) r :=
-  Matrix.diagonal (fun i => HahnSeries.single (a i) 1)
-
-private theorem monomialDiagonal_mul (a b : Fin r → ℤ) :
-    monomialDiagonal a * monomialDiagonal b = (monomialDiagonal (a + b) :
-      Mat (LaurentSeries R) r) := by
-  rw [monomialDiagonal, monomialDiagonal, Matrix.diagonal_mul_diagonal]
-  simp only [monomialDiagonal, Pi.add_apply, monomial_add]
-
-private theorem monomialDiagonal_zero :
-    monomialDiagonal (0 : Fin r → ℤ) = (1 : Mat (LaurentSeries R) r) := by
-  simp only [monomialDiagonal, Pi.zero_apply, HahnSeries.single_zero_one,
-    Matrix.diagonal_one]
 
 private def monomialDiagonalGL (μ : Fin r → ℤ) : GL (Fin r) (LaurentSeries R) where
   val := monomialDiagonal μ
@@ -309,157 +645,6 @@ private theorem smithCoset_monomialDiagonal (μ : Fin r → ℤ) :
     smithCoset μ (monomialDiagonal (R := R) μ) := by
   refine ⟨1, 1, ?_⟩
   simp only [Units.val_one, Matrix.map_one, map_zero, map_one, one_mul, mul_one, monomialDiagonal]
-
-private theorem seriesLattice_diagonal_mem (a : Fin r → ℤ) (x : Fin r → LaurentSeries R) :
-    x ∈ seriesLattice (monomialDiagonal a) ↔
-      ∀ i, ∃ v : PowerSeries R, HahnSeries.single (a i) 1 * ι₀ v = x i := by
-  simp only [mem_seriesLattice, monomialDiagonal]
-  constructor
-  · rintro ⟨v, hv⟩ i
-    exact ⟨v i, (Matrix.mulVec_diagonal _ _ i).symm.trans (congrFun hv i)⟩
-  · intro h
-    choose v hv using h
-    exact ⟨v, funext fun i => (Matrix.mulVec_diagonal _ _ i).trans (hv i)⟩
-
-private theorem exists_powerSeries_iff (x : LaurentSeries R) :
-    (∃ v : PowerSeries R, ι₀ v = x) ↔ ∀ k < 0, x.coeff k = 0 := by
-  constructor
-  · rintro ⟨v, rfl⟩ k hk
-    exact (PowerSeries.coeff_coe v k).trans (ite_eq_left hk)
-  · intro h
-    refine ⟨PowerSeries.mk (fun n => x.coeff n), HahnSeries.ext (funext fun k => ?_)⟩
-    rw [LaurentSeries.coe_algebraMap, ← show ((↑) : PowerSeries R → LaurentSeries R) =
-      HahnSeries.ofPowerSeries ℤ R from rfl, PowerSeries.coeff_coe]
-    split_ifs with hk
-    · exact (h k hk).symm
-    · rw [PowerSeries.coeff_mk, ← Int.eq_natAbs_of_nonneg (le_of_not_gt hk)]
-
-private theorem shifted_powerSeries_iff_dvd (a : ℤ) (p : PowerSeries R) :
-    (∃ v : PowerSeries R, ι₀ v = HahnSeries.single (-a) 1 * ι₀ p) ↔
-      PowerSeries.X ^ a.toNat ∣ p := by
-  rw [exists_powerSeries_iff, PowerSeries.X_pow_dvd_iff]
-  simp only [HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add]
-  constructor
-  · intro h n hn
-    have hn' : (n : ℤ) < a := by omega
-    specialize h ((n : ℤ) - a) (by omega)
-    rw [sub_add_cancel] at h
-    exact (LaurentSeries.coeff_coe_powerSeries p n).symm.trans h
-  · intro h k hk
-    by_cases hka : k + a < 0
-    · exact (PowerSeries.coeff_coe p _).trans (ite_eq_left hka)
-    · exact (PowerSeries.coeff_coe p _).trans ((ite_eq_right hka).trans (h _ (by omega)))
-
-private theorem seriesLattice_diagonal_coeff (a : Fin r → ℤ) (x : Fin r → LaurentSeries R) :
-    x ∈ seriesLattice (monomialDiagonal a) ↔ ∀ i k, k < a i → (x i).coeff k = 0 := by
-  rw [seriesLattice_diagonal_mem]
-  constructor
-  · rintro h i k hk
-    obtain ⟨v, hv⟩ := h i
-    rw [← hv, HahnSeries.coeff_single_mul, one_mul]
-    exact (PowerSeries.coeff_coe v _).trans (ite_eq_left (by omega))
-  · intro h i
-    have he (k : ℤ) (hk : k < 0) :
-        (HahnSeries.single (-a i) 1 * x i).coeff k = 0 := by
-      rw [HahnSeries.coeff_single_mul, one_mul]
-      exact h i _ (by omega)
-    obtain ⟨v, hv⟩ := (exists_powerSeries_iff _).2 he
-    refine ⟨v, ?_⟩
-    rw [hv, ← mul_assoc, monomial_add, add_neg_cancel, HahnSeries.single_zero_one, one_mul]
-
-private theorem shiftLattice_seriesLattice (d : ℤ) (C : Mat (LaurentSeries R) r) :
-    shiftLattice d (seriesLattice C) =
-      seriesLattice (monomialDiagonal (fun _ => d) * C) := by
-  let f := (monomialDiagonal (R := R) (fun _ : Fin r => d)).mulVecLin.restrictScalars
-    (PowerSeries R)
-  have he : (fun x : Fin r → LaurentSeries R => (HahnSeries.single d 1 : LaurentSeries R) • x)
-      = f := by
-    funext x i
-    exact (Matrix.mulVec_diagonal (fun _ => (HahnSeries.single d 1 : LaurentSeries R)) x i).symm
-  rw [shiftLattice, he, ← Submodule.map_span, Submodule.span_eq, seriesLattice_mul_left]
-
-private theorem monomialDiagonal_const_commute (d : ℤ) (C : Mat (LaurentSeries R) r) :
-    monomialDiagonal (fun _ => d) * C = C * monomialDiagonal (fun _ => d) := by
-  ext i j
-  simp only [monomialDiagonal, Matrix.diagonal_mul, Matrix.mul_diagonal, mul_comm]
-
-private theorem strataLaurentScalarTower : IsScalarTower R (PowerSeries R) (LaurentSeries R) := by
-  constructor
-  intro a p x
-  change ((a • p : PowerSeries R) : LaurentSeries R) * x =
-    a • ((p : LaurentSeries R) * x)
-  simp only [PowerSeries.coe_smul, ← HahnSeries.C_mul_eq_smul, mul_assoc]
-
-attribute [local instance] strataLaurentScalarTower
-
-private def latticeImage_diagonal_equiv (a b : Fin r → ℤ) :
-    latticeImage (R := R) (seriesLattice (monomialDiagonal a)) (seriesLattice (monomialDiagonal b))
-      ≃ₗ[R] ((i : Fin r) → Fin ((b i - a i).toNat) → R) := by
-  let U := Submodule.span R (seriesLattice (R := R) (monomialDiagonal a) : Set (Fin r → LaurentSeries R))
-  let V := Submodule.span R (seriesLattice (R := R) (monomialDiagonal b) : Set (Fin r → LaurentSeries R))
-  have hcoeff (c : Fin r → ℤ) (x : Fin r → LaurentSeries R) :
-      x ∈ Submodule.span R (seriesLattice (R := R) (monomialDiagonal c) : Set (Fin r → LaurentSeries R)) ↔
-        ∀ i k, k < c i → (x i).coeff k = 0 := by
-    rw [Submodule.span_coe_eq_restrictScalars]
-    exact seriesLattice_diagonal_coeff c x
-  let truncation : (Fin r → LaurentSeries R) →ₗ[R] ((i : Fin r) → Fin ((b i - a i).toNat) → R) :=
-    LinearMap.pi fun i => LinearMap.pi fun k =>
-      (HahnSeries.coeff.linearMap (a i + (k.val : ℤ))).comp (LinearMap.proj i)
-  have hV : V ≤ LinearMap.ker truncation := by
-    intro x hx
-    refine LinearMap.mem_ker.2 (funext fun i => funext fun k => ?_)
-    exact (hcoeff b x).1 hx i _ (by have := k.isLt; omega)
-  let q := V.liftQ truncation hV
-  refine LinearEquiv.ofBijective (q.comp (U.map V.mkQ).subtype) ⟨?_, ?_⟩
-  · apply (LinearMap.ker_eq_bot).1
-    rw [Submodule.eq_bot_iff]
-    rintro ⟨y, hy⟩ hy0
-    obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.1 hy
-    apply Subtype.ext
-    refine (Submodule.Quotient.mk_eq_zero V).2 ((hcoeff b x).2 ?_)
-    intro i k hk
-    by_cases hka : k < a i
-    · exact (hcoeff a x).1 hx i k hka
-    · let j : Fin ((b i - a i).toNat) := ⟨(k - a i).toNat, by omega⟩
-      have hj : a i + (j.val : ℤ) = k := by dsimp [j]; omega
-      have hz : (x i).coeff (a i + (j.val : ℤ)) = 0 :=
-        congrFun (congrFun (LinearMap.mem_ker.1 hy0) i) j
-      exact hj ▸ hz
-  · intro y
-    let x (i : Fin r) : LaurentSeries R :=
-      ∑ k : Fin ((b i - a i).toNat), HahnSeries.single (a i + (k.val : ℤ)) (y i k)
-    have hx : x ∈ U := (hcoeff a x).2 fun i k hk => by
-      dsimp only [x]
-      rw [HahnSeries.coeff_sum]
-      exact Finset.sum_eq_zero fun j _ => HahnSeries.coeff_single_of_ne (by omega)
-    refine ⟨⟨V.mkQ x, Submodule.mem_map.2 ⟨x, hx, rfl⟩⟩, funext fun i => funext fun k => ?_⟩
-    change (x i).coeff (a i + (k.val : ℤ)) = y i k
-    dsimp only [x]
-    rw [HahnSeries.coeff_sum, Finset.sum_eq_single k, HahnSeries.coeff_single_same]
-    · intro j _ hj
-      exact HahnSeries.coeff_single_of_ne fun h => hj (Fin.ext (by omega))
-    · exact fun h => (h (Finset.mem_univ k)).elim
-
-private def latticeImage_equiv_map
-    (e : (Fin r → LaurentSeries R) ≃ₗ[PowerSeries R] (Fin r → LaurentSeries R))
-    (U V : Lat R r) :
-    latticeImage U V ≃ₗ[R] latticeImage (U.map e.toLinearMap) (V.map e.toLinearMap) := by
-  let e₀ := e.restrictScalars R
-  let U₀ := Submodule.span R (U : Set (Fin r → LaurentSeries R))
-  let V₀ := Submodule.span R (V : Set (Fin r → LaurentSeries R))
-  let W := Submodule.span R (V.map e.toLinearMap : Set (Fin r → LaurentSeries R))
-  have hmap (P : Lat R r) : (Submodule.span R (P : Set (Fin r → LaurentSeries R))).map e₀.toLinearMap =
-      Submodule.span R (P.map e.toLinearMap : Set (Fin r → LaurentSeries R)) := by
-    rw [Submodule.map_span]
-    rfl
-  have hV : V₀.map e₀.toLinearMap = W := hmap V
-  let q := Submodule.Quotient.equiv V₀ W e₀ hV
-  refine (q.submoduleMap (U₀.map V₀.mkQ)).trans (LinearEquiv.ofEq _ _ ?_)
-  have hq : q.toLinearMap.comp V₀.mkQ = W.mkQ.comp e₀.toLinearMap :=
-    Submodule.mapQ_mkQ _ _ _ (h := Submodule.map_le_iff_le_comap.mp hV.le)
-  change (U₀.map V₀.mkQ).map q.toLinearMap =
-    (Submodule.span R ((U.map e.toLinearMap : Lat R r) : Set (Fin r → LaurentSeries R))).map W.mkQ
-  rw [← Submodule.map_comp, hq, Submodule.map_comp, hmap]
 
 end ColumnLattices
 
@@ -517,19 +702,6 @@ private theorem seriesLattice_diagonal_le_iff (a b : Fin r → ℤ) :
     exact (seriesLattice_diagonal_coeff _ _).2 fun i k hk =>
       (seriesLattice_diagonal_coeff _ _).1 hx i k (lt_of_lt_of_le hk (h i))
 
-private theorem shiftLattice_standard (d : ℤ) :
-    shiftLattice d (seriesLattice (R := R) (1 : Mat (LaurentSeries R) r)) =
-      seriesLattice (monomialDiagonal (fun _ => d)) := by
-  rw [shiftLattice_seriesLattice, mul_one]
-
-private theorem seriesLattice_diagonal_standard_map (A : GL (Fin r) (PowerSeries R)) (d : ℤ) :
-    let M := A.val.map (algebraMap _ (LaurentSeries R))
-    (seriesLattice (monomialDiagonal (fun _ => d))).map
-      (M.mulVecLin.restrictScalars (PowerSeries R)) = seriesLattice (monomialDiagonal (fun _ => d)) := by
-  dsimp only
-  rw [← seriesLattice_mul_left, ← monomialDiagonal_const_commute]
-  exact seriesLattice_mul_right _ A
-
 private theorem smith_coset_interval (μ : Fin r → ℤ) (N : ℕ)
     (C : Mat (LaurentSeries E) r) (hc : smithCoset μ C) :
     (shiftLattice N (seriesLattice 1) ≤ seriesLattice C ∧
@@ -555,15 +727,6 @@ private theorem smith_coset_interval (μ : Fin r → ℤ) (N : ℕ)
   · intro h
     have hh (i) := abs_le.1 (show |μ i| ≤ (N : ℤ) by rw [Int.abs_eq_natAbs]; exact_mod_cast h i)
     exact ⟨fun i => (hh i).2, fun i => (hh i).1⟩
-
-private theorem shiftLattice_nat_le (b : ℕ) (U : Lat R r) : shiftLattice b U ≤ U := by
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨x, hx, rfl⟩
-  have he : (HahnSeries.single (b : ℤ) 1 : LaurentSeries R) =
-      algebraMap (PowerSeries R) (LaurentSeries R) (PowerSeries.X ^ b) := by
-    rw [map_pow, LaurentSeries.coe_algebraMap, ← show ((↑) : PowerSeries R → LaurentSeries R) =
-      HahnSeries.ofPowerSeries ℤ R from rfl, PowerSeries.coe_X, RatFunc.single_one_eq_pow]
-  exact he.symm ▸ (U.smul_mem (PowerSeries.X ^ b) hx)
 
 private theorem smith_coset_rank_data (μ : Fin r → ℤ) (N b : ℕ) (C : Mat (LaurentSeries E) r)
     (hc : smithCoset μ C) :
@@ -875,12 +1038,12 @@ private theorem smith_difference_lt_jet {μ : Fin r → ℤ} {N m : ℕ}
   have hj := (abs_le.mp (show |μ j| ≤ (N : ℤ) by rw [Int.abs_eq_natAbs]; exact_mod_cast h j)).1
   omega
 
-private theorem integralConjugate_det (A : GL (Fin r) (PowerSeries E))
-    (P : Mat (PowerSeries E) r) (T D : Mat (LaurentSeries E) r) (hTD : T * D = 1)
-    (hmap : P.map (algebraMap _ (LaurentSeries E)) =
-      T * (A.val.map (algebraMap _ (LaurentSeries E)) * D)) : P.det = A.val.det := by
-  let ι := algebraMap (PowerSeries E) (LaurentSeries E)
-  apply (HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := E))
+private theorem integralConjugate_det (A : GL (Fin r) (PowerSeries R))
+    (P : Mat (PowerSeries R) r) (T D : Mat (LaurentSeries R) r) (hTD : T * D = 1)
+    (hmap : P.map (algebraMap _ (LaurentSeries R)) =
+      T * (A.val.map (algebraMap _ (LaurentSeries R)) * D)) : P.det = A.val.det := by
+  let ι := algebraMap (PowerSeries R) (LaurentSeries R)
+  apply (HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := R))
   calc
     ι P.det = (P.map ι).det := ι.map_det P
     _ = (T * (A.val.map ι * D)).det := congrArg Matrix.det hmap
@@ -891,19 +1054,15 @@ private theorem integralConjugate_det (A : GL (Fin r) (PowerSeries E))
       rw [hTD, Matrix.det_one, one_mul]
       exact (ι.map_det A.val).symm
 
-end StabilizerBounds
-
-/-- Paper: Complete Proposition IV.2.4.1.1, p. 419. Stabilizer preimage in the
-positive loop group. For m > 2N these linear conditions factor through m-jets. -/
-theorem smith_stabilizer (μ : Fin r → ℤ) (N m : ℕ) (h : ∀ i, (μ i).natAbs ≤ N)
-    (hm : 2*N < m) (A : GL (Fin r) (PowerSeries E)) :
-    let D : Mat (LaurentSeries E) r := Matrix.diagonal (fun i => HahnSeries.single (μ i) 1)
-    seriesLattice (A.val.map (algebraMap _ (LaurentSeries E)) * D) = seriesLattice D ↔
-      ∀ i j, (PowerSeries.X ^ (μ i - μ j).toNat : PowerSeries E) ∣ A.val i j ∧
+private theorem family_stabilizer (μ : Fin r → ℤ) (N m : ℕ) (h : ∀ i, (μ i).natAbs ≤ N)
+    (hm : 2*N < m) (A : GL (Fin r) (PowerSeries R)) :
+    let D : Mat (LaurentSeries R) r := Matrix.diagonal (fun i => HahnSeries.single (μ i) 1)
+    seriesLattice (A.val.map (algebraMap _ (LaurentSeries R)) * D) = seriesLattice D ↔
+      ∀ i j, (PowerSeries.X ^ (μ i - μ j).toNat : PowerSeries R) ∣ A.val i j ∧
         (μ i - μ j).toNat < m := by
-  let ι := algebraMap (PowerSeries E) (LaurentSeries E)
-  let D : Mat (LaurentSeries E) r := monomialDiagonal μ
-  let T : Mat (LaurentSeries E) r := monomialDiagonal (-μ)
+  let ι := algebraMap (PowerSeries R) (LaurentSeries R)
+  let D : Mat (LaurentSeries R) r := monomialDiagonal μ
+  let T : Mat (LaurentSeries R) r := monomialDiagonal (-μ)
   let M := A.val.map ι * D
   have hTD : T * D = 1 := by rw [show T * D = _ from monomialDiagonal_mul _ _,
     neg_add_cancel, monomialDiagonal_zero]
@@ -933,34 +1092,27 @@ theorem smith_stabilizer (μ : Fin r → ℤ) (N m : ℕ) (h : ∀ i, (μ i).nat
     exact ⟨(shifted_powerSeries_iff_dvd _ _).1 ⟨p, hp⟩, smith_difference_lt_jet h hm i j⟩
   · intro hs
     choose p hp using fun i j => (shifted_powerSeries_iff_dvd _ _).2 (hs i j).1
-    let P : Mat (PowerSeries E) r := p
+    let P : Mat (PowerSeries R) r := p
     have hmap : P.map ι = T * M := Matrix.ext fun i j => (hp i j).trans (hTM i j).symm
     have hdet := integralConjugate_det A P T D hTD hmap
-    let B : GL (Fin r) (PowerSeries E) :=
+    let B : GL (Fin r) (PowerSeries R) :=
       Matrix.GeneralLinearGroup.mk'' P (by rw [hdet]; exact Matrix.isUnits_det_units A)
     rw [← hmap, ← one_mul (P.map ι)]
     exact seriesLattice_mul_right 1 B
 
+end StabilizerBounds
+
+/-- Paper: Complete Proposition IV.2.4.1.1, p. 419. Stabilizer preimage in the
+positive loop group. For m > 2N these linear conditions factor through m-jets. -/
+theorem smith_stabilizer (μ : Fin r → ℤ) (N m : ℕ) (h : ∀ i, (μ i).natAbs ≤ N)
+    (hm : 2*N < m) (A : GL (Fin r) (PowerSeries E)) :
+    let D : Mat (LaurentSeries E) r := Matrix.diagonal (fun i => HahnSeries.single (μ i) 1)
+    seriesLattice (A.val.map (algebraMap _ (LaurentSeries E)) * D) = seriesLattice D ↔
+      ∀ i j, (PowerSeries.X ^ (μ i - μ j).toNat : PowerSeries E) ∣ A.val i j ∧
+        (μ i - μ j).toNat < m := by
+  exact family_stabilizer μ N m h hm A
+
 section FrameJets
-
-private def frameJet (m : ℕ) :=
-  Matrix.GeneralLinearGroup.map (n := Fin r)
-    (Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries R) ^ m}))
-
-private theorem frameJet_eq_iff (m : ℕ) (A B : GL (Fin r) (PowerSeries R)) :
-    frameJet m A = frameJet m B ↔
-      ∀ i j, PowerSeries.X ^ m ∣ A.val i j - B.val i j := by
-  rw [← Units.val_inj]
-  constructor
-  · intro e i j
-    exact Ideal.mem_span_singleton.1 (Ideal.Quotient.eq.1 (congrArg (fun M => M i j) e))
-  · intro e
-    exact Matrix.ext fun i j => Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 (e i j))
-
-private theorem frameJet_coeff_iff (m : ℕ) (A B : GL (Fin r) (PowerSeries R)) :
-    frameJet m A = frameJet m B ↔
-      ∀ i j k, k < m → PowerSeries.coeff k (A.val i j) = PowerSeries.coeff k (B.val i j) := by
-  simp only [frameJet_eq_iff, PowerSeries.X_pow_dvd_iff, map_sub, sub_eq_zero]
 
 private theorem exists_frameJet_lift (A : ℕ → GL (Fin r) (PowerSeries R))
     (hcompat : ∀ {n m : ℕ}, n ≤ m → frameJet (n+1) (A m) = frameJet (n+1) (A n)) :
@@ -1071,16 +1223,6 @@ theorem smith_jet_transitive (μ : Fin r → ℤ) (hμ : Antitone μ) (N m : ℕ
   change seriesLattice (B.val.map ι * D) = U
   rw [hmapped, mul_assoc, seriesLattice_mul_left, hP, ← seriesLattice_mul_left, hU']
 
-/-- Paper: Complete IV.2.4.1, p. 419. Extension in the coefficients only. -/
-@[expose] def extendLattice (f : R →+* S) (U : Lat R r) : Lat S r :=
-  Submodule.span _ ((fun x i => (x i).map f) '' (U : Set (Fin r → LaurentSeries R)))
-
-/-- Paper: Complete IV.2.4.1, p. 418. The finite window in coefficient coordinates. -/
-@[expose] def smithWindow (N : ℕ) (U : Lat R r) :
-    Submodule R (Fin (2*N) × Fin r → R) :=
-  Submodule.span R ((fun x p => (x p.2).coeff ((p.1.val : ℤ) - N)) ''
-    (U : Set (Fin r → LaurentSeries R)))
-
 /-- Paper: Complete IV.2.4.1, p. 418. The finite Grassmannian of summands,
 allowing all ranks (a finite disjoint union). -/
 structure SummandModel (B : Type u) [CommRing B] (ι : Type) [Fintype ι] extends
@@ -1090,6 +1232,280 @@ structure SummandModel (B : Type u) [CommRing B] (ι : Type) [Fintype ι] extend
     (y : {U : Submodule S (ι → S) // ∃ V, IsCompl U V}) :
     (pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (pt R x).val ↔
       y.val = Submodule.span S ((fun z i => f (z i)) '' (x.val : Set (ι → R)))
+
+section SmithGeometry
+
+variable {k : Type u} [Field k]
+
+/-- Paper: Complete IV.2.4.1, p. 418. The ambient finite disjoint union of Grassmannians
+represents direct summands with locally varying rank, including disconnected affine tests. -/
+private theorem summand_model_exists (k : Type u) [Field k] (ι : Type) [Fintype ι] :
+    Nonempty (SummandModel k ι) := by
+  obtain ⟨X,π,pt,hft,hqc,hn⟩ := Grass.represent k ι
+  exact ⟨⟨⟨X,π,hft,hqc,pt⟩,fun f x y => hn _ _ f x y⟩⟩
+
+/-- Paper: Complete (IV.2.4.1.1), p. 418. On the ambient Grassmannian impose stability
+under the shift and the exact ranks of its powers. At rank d the minors of size d
+must generate the unit ideal and those of size d+1 must vanish in the test ring,
+including when that ring has nilpotents. -/
+private theorem shift_rank_immersion (N : ℕ) (d : ℕ → ℕ)
+    (G : SummandModel k (Fin (2*N) × Fin r)) :
+    ∃ (X : Scheme.{u}) (i : X ⟶ G.X), IsImmersion i ∧
+      ∀ (R : Type u) [CommRing R] [Algebra k R] y,
+      (∃ a : Spec (.of R) ⟶ X, a ≫ i = (G.pt R y).val) ↔
+        y.val ≤ y.val.comap (windowShift N 1) ∧
+        ∀ b ≤ 2*N, let V := y.val.map (windowShift N b)
+          (∃ J, IsCompl V J) ∧
+          ∀ p : PrimeSpectrum R, Module.rankAtStalk (R := R) V p = d b := by
+  let W (R : CommRingCat.{u}) (a : Spec R ⟶ G.X) :=
+    let _ : Algebra k R := (Spec.preimage (a ≫ G.π)).hom.toAlgebra
+    (G.pt R).symm ⟨a,by
+      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]⟩
+  have hw (R : CommRingCat.{u}) [h : Algebra k R] (a : Spec R ⟶ G.X)
+      (ha : a ≫ G.π = Spec.map (CommRingCat.ofHom (algebraMap k R))) :
+      (G.pt R (W R a)).val = a := by
+    have e : (Spec.preimage (a ≫ G.π)).hom.toAlgebra = h := by
+      rw [ha, Spec.preimage_map, CommRingCat.hom_ofHom, toAlgebra_algebraMap]
+    subst h
+    let _ : Algebra k R := (Spec.preimage (a ≫ G.π)).hom.toAlgebra
+    exact congrArg Subtype.val ((G.pt R).apply_symm_apply ⟨a,ha⟩)
+  have hn (R S : CommRingCat.{u}) (f : R ⟶ S) (a : Spec R ⟶ G.X) :
+      (W S (Spec.map f ≫ a)).val =
+      Submodule.span S ((fun x i => f.hom (x i)) '' ((W R a).val : Set (Fin (2*N) × Fin r → R))) := by
+    obtain ⟨g,hg⟩ := Spec.map_surjective (a ≫ G.π)
+    let _ : Algebra k R := g.hom.toAlgebra
+    let _ : Algebra k S := (f.hom.comp g.hom).toAlgebra
+    let u : R →ₐ[k] S := { f.hom with commutes' := fun _ => rfl }
+    apply (G.natural u (W R a) (W S (Spec.map f ≫ a))).mp
+    rw [hw S, hw R, show CommRingCat.ofHom u.toRingHom = f from CommRingCat.ofHom_hom f]
+    · rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, hg]
+    · rw [Category.assoc, ← hg, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
+        CommRingCat.ofHom_comp, CommRingCat.ofHom_hom, CommRingCat.ofHom_hom]
+  obtain ⟨Z,i,hi,he⟩ := shift_locus N r d (fun R a => (W R a).val)
+    (fun R a => (W R a).property) hn
+  refine ⟨Z,i,hi,fun R _ _ y => ?_⟩
+  have e : W (.of R) (G.pt R y).val = y := (G.pt R).injective
+    (Subtype.ext (hw (.of R) _ (G.pt R y).property))
+  rw [he,e]
+
+private theorem window_model (μ : Fin r → ℤ) (N : ℕ)
+    (G : SummandModel k (Fin (2*N) × Fin r)) :
+    ∃ (Y : FiniteModel k (fun R _ _ => {U : Lat R r // smithStratum μ N (seriesLattice 1) U}))
+      (i : Y.X ⟶ G.X), i ≫ G.π = Y.π ∧ IsImmersion i ∧
+      ∀ (R : Type u) [CommRing R] [Algebra k R] x,
+        ∃ y, (G.pt R y).val = (Y.pt R x).val ≫ i ∧ y.val = smithWindow N x.val := by
+  obtain ⟨X,i,hi,ht⟩ := shift_rank_immersion N (smithRank μ N) G
+  let π := i ≫ G.π
+  let P (R : Type u) [CommRing R] := {U : Lat R r // smithStratum μ N (seriesLattice 1) U}
+  have lift (R : Type u) [CommRing R] [Algebra k R] (x : P R) :
+      ∃ a : strataPoints π R, ∃ y, (G.pt R y).val = a.val ≫ i ∧
+        y.val = smithWindow N x.val := by
+    let w := window_points_equiv μ N x
+    have hc := (w.property.2 0 (Nat.zero_le _)).1
+    rw [windowShift_zero, Submodule.map_id] at hc
+    obtain ⟨a,ha⟩ := (ht R ⟨_,hc⟩).mpr w.property
+    refine ⟨⟨a, ?_⟩, ⟨_,hc⟩, ha.symm, window_points_val μ N x⟩
+    rw [show π = i ≫ G.π from rfl, ← Category.assoc, ha]
+    exact (G.pt R _).property
+  let a (R : Type u) [CommRing R] [Algebra k R] (x : P R) := (lift R x).choose
+  have bij (R : Type u) [CommRing R] [Algebra k R] : Function.Bijective (a R) := by
+    constructor
+    · intro x z he
+      obtain ⟨y,hy,hy'⟩ := (lift R x).choose_spec
+      obtain ⟨t,ht,ht'⟩ := (lift R z).choose_spec
+      have e : y = t := (G.pt R).injective (Subtype.ext
+        (hy.trans ((congrArg (fun p : strataPoints π R => p.val ≫ i) he).trans ht.symm)))
+      apply (window_points_equiv μ N).injective
+      exact Subtype.ext (by rw [window_points_val, window_points_val, ← hy', ← ht', e])
+    · intro b
+      let c : strataPoints G.π R := ⟨b.val ≫ i, (Category.assoc ..).trans b.property⟩
+      let y := (G.pt R).symm c
+      have hy : (G.pt R y).val = b.val ≫ i := congrArg Subtype.val ((G.pt R).apply_symm_apply c)
+      have hw := (ht R y).mp ⟨b.val, hy.symm⟩
+      obtain ⟨x,hx⟩ := (window_points_equiv μ N).surjective ⟨y.val,hw⟩
+      obtain ⟨z,hz,hz'⟩ := (lift R x).choose_spec
+      have he : z = y := Subtype.ext (hz'.trans
+        ((window_points_val μ N x).symm.trans (congrArg Subtype.val hx)))
+      refine ⟨x, Subtype.ext ((cancel_mono i).mp ?_)⟩
+      rw [he] at hz
+      exact hz.symm.trans hy
+  have := G.ft
+  have := G.qc
+  have : AlgebraicGeometry.IsNoetherian G.X :=
+    { toIsLocallyNoetherian := LocallyOfFiniteType.isLocallyNoetherian G.π,
+      toCompactSpace := QuasiCompact.compactSpace_of_compactSpace G.π }
+  have : TopologicalSpace.NoetherianSpace X := i.isEmbedding.isInducing.noetherianSpace
+  let Y : FiniteModel k (fun R _ _ => P R) :=
+    ⟨X,π,inferInstanceAs (LocallyOfFiniteType (i ≫ G.π)),inferInstanceAs (QuasiCompact (i ≫ G.π)),
+      fun R _ _ => Equiv.ofBijective (a R) (bij R)⟩
+  exact ⟨Y,i,rfl,hi,fun R _ _ x => (lift R x).choose_spec⟩
+
+private theorem window_natural (μ : Fin r → ℤ) (N : ℕ)
+    (G : SummandModel k (Fin (2*N) × Fin r))
+    (Y : FiniteModel k (fun R _ _ => {U : Lat R r // smithStratum μ N (seriesLattice 1) U}))
+    (i : Y.X ⟶ G.X) [IsImmersion i]
+    (hw : ∀ (R : Type u) [CommRing R] [Algebra k R] x,
+      ∃ y, (G.pt R y).val = (Y.pt R x).val ≫ i ∧ y.val = smithWindow N x.val)
+    (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+    (f : R →ₐ[k] S) x y :
+    (Y.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (Y.pt R x).val ↔
+      y.val = extendLattice f.toRingHom x.val := by
+  obtain ⟨a,ha,ea⟩ := hw R x
+  obtain ⟨b,hb,eb⟩ := hw S y
+  rw [← cancel_mono i, Category.assoc, ← ha, ← hb, G.natural, ea, eb]
+  exact window_extend_iff N f.toRingHom _ _ x.property.1.1 x.property.1.2.1
+    y.property.1.1 y.property.1.2.1
+
+end SmithGeometry
+
+section OrbitDimension
+
+variable {k : Type u} [Field k]
+
+/-- Paper: Complete Proposition IV.2.4.1.1, pp. 418–419. Dimension step for a
+surjection from the principal open of invertible constant coefficients. Suppose
+translation by any point is an automorphism taking its fibre to the intersection
+with a coordinate subspace. This intersection is nonempty and has codimension
+the number of coordinates cut out. The dimension formula gives the same number
+for the dimension of the target. -/
+private theorem coordinate_fibre_dimension {X : Scheme.{u}} (π : X ⟶ Spec (.of k))
+    (ft : LocallyOfFiniteType π) (qc : QuasiCompact π) (m : ℕ)
+    (s : Finset (Fin r × Fin r × Fin (m+1)))
+    (q : ∀ (R : Type u) [CommRing R] [Algebra k R], jetOpen R r m → strataPoints π R)
+    (hn : ∀ (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (f : R →ₐ[k] S) x, (q S (jetMap f.toRingHom x)).val =
+        Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (q R x).val)
+    (hs : ∀ (K : Type u) [Field K] [Algebra k K], Function.Surjective (q K))
+    (t : ∀ (R : Type u) [CommRing R], jetOpen R r m → jetOpen R r m → jetOpen R r m)
+    (hb : ∀ (R : Type u) [CommRing R] x, Function.Bijective (t R x))
+    (ht : ∀ (R S : Type u) [CommRing R] [CommRing S] (f : R →+* S) x y,
+      jetMap f (t R x y) = t S (jetMap f x) (jetMap f y))
+    (hf : ∀ (R : Type u) [CommRing R] [Algebra k R] x y,
+      q R x = q R y ↔ ∀ a ∈ s, (t R x y).val a = 0) :
+    topologicalKrullDim X = (s.card : WithBot ℕ∞) := by
+  refine dimension_of_jet_fibres π qc s (fun R _ _ x => (q R x).val)
+    (fun R _ _ x => (q R x).property) hn ?_ t hb ht ?_
+  · intro K _ _ a ha
+    obtain ⟨x,hx⟩ := hs K ⟨a,ha⟩
+    exact ⟨x,congrArg Subtype.val hx⟩
+  · intro R _ _ x y
+    exact Subtype.ext_iff.symm.trans (hf R x y)
+
+-- Descend the loop parametrization to the finite principal open. The fibre
+-- condition alone implies independence of the choice of lifts.
+private theorem jet_image_dimension {X : Scheme.{u}} (π : X ⟶ Spec (.of k))
+    (ft : LocallyOfFiniteType π) (qc : QuasiCompact π)
+    (m : ℕ) (d : Fin r → Fin r → ℕ) (hd : ∀ i j, d i j < m+1)
+    (p : ∀ (R : Type u) [CommRing R] [Algebra k R],
+      GL (Fin r) (PowerSeries R) → strataPoints π R)
+    (hn : ∀ (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (f : R →ₐ[k] S) A, (p S (Matrix.GeneralLinearGroup.map (PowerSeries.map f.toRingHom) A)).val =
+        Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (p R A).val)
+    (hs : ∀ (K : Type u) [Field K] [Algebra k K], Function.Surjective (p K))
+    (hf : ∀ (R : Type u) [CommRing R] [Algebra k R] (A B : GL (Fin r) (PowerSeries R)),
+      p R A = p R B ↔ ∀ i j, PowerSeries.X ^ d i j ∣ (A⁻¹ * B).val i j) :
+    topologicalKrullDim X = ((∑ i, ∑ j, d i j : ℕ) : WithBot ℕ∞) := by
+  let q (R : Type u) [CommRing R] [Algebra k R] (x : jetOpen R r m) := p R (jetLift x)
+  have test (R : Type u) [CommRing R] [Algebra k R] (A B : GL (Fin r) (PowerSeries R)) :
+      p R A = p R B ↔ ∀ a ∈ jetCut m d, (jetDiff (jetPoint m A) (jetPoint m B)).val a = 0 := by
+    rw [hf, jetDiff_point, jetCut_iff m d hd]
+  have desc (R : Type u) [CommRing R] [Algebra k R] (A : GL (Fin r) (PowerSeries R)) :
+      q R (jetPoint m A) = p R A := by
+    dsimp only [q]
+    rw [test, jetLift_eq]
+    exact (test R A A).mp rfl
+  rw [← jetCut_card m d hd]
+  refine coordinate_fibre_dimension π ft qc m _ q ?_ ?_ (fun _ _ => jetDiff)
+    (fun _ _ => jetDiff_bijective) (fun _ _ _ _ => jetDiff_map) ?_
+  · intro R S _ _ _ _ f x
+    obtain ⟨A,rfl⟩ := jetPoint_surjective m x
+    rw [jetPoint_map, desc, desc, hn]
+  · intro K _ _ x
+    obtain ⟨A,rfl⟩ := hs K x
+    exact ⟨jetPoint m A, desc K A⟩
+  · intro R _ _ x y
+    dsimp only [q]
+    rw [test, jetLift_eq, jetLift_eq]
+
+private theorem sum_pairings (μ : Fin r → ℤ) (hμ : Antitone μ) :
+    (∑ i, ∑ j, (μ i - μ j).toNat) = smithDimension μ := by
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro j _
+  split_ifs with h
+  · rfl
+  · exact Int.toNat_eq_zero.mpr (sub_nonpos.mpr (hμ (le_of_not_gt h)))
+
+private theorem equal_translates (μ : Fin r → ℤ) (N : ℕ) (h : ∀ i, (μ i).natAbs ≤ N)
+    (A B : GL (Fin r) (PowerSeries R)) :
+    seriesLattice (A.val.map (algebraMap _ (LaurentSeries R)) * monomialDiagonal μ) =
+    seriesLattice (B.val.map (algebraMap _ (LaurentSeries R)) * monomialDiagonal μ) ↔
+      ∀ i j, PowerSeries.X ^ (μ i - μ j).toNat ∣ (A⁻¹ * B).val i j := by
+  let ι := algebraMap (PowerSeries R) (LaurentSeries R)
+  let D := monomialDiagonal (R := R) μ
+  let M := (A⁻¹ * B).val.map ι * D
+  have e : B.val.map ι * D = A.val.map ι * M := by
+    have hc : A.val.map ι * (A⁻¹ * B).val.map ι = B.val.map ι := by
+      rw [← show (A * (A⁻¹ * B)).val.map ι = A.val.map ι * (A⁻¹ * B).val.map ι from
+        (RingHom.mapMatrix ι).map_mul _ _, mul_inv_cancel_left]
+    dsimp only [M]
+    rw [← mul_assoc, hc]
+  let g := ((Matrix.GeneralLinearGroup.map ι A).toLin.toLinearEquiv).restrictScalars (PowerSeries R)
+  have hg : g.toLinearMap = (A.val.map ι).mulVecLin.restrictScalars (PowerSeries R) := rfl
+  change seriesLattice (A.val.map ι * D) = seriesLattice (B.val.map ι * D) ↔ _
+  rw [e, seriesLattice_mul_left, seriesLattice_mul_left, ← hg,
+    (Submodule.map_injective_of_injective g.injective).eq_iff, eq_comm]
+  have hs := family_stabilizer μ N (2*N+1) h (Nat.lt_succ_self _) (A⁻¹ * B)
+  exact hs.trans ⟨fun h i j => (h i j).1, fun hh i j =>
+    ⟨hh i j, smith_difference_lt_jet h (Nat.lt_succ_self _) i j⟩⟩
+
+private theorem orbit_geometry (μ : Fin r → ℤ) (hμ : Antitone μ) (N : ℕ)
+    (h : ∀ i, (μ i).natAbs ≤ N)
+    (Y : FiniteModel k (fun R _ _ => {U : Lat R r // smithStratum μ N (seriesLattice 1) U}))
+    (hy : ∀ (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (f : R →ₐ[k] S) x y,
+      (Y.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (Y.pt R x).val ↔
+        y.val = extendLattice f.toRingHom x.val) :
+    AlgebraicGeometry.IsReduced Y.X ∧ topologicalKrullDim Y.X = smithDimension μ := by
+  have diag (R : Type u) [CommRing R] [Algebra k R] :
+      smithStratum μ N (seriesLattice 1) (seriesLattice (R := R) (monomialDiagonal μ)) := by
+    have he := extend_translate (algebraMap k R) μ 1
+    simp only [map_one, Units.val_one, Matrix.map_one, map_zero, one_mul] at he
+    rw [← he]
+    exact stratum_extend μ N _ (smith_stratum_of_coset μ N h _ (smithCoset_monomialDiagonal μ))
+  let p (R : Type u) [CommRing R] [Algebra k R] (A : GL (Fin r) (PowerSeries R)) :=
+    Y.pt R ⟨_,translate_stratum μ N A (diag R)⟩
+  have hn (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (f : R →ₐ[k] S) (A : GL (Fin r) (PowerSeries R)) :
+      (p S (Matrix.GeneralLinearGroup.map (PowerSeries.map f.toRingHom) A)).val =
+        Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (p R A).val :=
+    (hy R S f _ _).mpr (extend_translate f.toRingHom μ A).symm
+  have hs (R : Type u) [CommRing R] [Algebra k R] [IsLocalRing R] :
+      Function.Surjective (p R) := by
+    intro b
+    obtain ⟨x,rfl⟩ := (Y.pt R).surjective b
+    have hf {K : Type u} [Field K] (V : Lat K r)
+        (hV : smithStratum μ N (seriesLattice 1) V) :
+        ∃ A : GL (Fin r) (PowerSeries K),
+          seriesLattice (A.val.map (algebraMap _ (LaurentSeries K)) * monomialDiagonal μ) = V := by
+      obtain ⟨A,hA⟩ := smith_jet_transitive μ hμ N (2*N+1) h (Nat.lt_succ_self _) V hV
+      exact ⟨A, hA A (fun _ _ => by rw [sub_self]; exact dvd_zero _)⟩
+    obtain ⟨A,hA⟩ := local_smith_orbit μ N hf h x.val x.property
+    exact ⟨A, congrArg (Y.pt R) (Subtype.ext hA)⟩
+  constructor
+  · apply reduced_of_loops Y.π (fun R _ _ A => (p R A).val) hn
+    intro R _ _ _ a ha
+    obtain ⟨A,hA⟩ := hs R ⟨a,ha⟩
+    exact ⟨A,congrArg Subtype.val hA⟩
+  · rw [← sum_pairings μ hμ]
+    refine jet_image_dimension Y.π Y.ft Y.qc (2*N) _
+      (smith_difference_lt_jet h (Nat.lt_succ_self _)) p hn (fun K _ _ => hs K) ?_
+    intro R _ _ A B
+    exact (Y.pt R).injective.eq_iff.trans (Subtype.ext_iff.trans (equal_translates μ N h A B))
+
+end OrbitDimension
 
 /-- Paper: Complete Proposition IV.2.4.1.1, p. 418. Reduced locally closed
 stratum in the finite Grassmannian, with its dimension and functor of points. -/
@@ -1104,7 +1520,12 @@ theorem smith_geometry (E : Type u) [Field E] (μ : Fin r → ℤ) (hμ : Antito
         (Y.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (Y.pt R x).val ↔
           y.val = extendLattice f.toRingHom x.val) ∧
       ∀ (R : Type u) [CommRing R] [Algebra E R] x,
-        ∃ y, (G.pt R y).val = (Y.pt R x).val ≫ i ∧ y.val = smithWindow N x.val := by sorry
+        ∃ y, (G.pt R y).val = (Y.pt R x).val ≫ i ∧ y.val = smithWindow N x.val := by
+  obtain ⟨G⟩ := summand_model_exists E (Fin (2*N) × Fin r)
+  obtain ⟨Y,i,hπ,hi,hw⟩ := window_model μ N G
+  have hn := window_natural μ N G Y i hw
+  obtain ⟨hr,hd⟩ := orbit_geometry μ hμ N h Y hn
+  exact ⟨G,Y,i,hπ,hi,hr,hd,hn,hw⟩
 
 section DiagonalExamples
 
@@ -1170,20 +1591,142 @@ theorem smith_window_witness (E : Type u) [Field E] :
     have hone : (fun _ => (1 : E)) ∈ smithWindow 1 U := hz.symm ▸ Submodule.mem_top
     exact one_ne_zero (LinearMap.mem_ker.1 (hker hone))
 
-/-- Paper: Complete Proposition IV.2.4.1.1, p. 419. All lifts of a frame of
-Λ/z^mΛ, viewed as matrices with columns in Λ. -/
-@[expose] def frameLifts (m : ℕ) (C : Mat (LaurentSeries R) r) :
-    Set (Mat (LaurentSeries R) r) :=
-  {D | ∃ A : GL (Fin r) (PowerSeries R),
-    (∀ i j, PowerSeries.X ^ m ∣ A.val i j - (1 : Mat (PowerSeries R) r) i j) ∧
-    D = C * A.val.map (algebraMap _ (LaurentSeries R))}
+section FrameModel
 
-/-- Paper: Complete Proposition IV.2.4.1.1, p. 419. Framed stratum at positive
-jet order. A frame lifts over an affine coefficient ring by completeness. -/
-@[expose] def smithFrame (μ : Fin r → ℤ) (N m : ℕ)
-    (s : Set (Mat (LaurentSeries R) r)) : Prop :=
-  ∃ C : GL (Fin r) (LaurentSeries R), smithStratum μ N (seriesLattice 1)
-    (seriesLattice C.val) ∧ s = frameLifts m C.val
+variable {k : Type u} [Field k]
+
+attribute [local instance] strataLaurentScalarTower
+
+/-- Paper: Complete Proposition IV.2.4.1.1, p. 419. Relative determinant open at one
+positive order over an already represented family of lattices. The quotient modules
+have fixed rank and commute with scalar extension. Glue the given principal open
+charts in the r-fold sum of the quotient bundle and compute the dimension using
+nonemptiness in each field fibre. -/
+private theorem relative_determinant_open
+    (P : ∀ R : Type u, [CommRing R] → Lat R r → Prop)
+    (Y : FiniteModel k (fun R _ _ => {U : Lat R r // P R U}))
+    (d m : ℕ) (hd : topologicalKrullDim Y.X = d)
+    (hn : ∀ (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (f : R →ₐ[k] S) x y,
+      (Y.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (Y.pt R x).val ↔
+        y.val = extendLattice f.toRingHom x.val)
+    (hrank : ∀ (R : Type u) [CommRing R] [Algebra k R] (U : Lat R r), P R U →
+      Module.Finite R (columns (m+1) U) ∧ Module.Projective R (columns (m+1) U) ∧
+        ∀ p : PrimeSpectrum R, Module.rankAtStalk (R := R) (columns (m+1) U) p = (m+1)*r)
+    (hbc : ∀ (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      [Algebra R S] [IsScalarTower k R S] (U : Lat R r) (V : Lat S r)
+      (h : V = extendLattice (algebraMap R S) U), P R U → P S V →
+        ∃ e : (S ⊗[R] columns (m+1) U) ≃ₗ[S] columns (m+1) V,
+          ∀ x, e (1 ⊗ₜ[R] x) = mapColumns (m+1) (algebraMap R S) h x)
+    (hcharts : HasFrameCharts r (m+1) P)
+    (hne : ∀ (K : Type u) [Field K] [Algebra k K] (U : Lat K r), P K U →
+      Nonempty (frameTuples (m+1) U)) :
+    ∃ F : FiniteModel k (fun R _ _ =>
+        Σ x : {U : Lat R r // P R U}, frameTuples (m+1) x.val),
+      topologicalKrullDim F.X = ((d + (m+1)*r^2 : ℕ) : WithBot ℕ∞) ∧
+      ∀ (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+        (f : R →ₐ[k] S) x y,
+        (F.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (F.pt R x).val ↔
+          ∃ h : y.1.val = extendLattice f.toRingHom x.1.val,
+            ∀ j, mapColumns (m+1) f.toRingHom h (x.2.val j) = y.2.val j := by
+  have := Y.ft
+  have := Y.qc
+  obtain ⟨Z,π,pt,hft,hqc,hz,hm⟩ := FrameSpace.represent Y.π P Y.pt d (m+1) hd hn
+    hrank hbc hcharts hne
+  exact ⟨⟨Z,π,hft,hqc,pt⟩,hz,hm⟩
+
+private theorem frame_model (μ : Fin r → ℤ) (N m : ℕ)
+    (Y : FiniteModel k (fun R _ _ => {U : Lat R r // smithStratum μ N (seriesLattice 1) U}))
+    (hd : topologicalKrullDim Y.X = smithDimension μ)
+    (hn : ∀ (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (f : R →ₐ[k] S) x y,
+      (Y.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (Y.pt R x).val ↔
+        y.val = extendLattice f.toRingHom x.val) :
+    ∃ F : FiniteModel k (fun R _ _ =>
+        {s : Set (Mat (LaurentSeries R) r) // smithFrame μ N (m+1) s}),
+      topologicalKrullDim F.X = ((smithDimension μ + (m+1)*r^2 : ℕ) : WithBot ℕ∞) ∧
+      ∀ (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+        (f : R →ₐ[k] S) x y,
+        (F.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (F.pt R x).val ↔
+          ∀ C ∈ x.val, C.map (fun a => a.map f) ∈ y.val := by
+  have hne (K : Type u) [Field K] [Algebra k K] (U : Lat K r)
+      (hU : smithStratum μ N (seriesLattice 1) U) : Nonempty (frameTuples (m+1) U) := by
+    obtain ⟨C,hC⟩ := boundedLattice_has_columns N U hU.1.1 hU.1.2.1
+    exact ⟨(tuple_of_basis N m U hU.1 C.val hC).choose⟩
+  obtain ⟨F,hF,hmap⟩ := relative_determinant_open (fun _ _ => smithStratum μ N (seriesLattice 1))
+    Y (smithDimension μ) m hd hn (fun _ _ _ U hU => columns_rank N (m+1) U hU.1)
+    (fun _ _ _ _ _ _ _ _ U V h hU hV => columns_baseChange N (m+1) U V h hU.1 hV.1)
+    (smith_frame_charts μ N (m+1)) hne
+  refine ⟨⟨F.X,F.π,F.ft,F.qc,fun R _ _ => (tupleEquiv μ N m).symm.trans (F.pt R)⟩,hF,?_⟩
+  intro R S _ _ _ _ f x y
+  obtain ⟨a,rfl⟩ := (tupleEquiv μ N m).surjective x
+  obtain ⟨b,rfl⟩ := (tupleEquiv μ N m).surjective y
+  simp only [Equiv.trans_apply, Equiv.symm_apply_apply, tupleEquiv_val, hmap]
+  exact (representatives_natural μ N m f.toRingHom a.1.property b.1.property a.2 b.2).symm
+
+end FrameModel
+
+section Truncation
+
+variable {k : Type u} [Field k]
+
+private theorem frame_truncation (μ : Fin r → ℤ) (N m : ℕ)
+    (Y : ∀ n : ℕ, FiniteModel k (fun R _ _ =>
+      {s : Set (Mat (LaurentSeries R) r) // smithFrame μ N (n+1) s}))
+    (hn : ∀ n (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (f : R →ₐ[k] S) x y,
+      ((Y n).pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ ((Y n).pt R x).val ↔
+        ∀ C ∈ x.val, C.map (fun a => a.map f) ∈ y.val) :
+    ∃ p : (Y (m+1)).X ⟶ (Y m).X, p ≫ (Y m).π = (Y (m+1)).π ∧
+      ∀ (R : Type u) [CommRing R] [Algebra k R] x y,
+        ((Y (m+1)).pt R y).val ≫ p = ((Y m).pt R x).val ↔ y.val ⊆ x.val := by
+  let T (R : Type u) [CommRing R] [Algebra k R] (a : strataPoints (Y (m+1)).π R) :=
+    ((Y (m+1)).pt R).symm a
+  let parent (R : Type u) [CommRing R] [Algebra k R] (a : strataPoints (Y (m+1)).π R) :=
+    (frame_parent μ N (m+1) (T R a)).exists.choose
+  have hp (R : Type u) [CommRing R] [Algebra k R] (a : strataPoints (Y (m+1)).π R) :
+      (T R a).val ⊆ (parent R a).val :=
+    (frame_parent μ N (m+1) (T R a)).exists.choose_spec
+  let F (R : Type u) [CommRing R] [Algebra k R] (a : strataPoints (Y (m+1)).π R) :=
+    (Y m).pt R (parent R a)
+  have natural (R S : Type u) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (f : R →ₐ[k] S) (a : strataPoints (Y (m+1)).π R) (b : strataPoints (Y (m+1)).π S)
+      (e : b.val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ a.val) :
+      (F S b).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (F R a).val := by
+    let g := Spec.map (CommRingCat.ofHom f.toRingHom)
+    have hb : (g ≫ (F R a).val) ≫ (Y m).π = Spec.map (CommRingCat.ofHom (algebraMap k S)) := by
+      rw [Category.assoc, (F R a).property, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      exact congrArg (fun q : k →+* S => Spec.map (CommRingCat.ofHom q)) f.comp_algebraMap
+    let z := ((Y m).pt S).symm ⟨_,hb⟩
+    have hz : ((Y m).pt S z).val = g ≫ (F R a).val :=
+      congrArg Subtype.val (((Y m).pt S).apply_symm_apply ⟨_,hb⟩)
+    obtain ⟨C,_,hc⟩ := (T R a).property
+    have hC : C.val ∈ (T R a).val := hc.symm ▸ mem_frameLifts_self _ _
+    have e' : ((Y (m+1)).pt S (T S b)).val = g ≫ ((Y (m+1)).pt R (T R a)).val := by
+      simp only [T, Equiv.apply_symm_apply]
+      exact e
+    have h₁ := hp S b ((hn (m+1) R S f _ _).mp e' C.val hC)
+    have h₂ := (hn m R S f (parent R a) z).mp hz C.val (hp R a hC)
+    have he : parent S b = z := Subtype.ext ((frame_eq_of_mem μ N _ _ h₁).trans
+      (frame_eq_of_mem μ N _ _ h₂).symm)
+    exact (congrArg (fun x => ((Y m).pt S x).val) he).trans hz
+  obtain ⟨p,hπ,he⟩ := relative_glue (Y (m+1)).π (Y m).π F natural
+  refine ⟨p,hπ,?_⟩
+  intro R _ _ x y
+  let a := (Y (m+1)).pt R y
+  have ha : T R a = y := ((Y (m+1)).pt R).symm_apply_apply y
+  have hs : y.val ⊆ (parent R a).val := ha ▸ hp R a
+  have hcomp : ((Y (m+1)).pt R y).val ≫ p = ((Y m).pt R (parent R a)).val := he R a
+  rw [hcomp]
+  constructor
+  · intro hx
+    have e : parent R a = x := ((Y m).pt R).injective (Subtype.ext hx)
+    exact e ▸ hs
+  · intro hx
+    have e := (frame_parent μ N (m+1) y).unique hs hx
+    exact congrArg (fun z => ((Y m).pt R z).val) e
+
+end Truncation
 
 /-- Paper: Complete Proposition IV.2.4.1.1, p. 419. Finite type frame bundles
 with their truncations. Each step has r² free coefficients over each affine point. -/
@@ -1200,50 +1743,12 @@ theorem smith_frame_tower (E : Type u) [Field E] (μ : Fin r → ℤ) (hμ : Ant
         ∀ (R : Type u) [CommRing R] [Algebra E R] x,
           (∀ y, ((Y (m+1)).pt R y).val ≫ p = ((Y m).pt R x).val ↔ y.val ⊆ x.val) ∧
           Nonempty ({y : {s : Set (Mat (LaurentSeries R) r) // smithFrame μ N (m+2) s} //
-            y.val ⊆ x.val} ≃ Mat R r) := by sorry
-
-section FrameCongruence
-
-local notation "ι₀" => algebraMap (PowerSeries R) (LaurentSeries R)
-
-private theorem mem_frameLifts_self (m : ℕ) (C : Mat (LaurentSeries R) r) :
-    C ∈ frameLifts m C := by
-  refine ⟨1, fun i j => ?_, ?_⟩
-  · rw [Units.val_one, sub_self]
-    exact dvd_zero _
-  · exact (mul_one C).symm.trans
-      (congrArg (C * ·) ((RingHom.mapMatrix ι₀).map_one).symm)
-
-private theorem frameLifts_rebase (m : ℕ) (C : Mat (LaurentSeries R) r)
-    (A : GL (Fin r) (PowerSeries R)) :
-    frameLifts m (C * A.val.map ι₀) =
-      {D | ∃ B : GL (Fin r) (PowerSeries R), frameJet m B = frameJet m A ∧
-        D = C * B.val.map ι₀} := by
-  ext D
-  change (∃ U : GL (Fin r) (PowerSeries R),
-    (∀ i j, PowerSeries.X ^ m ∣ U.val i j - (1 : Mat (PowerSeries R) r) i j) ∧
-    D = (C * A.val.map ι₀) * U.val.map ι₀) ↔ _
-  rw [show (1 : Mat (PowerSeries R) r) = (1 : GL (Fin r) (PowerSeries R)).val from rfl]
-  simp only [← frameJet_eq_iff, map_one, Set.mem_ofPred_eq]
-  have hmul (B U : GL (Fin r) (PowerSeries R)) :
-      (B * U).val.map ι₀ = B.val.map ι₀ * U.val.map ι₀ :=
-    (RingHom.mapMatrix ι₀).map_mul B.val U.val
-  constructor
-  · rintro ⟨U, hU, rfl⟩
-    exact ⟨A * U, by rw [map_mul, hU, mul_one], by rw [hmul, mul_assoc]⟩
-  · rintro ⟨B, hB, rfl⟩
-    refine ⟨A⁻¹ * B, by rw [map_mul, map_inv, hB, inv_mul_cancel], ?_⟩
-    rw [mul_assoc, ← hmul, mul_inv_cancel_left]
-
-private theorem frame_rebase_injective (C : GL (Fin r) (LaurentSeries R)) :
-    Function.Injective (fun A : GL (Fin r) (PowerSeries R) => C.val * A.val.map ι₀) := by
-  intro A B e
-  have he := congrArg (C.inv * ·) e
-  simp only [← mul_assoc, C.inv_val, one_mul] at he
-  apply Units.ext
-  exact Matrix.ext fun i j => HahnSeries.ofPowerSeries_injective (congrArg (fun M => M i j) he)
-
-end FrameCongruence
+            y.val ⊆ x.val} ≃ Mat R r) := by
+  obtain ⟨_,X,_,_,_,_,hd,hn,_⟩ := smith_geometry E μ hμ N h
+  choose Y hdim hmap using fun m => frame_model μ N m X hd hn
+  refine ⟨Y,fun m => ⟨hdim m,hmap m,?_⟩⟩
+  obtain ⟨p,hπ,hp⟩ := frame_truncation μ N m Y hmap
+  exact ⟨p,hπ,fun R _ _ x => ⟨hp R x,frame_fibre μ N (m+1) (Nat.succ_pos m) x⟩⟩
 
 /-- Paper: Complete Proposition IV.2.4.1.1, p. 419. A compatible sequence
 of frames gives exactly one comparison. -/

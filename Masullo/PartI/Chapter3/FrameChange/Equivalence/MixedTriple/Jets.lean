@@ -97,7 +97,7 @@ private theorem nil_sum {A B : Type} [CommRing A] [CommRing B] (a : A →+* B)
   rw [← Ideal.map_pow, (Ideal.map_eq_bot_iff_le_ker a).mpr ha, Ideal.span_singleton_pow,
     ht, Ideal.span_singleton_eq_bot.mpr rfl, sup_bot_eq]
 
-/-- Paper: Complete (I.3.5.7.3), p. 112. Ordinary evaluation of the
+/-- Paper: Complete Lemma I.3.5.7.1, (I.3.5.7.3), p. 112. Ordinary evaluation of the
 completed mixed triple at all orders s and m, with uniform control of
 denominators on the entire envelope. -/
 public theorem jet_exists (E : MixedTriple F G H p) (s m : ℕ) :
@@ -156,7 +156,8 @@ private theorem nil_sub {A B C : Type} [CommRing A] [CommRing B] [CommRing C]
   rw [map_sub, map_one, hq]
   exact nil_image f ht
 
-/-- The explicit continuity estimate at both orders. -/
+/-- Paper: Complete Lemma I.3.5.7.1, (I.3.5.7.3), p. 112. The explicit continuity estimate at
+both orders. -/
 public theorem jet_continuous (E : MixedTriple F G H p) (s m n : ℕ) {x : E.test.B}
     (hx : x ∈ Ideal.span {(p : E.test.B), E.test.q - 1} ^ (n + 2 * (s + 1 + m) + m)) :
     ∃ y, E.jet s m x = ιjm(p, R, s, m) ((p : Jm(p, R, s, m)) ^ n * y) := by
@@ -164,7 +165,8 @@ public theorem jet_continuous (E : MixedTriple F G H p) (s m n : ℕ) {x : E.tes
   have hn := nil_sub (E.jet s m) _ (E.jet_spec s m).1 (jet_nil p R s m).2
   exact MixedJets.continuous_mixed_of_bound _ hn (E.jet_spec s m).2.2.2.2 n x hx
 
-/-- Uniqueness under any uniform denominator bound. -/
+/-- Paper: Complete Lemma I.3.5.7.1, (I.3.5.7.3), p. 112. Uniqueness under any uniform
+denominator bound. -/
 public theorem jet_unique (E : MixedTriple F G H p) (s m : ℕ) (g : E.test.B →+* Cjm(p, R, s, m))
     (hq : g E.test.q = 1 + ιjm(p, R, s, m) (jetH p R s m))
     (ha : ∀ x, g (E.left (constIncl R x)) = ιjm(p, R, s, m) (jetCoeff p R s m (first p R x)))

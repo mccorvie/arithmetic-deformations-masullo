@@ -1,5 +1,7 @@
 module
 
+public import Masullo.PartIII.Chapter2.GaloisRealization.GlobalCharacter
+public import Masullo.PartIII.Chapter2.GaloisRealization.OrbitFields
 public import Masullo.PartIII.Chapter2.PointField.Interfaces
 import Masullo.PartIII.Chapter2.PointField.KroneckerWeber_Imports
 
@@ -1162,9 +1164,11 @@ private theorem etale_point_ext (hA : Algebra.Etale H A) {x y : A}
   let j := IsAlgClosed.lift (R := H) (S := L i) (M := Ω)
   exact j.injective (h (j.comp ((Pi.evalAlgHom H L i).comp e.toAlgHom)))
 
--- Evaluation is injective because geometric points separate elements. Each
--- annihilator stratum contributes its cardinality to the rank of the target.
-private theorem generic_orbit_equiv (X : SignedGenericFiber c I S A Ω)
+/-- Paper: Complete Lemma III.2.5.3.3, p. 272. For a signed generic fibre `X` and a signed
+realization `ρ`, the generic algebra `A` is `H`-isomorphic to the orbit function algebra
+`orbitFunctionAlgebra I S ρ`. (Evaluation is injective because geometric points separate elements;
+each annihilator stratum contributes its cardinality to the rank of the target.) -/
+theorem generic_orbit_equiv (X : SignedGenericFiber c I S A Ω)
     (hρ : IsSignedRealization I S g ρ) :
     Nonempty (A ≃ₐ[H] orbitFunctionAlgebra I S ρ) := by
   have := X.finite
@@ -1635,7 +1639,7 @@ theorem signedRayField_existsUnique (F Ω : Type*) [Field F] [NumberField F] [Fi
   exact ⟨(realizationField ρ).restrictScalars F, hρ.isSignedRayField,
     fun K hK ↦ (hρ.restrictScalars_eq K hK).symm⟩
 
-/-- Paper: Complete Theorem III.2.2.2.1(3), p. 258. The generic algebra is the product over
+/-- Paper: Complete Theorem III.2.2.2.1(3) and Lemma III.2.5.3.3, pp. 258, 272. The generic algebra is the product over
 all integral divisors J of I of their ray fields with the same signs. In
 particular the factors are H-algebras with the fixed embedding over F.
 Forward proof: Masullo.ArithmeticDeformations.III.Sec7. -/

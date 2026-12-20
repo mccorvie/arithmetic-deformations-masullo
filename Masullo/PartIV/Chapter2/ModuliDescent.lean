@@ -8,6 +8,7 @@ import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import Masullo.PartIV.Chapter2.ModuliDescent_Imports
 
 /-! Complete Part IV, Chapter 2, §IV.2.2.2, Proposition IV.2.2.2.2 ("Descent of the moduli functor",
 `sht:descent`, pp. 414–415) and equation (IV.2.2.2.2) (`sht:equal`):
@@ -2437,6 +2438,288 @@ private theorem comparison_reflects (f : A →+* A') (g : B →+* B') (hg : Func
 
 end ComparisonReflection
 
+section CompletedGlobalDescent
+
+open CompletedDescent
+open Algebra
+
+section GlobalDiscLifting
+
+variable {F H : Type*} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+
+private theorem globalDisc_X_regular (R : Type*) [CommRing R] [Algebra (𝓞 F) R] :
+    IsRegular (PowerSeries.X : GlobalDisc F H R) := by
+  have hr : IsRightRegular (PowerSeries.X : GlobalDisc F H R) := by
+    intro x y h
+    apply PowerSeries.mul_X_pow_injective (k := 1)
+    rw [pow_one]
+    exact h
+  exact ⟨fun x y he => hr ((mul_comm _ _).trans (he.trans (mul_comm _ _))), hr⟩
+
+-- Only the special fibre is needed. H⁰ gives a rank-r bundle generating the
+-- reduction, and H¹ gives corrections modulo h on the double overlap.
+private theorem globalDisc_vect_of_cech_fibre.{uF, uH, uR, uR', uM}
+    {F : Type uF} {H : Type uH} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+    {R : Type uR} [CommRing R] [Algebra (𝓞 F) R] {R' : Type uR'} [CommRing R'] [Algebra (𝓞 F) R']
+    [Algebra R R'] [IsScalarTower (𝓞 F) R R'] {r : ℕ}
+    {M : Type uM} [AddCommGroup M] [Module (GlobalDisc F H R') M]
+    [Module.Finite (GlobalDisc F H R') M] [Module.Projective (GlobalDisc F H R') M]
+    (hr : ∀ x, Module.rankAtStalk (R := GlobalDisc F H R') M x = r)
+    (δ : PullbackModule (GlobalDisc.baseChange F H (descentP1 F R R')) M
+      ≃ₗ[GlobalDisc F H (DescentPair R R')]
+      PullbackModule (GlobalDisc.baseChange F H (descentP2 F R R')) M)
+    (cocycle :
+      ((PullbackModule.mapEquiv (GlobalDisc.baseChange F H (descentP12 F R R')) δ).trans
+        (tripleCoh2 (F := F) (H := H) (R := R) (R' := R') M)).trans
+        (PullbackModule.mapEquiv (GlobalDisc.baseChange F H (descentP23 F R R')) δ) =
+      ((tripleCoh1 (F := F) (H := H) (R := R) (R' := R') M).trans
+        (PullbackModule.mapEquiv (GlobalDisc.baseChange F H (descentP13 F R R')) δ)).trans
+        (tripleCoh3 (F := F) (H := H) (R := R) (R' := R') M)) :
+    let i : ((𝓞 H) ⊗[𝓞 F] R) →+* GlobalDisc F H R := PowerSeries.C
+    let f := GlobalDisc.baseChange F H (descentMap F R R')
+    let p := GlobalDisc.baseChange F H (descentP1 F R R')
+    let q := GlobalDisc.baseChange F H (descentP2 F R R')
+    let a := GlobalDisc.baseChange F H (descentP12 F R R')
+    let b := GlobalDisc.baseChange F H (descentP13 F R R')
+    let d := GlobalDisc.baseChange F H (descentP23 F R R')
+    let t : GlobalDisc F H R' := PowerSeries.X
+    let s : GlobalDisc F H (DescentPair R R') := PowerSeries.X
+    let N := Ideal.span {t} • (⊤ : Submodule (GlobalDisc F H R') M)
+    (∃ (P : Vect.{max uH uR, max uH uR uR' uM} ((𝓞 H) ⊗[𝓞 F] R) r)
+      (v : P.carrier →ₛₗ[f.comp i] M ⧸ N), Submodule.span (GlobalDisc F H R') (Set.range v) = ⊤ ∧
+        ∀ x, ∃ y z, N.mkQ y = v x ∧ overlapDiff δ y = s • z) →
+    (∀ (h₂ : a.comp q = d.comp p) (h₃ : b.comp q = d.comp q) z,
+      tripleDiff δ h₂ h₃ z = 0 → ∃ u v, z = overlapDiff δ u + s • v) →
+    ∃ (Z : Vect.{max uH uR, max uH uR uR' uM} (GlobalDisc F H R) r)
+      (e : PullbackModule f Z.carrier ≃ₗ[GlobalDisc F H R'] M),
+      (PullbackModule.mapEquiv p e).trans δ =
+        (canonicalPairEquiv (F := F) (H := H) (R := R) (R' := R') Z.carrier).trans
+          (PullbackModule.mapEquiv q e) := by
+  intro i f p q a b d t s N hH0 hH1
+  have h : p.comp f = q.comp f := by
+    rw [← GlobalDisc.baseChange_comp, ← GlobalDisc.baseChange_comp, descentP1_comp_descentMap]
+  have h₁ : a.comp p = b.comp p := by
+    rw [← GlobalDisc.baseChange_comp, ← GlobalDisc.baseChange_comp, descentP12_comp_descentP1]
+  have h₂ : a.comp q = d.comp p := by
+    rw [← GlobalDisc.baseChange_comp, ← GlobalDisc.baseChange_comp, descentP12_comp_descentP2]
+  have h₃ : b.comp q = d.comp q := by
+    rw [← GlobalDisc.baseChange_comp, ← GlobalDisc.baseChange_comp, descentP13_comp_descentP2]
+  have : IsAdicComplete (Ideal.span {t}) (GlobalDisc F H R') :=
+    PowerSeries.instIsAdicCompleteSpanSingletonSetX
+  have : IsAdicComplete (Ideal.span {s}) (GlobalDisc F H (DescentPair R R')) :=
+    PowerSeries.instIsAdicCompleteSpanSingletonSetX
+  obtain ⟨P, v, hs, hv⟩ := hH0
+  suffices ∀ x, ∃ y, N.mkQ y = v x ∧ δ (PullbackModule.toBase p M y) =
+      PullbackModule.toBase q M y by
+    obtain ⟨e, he⟩ := vect_of_invariant_lifts hr i h δ (Ideal.span {t})
+      (IsAdicComplete.le_jacobson _) P v hs this
+    exact ⟨(Vect.pullback i r).obj P, e, he⟩
+  intro x
+  obtain ⟨y, z, hy, hz⟩ := hv x
+  rw [← hy]
+  exact lift_of_cech_fibre δ h₂ h₃ (t := t) (s := s)
+    (PowerSeries.map_X _) (PowerSeries.map_X _) (PowerSeries.map_X _)
+    (PowerSeries.map_X _) (PowerSeries.map_X _) h₁ cocycle
+    (globalDisc_X_regular (F := F) (H := H) (DescentTriple R R')) (hH1 h₂ h₃) y ⟨z, hz⟩
+
+end GlobalDiscLifting
+
+section GlobalComparison
+variable {F H : Type*} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+    {R : Type*} [CommRing R] [Algebra (𝓞 F) R] {R' : Type*} [CommRing R'] [Algebra (𝓞 F) R']
+    [Algebra R R'] [IsScalarTower (𝓞 F) R R']
+local notation "Coeff[" T "]" => (𝓞 H) ⊗[𝓞 F] T
+local notation "Disc[" T "]" => GlobalDisc F H T
+local notation "Pair" => DescentPair R R'
+local notation "Triple" => DescentTriple R R'
+local notation:max "cmap" f:arg => coeffMap (K := 𝓞 H) f
+local notation:max "gmap" f:arg => GlobalDisc.baseChange F H f
+private def globalConstantCoeff (T : Type*) [CommRing T] [Algebra (𝓞 F) T] :
+    Disc[T] →+* Coeff[T] := PowerSeries.constantCoeff
+local notation "cc[" T "]" => globalConstantCoeff (F := F) (H := H) T
+local notation "f₀" => cmap (descentMap F R R')
+local notation "p₀" => cmap (descentP1 F R R')
+local notation "q₀" => cmap (descentP2 F R R')
+local notation "a₀" => cmap (descentP12 F R R')
+local notation "b₀" => cmap (descentP13 F R R')
+local notation "c₀" => cmap (descentP23 F R R')
+local notation "f" => gmap (descentMap F R R')
+local notation "p" => gmap (descentP1 F R R')
+local notation "q" => gmap (descentP2 F R R')
+local notation "a" => gmap (descentP12 F R R')
+local notation "b" => gmap (descentP13 F R R')
+local notation "c'" => gmap (descentP23 F R R')
+
+private theorem global_pair_fibre_tensor (M : Type*) [AddCommGroup M] [Module Disc[R'] M] :
+    letI : Algebra Coeff[R] Coeff[R'] := (f₀).toAlgebra
+    letI : Module Coeff[R] (PullbackModule cc[R'] M) := Module.compHom _ f₀
+    ∃ U : Coeff[R'] ⊗[Coeff[R]] PullbackModule cc[R'] M ≃+ PullbackModule cc[Pair] (PullbackModule q M),
+      ∀ r x, U (r ⊗ₜ[Coeff[R]] PullbackModule.toBase cc[R'] M x) =
+        p₀ r • PullbackModule.toBase cc[Pair] _ (PullbackModule.toBase q M x) := by
+  have h : (q₀).comp cc[R'] = (cc[Pair]).comp q := (constantCoeff_map q₀).symm
+  exact reduced_tensor_comparison (A := 𝓞 F) (R := R) (S := R') (T := R') (K := 𝓞 H)
+    cc[R'] cc[Pair] q h M
+
+private theorem global_triple_fibre_tensor (N : Type*) [AddCommGroup N] [Module Disc[Pair] N] :
+    letI : Algebra Coeff[R] Coeff[R'] := (f₀).toAlgebra
+    letI : Module Coeff[R] (PullbackModule cc[Pair] N) := Module.compHom _ ((p₀).comp f₀)
+    ∃ V : Coeff[R'] ⊗[Coeff[R]] PullbackModule cc[Pair] N ≃+ PullbackModule cc[Triple] (PullbackModule c' N),
+      ∀ r x, V (r ⊗ₜ[Coeff[R]] PullbackModule.toBase cc[Pair] N x) =
+        a₀ (p₀ r) • PullbackModule.toBase cc[Triple] _ (PullbackModule.toBase c' N x) := by
+  let : Algebra R Pair := inferInstanceAs (Algebra R (R' ⊗[R] R'))
+  have : IsScalarTower (𝓞 F) R Pair := IsScalarTower.of_algebraMap_eq fun x => by
+    change algebraMap (𝓞 F) R' x ⊗ₜ[R] (1 : R') =
+      algebraMap R R' (algebraMap (𝓞 F) R x) ⊗ₜ[R] (1 : R')
+    rw [← IsScalarTower.algebraMap_apply]
+  have h : (c₀).comp cc[Pair] = (cc[Triple]).comp c' := (constantCoeff_map c₀).symm
+  have he : cmap (IsScalarTower.toAlgHom (𝓞 F) R Pair) = (p₀).comp f₀ := by
+    apply RingHom.ext
+    intro x
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul k r => rfl
+  have hleft (r : Coeff[R']) : cmap (coeffTensorLeft (A := 𝓞 F) (R := R) (S := R') (T := Pair)) r =
+      a₀ (p₀ r) := by
+    induction r using TensorProduct.inductionOn with
+    | add x y hx hy =>
+      simp only [map_add, hx, hy]
+      rfl
+    | tmul k r => rfl
+  have hV := reduced_tensor_comparison (A := 𝓞 F) (R := R) (S := R') (T := Pair) (K := 𝓞 H)
+    cc[Pair] cc[Triple] c' h N
+  rw [he] at hV
+  obtain ⟨V, hV⟩ := hV
+  exact ⟨V, fun r x => (hV r x).trans (by rw [hleft]; rfl)⟩
+
+
+private def descentMultiplication : Pair →ₐ[𝓞 F] R' where
+  toRingHom := (Algebra.TensorProduct.lmul' (S := R') R).toRingHom
+  commutes' x := by
+    change Algebra.TensorProduct.lmul' R (algebraMap (𝓞 F) R' x ⊗ₜ[R] (1 : R')) = algebraMap (𝓞 F) R' x
+    rw [Algebra.TensorProduct.lmul'_apply_tmul, mul_one]
+
+private theorem descentMultiplication_comp : (gmap (descentMultiplication (F := F) (R := R) (R' := R'))).comp p =
+    RingHom.id Disc[R'] := by
+  rw [← GlobalDisc.baseChange_comp]
+  have he : (descentMultiplication (F := F)).comp (descentP1 F R R') = AlgHom.id (𝓞 F) R' := by
+    apply AlgHom.ext
+    intro x
+    change Algebra.TensorProduct.lmul' R (x ⊗ₜ[R] (1 : R')) = x
+    rw [Algebra.TensorProduct.lmul'_apply_tmul, mul_one]
+  rw [he, GlobalDisc.baseChange_id]
+
+private theorem globalDisc_baseChange_constant {T T' : Type*} [CommRing T] [CommRing T']
+    [Algebra (𝓞 F) T] [Algebra (𝓞 F) T'] (g : T →ₐ[𝓞 F] T') (x : Disc[T]) :
+    cc[T'] (gmap g x) = cmap g (cc[T] x) :=
+  RingHom.congr_fun (constantCoeff_map (cmap g)) x
+
+end GlobalComparison
+
+section GlobalEffective
+universe uF uH uR uR' uM
+variable {F : Type uF} {H : Type uH} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+    {R : Type uR} [CommRing R] [Algebra (𝓞 F) R] {R' : Type uR'} [CommRing R'] [Algebra (𝓞 F) R']
+    [Algebra R R'] [IsScalarTower (𝓞 F) R R']
+local notation "Coeff[" T "]" => (𝓞 H) ⊗[𝓞 F] T
+local notation "Disc[" T "]" => GlobalDisc F H T
+local notation "Pair" => DescentPair R R'
+local notation "Triple" => DescentTriple R R'
+local notation:max "cmap" g:arg => coeffMap (K := 𝓞 H) g
+local notation:max "gmap" g:arg => GlobalDisc.baseChange F H g
+local notation "cc[" T "]" => globalConstantCoeff (F := F) (H := H) T
+local notation "f₀" => cmap (descentMap F R R')
+local notation "p₀" => cmap (descentP1 F R R')
+local notation "q₀" => cmap (descentP2 F R R')
+local notation "a₀" => cmap (descentP12 F R R')
+local notation "f" => gmap (descentMap F R R')
+local notation "p" => gmap (descentP1 F R R')
+local notation "q" => gmap (descentP2 F R R')
+local notation "a" => gmap (descentP12 F R R')
+local notation "b" => gmap (descentP13 F R R')
+local notation "c'" => gmap (descentP23 F R R')
+
+private theorem globalDisc_vect_effective {r : ℕ} (hff : Module.FaithfullyFlat R R')
+    {M : Type uM} [AddCommGroup M] [Module Disc[R'] M] [Module.Finite Disc[R'] M] [Module.Projective Disc[R'] M]
+    (hr : ∀ x, Module.rankAtStalk (R := Disc[R']) M x = r)
+    (δ : PullbackModule p M ≃ₗ[Disc[Pair]] PullbackModule q M)
+    (cocycle :
+      ((PullbackModule.mapEquiv a δ).trans (tripleCoh2 (F := F) (H := H) (R := R) (R' := R') M)).trans
+        (PullbackModule.mapEquiv c' δ) =
+      ((tripleCoh1 (F := F) (H := H) (R := R) (R' := R') M).trans (PullbackModule.mapEquiv b δ)).trans
+        (tripleCoh3 (F := F) (H := H) (R := R) (R' := R') M)) :
+    ∃ (Z : Vect.{max uH uR, max uH uR uR' uM} Disc[R] r)
+      (e : PullbackModule f Z.carrier ≃ₗ[Disc[R']] M),
+      (PullbackModule.mapEquiv p e).trans δ =
+        (canonicalPairEquiv (F := F) (H := H) (R := R) (R' := R') Z.carrier).trans
+          (PullbackModule.mapEquiv q e) := by
+  let i : Coeff[R] →+* Disc[R] := PowerSeries.C
+  let j := (f).comp i
+  let k : Coeff[R'] →+* Disc[R'] := PowerSeries.C
+  let t : Disc[R'] := PowerSeries.X
+  let s : Disc[Pair] := PowerSeries.X
+  let w : Disc[Triple] := PowerSeries.X
+  let : Algebra Coeff[R] Coeff[R'] := (f₀).toAlgebra
+  let : Module Coeff[R] (PullbackModule cc[R'] M) := Module.compHom _ f₀
+  let : Module Coeff[R] (PullbackModule cc[Pair] (PullbackModule q M)) :=
+    Module.compHom _ ((p₀).comp f₀)
+  have : IsScalarTower Coeff[R] Coeff[R'] (PullbackModule cc[R'] M) :=
+    IsScalarTower.of_algebraMap_smul fun _ _ => rfl
+  have : Module.FaithfullyFlat Coeff[R] Coeff[R'] := coeff_faithfullyFlat (A := 𝓞 F) (K := 𝓞 H) (R := R) (S := R')
+  have hπ : Function.Surjective cc[R'] := PowerSeries.constantCoeff_surj
+  have hρ : Function.Surjective cc[Pair] := PowerSeries.constantCoeff_surj
+  have ht : RingHom.ker cc[R'] = Ideal.span {t} := constantCoeff_ker
+  have hs : RingHom.ker cc[Pair] = Ideal.span {s} := constantCoeff_ker
+  have hp : p t = s := PowerSeries.map_X _
+  have hq : q t = s := PowerSeries.map_X _
+  have ha : a s = w := PowerSeries.map_X _
+  have hb : b s = w := PowerSeries.map_X _
+  have hw : cc[Triple] w = 0 := PowerSeries.constantCoeff_X
+  have hk (x : Coeff[R']) : cc[R'] (k x) = x := PowerSeries.constantCoeff_C x
+  have hj : (cc[R']).comp j = f₀ := by
+    apply RingHom.ext
+    intro x
+    change PowerSeries.constantCoeff (PowerSeries.map f₀ (PowerSeries.C x)) = f₀ x
+    rw [PowerSeries.map_C, PowerSeries.constantCoeff_C]
+  have h : (p).comp f = (q).comp f := by
+    rw [← GlobalDisc.baseChange_comp, ← GlobalDisc.baseChange_comp, descentP1_comp_descentMap]
+  have hj' : (p).comp j = (q).comp j := by
+    rw [← RingHom.comp_assoc, h, RingHom.comp_assoc]
+  have h₁ : (a).comp p = (b).comp p := by
+    rw [← GlobalDisc.baseChange_comp, ← GlobalDisc.baseChange_comp, descentP12_comp_descentP1]
+  have h₂ : (a).comp q = (c').comp p := by
+    rw [← GlobalDisc.baseChange_comp, ← GlobalDisc.baseChange_comp, descentP12_comp_descentP2]
+  have h₃ : (b).comp q = (c').comp q := by
+    rw [← GlobalDisc.baseChange_comp, ← GlobalDisc.baseChange_comp, descentP13_comp_descentP2]
+  have hpc (x : Disc[R']) : cc[Pair] (p x) = p₀ (cc[R'] x) := globalDisc_baseChange_constant (descentP1 F R R') x
+  have hac (x : Disc[Pair]) : cc[Triple] (a x) = a₀ (cc[Pair] x) := globalDisc_baseChange_constant (descentP12 F R R') x
+  obtain ⟨d, hd⟩ := fibre_difference δ hπ ht hρ hs hp hq j hj'
+    (fun r x => by
+      change f₀ r • PullbackModule.toBase cc[R'] M x = _
+      rw [map_smulₛₗ, show cc[R'] (j r) = f₀ r from RingHom.congr_fun hj r])
+    (fun r z => by
+      change p₀ (f₀ r) • PullbackModule.toBase cc[Pair] _ z = _
+      rw [map_smulₛₗ, hpc, show cc[R'] (j r) = f₀ r from RingHom.congr_fun hj r])
+  obtain ⟨γ, hγ⟩ := fibre_faces δ h₂ h₃ hρ hs ha hb hw
+  obtain ⟨U, hU⟩ := global_pair_fibre_tensor (F := F) (H := H) (R := R) (R' := R') M
+  obtain ⟨V, hV⟩ := global_triple_fibre_tensor (F := F) (H := H) (R := R) (R' := R') (PullbackModule q M)
+  have hU' (r : Coeff[R']) (x : M) : U (r ⊗ₜ[Coeff[R]] PullbackModule.toBase cc[R'] M x) =
+      PullbackModule.toBase cc[Pair] _ (p (k r) • PullbackModule.toBase q M x) := by
+    rw [hU, map_smulₛₗ, hpc, hk]
+  have hV' (r : Coeff[R']) (z : PullbackModule q M) : V (r ⊗ₜ[Coeff[R]] PullbackModule.toBase cc[Pair] _ z) =
+      PullbackModule.toBase cc[Triple] _ (a (p (k r)) • PullbackModule.toBase c' _ z) := by
+    rw [hV, map_smulₛₗ, hac, hpc, hk]
+  have hcocycle : ((PullbackModule.mapEquiv a δ).trans (overlapTransport h₂ M)).trans
+        (PullbackModule.mapEquiv c' δ) =
+      ((overlapTransport h₁ M).trans (PullbackModule.mapEquiv b δ)).trans (overlapTransport h₃ M) := cocycle
+  obtain ⟨hbase, hlift⟩ := fibre_exact δ h₂ h₃ d U V k hπ ht hρ hs hp _
+    (descentMultiplication_comp (F := F) (H := H) (R := R) (R' := R')) hk h₁ hcocycle hd hU' hV' γ hγ
+  have hbundle := fibre_bundle hr j hj δ hπ ht hρ hs d hd hbase
+  exact globalDisc_vect_of_cech_fibre (R := R) (R' := R') hr δ cocycle hbundle (fun _ _ z hz => hlift z hz)
+
+end GlobalEffective
+
+end CompletedGlobalDescent
+
 section FaithfullyFlatDescent
 variable {R R' : Type*} [CommRing R] [Algebra (𝓞 F) R] [CommRing R'] [Algebra (𝓞 F) R']
 variable [Algebra R R'] [IsScalarTower (𝓞 F) R R']
@@ -2613,7 +2896,10 @@ theorem shtuka_descent_obj_effective.{uF, uH, uR, uR', uM}
           ψ.toLinearEquiv).trans D.descentIso.toLinearEquiv =
         (canonicalPairEquiv (F := F) (H := H) (R := R) (R' := R') X.carrier).trans
           (PullbackModule.mapEquiv (GlobalDisc.baseChange F H (descentP2 F R R'))
-            ψ.toLinearEquiv) := by sorry
+            ψ.toLinearEquiv) := by
+  obtain ⟨Z, e, he⟩ := globalDisc_vect_effective (R := R) (R' := R') hff
+    D.obj.rank_eq D.descentIso.toLinearEquiv D.cocycle
+  exact shtuka_descent_obj_effective_of_vect G r hff D Z e he
 
 /-- Paper: Complete IV.2.2.2, Proposition IV.2.2.2.2 (`sht:descent`), p. 414. Faithfully flat
 descent of morphisms (uniqueness / faithfulness) for `Sht^{ad}_{G,r}`. -/
@@ -2748,7 +3034,10 @@ theorem adicShtuka_descent_obj_effective.{uF, uH, uR, uR', uM}
           ψ.toLinearEquiv).trans D.descentIso.toLinearEquiv =
         (canonicalPairEquiv (F := F) (H := H) (R := R) (R' := R') X.carrier).trans
           (PullbackModule.mapEquiv (GlobalDisc.baseChange F H (descentP2 F R R'))
-            ψ.toLinearEquiv) := by sorry
+            ψ.toLinearEquiv) := by
+  obtain ⟨Z, e, he⟩ := globalDisc_vect_effective (R := R) (R' := R') hff
+    D.obj.rank_eq D.descentIso.toLinearEquiv D.cocycle
+  exact adicShtuka_descent_obj_effective_of_vect G r hff D Z e he
 
 end FaithfullyFlatDescent
 

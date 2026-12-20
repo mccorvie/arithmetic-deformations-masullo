@@ -44,6 +44,12 @@ def toDerivedPlus (C : Type*) [Category* C] [Abelian C] :
   (CochainComplex.plus C).lift (ComplexShape.embeddingUpNat.extendFunctor C)
     (fun K ↦ ⟨0, inferInstanceAs (CochainComplex.IsStrictlyGE (K.extend ComplexShape.embeddingUpNat) 0)⟩) ⋙ DerivedCategory.Plus.Q
 
+/-- Forgetting the lower bound recovers the extension by zero. -/
+theorem toDerivedPlus_obj {D : Type*} [Category* D] [Abelian D]
+    (K : CochainComplex D ℕ) :
+    DerivedCategory.Plus.ι.obj ((toDerivedPlus D).obj K) =
+      DerivedCategory.Q.obj (K.extend ComplexShape.embeddingUpNat) := by rfl
+
 /-- Paper: GB §6.2, p. 33. The underlying abelian coefficient sheaf, lifted
 one universe to admit limits over the affine basis of the crystalline site. -/
 theorem lifted_isSheaf (F : Crystal H) :
@@ -6224,5 +6230,13 @@ theorem threeAdic_point_witness :
   refine ⟨threePoint, E, rfl, inferInstanceAs (IsIso (𝟙 (Spec (CommRingCat.of (PadicInt 3))))),
     ⟨Iso.refl _⟩, conn, hd, K, P, fun hz ↦ ?_⟩
   exact threePointH0 (hz.of_iso ((DerivedCategory.Plus.homologyFunctor _ 0).mapIso e))
+
+
+/-- Crystalline sections on a crystal use the underlying abelian presheaf
+lifted one universe, placed in degree zero. -/
+theorem crystallineSections_obj (H : Situation.{u}) (F : Crystal H) :
+    (crystallineSections H).obj F =
+      (sheafToPresheaf (zariski H) AddCommGrpCat.{u+1} ⋙ lim).rightDerivedFunctorPlus.obj
+        ((DerivedCategory.Plus.singleFunctor _ 0).obj ⟨_, lifted_isSheaf F⟩) := by rfl
 
 end Masullo.GlobalCris

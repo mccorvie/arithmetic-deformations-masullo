@@ -1,0 +1,5 @@
+module
+
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Tate
+public import Masullo.PartIII.Chapter4.DecalageComparison.SpecialFibreEpsilon
+public import TauCeti.RingTheory.AdicCompletion.Algebra

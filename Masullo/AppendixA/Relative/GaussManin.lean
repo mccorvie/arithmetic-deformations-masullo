@@ -2186,9 +2186,11 @@ each `H_qʲ(X/R)` carries a flat `q`-connection for the étale coordinates `F` (
 it specializes (`Specializes`) along the derived specialization `H_qʲ(X/R) → R ⊗_B H_qʲ(X/R) ≅ Pʲ`
 (through a reduction isomorphism `ι` as in Proposition 7.3.8) to a flat ordinary connection
 `gm` on `Pʲ`: commuting additive operators with `gmᵢ(rv) = ∂ᵢ(r)v + r gmᵢ(v)`.
-Deviation: the identification of `gm` with the Gauss–Manin connection (the `dTᵢ`-component of the
-connecting map) is not stated, since no Gauss–Manin connection on `Hʲ_dR(X/R)` is available upstream
-(see `REPORT`). -/
+Deviation: this statement does not identify `gm` with the Gauss–Manin connection (the
+`dTᵢ`-component of the connecting map); that identification is the separate statement
+`scholze_gauss_manin_comparison` (`Masullo.AppendixA.Relative.GaussManinComparison`), and the
+Gauss–Manin connection on `Hʲ_dR(X/R)` itself is `relative_gauss_manin`
+(`Masullo.PartI.Chapter3.Relative.ProperCohomology.GaussManin.Corollary`). -/
 theorem scholze_gauss_manin (F : ZFrame d R) :
     ∃ K Knat, IsRelConstruction F K ∧ IsRelativeComplexModel F K Knat ∧ ProperProjective Knat ∧
       ∀ (X : Scheme.{0}) (f : X ⟶ Spec (CommRingCat.of R)) [Smooth f] [IsProper f],

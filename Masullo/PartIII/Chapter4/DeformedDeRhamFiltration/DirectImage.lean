@@ -156,6 +156,11 @@ def deformationRestrictFunctor (X : (smoothBSchemes H).FullSubcategory)
   map_comp f g :=
     DeformationSiteHom.ext ((deformationRestrictChartFunctor X U).map_comp f.chartHom g.chartHom) rfl
 
+/-- Restriction to an étale object keeps the factorial level. -/
+theorem deformationRestrictFunctor_level (X : (smoothBSchemes H).FullSubcategory)
+    (U : X.obj.left.Etale) (o : DeformationSiteObj M (etaleSmoothBSubscheme X U)) :
+    ((deformationRestrictFunctor M X U).obj o).chart.r = o.chart.r := by rfl
+
 private def overEtale {X : (smoothBSchemes H).FullSubcategory}
     {U V : X.obj.left.Etale} (g : U ⟶ V) : (etaleSmoothBSubscheme X V).obj.left.Etale :=
   MorphismProperty.Over.mk ⊤ g.left (by
@@ -962,6 +967,48 @@ theorem hPowerSubsheafMulH_sq (X : (smoothBSchemes H).FullSubcategory) (m : ℕ)
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
   · exact (Category.id_comp _).trans (Category.comp_id _).symm
 
+/-- Compute the inclusion of successive images. -/
+theorem hPowerSubsheafStep_def (X : (smoothBSchemes H).FullSubcategory) (m : ℕ) :
+    hPowerSubsheafStep M X m =
+      Limits.image.map
+        (Arrow.homMk
+          (f := Arrow.mk ((ULift.up (PowerSeries.X ^ (m + 1) : S)) • 𝟙 (deformationStructureSheaf M X)))
+          (g := Arrow.mk ((ULift.up (PowerSeries.X ^ m : S)) • 𝟙 (deformationStructureSheaf M X)))
+          ((ULift.up (PowerSeries.X : S)) • 𝟙 (deformationStructureSheaf M X))
+          (𝟙 (deformationStructureSheaf M X)) (by
+            simp only [Arrow.mk_hom, Linear.smul_comp, Linear.comp_smul, smul_smul]
+            congr 1)) := by rfl
+
+/-- Compute the map from degree zero as a map of images. -/
+theorem hPowerSubsheafFromZero_def (X : (smoothBSchemes H).FullSubcategory) (m : ℕ) :
+    hPowerSubsheafFromZero M X m =
+      Limits.image.map
+        (Arrow.homMk
+          (f := Arrow.mk ((ULift.up (PowerSeries.X ^ 0 : S)) • 𝟙 (deformationStructureSheaf M X)))
+          (g := Arrow.mk ((ULift.up (PowerSeries.X ^ m : S)) • 𝟙 (deformationStructureSheaf M X)))
+          (𝟙 (deformationStructureSheaf M X))
+          ((ULift.up (PowerSeries.X ^ m : S)) • 𝟙 (deformationStructureSheaf M X)) (by
+            simp only [Arrow.mk_hom, Linear.comp_smul, Linear.smul_comp, smul_smul]
+            congr 1
+            apply ULift.ext
+            dsimp only [ULift.mul_down]
+            ring)) := by rfl
+
+/-- Compute multiplication by h as a map of images. -/
+theorem hPowerSubsheafMulH_def (X : (smoothBSchemes H).FullSubcategory) (m : ℕ) :
+    hPowerSubsheafMulH M X m =
+      Limits.image.map
+        (Arrow.homMk
+          (f := Arrow.mk ((ULift.up (PowerSeries.X ^ m : S)) • 𝟙 (deformationStructureSheaf M X)))
+          (g := Arrow.mk ((ULift.up (PowerSeries.X ^ (m + 1) : S)) • 𝟙 (deformationStructureSheaf M X)))
+          (𝟙 (deformationStructureSheaf M X))
+          ((ULift.up (PowerSeries.X : S)) • 𝟙 (deformationStructureSheaf M X)) (by
+            simp only [Arrow.mk_hom, Linear.comp_smul, Linear.smul_comp, smul_smul]
+            congr 1
+            apply ULift.ext
+            dsimp only [ULift.mul_down]
+            ring)) := by rfl
+
 private theorem deformationPushforwardPresheafFunctor_zero (X : (smoothBSchemes H).FullSubcategory) :
     (deformationPushforwardPresheafFunctor M X).PreservesZeroMorphisms :=
   ⟨deformationPushforwardPresheafFunctor_map_zero M X⟩
@@ -969,6 +1016,25 @@ private theorem deformationPushforwardPresheafFunctor_zero (X : (smoothBSchemes 
 private instance instDeformationPushforwardPresheafZero (X : (smoothBSchemes H).FullSubcategory) :
     (deformationPushforwardPresheafFunctor M X).PreservesZeroMorphisms :=
   deformationPushforwardPresheafFunctor_zero M X
+
+/-- Before sheafification, evaluation at an étale object takes the limit over its
+deformation site, functorially in the coefficients. -/
+theorem deformationPushforwardFunctor_def (X : (smoothBSchemes H).FullSubcategory) :
+    let A := ModuleCat.{1} (ULift.{1} S)
+    ∃ P : Sheaf (deformationSiteTopology M X) A ⥤ (X.obj.left.Etaleᵒᵖ ⥤ A),
+      deformationPushforwardFunctor M X = P ⋙ presheafToSheaf X.obj.left.smallEtaleTopology A ∧
+      ∀ U : X.obj.left.Etale, P ⋙ (evaluation _ A).obj (op U) =
+        sheafToPresheaf (deformationSiteTopology M X) A ⋙
+          (Functor.whiskeringLeft _ _ A).obj (deformationRestrictFunctor M X U).op ⋙ lim :=
+  ⟨deformationPushforwardPresheafFunctor M X, rfl, fun _ ↦ rfl⟩
+
+/-- Compute the derived direct image using the common resolution. -/
+theorem deformationPushforwardComplexFunctor_def (X : (smoothBSchemes H).FullSubcategory)
+    [(deformationPushforwardFunctor M X).PreservesZeroMorphisms] :
+    deformationPushforwardComplexFunctor M X =
+      (exists_deformationResolutions M X).some.I ⋙
+        (deformationPushforwardFunctor M X).mapHomologicalComplex (ComplexShape.up ℕ) ⋙
+        ComplexShape.embeddingUpNat.extendFunctor _ := by rfl
 
 /-- Paper: Complete III.4.2.4.3, p. 323. The affine comparison for a coefficient
 sheaf uses the sheafification unit and computes sections with the same deformation-site

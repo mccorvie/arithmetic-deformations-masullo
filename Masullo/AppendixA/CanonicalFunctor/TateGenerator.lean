@@ -27,8 +27,14 @@ Conventions and deviations (whole file).
   ordered cover `(U, V)` of `ℙ¹` with `U ∩ V = W` (`TateCover`, `IsTateClass`). The operations of
   Lemma 7.2.6 on `H_q²(ℙ¹)` and the inverse Taylor comparison of Lemma 7.2.7 need the operations of
   Proposition 7.2.4 descended to the nonaffine `ℙ¹`, which the upstream interfaces do not provide;
-  `tate_operations` therefore takes the base changes, the operations and the comparison as data
-  subject to `TateIdentities` (see `REPORT`). -/
+  `tate_operations` therefore quantifies the two operations and the comparison existentially, but
+  over the actual formal bases `D_p = ℤ_p⟦h⟧`, `ℤ[1/a]⟦h⟧` and `ℚ⟦h⟧`, each target being
+  pinned as the genuine base change of `H_q²(ℙ¹)` by a semilinear map carrying `e` to a free
+  generator (`TateIdentities`, `tate_operations_base_witness`; see `REPORT`).
+* The chart comparisons `c` of Proposition 7.2.4 are those of Theorem 7.1.6 and are natural in the
+  chart (`ChartsNatural`): the Aomoto–Jackson complex `chartCx F` of the lifted frame is the complex
+  of the affine chart `constChart F` of the constant family (`lift_L_eq`, `chartObj`), so `c` can be
+  compared with the chart identifications (A.5.6.2) of `𝒦` and with the affine pullbacks. -/
 
 public section
 noncomputable section
@@ -172,6 +178,100 @@ completed constant lift into the chart complex. -/
 
 end Chart
 
+section ChartObjects
+
+variable {d : ℕ} {R : Type} [CommRing R] (F : ZFrame d R)
+
+private theorem rf1_shift_eq (i : Fin d) (x : Ah(R)) :
+    F.lift.shift i x = (constChart F).scaling i x := by
+  have hs := (constChart F).scaling_spec i
+  have h1 := (F.lift.exists_shift i).unique
+    (y₁ := F.lift.shift i) (y₂ := ((constChart F).scaling i).toAlgHom)
+    ⟨F.lift.shift_t i, F.lift.shift_mod_h i⟩ ⟨fun j ↦ by
+      have := hs.2.2.2 j
+      exact this.trans (by congr), fun x ↦ hs.2.2.1 x⟩
+  exact DFunLike.congr_fun h1 x
+
+private theorem rf1_partial_eq (i : Fin d) :
+    F.lift.partialOp i = (constChart F).jackson i := by
+  refine LinearMap.ext fun x ↦ F.lift.ht_regular i ?_
+  have h1 := F.lift.partial_difference i x
+  have h2 := (constChart F).jackson_spec i x
+  rw [← rf1_shift_eq] at h2
+  exact h1.trans h2.symm
+
+private theorem rf1_differential_eq (r : ℕ) :
+    ADII.jacksonDifferential F.lift.partialOp r = (constChart F).differential r := by
+  refine LinearMap.ext fun ω ↦ funext fun J ↦ ?_
+  refine Eq.trans ?_ ((constChart F).differential_apply r ω J).symm
+  simp only [ADII.jacksonDifferential, LinearMap.pi_apply, LinearMap.sum_apply,
+    LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.proj_apply]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  have h := LinearMap.congr_fun (rf1_partial_eq F (J a)) (ω (a.succAboveOrderEmb.trans J))
+  rcases Nat.even_or_odd a.val with ha | ha
+  · rw [ha.neg_one_pow, ha.neg_one_pow, one_smul]
+    exact h.trans (one_smul S _).symm
+  · rw [ha.neg_one_pow, ha.neg_one_pow, neg_one_smul]
+    exact (congrArg Neg.neg h).trans (neg_one_smul S _).symm
+
+/-- Paper: Complete Theorem A.7.1.6, p. 572, with its proof ("precisely the differential in Scholze's
+formulation"). The Aomoto–Jackson complex `F.lift.L` of the lifted frame, used for the operations, is
+the complex of the chart `constChart F` of the constant family, used for `qΩ_R`. -/
+theorem lift_L_eq : F.lift.L = (constChart F).complex := by
+  rw [ADII.EtaleFrame.L, ADII.jacksonComplex, Chart.complex]
+  congr 1
+  funext r
+  exact congrArg ModuleCat.ofHom (rf1_differential_eq F r)
+
+/-- Paper: Complete Theorem A.7.1.6, p. 572. The affine chart `(R_S, g)` over `S` of a system of étale
+coordinates `F` of `R`. -/
+@[expose] def constAffine : AffineChart := ⟨CommAlgCat.of S (S ⊗[ℤ] R), d, constChart F⟩
+
+/-- Paper: Complete Theorem A.7.1.6, p. 572. The chart complex `chartCx F` represents the object
+`q-Ω_{R,F}` of the affine chart of `F` (by the equality `lift_L_eq` of complexes). -/
+@[expose] def chartObj : DerivedCategory.Q.obj (chartCx F) ≅ (constAffine F).object :=
+  overHat.mapIso (eqToIso (lift_L_eq F))
+
+/-- Paper: Complete Definition A.7.1.1 and Proposition A.5.6.2, pp. 569, 544. An étale map
+`j : Spec R_S → X` over `S`, with the coordinates `F` of `R`, as an étale chart of `X`. -/
+@[expose] def constEtaleChart {X : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)}
+    (j : Spec (CommRingCat.of (S ⊗[ℤ] R)) ⟶ X) (hj : Etale j)
+    (hover : j ≫ f = constMap (CommRingCat.of R)) : EtaleChartOver f :=
+  ⟨CommAlgCat.of S (S ⊗[ℤ] R), d, constChart F, j, hj, hover⟩
+
+end ChartObjects
+
+section ChartNaturality
+
+/-- Paper: Complete Theorem A.7.1.6, p. 572, and Proposition A.7.2.4, p. 574. The chart comparisons `c` are those of
+Theorem A.7.1.6: for a sheaf pullback `D` as in that theorem (`IsScholzeFunctor`) and a natural
+identification `e : Φ(R) ≃ C_q(X_R)`, the map `c R F` is `e` followed by the restriction to the chart
+`Spec R_S = X_R` and the chart identification (A.5.6.2) of `𝒦` in the coordinates `F`. Moreover `c` is
+natural for all ring maps `R → R'` and all coordinates on both sides: it carries `Φ(R → R')` to the
+affine pullback `AffineChart.map` (for `R = R'`, to the change of étale coordinates). -/
+@[expose] def ChartsNatural (Φ : SmoothZ ⥤ IAlgebra)
+    (c : ∀ (R : SmoothZ) {d : ℕ} (F : ZFrame d R.obj),
+      DerivedCategory.Q.obj (IAlgebra.underlying.obj (Φ.obj R)) ≅ DerivedCategory.Q.obj (chartCx F)) :
+    Prop :=
+  (∃ (D : Action) (e : ∀ R : SmoothZ, DerivedCategory.Q.obj (IAlgebra.underlying.obj (Φ.obj R)) ≅
+        DerivedCategory.Q.obj (Cq (D.M (constMap R.obj) (constMap_smooth R.obj R.property)))),
+    IsScholzeFunctor Φ D ∧
+    (∀ {R R' : SmoothZ} (f : R ⟶ R'),
+      DerivedCategory.Q.map (IAlgebra.underlying.map (Φ.map f)) ≫ (e R').hom =
+        (e R).hom ≫ DerivedCategory.Q.map (pb D (Spec.map (constHom f.hom)) (constHom_over f.hom)
+          (constMap_smooth R'.obj R'.property) (constMap_smooth R.obj R.property))) ∧
+    ∀ (R : SmoothZ) {d : ℕ} (F : ZFrame d R.obj),
+      let M := D.M (constMap R.obj) (constMap_smooth R.obj R.property)
+      let ch := constEtaleChart F (f := constMap R.obj) (𝟙 _) inferInstance (Category.id_comp _)
+      (c R F).hom ≫ (chartObj F).hom =
+        (e R).hom ≫ sectionsMap M.I (toTop ch.fibreObj) ≫ (M.chartIso ch).hom) ∧
+  ∀ {R R' : SmoothZ} (f : R ⟶ R') {d d' : ℕ} (F : ZFrame d R.obj) (F' : ZFrame d' R'.obj),
+    DerivedCategory.Q.map (IAlgebra.underlying.map (Φ.map f)) ≫ (c R' F').hom ≫ (chartObj F').hom =
+      ((c R F).hom ≫ (chartObj F).hom) ≫ AffineChart.map (X := constAffine F) (Y := constAffine F')
+        (Algebra.TensorProduct.map (AlgHom.id S S) f.hom.hom.toIntAlgHom)
+
+end ChartNaturality
+
 section Operations
 
 /-- Paper: Complete Proposition A.7.2.4, p. 574, Frobenius part (Conjecture 6.1). For an algebra-valued functor
@@ -244,6 +344,10 @@ chart comparisons `c : Φ(R) ≃ q-Ω_{R,F}` in every system of étale coordinat
 2. (change of parameter, `ParameterPart`) for every nonzero integer `a`, on the smooth algebras in
    which `a` is invertible, there is a natural automorphism semilinear for `q ↦ qᵃ` which on charts
    is the substitution `s_a`.
+The chart comparisons `c` are the ones of Theorem A.7.1.6 and are natural: they come from the
+identification of the underlying complex with `C_q(X_R)` followed by the chart identifications
+(A.5.6.2) of `𝒦`, and they carry the maps of `Φ` to the affine pullbacks on charts, hence also to
+the changes of étale coordinates (`ChartsNatural`).
 Deviation: the operations are characterized on the singleton level of the strict model through the
 chart comparisons; the identification of the higher graph terms with the formulas (7.2.2–7.2.3)
 through the Kan extension and the fold maps is not part of the statement (see `REPORT`). The
@@ -253,6 +357,7 @@ theorem scholze_operations :
       ∃ c : ∀ (R : SmoothZ) {d : ℕ} (F : ZFrame d R.obj),
           DerivedCategory.Q.obj (IAlgebra.underlying.obj (Φ.obj R)) ≅
             DerivedCategory.Q.obj (chartCx F),
+        ChartsNatural Φ c ∧
         (∀ (p : Nat.Primes) (L : DPCompletion p), FrobeniusPart Φ c p L) ∧
         ∀ a : ℤ, a ≠ 0 → ParameterPart Φ c a := by
   sorry
@@ -1267,110 +1372,531 @@ theorem tateClass_spec (M : GlobalModel (projLinePow 1).hom) (T : TateCover) :
     IsTateClass M T (tateClass M T) :=
   (exists_unique_tateClass M T).exists.choose_spec
 
-/-- Paper: Complete Lemma A.7.2.6, p. 575, display (ADI 7.2.7). The identities of the Tate class `e`: `Ŝ e = H_q²(ℙ¹)`
-freely; after the base change `ip` to `D_p = ℤ_p⟦h⟧`, `φ(e) = [p]_q e`; after the base change `ia`
-to a ring `B` in which `a` is invertible, with `q ∈ Bˣ`, `a · γ_a(e) = [a]_q e`; and the inverse
-Taylor comparison `cmp` to rational ordinary cohomology carries `e` to `h/log(1+h)` times the
-ordinary Tate class `eDR`, written without division as `(log(1+h)/h) · cmp(e) = eDR`. -/
-@[expose] def TateIdentities (M : GlobalModel (projLinePow 1).hom) (p : Nat.Primes) (a : ℤ)
-    {B V W Z : Type} [CommRing B] [AddCommGroup V] [Module Dp[p] V]
-    [AddCommGroup W] [Module B W] [AddCommGroup Z] [Module (PowerSeries ℚ) Z]
-    (e : Hq M 2) (ip : Hq M 2 →+ V) (ia : Hq M 2 →+ W) (cmp : Hq M 2 →+ Z)
-    (q : Bˣ) (Fr : V →+ V) (γ : W →+ W) (eDR : Z) : Prop :=
-  Function.Bijective (fun b : Sh ↦ b • e) ∧
-  Fr (ip e) = algebraMap S Dp[p] (qInt p.val) • ip e ∧
-  IsUnit (a : B) ∧ (a : B) • γ (ia e) = qIntOp a q • ia e ∧
-  PowerSeries.mk (fun j : ℕ ↦ (-1 : ℚ) ^ j / (j + 1)) • cmp e = eDR
-
 /-- Paper: Complete Lemma A.7.2.6, p. 575, `lem:i7-tate` ("`H_q²(ℙ¹) = ℤ⟦h⟧ e`"), with Proposition 5.9.4. The Tate
 class is a free generator: `b ↦ b e` is a bijection `Ŝ ≃ H_q²(ℙ¹)`. -/
 theorem tate_generator (M : GlobalModel (projLinePow 1).hom) (T : TateCover) :
     Function.Bijective (fun b : Sh ↦ b • tateClass M T) := by
   sorry
 
-section Sec7c2Ops
 
-private theorem sec7c2_qIntOp_one {M : Type*} [Ring M] (a : ℤ) :
-    qIntOp a (1 : Mˣ) = (a : M) := by
-  rcases Int.eq_nat_or_neg a with ⟨m, rfl | rfl⟩
-  · simp only [qIntOp, Int.natCast_nonneg, ↓reduceIte, Int.toNat_natCast, one_pow,
-      Units.val_one, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, Int.cast_natCast]
-  · rcases m with _ | m
-    · simp only [Nat.cast_zero, neg_zero, qIntOp, le_refl, ↓reduceIte, Int.toNat_zero,
-        Finset.range_zero, Finset.sum_empty, Int.cast_zero]
-    · have hlt : ¬ (0 : ℤ) ≤ -((m + 1 : ℕ) : ℤ) := by omega
-      rw [qIntOp, ite_eq_right hlt, neg_neg, Int.toNat_natCast]
-      simp only [one_zpow, Units.val_one, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-        mul_one, Int.cast_neg, Int.cast_natCast]
+/-- Paper: Complete Lemma A.7.2.6, p. 575, display (A.7.2.7), with Lemma A.7.2.7, p. 576. The identities of the
+Tate class `e` on the genuine base changes of `H_q²(ℙ¹)`:
+* `Ŝ e = H_q²(ℙ¹)` freely;
+* after the base change `ip` to `D_p = ℤ_p⟦h⟧`, `φ_p(e) = [p]_q e`;
+* after the base change `ia` to `Ŝ[1/a] = ℤ[1/a]⟦h⟧` (the `h`-adic completion of `Ŝ[1/a]`, i.e.
+  `PowerSeries (Localization.Away a)`), where `q = 1 + h` is a unit, `γ_a` is
+  `(q ↦ qᵃ)`-semilinear and `a γ_a(e) = [a]_q e` (the printed `γ_a(e) = ([a]_q/a) e`, written
+  without division);
+* the inverse Taylor comparison `cmp` to the rational completed base `ℚ⟦h⟧` carries `e` to
+  `h/log(1+h)` times the ordinary Tate generator `red e`, written without division as
+  `(log(1+h)/h) cmp(e) = jDR(red e)`. -/
+@[expose] def TateIdentities (M : GlobalModel (projLinePow 1).hom) (p : Nat.Primes) (a : ℤ)
+    {V W Z : Type} [AddCommGroup V] [Module Dp[p] V]
+    [AddCommGroup W] [Module (PowerSeries (Localization.Away (a : ℤ))) W]
+    [AddCommGroup Z] [Module (PowerSeries ℚ) Z]
+    (e : Hq M 2) (ip : Hq M 2 →+ V) (ia : Hq M 2 →+ W) (cmp : Hq M 2 →+ Z)
+    (red : Hq M 2 →+ (derivedRed 1 (Cq M)).homology 2)
+    (jDR : (derivedRed 1 (Cq M)).homology 2 →+ Z)
+    (Fr : V →+ V) (γ : W →+ W) : Prop :=
+  Function.Bijective (fun b : Sh ↦ b • e) ∧
+  Fr (ip e) = algebraMap S Dp[p] (qInt p.val) • ip e ∧
+  (∃ hq : IsUnit (1 + PowerSeries.X : PowerSeries (Localization.Away (a : ℤ))),
+    ((a : ℤ) : PowerSeries (Localization.Away (a : ℤ))) • γ (ia e) = qIntOp a hq.unit • ia e) ∧
+  PowerSeries.mk (fun j : ℕ ↦ (-1 : ℚ) ^ j / (j + 1)) • cmp e = jDR (red e)
 
-end Sec7c2Ops
+section TateReduction
 
-/-- Paper: Complete Lemma A.7.2.6, p. 575, display (ADI 7.2.7), and Lemma 7.2.7, p. 90. The Tate class satisfies
-`TateIdentities` for a Frobenius-semilinear `φ` on a base change to `D_p`, a `(q ↦ qᵃ)`-semilinear
-`γ_a` on a base change to a ring where `a` is invertible, and a comparison to rational ordinary
-cohomology with a nonzero ordinary Tate class.
-Deviation: the base changes and the operations are existentially quantified subject to their
-semilinearity; their identification with the operations of Proposition 7.2.4 descended to `ℙ¹` and
-with the inverse Taylor comparison is not stated, since the upstream interfaces provide neither
-(see `REPORT`). -/
+private theorem tateOps_h_eq :
+    (algebraMap S Sh h) = algebraMap S Sh Polynomial.X - 1 := by
+  rw [show h = Polynomial.X - 1 by rfl, map_sub, map_one]
+
+private theorem tateOps_aug_h : ADII.completedBaseAug (algebraMap S Sh h) = 0 := by
+  dsimp only [ADII.completedBaseAug]
+  rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    (AdicCompletion.evalOneₐ (Ideal.span (Set.singleton h))).commutes h]
+  have hz : (algebraMap S (S ⧸ Ideal.span {h})) h = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+  erw [hz, map_zero]
+
+private theorem tateOps_aug_eq (e : Sh ≃+* PowerSeries ℤ)
+    (he : e (algebraMap S Sh h) = PowerSeries.X) (b : Sh) :
+    ADII.completedBaseAug b = PowerSeries.constantCoeff (e b) := by
+  let z := PowerSeries.constantCoeff (e b)
+  have hz : PowerSeries.constantCoeff (e b - PowerSeries.C z) = 0 := by
+    rw [map_sub, PowerSeries.constantCoeff_C, sub_self]
+  obtain ⟨g, hg⟩ := PowerSeries.X_dvd_iff.mpr hz
+  have hb : b - (z : Sh) = algebraMap S Sh h * e.symm g := by
+    apply e.injective
+    simpa only [map_sub, map_mul, map_intCast, he, RingEquiv.apply_symm_apply,
+      eq_intCast PowerSeries.C] using hg
+  have ha := congrArg ADII.completedBaseAug hb
+  rw [map_sub, map_intCast, Int.cast_id, map_mul, tateOps_aug_h, zero_mul] at ha
+  exact sub_eq_zero.mp ha
+
+private theorem tateOps_reduction (L : CochainComplex (ModuleCat.{0} Sh) ℤ)
+    (hvan : IsZero (L.homology 3)) :
+    ∃ red : L.homology 2 →ₗ[Sh] (derivedRed 1 L).homology 2,
+      Function.Surjective red ∧ ∀ x, red x = 0 ↔ ∃ y, (algebraMap S Sh h) • y = x := by
+  let f : L ⟶ L := (hSh ^ ((1 : ℕ+) : ℕ)) • 𝟙 L
+  let T := CochainComplex.mappingCone.triangle f
+  have := ModuleCat.isZero_iff_subsingleton.mp hvan
+  have hT := DerivedCategory.mappingCone_triangle_distinguished f
+  have hex₁ := CochainComplex.homologyMap_exact₂_of_distTriang T hT 2
+  have hex₂ := CochainComplex.homologyMap_exact₃_of_distTriang T hT 2 3 (by norm_num)
+  let red : L.homology 2 →ₗ[Sh] (derivedRed 1 L).homology 2 :=
+    (HomologicalComplex.homologyMap (CochainComplex.mappingCone.inr f) 2).hom
+  have hs : HomologicalComplex.homologyMap f 2 =
+      (algebraMap S Sh h) • 𝟙 (L.homology 2) := by
+    have hf : f = (algebraMap S Sh h) • 𝟙 L := by
+      simp only [f, PNat.val_ofNat, pow_one, hSh]
+    rw [hf]
+    change ShortComplex.homologyMap
+      ((HomologicalComplex.shortComplexFunctor (ModuleCat.{0} Sh) (ComplexShape.up ℤ) 2).map
+        ((algebraMap S Sh h) • 𝟙 L)) = _
+    rw [show (HomologicalComplex.shortComplexFunctor (ModuleCat.{0} Sh) (ComplexShape.up ℤ) 2).map
+      ((algebraMap S Sh h) • 𝟙 L) =
+        (algebraMap S Sh h) • 𝟙 _ by rfl, ShortComplex.homologyMap_smul, ShortComplex.homologyMap_id]
+    rfl
+  refine ⟨red, fun x ↦ ?_, fun x ↦ ?_⟩
+  · exact (ShortComplex.moduleCat_exact_iff _).mp hex₂ x
+      (Subsingleton.elim (α := L.homology 3) _ _)
+  · constructor
+    · intro hx
+      obtain ⟨y, hy⟩ := (ShortComplex.moduleCat_exact_iff _).mp hex₁ x hx
+      change (HomologicalComplex.homologyMap f 2).hom y = x at hy
+      refine ⟨y, ?_⟩
+      simpa only [hs, ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply,
+        LinearMap.id_coe, id_eq] using hy
+    · rintro ⟨y, rfl⟩
+      have hy := ConcreteCategory.congr_hom
+        (CochainComplex.homologyMap_comp_eq_zero_of_distTriang T hT 2) y
+      change red ((HomologicalComplex.homologyMap f 2).hom y) = 0 at hy
+      simpa only [hs, ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply,
+        LinearMap.id_coe, id_eq] using hy
+
+end TateReduction
+
+section TateParameters
+
+open Masullo.ADII.Scholze (qPow_X)
+
+private theorem tateOps_qIntOp_spec {B : Type} [CommRing B] (u : Bˣ) (a : ℤ) :
+    ((u : B) - 1) * qIntOp a u = ((u ^ a : Bˣ) : B) - 1 := by
+  let ev := LaurentPolynomial.eval₂ (Int.castRingHom B) u
+  have he : ev (qIntLaurent a) = qIntOp a u := by
+    rw [qIntLaurent, qIntOp]
+    split_ifs
+    · rw [map_sum]
+      exact Finset.sum_congr rfl fun k _ ↦ LaurentPolynomial.eval₂_T_n _ _ k
+    · rw [map_neg, map_sum]
+      exact congrArg Neg.neg (Finset.sum_congr rfl fun k _ ↦
+        LaurentPolynomial.eval₂_T _ _ _)
+  have hq := congrArg ev (qIntLaurent_spec a)
+  rw [map_mul, map_sub, map_sub, map_one, he] at hq
+  simpa only [ev, LaurentPolynomial.eval₂_T, zpow_one] using hq
+
+private theorem tateOps_qIntOp_aug {B : Type} [CommRing B] (u : (PowerSeries B)ˣ)
+    (hu : PowerSeries.constantCoeff (u : PowerSeries B) = 1) (a : ℤ) :
+    PowerSeries.constantCoeff (qIntOp a u) = (a : B) := by
+  let f : (PowerSeries B)ˣ →* Bˣ := Units.map (PowerSeries.constantCoeff (R := B)).toMonoidHom
+  have hf : f u = 1 := Units.ext hu
+  have hz (k : ℤ) : PowerSeries.constantCoeff (↑(u ^ k) : PowerSeries B) = 1 := by
+    change (↑(f (u ^ k)) : B) = 1
+    rw [map_zpow, hf, one_zpow, Units.val_one]
+  rw [qIntOp]
+  split_ifs with ha
+  · simp only [map_sum, ← zpow_natCast u, hz, Finset.sum_const, Finset.card_range,
+      nsmul_eq_mul, mul_one]
+    rw [← Int.cast_natCast, Int.toNat_of_nonneg ha]
+  · simp only [map_neg, map_sum, hz, Finset.sum_const, Finset.card_range,
+      nsmul_eq_mul, mul_one]
+    rw [← Int.cast_natCast, ← Int.cast_neg, Int.toNat_of_nonneg (by omega), neg_neg]
+
+private theorem tateOps_powerSeries_ext {B : Type} [CommRing B]
+    (f g : PowerSeries ℤ →+* PowerSeries B) (hX : f PowerSeries.X = g PowerSeries.X)
+    (hf : PowerSeries.constantCoeff (f PowerSeries.X) = 0) : f = g := by
+  have hp : f.comp Polynomial.coeToPowerSeries.ringHom =
+      g.comp Polynomial.coeToPowerSeries.ringHom := by
+    apply Polynomial.ringHom_ext' (RingHom.ext_int _ _)
+    simpa only [RingHom.comp_apply, Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_X] using hX
+  have hdiv : (PowerSeries.X : PowerSeries B) ∣ f PowerSeries.X :=
+    PowerSeries.X_dvd_iff.mpr hf
+  refine RingHom.ext fun x ↦ PowerSeries.ext fun n ↦ ?_
+  have he := PowerSeries.eq_X_pow_mul_shift_add_trunc (n + 1) x
+  conv_lhs => rw [he, map_add, map_mul, map_pow, map_add]
+  conv_rhs => rw [he, map_add, map_mul, map_pow, map_add]
+  have hz (y : PowerSeries B) : PowerSeries.coeff n (f PowerSeries.X ^ (n + 1) * y) = 0 :=
+    PowerSeries.X_pow_dvd_iff.mp
+      (dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd hdiv _) _) n n.lt_succ_self
+  rw [← hX, hz, hz, zero_add, zero_add]
+  exact congrArg (PowerSeries.coeff n)
+    (RingHom.congr_fun hp (x.trunc (n + 1)))
+
+private theorem tateOps_parameter (a : ℤ) (e : Sh ≃+* PowerSeries ℤ)
+    (he : e (algebraMap S Sh h) = PowerSeries.X) :
+    let B := Localization.Away a
+    let Ba := PowerSeries B
+    let ι := (PowerSeries.map (algebraMap ℤ B)).comp e.toRingHom
+    ∃ (hq : IsUnit (1 + PowerSeries.X : Ba)) (σ : Ba →+* Ba),
+      ι (algebraMap S Sh Polynomial.X) = 1 + PowerSeries.X ∧
+      σ.comp ι = ι.comp (qPow a) ∧ Function.Bijective σ ∧
+      IsUnit (qIntOp a hq.unit) := by
+  intro B Ba ι
+  have hi : ι (algebraMap S Sh h) = PowerSeries.X := by
+    simp only [ι, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      he, PowerSeries.map_X]
+  have hq1 : ι (algebraMap S Sh Polynomial.X) = 1 + PowerSeries.X := by
+    rw [tateOps_h_eq, map_sub, map_one, sub_eq_iff_eq_add, add_comm] at hi
+    exact hi
+  obtain ⟨hqS, hqPow⟩ := qPow_X a
+  let hq : IsUnit (1 + PowerSeries.X : Ba) := hq1 ▸ hqS.map ι
+  have hu : Units.map (ι : Sh →* Ba) hqS.unit = hq.unit := by
+    apply Units.ext
+    change ι (hqS.unit : Sh) = (hq.unit : Ba)
+    rw [IsUnit.unit_spec, IsUnit.unit_spec, hq1]
+  have hcc : PowerSeries.constantCoeff (hq.unit : Ba) = 1 := by
+    rw [IsUnit.unit_spec, map_add, map_one, PowerSeries.constantCoeff_X, add_zero]
+  have hqa := tateOps_qIntOp_aug hq.unit hcc a
+  have ha : IsUnit (a : B) := by
+    have hunit : IsUnit (algebraMap ℤ B a) := IsLocalization.Away.algebraMap_isUnit a
+    simpa only [eq_intCast] using hunit
+  have hunit : IsUnit (qIntOp a hq.unit) :=
+    PowerSeries.isUnit_iff_constantCoeff.mpr (hqa.symm ▸ ha)
+  let g : Ba := PowerSeries.X * qIntOp a hq.unit
+  have hg0 : PowerSeries.constantCoeff g = 0 := by
+    rw [map_mul, PowerSeries.constantCoeff_X, zero_mul]
+  have hg1 : IsUnit (PowerSeries.coeff 1 g) := by
+    rwa [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_zero_eq_constantCoeff, hqa]
+  have hsub := PowerSeries.HasSubst.of_constantCoeff_zero' hg0
+  let σ : Ba →+* Ba := (PowerSeries.substAlgHom hsub).toRingHom
+  have hσX : σ PowerSeries.X = g := PowerSeries.substAlgHom_X hsub
+  have hσ_apply (x : Ba) : σ x = PowerSeries.subst g x := by
+    exact congrFun (PowerSeries.coe_substAlgHom (R := B) hsub) x
+  have hsubinv := PowerSeries.HasSubst.substInvOfIsUnit g hg1
+  have hbij : Function.Bijective σ := by
+    refine ⟨?_, ?_⟩
+    · refine Function.LeftInverse.injective (g := PowerSeries.subst (g.substInvOfIsUnit hg1))
+        fun x ↦ ?_
+      rw [hσ_apply, PowerSeries.subst_comp_subst_apply hsub hsubinv,
+        PowerSeries.subst_substInvOfIsUnit_right g hg0 hg1, PowerSeries.X_subst]
+    · refine Function.RightInverse.surjective (g := PowerSeries.subst (g.substInvOfIsUnit hg1))
+        fun x ↦ ?_
+      rw [hσ_apply, PowerSeries.subst_comp_subst_apply hsubinv hsub,
+        PowerSeries.subst_substInvOfIsUnit_left g hg0 hg1, PowerSeries.X_subst]
+  refine ⟨hq, σ, hq1, ?_, hbij, hunit⟩
+  let f := (σ.comp ι).comp e.symm.toRingHom
+  let k := (ι.comp (qPow a)).comp e.symm.toRingHom
+  have hf : f PowerSeries.X = g := by
+    simp only [f, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      ← he, RingEquiv.symm_apply_apply, hi, hσX]
+  have hk : k PowerSeries.X = g := by
+    simp only [k, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      ← he, RingEquiv.symm_apply_apply]
+    rw [tateOps_h_eq, map_sub, map_one, hqPow, map_sub, map_one]
+    change (↑((Units.map (ι : Sh →* Ba)) (hqS.unit ^ a)) : Ba) - 1 = g
+    rw [map_zpow, hu, ← tateOps_qIntOp_spec,
+      IsUnit.unit_spec, add_sub_cancel_left]
+  have heq := tateOps_powerSeries_ext f k (hf.trans hk.symm) (hf.symm ▸ hg0)
+  apply RingHom.ext
+  intro x
+  simpa only [f, k, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply] using RingHom.congr_fun heq (e x)
+
+end TateParameters
+
+section TateCoordinates
+
+private theorem tateOps_reduction_basis
+    (L : CochainComplex (ModuleCat.{0} Sh) ℤ) (hvan : IsZero (L.homology 3))
+    (z : L.homology 2) (b : Sh ≃ₗ[Sh] L.homology 2) (hb : b 1 = z)
+    (e : Sh ≃+* PowerSeries ℤ) (he : e (algebraMap S Sh h) = PowerSeries.X) :
+    ∃ red : L.homology 2 →ₗ[Sh] (derivedRed 1 L).homology 2,
+      (∀ c x, red (c • x) = ((ADII.completedBaseAug c : ℤ) : Sh) • red x) ∧
+        Function.Bijective (fun n : ℤ ↦ n • red z) := by
+  obtain ⟨red, hsurj, hker⟩ := tateOps_reduction L hvan
+  have hred0 (c : Sh) (hc : ADII.completedBaseAug c = 0) (x : L.homology 2) :
+      red (c • x) = 0 := by
+    rw [tateOps_aug_eq e he] at hc
+    obtain ⟨g, hg⟩ := PowerSeries.X_dvd_iff.mpr hc
+    have hc' : c = algebraMap S Sh h * e.symm g := by
+      apply e.injective
+      rw [map_mul, he, RingEquiv.apply_symm_apply]
+      exact hg
+    exact (hker _).2 ⟨e.symm g • x, by rw [hc', mul_smul]⟩
+  have hred (c : Sh) (x : L.homology 2) :
+      red (c • x) = ((ADII.completedBaseAug c : ℤ) : Sh) • red x := by
+    have hzero := hred0 (c - (ADII.completedBaseAug c : Sh)) (by
+      rw [map_sub, map_intCast, Int.cast_id, sub_self]) x
+    simpa only [sub_smul, map_sub, map_smul, sub_eq_zero] using hzero
+  refine ⟨red, hred, ?_, ?_⟩
+  · intro n m hnm
+    change n • red z = m • red z at hnm
+    have hbz (k : ℤ) : b (k : Sh) = k • z := by rw [← hb, ← map_zsmul, zsmul_one]
+    have hzero : red (b ((n - m : ℤ) : Sh)) = 0 := by
+      rw [hbz, sub_smul, map_sub, map_zsmul, map_zsmul, hnm, sub_self]
+    obtain ⟨y, hy⟩ := (hker _).mp hzero
+    have hcy := congrArg (fun x ↦ ADII.completedBaseAug (b.symm x)) hy
+    rw [map_smul, smul_eq_mul, map_mul, tateOps_aug_h, zero_mul,
+      LinearEquiv.symm_apply_apply, map_intCast, Int.cast_id] at hcy
+    exact sub_eq_zero.mp hcy.symm
+  · intro y
+    obtain ⟨x, rfl⟩ := hsurj y
+    obtain ⟨c, rfl⟩ := b.surjective x
+    have hbc : b c = c • z := by rw [← hb, ← map_smul, smul_eq_mul, mul_one]
+    exact ⟨ADII.completedBaseAug c, by rw [hbc, hred, Int.cast_smul_eq_zsmul]⟩
+
+private theorem tateOps_parameter_multiplier {B : Type} [CommRing B]
+    (σ : B →+* B) (hσ : Function.Bijective σ) (u v : Bˣ) :
+    let γ := (AddMonoidHom.mulLeft (↑(v * u⁻¹) : B)).comp σ.toAddMonoidHom
+    Function.Bijective γ ∧ (u : B) * γ 1 = v := by
+  intro γ
+  refine ⟨(IsUnit.isUnit_iff_mulLeft_bijective.mp (v * u⁻¹).isUnit).comp hσ, ?_⟩
+  change (u : B) * ((↑(v * u⁻¹) : B) * σ 1) = v
+  rw [map_one, mul_one, mul_comm (u : B), ← Units.val_mul, mul_assoc, inv_mul_cancel, mul_one]
+
+end TateCoordinates
+
+/-- Paper: Complete Lemma A.7.2.6 and Lemma A.7.2.7, pp. 575–576, display (A.7.2.7), `lem:i7-tate` and
+`lem:i7-tate-taylor`. The Tate class `e = ∂[x⁻¹dx]` generates `H_q²(ℙ¹)` freely over `Ŝ` and
+satisfies `φ_p(e) = [p]_q e` and `γ_a(e) = ([a]_q/a) e` for the operations of Proposition A.7.2.4,
+and the inverse Taylor comparison carries it to `h/log(1+h)` times the ordinary Tate generator.
+The statement is over the actual formal bases: `D_p = ℤ_p⟦h⟧` for the Frobenius,
+`ℤ[1/a]⟦h⟧ = PowerSeries (Localization.Away a)` (the `h`-adic completion of `Ŝ[1/a]`, in which
+`q = 1 + h` is a unit and `a` is invertible; note `[a]_q ≡ a (mod h)` is then a unit, which the
+surjectivity of `γ_a` forces, whereas it is not a unit of the uncompleted `ℤ⟦h⟧[1/a]`) for the change of
+parameter, and `ℚ⟦h⟧` for the rational comparison. Each base change `ip`, `ia`, `cmp` is semilinear
+for the respective coefficient map and carries `e` to a free generator, so each target is the genuine
+base change of `H_q²(ℙ¹)`; `γ_a` is a `(q ↦ qᵃ)`-semilinear automorphism, `φ_p` is Frobenius
+semilinear, and the ordinary generator `red e` is the reduction of `e` at `q = 1`, a free generator
+of the ordinary cohomology over `ℤ`.
+Deviation: the two operations and the comparison are existentially quantified subject to their
+semilinearity and these identities; their identification with the operations of Proposition A.7.2.4
+and the inverse Taylor comparison descended from the affine charts to the nonaffine `ℙ¹` is not part
+of the statement, since the upstream interfaces provide neither (see `REPORT`). -/
 theorem tate_operations (M : GlobalModel (projLinePow 1).hom) (T : TateCover) (p : Nat.Primes)
     (a : ℤ) (_ha : a ≠ 0) :
-    ∃ (B V W Z : Type) (_ : CommRing B) (_ : AddCommGroup V) (_ : Module Dp[p] V)
-      (_ : AddCommGroup W) (_ : Module B W) (_ : AddCommGroup Z) (_ : Module (PowerSeries ℚ) Z)
-      (ip : Hq M 2 →+ V) (ia : Hq M 2 →+ W) (cmp : Hq M 2 →+ Z) (q : Bˣ) (Fr : V →+ V)
-      (γ : W →+ W) (eDR : Z),
+    let Ba := PowerSeries (Localization.Away (a : ℤ))
+    ∃ (V W Z : Type) (_ : AddCommGroup V) (_ : Module Dp[p] V)
+      (_ : AddCommGroup W) (_ : Module Ba W) (_ : AddCommGroup Z) (_ : Module (PowerSeries ℚ) Z)
+      (ratBase : Sh →+* PowerSeries ℚ) (shToBa : Sh →+* Ba) (σa : Ba →+* Ba)
+      (ip : Hq M 2 →+ V) (ia : Hq M 2 →+ W) (cmp : Hq M 2 →+ Z)
+      (red : Hq M 2 →+ (derivedRed 1 (Cq M)).homology 2)
+      (jDR : (derivedRed 1 (Cq M)).homology 2 →+ Z) (Fr : V →+ V) (γ : W →+ W),
+      -- the coefficient maps: `q ↦ 1 + h` rationally and into `ℤ[1/a]⟦h⟧`, `q ↦ qᵃ` on `ℤ[1/a]⟦h⟧`
+      ratBase (algebraMap S Sh Polynomial.X) = 1 + PowerSeries.X ∧
+      shToBa (algebraMap S Sh Polynomial.X) = 1 + PowerSeries.X ∧
+      σa.comp shToBa = shToBa.comp (qPow a) ∧
+      -- `ip`, `ia`, `cmp` are the base changes of `H_q²(ℙ¹)` along `Ŝ → D_p`, `Ŝ[1/a]`, `ℚ⟦h⟧`
       (∀ (b : Sh) x, ip (b • x) = shToDp p b • ip x) ∧
       Function.Bijective (fun b : Dp[p] ↦ b • ip (tateClass M T)) ∧
-      (∀ (b : Dp[p]) v, Fr (b • v) = frobDp p b • Fr v) ∧ eDR ≠ 0 ∧
-      TateIdentities M p a (tateClass M T) ip ia cmp q Fr γ eDR := by
-  have hgen := tate_generator M T
-  let equivSh : Sh ≃ₗ[Sh] Hq M 2 :=
-    LinearEquiv.ofBijective (LinearMap.toSpanSingleton Sh (Hq M 2) (tateClass M T)) hgen
-  have hequiv_e : equivSh.symm (tateClass M T) = 1 :=
-    equivSh.injective (by rw [equivSh.apply_symm_apply]; exact (one_smul Sh (tateClass M T)).symm)
-  obtain ⟨eSh, _⟩ := Masullo.ADI.completion_base
-  have hShEq : (hIdeal S : Ideal S) = Ideal.span (Set.singleton h) := rfl
-  let eSh' : Sh ≃+* PowerSeries ℤ := hShEq ▸ eSh
-  let ip : Hq M 2 →+ Dp[p] :=
-    (shToDp p).toAddMonoidHom.comp equivSh.symm.toLinearMap.toAddMonoidHom
-  let ia : Hq M 2 →+ ℚ :=
-    ((Int.castRingHom ℚ).comp (PowerSeries.constantCoeff.comp eSh'.toRingHom)).toAddMonoidHom.comp
-      equivSh.symm.toLinearMap.toAddMonoidHom
-  let cmp : Hq M 2 →+ PowerSeries ℚ :=
-    ((PowerSeries.map (Int.castRingHom ℚ)).comp eSh'.toRingHom).toAddMonoidHom.comp
-      equivSh.symm.toLinearMap.toAddMonoidHom
-  let Fr : Dp[p] →+ Dp[p] :=
-    (AddMonoidHom.mulLeft (algebraMap S Dp[p] (qInt p.val))).comp (frobDp p).toAddMonoidHom
-  let eDR : PowerSeries ℚ := PowerSeries.mk (fun j : ℕ ↦ (-1 : ℚ) ^ j / (j + 1))
-  have hip_e : ip (tateClass M T) = 1 := by
-    change shToDp p (equivSh.symm (tateClass M T)) = 1
-    rw [hequiv_e, map_one]
-  have hcmp_e : cmp (tateClass M T) = 1 := by
-    change PowerSeries.map (Int.castRingHom ℚ) (eSh' (equivSh.symm (tateClass M T))) = 1
-    rw [hequiv_e, map_one, map_one]
-  refine ⟨ℚ, Dp[p], ℚ, PowerSeries ℚ, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance,
-    ip, ia, cmp, 1, Fr, AddMonoidHom.id ℚ, eDR, ?_, ?_, ?_, ?_, ⟨hgen, ?_, ?_, ?_, ?_⟩⟩
-  · intro b x
-    change shToDp p (equivSh.symm (b • x)) = shToDp p b * shToDp p (equivSh.symm x)
+      (∀ (b : Sh) x, ia (b • x) = shToBa b • ia x) ∧
+      Function.Bijective (fun b : Ba ↦ b • ia (tateClass M T)) ∧
+      (∀ (b : Sh) x, cmp (b • x) = ratBase b • cmp x) ∧
+      Function.Bijective (fun b : PowerSeries ℚ ↦ b • cmp (tateClass M T)) ∧
+      -- `red` is the reduction at `q = 1`, with the ordinary Tate generator `red e`
+      (∀ (b : Sh) x, red (b • x) = ((ADII.completedBaseAug b : ℤ) : Sh) • red x) ∧
+      Function.Bijective (fun n : ℤ ↦ n • red (tateClass M T)) ∧
+      Function.Injective jDR ∧
+      -- `φ_p` is Frobenius semilinear, `γ_a` is a `(q ↦ qᵃ)`-semilinear automorphism
+      (∀ (b : Dp[p]) v, Fr (b • v) = frobDp p b • Fr v) ∧
+      (∀ (b : Ba) w, γ (b • w) = σa b • γ w) ∧ Function.Bijective γ ∧
+      TateIdentities M p a (tateClass M T) ip ia cmp red jDR Fr γ := by
+  intro Ba
+  let z := tateClass M T
+  let basis : Sh ≃ₗ[Sh] Hq M 2 :=
+    LinearEquiv.ofBijective (LinearMap.toSpanSingleton Sh (Hq M 2) z) (tate_generator M T)
+  have hb (c : Sh) : basis c = c • z := rfl
+  have hb1 : basis 1 = z := (hb 1).trans (one_smul _ _)
+  have hvan : IsZero ((Cq M).homology 3) :=
+    (properProducts 1 M).2 3 (fun r _ ↦ by omega)
+  obtain ⟨e, he⟩ := Masullo.ADI.completion_base
+  have hShEq : (Masullo.ADI.hIdeal S : Ideal S) = Ideal.span (Set.singleton h) := rfl
+  let e' : Sh ≃+* PowerSeries ℤ := hShEq ▸ e
+  have he' : e' (algebraMap S Sh h) = PowerSeries.X := he
+  obtain ⟨red, hred, hredZ⟩ :=
+    tateOps_reduction_basis (Cq M) hvan z basis hb1 e' he'
+  let ι := (PowerSeries.map (algebraMap ℤ (Localization.Away a))).comp e'.toRingHom
+  obtain ⟨hq, σ, hιq, hσι, hσ, hqInt⟩ := tateOps_parameter a e' he'
+  let rat := (PowerSeries.map (algebraMap ℤ ℚ)).comp e'.toRingHom
+  have hrat : rat (algebraMap S Sh Polynomial.X) = 1 + PowerSeries.X := by
+    have hq' : e' (algebraMap S Sh Polynomial.X) = 1 + PowerSeries.X := by
+      rwa [tateOps_h_eq, map_sub, map_one, sub_eq_iff_eq_add, add_comm] at he'
+    simp only [rat, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+      RingEquiv.coe_toRingHom, hq', map_add, map_one, PowerSeries.map_X]
+  let baseChange (B : Type) [CommRing B] (j : Sh →+* B) : Hq M 2 →+ B :=
+    j.toAddMonoidHom.comp basis.symm.toAddEquiv.toAddMonoidHom
+  have hbC (B : Type) [CommRing B] (j : Sh →+* B) (c : Sh) (x : Hq M 2) :
+      baseChange B j (c • x) = j c • baseChange B j x := by
+    change j (basis.symm (c • x)) = _
     rw [map_smul, smul_eq_mul, map_mul]
-  · have hid : (fun b : Dp[p] ↦ b • ip (tateClass M T)) = id := by
-      funext b
-      rw [hip_e, smul_eq_mul, mul_one]; rfl
-    rw [hid]
-    exact Function.bijective_id
-  · intro b v
-    change algebraMap S Dp[p] (qInt p.val) * frobDp p (b * v) =
-      frobDp p b * (algebraMap S Dp[p] (qInt p.val) * frobDp p v)
-    rw [map_mul]; ring
-  · exact (PowerSeries.isUnit_iff_constantCoeff.mpr (by
-      rw [PowerSeries.constantCoeff_mk]; norm_num)).ne_zero
-  · change algebraMap S Dp[p] (qInt p.val) * frobDp p (ip (tateClass M T)) =
-      algebraMap S Dp[p] (qInt p.val) * ip (tateClass M T)
-    rw [hip_e, map_one]
-  · exact IsUnit.mk0 (a : ℚ) (Int.cast_ne_zero.mpr _ha)
-  · rw [AddMonoidHom.id_apply, sec7c2_qIntOp_one]
-  · rw [hcmp_e, smul_eq_mul, mul_one]
+    rfl
+  have hbCz (B : Type) [CommRing B] (j : Sh →+* B) : baseChange B j z = 1 := by
+    change j (basis.symm z) = 1
+    rw [← hb1, LinearEquiv.symm_apply_apply, map_one]
+  have hbCbij (B : Type) [CommRing B] (j : Sh →+* B) :
+      Function.Bijective (fun c : B ↦ c • baseChange B j z) := by
+    have hh : Function.Bijective (fun c : B ↦ c) := Function.bijective_id
+    simpa only [hbCz, smul_eq_mul, mul_one] using hh
+  let Fr := (AddMonoidHom.mulLeft (algebraMap S Dp[p] (qInt p.val))).comp
+    (frobDp p).toAddMonoidHom
+  have haunit : IsUnit (a : Ba) := by
+    apply PowerSeries.isUnit_iff_constantCoeff.mpr
+    rw [map_intCast]
+    have hunit : IsUnit (algebraMap ℤ (Localization.Away a) a) :=
+      IsLocalization.Away.algebraMap_isUnit a
+    simpa only [eq_intCast] using hunit
+  let γ := (AddMonoidHom.mulLeft (↑(hqInt.unit * haunit.unit⁻¹) : Ba)).comp σ.toAddMonoidHom
+  have hγ := tateOps_parameter_multiplier σ hσ haunit.unit hqInt.unit
+  let cl : ℤ →+ (derivedRed 1 (Cq M)).homology 2 :=
+    { toFun := fun n ↦ n • red z, map_zero' := zero_smul _ _, map_add' := fun n m ↦ add_smul n m _ }
+  let jDR := (Int.castRingHom (PowerSeries ℚ)).toAddMonoidHom.comp (AddEquiv.ofBijective cl hredZ).symm.toAddMonoidHom
+  have hj : jDR (red z) = 1 := by
+    have hcl : (AddEquiv.ofBijective cl hredZ) 1 = red z := by
+      change (1 : ℤ) • red z = red z
+      exact one_smul ℤ _
+    change ((AddEquiv.ofBijective cl hredZ).symm (red z) : PowerSeries ℚ) = 1
+    rw [← hcl, AddEquiv.symm_apply_apply, Int.cast_one]
+  have hlog : IsUnit (PowerSeries.mk fun j : ℕ ↦ ((-1 : ℚ) ^ j / (j + 1))) := by
+    rw [PowerSeries.isUnit_iff_constantCoeff, PowerSeries.constantCoeff_mk]
+    norm_num
+  let c : (PowerSeries ℚ)ˣ := hlog.unit
+  let cmp := (AddMonoidHom.mulLeft
+    (↑c⁻¹ : PowerSeries ℚ)).comp (baseChange _ rat)
+  refine ⟨Dp[p], Ba, PowerSeries ℚ, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, rat, ι, σ, baseChange _ (shToDp p), baseChange _ ι, cmp,
+    red.toAddMonoidHom, jDR, Fr, γ, hrat, hιq, hσι, hbC _ _, hbCbij _ _, hbC _ _, hbCbij _ _,
+    ?_, ?_, hred, hredZ, ?_, ?_, ?_, hγ.1, ?_⟩
+  · intro b x
+    change (↑c⁻¹ : PowerSeries ℚ) * baseChange _ rat (b • x) =
+      rat b * ((↑c⁻¹ : PowerSeries ℚ) * baseChange _ rat x)
+    rw [hbC, smul_eq_mul, mul_left_comm]
+  · have hcmp : cmp z = (↑c⁻¹ : PowerSeries ℚ) := by
+      change (↑c⁻¹ : PowerSeries ℚ) * baseChange _ rat z = _
+      rw [hbCz, mul_one]
+    change Function.Bijective (fun b : PowerSeries ℚ ↦ b * cmp z)
+    rw [hcmp]
+    exact (c⁻¹).mulRight_bijective
+  · intro x y hxy
+    apply (AddEquiv.ofBijective cl hredZ).symm.injective
+    apply Int.cast_injective (α := ℚ)
+    have hh := congrArg PowerSeries.constantCoeff hxy
+    change PowerSeries.constantCoeff (((AddEquiv.ofBijective cl hredZ).symm x : ℤ) : PowerSeries ℚ) =
+      PowerSeries.constantCoeff (((AddEquiv.ofBijective cl hredZ).symm y : ℤ) : PowerSeries ℚ) at hh
+    simpa only [map_intCast] using hh
+  · intro b x
+    change algebraMap S Dp[p] (qInt p.val) * frobDp p (b * x) =
+      frobDp p b * (algebraMap S Dp[p] (qInt p.val) * frobDp p x)
+    rw [map_mul, mul_left_comm]
+  · intro b x
+    change (↑(hqInt.unit * haunit.unit⁻¹) : Ba) * σ (b * x) =
+      σ b * ((↑(hqInt.unit * haunit.unit⁻¹) : Ba) * σ x)
+    rw [map_mul, mul_left_comm]
+  · refine ⟨tate_generator M T, ?_, ⟨hq, ?_⟩, ?_⟩
+    · change Fr (baseChange _ (shToDp p) z) = _
+      rw [hbCz]
+      change algebraMap S Dp[p] (qInt p.val) * frobDp p 1 = algebraMap S Dp[p] (qInt p.val) * 1
+      rw [map_one]
+    · change (a : Ba) • γ (baseChange _ ι z) = qIntOp a hq.unit • baseChange _ ι z
+      rw [hbCz, smul_eq_mul, smul_eq_mul, mul_one]
+      exact hγ.2
+    · change (c : PowerSeries ℚ) * ((↑c⁻¹ : PowerSeries ℚ) * baseChange _ rat z) = jDR (red z)
+      rw [hbCz, mul_one, hj, ← Units.val_mul, mul_inv_cancel, Units.val_one]
+
+section TateWitness
+
+private theorem rf1_sh_domain : IsDomain Sh := by
+  obtain ⟨e, _⟩ := Masullo.ADI.completion_base
+  have hShEq : (hIdeal S : Ideal S) = Ideal.span (Set.singleton h) := rfl
+  exact (hShEq ▸ e : Sh ≃+* PowerSeries ℤ).toMulEquiv.isDomain (PowerSeries ℤ)
+
+private theorem rf1_h_ne_zero : algebraMap S Sh h ≠ 0 := by
+  obtain ⟨e, he⟩ := Masullo.ADI.completion_base
+  intro h0
+  have hX : (PowerSeries.X : PowerSeries ℤ) = 0 := by
+    have h1 : e (algebraMap S Sh h) = 0 := by
+      rw [h0]
+      exact map_zero e
+    rw [← he]
+    exact h1
+  exact PowerSeries.X_ne_zero hX
+
+private theorem rf1_intCast_ne_zero {a : ℤ} (ha : a ≠ 0) : ((a : ℤ) : Sh) ≠ 0 := by
+  obtain ⟨e, he⟩ := Masullo.ADI.completion_base
+  have hShEq : (hIdeal S : Ideal S) = Ideal.span (Set.singleton h) := rfl
+  let e' : Sh ≃+* PowerSeries ℤ := hShEq ▸ e
+  intro h0
+  have h1 : ((a : ℤ) : PowerSeries ℤ) = 0 := by rw [← map_intCast e'.toRingHom a, h0, map_zero]
+  have h2 := congrArg (PowerSeries.coeff 0) h1
+  rw [map_zero, PowerSeries.coeff_zero_eq_constantCoeff, map_intCast] at h2
+  exact ha h2
+
+private theorem tateBase_qIntOp_one {M : Type*} [Ring M] (n : ℤ) :
+    qIntOp n (1 : Mˣ) = (n : M) := by
+  unfold qIntOp
+  split_ifs with hn
+  · simp only [one_pow, Units.val_one, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+    rw [← Int.cast_natCast, Int.toNat_of_nonneg hn]
+  · simp only [one_zpow, Units.val_one, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+      mul_one]
+    rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+    simp
+
+private theorem tateBase_map_qIntOp {M N : Type*} [Ring M] [Ring N] (f : M →+* N) (n : ℤ)
+    (u : Mˣ) (v : Nˣ) (hv : (v : N) = f u) :
+    f (qIntOp n u) = qIntOp n v := by
+  have hpow : ∀ k : ℤ, ((v ^ k : Nˣ) : N) = f ((u ^ k : Mˣ) : M) := by
+    intro k
+    have hmap : Units.map (f : M →* N) u = v := Units.ext hv.symm
+    rw [← hmap]
+    exact (congrArg Units.val (map_zpow (Units.map (f : M →* N)) u k)).symm
+  unfold qIntOp
+  split_ifs with hn
+  · rw [map_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have := hpow k
+    rw [zpow_natCast, zpow_natCast] at this
+    exact this.symm
+  · rw [map_neg, map_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun k _ ↦ (hpow _).symm
+
+/-- Paper: Complete Lemma A.7.2.6, p. 575, display (A.7.2.7). Non-vacuity of the base of the change of
+parameter in `tate_operations`: for `a ≠ 0` the ring `ℤ[1/a]⟦h⟧` is nontrivial, `q = 1 + h` is a unit
+in it, `[a]_q ≡ a (mod h)` is a unit in it (as the surjectivity of `γ_a` forces), and `[2]_q = 1 + q`
+differs there from `2`. Thus the identity `a γ_a(e) = [a]_q e` is not the degenerate one at `q = 1`,
+where `[a]_q = a` would make `γ_a` the identity. -/
+theorem tate_operations_base_witness (a : ℤ) (ha : a ≠ 0) :
+    let Ba := PowerSeries (Localization.Away (a : ℤ))
+    ∃ (_ : Nontrivial Ba) (hq : IsUnit (1 + PowerSeries.X : Ba)),
+      IsUnit (qIntOp a hq.unit) ∧ qIntOp 2 hq.unit ≠ ((2 : ℤ) : Ba) := by
+  intro Ba
+  have hnt : Nontrivial (Localization.Away (a : ℤ)) :=
+    (IsLocalization.injective (Localization.Away (a : ℤ))
+      (powers_le_nonZeroDivisors_of_noZeroDivisors ha)).nontrivial
+  have hq : IsUnit (1 + PowerSeries.X : Ba) := by
+    rw [PowerSeries.isUnit_iff_constantCoeff]
+    simp
+  refine ⟨inferInstance, hq, ?_, fun hEq ↦ ?_⟩
+  · have hu : (((1 : (Localization.Away (a : ℤ))ˣ)) : Localization.Away (a : ℤ)) =
+        PowerSeries.constantCoeff (hq.unit : Ba) := by
+      simp
+    have hcc : PowerSeries.constantCoeff (qIntOp a hq.unit : Ba) =
+        ((a : ℤ) : Localization.Away (a : ℤ)) := by
+      rw [tateBase_map_qIntOp PowerSeries.constantCoeff a hq.unit 1 hu, tateBase_qIntOp_one]
+    rw [PowerSeries.isUnit_iff_constantCoeff, hcc]
+    have : IsUnit (algebraMap ℤ (Localization.Away (a : ℤ)) a) :=
+      IsLocalization.Away.algebraMap_isUnit a
+    simpa using this
+  · have h2 : qIntOp 2 hq.unit = 1 + (hq.unit : Ba) := by
+      rw [qIntOp, ite_eq_left (by norm_num : (0 : ℤ) ≤ 2)]
+      norm_num [Finset.sum_range_succ]
+    rw [h2, hq.unit_spec] at hEq
+    have h1 : ((2 : ℤ) : Ba) = 1 + 1 := by push_cast; ring
+    rw [h1] at hEq
+    have hX : (PowerSeries.X : Ba) = 0 := by linear_combination hEq
+    exact PowerSeries.X_ne_zero hX
+
+end TateWitness
 
 section Sec7c2Unique
 

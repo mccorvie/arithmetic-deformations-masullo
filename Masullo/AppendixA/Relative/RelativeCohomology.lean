@@ -60,7 +60,7 @@ theorem relative_affine_etale {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of R
     (relChart_satisfies f F G (chainModel_and_properProjective F).1
       fun g => relDeRhamMap_choice g)
 
-/-- Paper: Complete Theorem I.3.5.5.1, pp. 107–108, relative cohomology and
+/-- Paper: Complete Theorem I.3.5.5.1, Lemma A.7.3.7 and Proposition A.7.3.8, pp. 107–108, 579. Relative cohomology and
 projectivity, with (I.3.5.5.2) and (I.3.5.5.3). The chosen algebra is a
 homotopy limit of the diagram of discrete algebras. Its derived reduction
 is represented by a natural strict algebra quotient and the comparison

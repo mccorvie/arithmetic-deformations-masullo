@@ -156,6 +156,28 @@ def normalizedCosimplicialComplex.{v, u} {Λ : Type u} [CommRing Λ] :
   map_id A := by ext a x; rfl
   map_comp f g := by ext a x; rfl
 
+/-- Paper: Complete III.4.2.3.4, p. 318. The term of degree `a` of the normalized complex is the
+normalized submodule in degree `a`. -/
+theorem normalizedCosimplicialComplex_X.{v, u} {Λ : Type u} [CommRing Λ]
+    (A : CosimplicialObject (ModuleCat.{v} Λ)) (a : ℕ) :
+    (normalizedCosimplicialComplex.obj A).X a = ModuleCat.of Λ (cosimplicialNormSubmodule A a) := by
+  rfl
+
+/-- Paper: Complete III.4.2.3.4, p. 318. The normalized complex has the alternating coface
+differential restricted to the normalized submodules. -/
+theorem normalizedCosimplicialComplex_obj.{v, u} {Λ : Type u} [CommRing Λ]
+    (M : CosimplicialObject (ModuleCat.{v} Λ))
+    (hmem : ∀ (a : ℕ) (x : cosimplicialNormSubmodule M a),
+      cosimplicialCofaceSum M a x.val ∈ cosimplicialNormSubmodule M (a + 1)) :
+    let d (a : ℕ) := ModuleCat.ofHom
+      (((cosimplicialCofaceSum M a).comp (cosimplicialNormSubmodule M a).subtype).codRestrict
+        (cosimplicialNormSubmodule M (a + 1)) (hmem a))
+    ∀ hsq : ∀ a : ℕ, d a ≫ d (a + 1) = 0,
+      normalizedCosimplicialComplex.obj M =
+        CochainComplex.of (fun a => ModuleCat.of Λ (cosimplicialNormSubmodule M a)) d hsq := by
+  intro d hsq
+  rfl
+
 section NormSheafHelpers
 
 private def cosimplicialSheafEval.{v, u, uC, vC} {C : Type uC} [Category.{vC} C]

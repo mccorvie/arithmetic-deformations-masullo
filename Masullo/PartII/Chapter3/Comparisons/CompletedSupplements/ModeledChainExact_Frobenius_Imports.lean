@@ -1,0 +1,4 @@
+module
+
+public import Masullo.PartII.Chapter3.Comparisons.CompletedSupplements.ModeledChainExact_Frobenius_Scalars
+public import Masullo.PartII.Chapter3.Comparisons.CompletedSupplements.ModeledChainExact_Frobenius_PDFrames

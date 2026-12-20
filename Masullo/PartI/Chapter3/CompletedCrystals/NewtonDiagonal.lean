@@ -508,6 +508,510 @@ factorial precision belongs to the finite framed diagonal at those indices. -/
     (limit (tower D a s) : CommRingCat) →+* D.B.obj (a, op s, op n) :=
   (limit.π (tower D a s) (op n)).hom
 
+section NewtonCoordinates
+
+open Masullo.Complete.Crystals Masullo.ADII.ToricPresentation
+open scoped TensorProduct Pointwise
+
+@[reducible] private def ndIndex (a : SimplexCategory) (s n : ℕ+) : Shape := (a, op s, op n)
+
+private def ndArrow (a : SimplexCategory) (s : ℕ+) {m n : ℕ+} (h : n ≤ m) :
+    ndIndex a s m ⟶ ndIndex a s n :=
+  (𝟙 a, 𝟙 (op s), (homOfLE h).op)
+
+private theorem ndResidue_transition (a : SimplexCategory) (s : ℕ+) {m n : ℕ+} (h : n ≤ m)
+    (z : (limit (tower D a s) : CommRingCat)) :
+    D.B.map (ndArrow a s h) (residueAt D a s m z) = residueAt D a s n z :=
+  CategoryTheory.congr_fun (limit.w (tower D a s) (homOfLE h).op) z
+
+private theorem ndLimit_exists (a : SimplexCategory) (s : ℕ+)
+    (v : ∀ n : ℕ+, D.B.obj (ndIndex a s n))
+    (hv : ∀ {m n : ℕ+} (h : n ≤ m), D.B.map (ndArrow a s h) (v m) = v n) :
+    ∃ z : (limit (tower D a s) : CommRingCat), ∀ n, residueAt D a s n z = v n := by
+  let hL : IsLimit ((forget CommRingCat).mapCone (limit.cone (tower D a s))) :=
+    isLimitOfPreserves (forget CommRingCat) (limit.isLimit (tower D a s))
+  let e := Types.isLimitEquivSections hL
+  let w : (tower D a s ⋙ forget CommRingCat).sections :=
+    ⟨fun n => v n.unop, fun {i j} f => hv (leOfHom f.unop)⟩
+  refine ⟨e.symm w, fun n => ?_⟩
+  exact Types.isLimitEquivSections_symm_apply hL w (op n)
+
+private theorem ndProjection_mk (t : Stage) (b : t.presentation.toAmbient.Bf t.presentation.J) :
+    t.projection ((OrderRing.localD t.presentation.toPresentation ⟨_, ⟨AlgEquiv.refl⟩⟩).HSystem.of
+      (toCompletion _ b)) = Ideal.Quotient.mk _ b := by
+  let c := CompletionPair.localPolynomial t.presentation.toPresentation ⟨_, ⟨AlgEquiv.refl⟩⟩
+  apply (c.exists_mixedEquiv.choose_spec _ (t.m.val, t.n.val) b).mpr
+  rfl
+
+private theorem ndProjection_poly (t : Stage) (x) :
+    t.projection (t.presentation.polynomial x) =
+      Ideal.Quotient.mk _ (algebraMap _ (t.presentation.toAmbient.Bf t.presentation.J) x) :=
+  congrArg (fun z : t.orderRing.mixedLimit => z.val (t.m.val, t.n.val))
+    ((CompletionPair.localPolynomial t.presentation.toPresentation
+      ⟨_, ⟨AlgEquiv.refl⟩⟩).mixedEquiv.commutes x)
+
+private theorem ndScalar_mk (t : Stage) (p : S) :
+    algebraMap Sh t.algebra (algebraMap S Sh p) =
+      Ideal.Quotient.mk _ (algebraMap _ (t.presentation.toAmbient.Bf t.presentation.J)
+        (algebraMap S (MvPolynomial (Fin ((t.a.len + 1) * t.V.val.card)) S) p)) := by
+  let B := t.presentation.toAmbient.Bf t.presentation.J
+  let Y := OrderRing.localD t.presentation.toPresentation ⟨_, ⟨AlgEquiv.refl⟩⟩
+  let P := MvPolynomial (Fin ((t.a.len + 1) * t.V.val.card)) S
+  let g := ((algebraMap P B).comp (algebraMap S P)).toIntAlgHom
+  have hg : Ideal.span {h} ≤ (Ideal.span {parameter B}).comap g :=
+    Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (Ideal.mem_span_singleton_self _))
+  have he := AdicCompletion.mapₐ_of g hg p
+  have hp : algebraMap Sh (coefficient t.presentation) (algebraMap S Sh p) =
+      t.presentation.polynomial (algebraMap S _ p) :=
+    (congrArg Y.HSystem.of he).trans
+      (congrArg Y.HSystem.of ((toCompletion B).commutes (algebraMap S _ p)))
+  change t.projection (algebraMap Sh (coefficient t.presentation) (algebraMap S Sh p)) = _
+  rw [hp, ndProjection_poly]
+
+private theorem ndPrec_mk (a : SimplexCategory) (s : ℕ+) {m n : ℕ+} (h : n ≤ m)
+    (b : (polynomialStage F.dim (ndIndex a s m)).presentation.toAmbient.Bf
+      (polynomialStage F.dim (ndIndex a s m)).presentation.J) :
+    diagSub F (ndArrow a s h) (Ideal.Quotient.mk _ b) =
+      Ideal.Quotient.mk _ (show (polynomialStage F.dim (ndIndex a s n)).presentation.toAmbient.Bf
+        (polynomialStage F.dim (ndIndex a s n)).presentation.J from b) := by
+  let t := polynomialStage F.dim (ndIndex a s m)
+  let u := polynomialStage F.dim (ndIndex a s n)
+  let z : (finiteCech (stage t.A t.V)).obj t.a :=
+    (OrderRing.localD t.presentation.toPresentation ⟨_, ⟨AlgEquiv.refl⟩⟩).HSystem.of
+    (toCompletion _ b)
+  rw [← ndProjection_mk t b]
+  change (polySubst F.dim (ndArrow a s h)).map (t.projection z) = _
+  rw [Stage.Substitution.map_projection (polySubst F.dim (ndArrow a s h)) z]
+  erw [stageMap_id]
+  have hi : (finiteCech (stage u.A u.V)).map (polySubst F.dim (ndArrow a s h)).θ = 𝟙 _ :=
+    CategoryTheory.Functor.map_id _ _
+  rw [hi]
+  exact ndProjection_mk u b
+
+private def ndScalar (t : Shape) : S →+* D.B.obj t :=
+  (D.polynomial.app t).hom.comp ((algebraMap Sh (polynomialStage F.dim t).algebra).comp (algebraMap S Sh))
+
+private theorem ndScalar_natural {t u : Shape} (f : t ⟶ u) (p : S) :
+    D.B.map f (ndScalar D t p) = ndScalar D u p := by
+  have h := CategoryTheory.congr_fun (D.polynomial.naturality f)
+    (algebraMap Sh (polynomialStage F.dim t).algebra (algebraMap S Sh p))
+  exact h.symm.trans (congrArg (D.polynomial.app u).hom ((polySubst F.dim f).map.hom.commutes _))
+
+private theorem ndScalar_q (t : Shape) :
+    ndScalar D t Polynomial.X = D.endpoint t 0 (1 + PowerSeries.X) := by
+  have hh : Polynomial.X = 1 + h := by rw [Masullo.ADII.h]; ring
+  rw [hh, map_add, map_one, map_add, map_one, D.parameter]
+  rfl
+
+private theorem ndScalar_unit (t : Shape) (p : S) (hp : Polynomial.eval 1 p = 1) :
+    IsUnit (ndScalar D t p) := by
+  obtain ⟨v, hv⟩ := Polynomial.X_sub_C_dvd_sub_C_eval (a := (1 : ℤ)) (p := p)
+  have hv' : p = 1 + h * v := by
+    rw [hp, Polynomial.C_1, ← h] at hv
+    rw [← hv]; ring
+  have hn : IsNilpotent (ndScalar D t h) :=
+    (diagEps_nilpotent F t).map (D.polynomial.app t).hom
+  rw [hv', map_add, map_one, map_mul]
+  exact ((Commute.all _ _).isNilpotent_mul_right hn).isUnit_one_add
+
+
+private theorem ndD_eval (k : ℕ) : (d k).eval 1 = (k.factorial : ℤ) := by
+  rw [d_eq_prod, Polynomial.eval_prod, Nat.factorial_eq_prod_range_add_one, Nat.cast_prod]
+  apply Finset.prod_congr rfl
+  intro i _
+  simp only [qInt_eq_sum, Polynomial.eval_finsetSum, Polynomial.eval_pow, Polynomial.eval_X,
+    one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+
+private theorem ndD_mul_dvd (r k : ℕ) : d r * d k ∣ d (r + k) := by
+  refine ⟨Masullo.ADI.gaussian (r + k) r, ?_⟩
+  rw [mul_comm (d r * d k)]
+  simpa only [Nat.add_sub_cancel_left] using
+    (Masullo.ADI.gaussian_mul_factorials (Nat.le_add_right r k)).symm
+
+private theorem ndProd_dvd {I : Type} (K : Finset I) (v : I → ℕ) (r : ℕ) :
+    d r * (∏ i ∈ K, d (v i)) ∣ d (r + ∑ i ∈ K, v i) := by
+  classical
+  induction K using Finset.induction_on generalizing r with
+  | empty => simp only [Finset.prod_empty, Finset.sum_empty, mul_one, Nat.add_zero, dvd_refl]
+  | @insert i K hi ih =>
+      rw [Finset.prod_insert hi, Finset.sum_insert hi, ← mul_assoc, ← Nat.add_assoc]
+      exact (mul_dvd_mul (ndD_mul_dvd r (v i)) dvd_rfl).trans (ih (r + v i))
+
+private theorem ndNilpotent_cancel {A : Type*} [CommRing A] [IsAddTorsionFree A]
+    (c : ℤ) (hc : c ≠ 0) (v : A) (hv : IsNilpotent v) (x : A)
+    (hx : ((c : A) + v) * x = 0) : x = 0 := by
+  have he : (c : A) * x = (-v) * x := by
+    rw [add_mul, add_eq_zero_iff_eq_neg] at hx
+    exact hx.trans (neg_mul v x).symm
+  obtain ⟨n, hn⟩ := hv.neg
+  have hpow (m : ℕ) : (c : A) ^ m * x = (-v) ^ m * x := by
+    induction m with
+    | zero => rw [pow_zero, pow_zero]
+    | succ m ih =>
+        rw [pow_succ, pow_succ, mul_assoc, mul_assoc, he, ← mul_assoc,
+          mul_comm ((c : A) ^ m), mul_assoc, ih, ← mul_assoc, mul_comm (-v), mul_assoc]
+  have hz := hpow n
+  rw [hn, zero_mul, ← Int.cast_pow, ← zsmul_eq_mul] at hz
+  exact (IsAddTorsionFree.zsmul_eq_zero_iff_right (pow_ne_zero n hc)).mp hz
+
+private theorem ndScalar_cancel_trunc {P T : Type} [CommRing P] [Algebra S P]
+    [CommRing T] [Algebra S T] (U : Presentation P T)
+    (poly : ∃ k : ℕ, Nonempty (MvPolynomial (Fin k) S ≃ₐ[S] P))
+    (s : ℕ+) (p : S) (hp : p.eval 1 ≠ 0) :
+    let B := U.toAmbient.Bf U.J
+    let q := Ideal.Quotient.mk (level (parameter B) s.val)
+    ∀ x : (B : Type), q (algebraMap P B (algebraMap S P p)) * q x = 0 → q x = 0 := by
+  let B := U.toAmbient.Bf U.J
+  rcases s with ⟨_ | k, hk⟩
+  · omega
+  let Q := trunc (CommAlgCat.of P B) (k + 1)
+  have : IsAddTorsionFree Q := local_trunc_torsionFree U poly k
+  let q : B →+* Q := Ideal.Quotient.mk _
+  let σ : S →+* Q := q.comp ((algebraMap P B).comp (algebraMap S P))
+  obtain ⟨v, hv⟩ := Polynomial.X_sub_C_dvd_sub_C_eval (a := (1 : ℤ)) (p := p)
+  have hh : p = Polynomial.C (p.eval 1) + h * v := by
+    rw [Polynomial.C_1, ← h] at hv
+    rw [← hv]; ring
+  have hn : IsNilpotent (σ h) := by
+    refine ⟨k + 1, ?_⟩
+    change (q (parameter B)) ^ (k + 1) = 0
+    rw [← map_pow]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) _)
+  change ∀ x : (B : Type), σ p * q x = 0 → q x = 0
+  intro x hx
+  have hx' : σ p * q x = 0 := hx
+  rw [hh, map_add, map_mul, eq_intCast Polynomial.C, map_intCast] at hx'
+  exact ndNilpotent_cancel (p.eval 1) hp _ ((Commute.all _ _).isNilpotent_mul_right hn) _ hx'
+
+private theorem ndOrder_antitone {P T : Type} [CommRing P] [Algebra S P]
+    [CommRing T] [Algebra S T] (U : Presentation P T)
+    (poly : ∃ k : ℕ, Nonempty (MvPolynomial (Fin k) S ≃ₐ[S] P)) :
+    Antitone (OrderRing.localB U poly).F := by
+  have he (n : ℕ) :
+      (OrderRing.localB U poly).F n = ((OrderRing.localD U poly).F n).comap
+        (toCompletion (U.toAmbient.Bf U.J)).toRingHom := by
+    cases n with
+    | zero => exact Ideal.comap_top.symm
+    | succ n => rfl
+  intro i j hij
+  rw [he, he, local_rationalOrder, local_rationalOrder]
+  exact Ideal.comap_mono (Ideal.comap_mono (Ideal.pow_le_pow_right hij))
+
+private theorem ndG_pos {P T : Type} [CommRing P] [Algebra S P] [CommRing T] [Algebra S T]
+    {U : Presentation P T} {A : CommAlgCat P} (X : OrderRing U A) {n : ℕ} (hn : 0 < n) :
+    X.G n = algebraMap P A (algebraMap S P (d n)) • X.F n := by
+  cases n with
+  | zero => omega
+  | succ n => rfl
+
+/-- Clearing a scalar denominator at level `3N` suffices for cancellation at level `r`
+when `d_r p` divides `d_N`. The argument takes place modulo the fixed power of `h`. -/
+private theorem ndMixed_cancel {P T : Type} [CommRing P] [Algebra S P]
+    [CommRing T] [Algebra S T] (U : Presentation P T)
+    (poly : ∃ k : ℕ, Nonempty (MvPolynomial (Fin k) S ≃ₐ[S] P))
+    (s r N : ℕ+) (hr : r.val ≤ N.val) (p : S) (hp : p.eval 1 ≠ 0)
+    (hd : d r.val * p ∣ d N.val) (x : U.toAmbient.Bf U.J)
+    (hx : algebraMap P (U.toAmbient.Bf U.J) (algebraMap S P p) * x ∈
+      (OrderRing.localB U poly).mixedIdeal (s.val, 3 * N.val)) :
+    x ∈ (OrderRing.localB U poly).mixedIdeal (s.val, r.val) := by
+  let X := OrderRing.localB U poly
+  let B := U.toAmbient.Bf U.J
+  let q := Ideal.Quotient.mk (level (parameter B) s.val)
+  let σ := (algebraMap P B).comp (algebraMap S P)
+  obtain ⟨y, hy, z, hz, he⟩ := Submodule.mem_sup.mp hx
+  have hz' : z ∈ X.G N.val := X.H_three_le_G N.val hz
+  rw [ndG_pos X N.pos, Submodule.mem_smul_pointwise_iff_exists] at hz'
+  obtain ⟨w, hw, rfl⟩ := hz'
+  obtain ⟨v, hv⟩ := hd
+  have hkey : σ p * (x - σ (d r.val) * (σ v * w)) = y := by
+    change y + σ (d N.val) • w = σ p * x at he
+    rw [smul_eq_mul, hv, map_mul, map_mul] at he
+    rw [mul_sub, ← he]
+    ring
+  have hxy : q (σ p) * q (x - σ (d r.val) * (σ v * w)) = 0 :=
+    (map_mul q _ _).symm.trans ((congrArg q hkey).trans (Ideal.Quotient.eq_zero_iff_mem.mpr hy))
+  have hzero := ndScalar_cancel_trunc U poly s p hp (x - σ (d r.val) * (σ v * w)) hxy
+  have hmem : x - σ (d r.val) * (σ v * w) ∈ level (parameter B) s.val :=
+    Ideal.Quotient.eq_zero_iff_mem.mp hzero
+  have hG : σ (d r.val) * (σ v * w) ∈ X.G r.val := by
+    rw [ndG_pos X r.pos, Submodule.mem_smul_pointwise_iff_exists]
+    exact ⟨σ v * w, (X.F r.val).mul_mem_left _ (ndOrder_antitone U poly hr hw), rfl⟩
+  exact Submodule.mem_sup.mpr ⟨_, hmem, _, X.G_le_H r.val hG, sub_add_cancel _ _⟩
+
+
+/-- Flat base change preserves the condition that a transition kills the kernel of
+multiplication by the chosen scalar. -/
+private theorem ndTensor_cancel {A R B C : Type} [CommRing A] [CommRing R] [CommRing B]
+    [CommRing C] [Algebra A R] [Algebra A B] [Algebra A C] [Module.Flat A R]
+    (g : B →ₐ[A] C) (v : B) (hv : ∀ b, v * b = 0 → g b = 0)
+    (x : R ⊗[A] B) (hx : (1 ⊗ₜ[A] v) * x = 0) :
+    Algebra.TensorProduct.map (AlgHom.id A R) g x = 0 := by
+  let m := LinearMap.mulLeft A v
+  have hm (y : R ⊗[A] B) : (m.lTensor R) y = (1 ⊗ₜ[A] v) * y := by
+    induction y using TensorProduct.inductionOn with
+    | tmul r b =>
+        rw [LinearMap.lTensor_tmul, LinearMap.mulLeft_apply, Algebra.TensorProduct.tmul_mul_tmul,
+          one_mul]
+    | add y z hy hz => rw [map_add, hy, hz, mul_add]
+  have he := Module.Flat.lTensor_exact R (LinearMap.exact_subtype_ker_map m)
+  obtain ⟨w, hw⟩ := (he x).mp ((hm x).trans hx)
+  rw [← hw]
+  clear hw hx
+  induction w using TensorProduct.inductionOn with
+  | tmul r b =>
+      rw [LinearMap.lTensor_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
+      have hb : v * b.val = 0 := b.property
+      rw [Submodule.subtype_apply, hv b.val hb, TensorProduct.tmul_zero]
+  | add y z hy hz => rw [map_add, map_add, hy, hz, zero_add]
+
+private theorem ndPushout_cancel {A R B C X Y : CommRingCat.{0}}
+    (c : A ⟶ R) (a : A ⟶ B) (b : A ⟶ C) (g : B ⟶ C)
+    (l : R ⟶ X) (r : B ⟶ X) (l' : R ⟶ Y) (r' : C ⟶ Y) (f : X ⟶ Y)
+    (hc : c.hom.Flat) (h₁ : IsPushout c a l r) (h₂ : IsPushout c b l' r')
+    (hg : a ≫ g = b) (hl : l ≫ f = l') (hr : r ≫ f = g ≫ r')
+    (v : B) (hv : ∀ y : B, v * y = 0 → g y = 0)
+    (x : X) (hx : r v * x = 0) : f x = 0 := by
+  let : Algebra A R := c.hom.toAlgebra
+  let : Algebra A B := a.hom.toAlgebra
+  let : Algebra A C := b.hom.toAlgebra
+  have : Module.Flat A R := RingHom.flat_algebraMap_iff.mp hc
+  let G : B →ₐ[A] C := { g.hom with commutes' := fun a => CategoryTheory.congr_fun hg a }
+  have p₁ : IsPushout c a (CommRingCat.ofHom (Algebra.TensorProduct.includeLeftRingHom : R →+* R ⊗[A] B))
+      (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom) :=
+    CommRingCat.isPushout_tensorProduct A R B
+  have p₂ : IsPushout c b (CommRingCat.ofHom (Algebra.TensorProduct.includeLeftRingHom : R →+* R ⊗[A] C))
+      (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom) :=
+    CommRingCat.isPushout_tensorProduct A R C
+  let e₁ := (p₁.isoIsPushout _ _ h₁).commRingCatIsoToRingEquiv
+  let e₂ := (p₂.isoIsPushout _ _ h₂).commRingCatIsoToRingEquiv
+  have hl₁ (z : R) : e₁ (z ⊗ₜ 1) = l z :=
+    CategoryTheory.congr_fun (p₁.inl_isoIsPushout_hom _ _ h₁) z
+  have hr₁ (z : B) : e₁ (1 ⊗ₜ z) = r z :=
+    CategoryTheory.congr_fun (p₁.inr_isoIsPushout_hom _ _ h₁) z
+  have hl₂ (z : R) : e₂ (z ⊗ₜ 1) = l' z :=
+    CategoryTheory.congr_fun (p₂.inl_isoIsPushout_hom _ _ h₂) z
+  have hr₂ (z : C) : e₂ (1 ⊗ₜ z) = r' z :=
+    CategoryTheory.congr_fun (p₂.inr_isoIsPushout_hom _ _ h₂) z
+  have he (w : R ⊗[A] B) :
+      f (e₁ w) = e₂ (Algebra.TensorProduct.map (AlgHom.id A R) G w) := by
+    induction w using TensorProduct.inductionOn with
+    | tmul y z =>
+        rw [show y ⊗ₜ[A] z = (y ⊗ₜ[A] (1 : B)) * (1 ⊗ₜ[A] z) by
+          rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]]
+        simp only [map_mul, hl₁, hr₁, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+          map_one, hl₂, hr₂]
+        exact congrArg₂ (· * ·) (CategoryTheory.congr_fun hl y) (CategoryTheory.congr_fun hr z)
+    | add y z hy hz => rw [map_add, map_add, map_add, map_add, hy, hz]
+  obtain ⟨w, rfl⟩ := e₁.surjective x
+  have hw : (1 ⊗ₜ[A] v) * w = 0 := by
+    apply e₁.injective
+    rw [map_mul, hr₁, map_zero]
+    exact hx
+  rw [he, ndTensor_cancel G v hv w hw, map_zero]
+
+private theorem ndPrec_cancel (a : SimplexCategory) (s r N : ℕ+) (hr : r.val ≤ N.val)
+    (p : S) (hp : p.eval 1 ≠ 0) (hd : d r.val * p ∣ d N.val)
+    (z : D.B.obj (ndIndex a s ⟨3 * N.val, Nat.mul_pos (by decide) N.pos⟩))
+    (hz : ndScalar D (ndIndex a s ⟨3 * N.val, Nat.mul_pos (by decide) N.pos⟩) p * z = 0) :
+    D.B.map (ndArrow a s (show r ≤ (⟨3 * N.val, Nat.mul_pos (by decide) N.pos⟩ : ℕ+) from by
+      change r.val ≤ 3 * N.val
+      omega)) z = 0 := by
+  let m : ℕ+ := ⟨3 * N.val, Nat.mul_pos (by decide) N.pos⟩
+  let t := ndIndex a s m
+  let u := ndIndex a s r
+  have hmr : r ≤ m := by change r.val ≤ 3 * N.val; omega
+  let θ := ndArrow a s hmr
+  let v : (polynomialStage F.dim t).ring := algebraMap Sh (polynomialStage F.dim t).algebra (algebraMap S Sh p)
+  let g := (polynomialDiagram F.dim).map θ
+  have hg : (CommRingCat.ofHom (diagEv F t 0)) ≫ g = CommRingCat.ofHom (diagEv F u 0) := by
+    refine CommRingCat.hom_ext ?_
+    exact diagSub_ev F θ 0
+  have hl : CommRingCat.ofHom ((D.endpoint t 0).comp PowerSeries.C) ≫ D.B.map θ =
+      CommRingCat.ofHom ((D.endpoint u 0).comp PowerSeries.C) := by
+    refine CommRingCat.hom_ext (RingHom.ext fun b => ?_)
+    exact D.natural θ 0 (PowerSeries.C b)
+  have hv (y : (polynomialStage F.dim t).ring) (hy : v * y = 0) : g y = 0 := by
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+    have h0 : v = Ideal.Quotient.mk _ (algebraMap _ _
+        (algebraMap S (MvPolynomial (Fin (((polynomialStage F.dim t).a.len + 1) * (polynomialStage F.dim t).V.val.card)) S) p)) :=
+      ndScalar_mk _ p
+    have hy' : (Ideal.Quotient.mk ((polynomialStage F.dim t).orderRing.mixedIdeal
+        ((polynomialStage F.dim t).m.val, (polynomialStage F.dim t).n.val)))
+        (algebraMap _ _ (algebraMap S (MvPolynomial
+          (Fin (((polynomialStage F.dim t).a.len + 1) * (polynomialStage F.dim t).V.val.card)) S) p) * b) = 0 :=
+      (map_mul _ _ _).trans (h0 ▸ hy)
+    have hy'' := Ideal.Quotient.eq_zero_iff_mem.mp hy'
+    have hmem := ndMixed_cancel (polynomialStage F.dim t).presentation.toPresentation
+      ⟨_, ⟨AlgEquiv.refl⟩⟩ s r N hr p hp hd b hy''
+    change diagSub F θ (Ideal.Quotient.mk _ b) = 0
+    rw [ndPrec_mk (F := F) a s hmr b]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hmem
+  exact ndPushout_cancel _ _ _ g _ (D.polynomial.app t) _ (D.polynomial.app u) (D.B.map θ)
+    (RingHom.Etale.iff_flat_and_formallyUnramified.mp F.etale).1 (D.pushout t) (D.pushout u)
+    hg hl (D.polynomial.naturality θ).symm v hv z hz
+
+private theorem ndLimit_cancel (a : SimplexCategory) (s : ℕ+) (p : S) (hp : p.eval 1 ≠ 0)
+    (hd : ∀ r : ℕ+, ∃ N : ℕ+, r.val ≤ N.val ∧ d r.val * p ∣ d N.val)
+    (x y : (limit (tower D a s) : CommRingCat))
+    (hxy : ∀ n : ℕ+, ndScalar D (ndIndex a s n) p * residueAt D a s n x =
+      ndScalar D (ndIndex a s n) p * residueAt D a s n y) : x = y := by
+  refine Concrete.limit_ext (tower D a s) x y fun n => ?_
+  obtain ⟨N, hN, hdN⟩ := hd n.unop
+  let m : ℕ+ := ⟨3 * N.val, Nat.mul_pos (by decide) N.pos⟩
+  have hm : n.unop ≤ m := by change n.unop.val ≤ 3 * N.val; omega
+  have h0 : ndScalar D (ndIndex a s m) p *
+      (residueAt D a s m x - residueAt D a s m y) = 0 := by
+    rw [mul_sub, hxy, sub_self]
+  have he := ndPrec_cancel D a s n.unop N hN p hp hdN _ h0
+  rw [map_sub, ndResidue_transition D a s hm, ndResidue_transition D a s hm, sub_eq_zero] at he
+  exact he
+
+
+@[reducible] private def ndLabels (e : ℕ) := Finset.univ.image (MvPolynomial.X (R := ℤ) (σ := Fin e))
+
+@[reducible] private def ndChart (e : ℕ) := stage ⟨_, (polynomial_labels e).1⟩ ⟨_, (polynomial_labels e).2⟩
+
+private def ndLabelEquiv (e : ℕ) : Fin e ≃ Fin (ndLabels e).card :=
+  (Equiv.ofBijective (fun i : Fin e => (⟨MvPolynomial.X i,
+    Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩ : ndLabels e))
+    ⟨fun _ _ he => MvPolynomial.X_injective (congrArg Subtype.val he), fun v => by
+      obtain ⟨i, _, hi⟩ := Finset.mem_image.mp v.property
+      exact ⟨i, Subtype.ext hi⟩⟩).trans (ndLabels e).equivFin
+
+private def ndExps {e : ℕ} (ν : Fin e → ℕ) : Exps (ndLabels e).card :=
+  Finsupp.equivFunOnFinite.symm (ν ∘ (ndLabelEquiv e).symm)
+
+private theorem ndExps_apply {e : ℕ} (ν : Fin e → ℕ) (i : Fin e) :
+    ndExps ν (ndLabelEquiv e i) = ν i :=
+  congrArg ν ((ndLabelEquiv e).symm_apply_apply i)
+
+private theorem ndNewton_spec (e : ℕ) (a : SimplexCategory) (ν : Fin a.len → Fin e → ℕ) :
+    ∃ b : BV (ndChart e) a.len,
+      scalarB (ndChart e) a.len (∏ j, ∏ i, cScalar (ν j i)) * b =
+        ∏ j, ∏ i, ∏ k ∈ Finset.range (ν j i),
+          (varB (ndChart e) a.len j.succ (ndLabelEquiv e i) -
+            scalarB (ndChart e) a.len Polynomial.X ^ k *
+              varB (ndChart e) a.len 0 (ndLabelEquiv e i)) := by
+  let U := ndChart e
+  refine ⟨∏ j : Fin a.len, newtonAt U a.len 0 j.succ (ndExps (ν j)), ?_⟩
+  rw [map_prod, ← Finset.prod_mul_distrib]
+  apply Finset.prod_congr rfl
+  intro j _
+  have h := newtonAt_spec U a.len 0 j.succ (Fin.succ_ne_zero j).symm (ndExps (ν j))
+  rw [Exps.c_def (ndExps (ν j)), newtonNumeratorAt] at h
+  simp only [map_pow] at h
+  have hc : (∏ i, cScalar (ν j i)) = ∏ i, cScalar (ndExps (ν j) i) :=
+    Fintype.prod_equiv (ndLabelEquiv e) _ _ fun i => congrArg cScalar (ndExps_apply _ i).symm
+  rw [hc, h]
+  exact (Fintype.prod_equiv (ndLabelEquiv e) _ _ fun i => by rw [ndExps_apply]).symm
+
+private theorem ndPolyX_mk (e : ℕ) (t : Shape) (j : Fin (t.1.len+1)) (i : Fin e) :
+    polyX e t j i = Ideal.Quotient.mk _ (show (polynomialStage e t).presentation.toAmbient.Bf
+      (polynomialStage e t).presentation.J from varB (ndChart e) t.1.len j (ndLabelEquiv e i)) := by
+  refine (Stage.variableAt_def (polynomialStage e t) j _).trans ?_
+  exact ndProjection_poly (polynomialStage e t) _
+
+private theorem ndProd_eval (a : SimplexCategory) (ν : Fin a.len → Fin F.dim → ℕ) :
+    (∏ j, ∏ i, d (ν j i) : S).eval 1 ≠ 0 := by
+  rw [Polynomial.eval_prod]
+  refine Finset.prod_ne_zero_iff.mpr fun j _ => ?_
+  rw [Polynomial.eval_prod]
+  exact Finset.prod_ne_zero_iff.mpr fun i _ => by
+    rw [ndD_eval]
+    exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+
+private theorem ndProd_shift (a : SimplexCategory) (ν : Fin a.len → Fin F.dim → ℕ) (r : ℕ+) :
+    ∃ N : ℕ+, r.val ≤ N.val ∧ d r.val * (∏ j, ∏ i, d (ν j i)) ∣ d N.val := by
+  let v : Fin a.len × Fin F.dim → ℕ := fun i => ν i.1 i.2
+  let N : ℕ+ := ⟨r.val + ∑ i, v i, by have := r.pos; omega⟩
+  refine ⟨N, Nat.le_add_right _ _, ?_⟩
+  rw [← Fintype.prod_prod_type' (fun j i => d (ν j i))]
+  exact ndProd_dvd Finset.univ v r.val
+
+end NewtonCoordinates
+
+
+section NewtonLift
+
+open Masullo.Complete.Crystals
+
+private def ndAlgebraicRes (a : SimplexCategory) (s n : ℕ+) :
+    BV (ndChart F.dim) a.len →+* D.B.obj (ndIndex a s n) :=
+  let q : (polynomialStage F.dim (ndIndex a s n)).presentation.toAmbient.Bf
+      (polynomialStage F.dim (ndIndex a s n)).presentation.J →+* D.B.obj (ndIndex a s n) :=
+    (D.polynomial.app (ndIndex a s n)).hom.comp (Ideal.Quotient.mk _)
+  q
+
+private theorem ndAlgebraicRes_scalar (a : SimplexCategory) (s n : ℕ+) (u : S) :
+    ndAlgebraicRes D a s n (scalarB (ndChart F.dim) a.len u) =
+      ndScalar D (ndIndex a s n) u :=
+  (congrArg (D.polynomial.app (ndIndex a s n)).hom
+    (ndScalar_mk (polynomialStage F.dim (ndIndex a s n)) u)).symm
+
+/-- The integral Newton monomial is represented at each precision by the algebraic
+Newton monomial after dividing by the unit product of the complementary factors. -/
+private theorem ndGammaLift (a : SimplexCategory) (s : ℕ+) (ν : Fin a.len → Fin F.dim → ℕ) :
+    ∃ (z : (limit (tower D a s) : CommRingCat)) (N : BV (ndChart F.dim) a.len),
+      (scalarB (ndChart F.dim) a.len (∏ j, ∏ i, cScalar (ν j i)) * N =
+        ∏ j, ∏ i, ∏ k ∈ Finset.range (ν j i),
+          (varB (ndChart F.dim) a.len j.succ (ndLabelEquiv F.dim i) -
+            scalarB (ndChart F.dim) a.len Polynomial.X ^ k *
+              varB (ndChart F.dim) a.len 0 (ndLabelEquiv F.dim i))) ∧
+      (∀ n : ℕ+, ndScalar D (ndIndex a s n) (∏ j, ∏ i, bScalar (ν j i)) *
+        residueAt D a s n z = ndAlgebraicRes D a s n N) ∧
+      (∀ n : ℕ+, ndScalar D (ndIndex a s n) (∏ j, ∏ i, d (ν j i)) * residueAt D a s n z =
+        ∏ j, ∏ i, ∏ k ∈ Finset.range (ν j i),
+          (D.endpoint (ndIndex a s n) j.succ (F.x i) -
+            D.endpoint (ndIndex a s n) 0 (1 + PowerSeries.X) ^ k *
+              D.endpoint (ndIndex a s n) 0 (F.x i))) := by
+  let c : S := ∏ j, ∏ i, cScalar (ν j i)
+  let b : S := ∏ j, ∏ i, bScalar (ν j i)
+  let p : S := ∏ j, ∏ i, d (ν j i)
+  have hp : c * b = p := by
+    simp only [c, b, p, ← Finset.prod_mul_distrib, Masullo.Complete.Crystals.cScalar_mul_bScalar,
+      Masullo.Complete.Crystals.dScalar]
+  have hb : b.eval 1 = 1 := by
+    simp only [b, Polynomial.eval_prod, Masullo.Complete.Crystals.bScalar_eval_one, Finset.prod_const_one]
+  obtain ⟨N, hN⟩ := ndNewton_spec F.dim a ν
+  let w (n : ℕ+) := ndAlgebraicRes D a s n N
+  have hw : ∀ {m n : ℕ+} (h : n ≤ m), D.B.map (ndArrow a s h) (w m) = w n := by
+    intro m n h
+    have he := CategoryTheory.congr_fun (D.polynomial.naturality (ndArrow a s h))
+      (Ideal.Quotient.mk _ (show (polynomialStage F.dim (ndIndex a s m)).presentation.toAmbient.Bf (polynomialStage F.dim (ndIndex a s m)).presentation.J from N))
+    exact he.symm.trans (congrArg (D.polynomial.app (ndIndex a s n)).hom (ndPrec_mk (F := F) a s h N))
+  have hv (n : ℕ+) : ∃ v : D.B.obj (ndIndex a s n),
+      ndScalar D (ndIndex a s n) b * v = w n := by
+    obtain ⟨u, hu⟩ := (ndScalar_unit D (ndIndex a s n) b hb).exists_right_inv
+    exact ⟨u * w n, by rw [← mul_assoc, hu, one_mul]⟩
+  choose v hv using hv
+  have hcompat : ∀ {m n : ℕ+} (h : n ≤ m), D.B.map (ndArrow a s h) (v m) = v n := by
+    intro m n h
+    apply (ndScalar_unit D (ndIndex a s n) b hb).mul_left_cancel
+    rw [← ndScalar_natural D (ndArrow a s h) b, ← map_mul, hv, hw, ndScalar_natural, hv]
+  obtain ⟨z, hz⟩ := ndLimit_exists D a s v hcompat
+  have hspec (n : ℕ+) : ndScalar D (ndIndex a s n) p * residueAt D a s n z =
+      ∏ j, ∏ i, ∏ k ∈ Finset.range (ν j i),
+        (D.endpoint (ndIndex a s n) j.succ (F.x i) -
+          D.endpoint (ndIndex a s n) 0 (1 + PowerSeries.X) ^ k *
+            D.endpoint (ndIndex a s n) 0 (F.x i)) := by
+    rw [← hp, map_mul, mul_assoc, hz, hv]
+    let t := ndIndex a s n
+    let q := ndAlgebraicRes D a s n
+    have hscalar (u : S) : q (Masullo.Complete.Crystals.scalarB (ndChart F.dim) a.len u) =
+        ndScalar D t u := ndAlgebraicRes_scalar D a s n u
+    have hvar (j : Fin (a.len+1)) (i : Fin F.dim) :
+        q (Masullo.Complete.Crystals.varB (ndChart F.dim) a.len j (ndLabelEquiv F.dim i)) =
+          D.endpoint t j (F.x i) := by
+      rw [D.coordinate]
+      exact congrArg (D.polynomial.app t).hom (ndPolyX_mk F.dim t j i).symm
+    have he := congrArg q hN
+    simp only [map_mul, map_prod, map_sub, map_pow, hscalar, hvar, ndScalar_q] at he
+    change ndScalar D t c * q N = _
+    simpa only [c, map_prod] using he
+  exact ⟨z, N, hN, fun n => by rw [hz]; exact hv n, hspec⟩
+
+end NewtonLift
+
 /-- Paper: Complete Equation (I.3.4.2.2), p. 93. Newton monomials are characterized across
 all factorial levels by clearing their q-factorial denominators. There is one
 independent multi-index for each endpoint after the first. -/
@@ -519,7 +1023,19 @@ theorem exists_gamma (a : SimplexCategory) (s : ℕ+) (ν : Fin a.len → Fin F.
         (algebraMap Sh (polynomialStage F.dim t).algebra (algebraMap S Sh p))
       (∏ j, ∏ i, c (d (ν j i))) * (residueAt D a s n z) =
         ∏ j, ∏ i, ∏ k ∈ Finset.range (ν j i),
-          (D.endpoint t j.succ (F.x i) - q ^ k * D.endpoint t 0 (F.x i)) := by sorry
+          (D.endpoint t j.succ (F.x i) - q ^ k * D.endpoint t 0 (F.x i)) := by
+  let p : S := ∏ j, ∏ i, d (ν j i)
+  obtain ⟨z, N, hN, hb, hspec⟩ := ndGammaLift D a s ν
+  refine ⟨z, fun n => ?_, fun x hx => ?_⟩
+  · have he := hspec n
+    change (∏ j, ∏ i, ndScalar D (ndIndex a s n) (d (ν j i))) * residueAt D a s n z = _
+    simpa only [p, map_prod] using he
+  · apply ndLimit_cancel D a s p (ndProd_eval a ν) (ndProd_shift a ν)
+    intro n
+    have hxn := hx n
+    change (∏ j, ∏ i, ndScalar D (ndIndex a s n) (d (ν j i))) * residueAt D a s n x = _ at hxn
+    exact (by simpa only [p, map_prod] using hxn : ndScalar D (ndIndex a s n) p *
+      residueAt D a s n x = _).trans (hspec n).symm
 
 /-- Paper: Complete Equation (I.3.4.2.2), p. 93. The integral Newton element in the factorial completion. -/
 def gamma (a : SimplexCategory) (s : ℕ+) (ν : Fin a.len → Fin F.dim → ℕ) :=
@@ -588,10 +1104,277 @@ prescribed section eventually in every finite factorial quotient. -/
 theorem unique_expansion (a : SimplexCategory) (s : ℕ+) (z : (limit (tower D a s) : CommRingCat)) :
     ∃! c, Restricted c ∧ Expands D a s z c := by sorry
 
+section NewtonSums
+
+open Masullo.Complete.Crystals Masullo.ADII.ToricPresentation
+open scoped TensorProduct Pointwise
+
+private theorem ndGamma_model (a : SimplexCategory) (s : ℕ+) (ν : Fin a.len → Fin F.dim → ℕ) :
+    ∃ N : BV (ndChart F.dim) a.len,
+      (scalarB (ndChart F.dim) a.len (∏ j, ∏ i, cScalar (ν j i)) * N =
+        ∏ j, ∏ i, ∏ k ∈ Finset.range (ν j i),
+          (varB (ndChart F.dim) a.len j.succ (ndLabelEquiv F.dim i) -
+            scalarB (ndChart F.dim) a.len Polynomial.X ^ k *
+              varB (ndChart F.dim) a.len 0 (ndLabelEquiv F.dim i))) ∧
+      ∀ n : ℕ+, ndScalar D (ndIndex a s n) (∏ j, ∏ i, bScalar (ν j i)) *
+        residueAt D a s n (gamma D a s ν) = ndAlgebraicRes D a s n N := by
+  obtain ⟨z, N, hN, hrep, hspec⟩ := ndGammaLift D a s ν
+  have hz : z = gamma D a s ν := (exists_gamma D a s ν).unique (fun n => by
+    change (∏ j, ∏ i, ndScalar D (ndIndex a s n) (d (ν j i))) * residueAt D a s n z = _
+    simpa only [map_prod] using hspec n) (gamma_spec D a s · ν)
+  exact ⟨N, hN, hz ▸ hrep⟩
+
+private theorem ndRational_scalar_unit {P T : Type} [CommRing P] [Algebra S P] [CommRing T]
+    [Algebra S T] (U : Presentation P T) (n : ℕ+) (p : S) (hp : p.eval 1 ≠ 0) :
+    IsUnit (U.toT n.val (algebraMap S P p)) := by
+  let σ := (U.toT n.val).comp (algebraMap S P)
+  have hn : IsNilpotent (σ h) := by
+    refine ⟨n.val, ?_⟩
+    rw [← map_pow]
+    change Algebra.TensorProduct.includeRight (R := ℤ) (A := ℚ)
+      (Ideal.Quotient.mk (U.a ^ n.val) (algebraMap S P (h ^ n.val))) = 0
+    rw [map_pow (algebraMap S P)]
+    have hx : algebraMap S P h ^ n.val ∈ U.a ^ n.val :=
+      Ideal.pow_mem_pow (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)) _
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
+  obtain ⟨v, hv⟩ := Polynomial.X_sub_C_dvd_sub_C_eval (a := (1 : ℤ)) (p := p)
+  have he : p = Polynomial.C (p.eval 1) + h * v := by
+    rw [Polynomial.C_1, ← h] at hv
+    rw [← hv]; ring
+  have hunit : IsUnit ((p.eval 1 : ℤ) : U.T n.val) := by
+    have hq : IsUnit ((p.eval 1 : ℤ) : ℚ) := isUnit_iff_ne_zero.mpr (Int.cast_ne_zero.mpr hp)
+    simpa only [map_intCast] using hq.map (algebraMap ℚ (U.T n.val))
+  change IsUnit (σ p)
+  rw [he, map_add, map_mul, eq_intCast Polynomial.C, map_intCast]
+  exact ((Commute.all _ _).isNilpotent_mul_right hn).isUnit_add_left_of_commute hunit (Commute.all _ _)
+
+private theorem ndFactor_mem {e : ℕ} (a : SimplexCategory) (j : Fin a.len) (i : Fin e)
+    (k : ℕ) :
+    let U := (ndChart e).blocks a.len
+    let x := MvPolynomial.X (finProdFinEquiv (0, ndLabelEquiv e i)) (R := S)
+    let y := MvPolynomial.X (finProdFinEquiv (j.succ, ndLabelEquiv e i)) (R := S)
+    y - algebraMap S _ (Polynomial.X ^ k) * x ∈ U.toPresentation.a := by
+  let U := (ndChart e).blocks a.len
+  let P := MvPolynomial (Fin ((a.len + 1) * (ndLabels e).card)) S
+  let x : P := MvPolynomial.X (finProdFinEquiv (0, ndLabelEquiv e i))
+  let y : P := MvPolynomial.X (finProdFinEquiv (j.succ, ndLabelEquiv e i))
+  have hj : y - x ∈ U.J := by
+    rw [Presentation.J, RingHom.mem_ker, map_sub, sub_eq_zero]
+    change U.ε y = U.ε x
+    simp only [x, y, U, blocks_eval, blockEval, MvPolynomial.aeval_X, Equiv.symm_apply_apply]
+  have hd : h ∣ 1 - (Polynomial.X : S) ^ k := by
+    have hh := sub_dvd_pow_sub_pow (Polynomial.X : S) 1 k
+    rw [one_pow, ← h] at hh
+    simpa only [neg_sub] using (dvd_neg.mpr hh : h ∣ -((Polynomial.X : S) ^ k - 1))
+  have hk : (algebraMap S P (1 - Polynomial.X ^ k)) * x ∈
+      Ideal.span {algebraMap S P h} :=
+    Ideal.mul_mem_right x _ (Ideal.mem_span_singleton.mpr (map_dvd (algebraMap S P) hd))
+  have he : y - algebraMap S P (Polynomial.X ^ k) * x =
+      (y - x) + algebraMap S P (1 - Polynomial.X ^ k) * x := by
+    rw [map_sub, map_one]; ring
+  change y - algebraMap S P (Polynomial.X ^ k) * x ∈ _
+  rw [he]
+  exact Ideal.add_mem _ (Ideal.mem_sup_left hj) (Ideal.mem_sup_right hk)
+
+/-- A Newton numerator with at least one sufficiently long list of differences has
+the required rational order. Its scalar denominator is a unit in the rational jet. -/
+private theorem ndNewton_high_order (e : ℕ) (a : SimplexCategory) (n : ℕ+)
+    (ν : Fin a.len → Fin e → ℕ) (j : Fin a.len) (i : Fin e) (hν : n.val ≤ ν j i)
+    (N : BV (ndChart e) a.len)
+    (hN : scalarB (ndChart e) a.len (∏ j, ∏ i, cScalar (ν j i)) * N =
+        ∏ j, ∏ i, ∏ k ∈ Finset.range (ν j i),
+          (varB (ndChart e) a.len j.succ (ndLabelEquiv e i) -
+            scalarB (ndChart e) a.len Polynomial.X ^ k *
+              varB (ndChart e) a.len 0 (ndLabelEquiv e i))) :
+    N ∈ ((ndChart e).blocks a.len).fractional.F n.val := by
+  let U := (ndChart e).blocks a.len
+  let X := U.fractional
+  let P := MvPolynomial (Fin ((a.len + 1) * (ndLabels e).card)) S
+  let τ : BV (ndChart e) a.len →+* U.toPresentation.T n.val := X.tau n
+  let c : S := ∏ j, ∏ i, cScalar (ν j i)
+  have hc : c.eval 1 ≠ 0 := by
+    simp only [c, Polynomial.eval_prod, cScalar_eval_one]
+    exact Finset.prod_ne_zero_iff.mpr fun j _ => Finset.prod_ne_zero_iff.mpr fun i _ =>
+      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  have hunit : IsUnit (τ (scalarB (ndChart e) a.len c)) :=
+    (X.tau_coeff n (algebraMap S P c)).symm ▸ ndRational_scalar_unit U.toPresentation n c hc
+  let f (k : ℕ) : P :=
+    MvPolynomial.X (finProdFinEquiv (j.succ, ndLabelEquiv e i)) -
+      algebraMap S P (Polynomial.X ^ k) * MvPolynomial.X (finProdFinEquiv (0, ndLabelEquiv e i))
+  have hf : (∏ k ∈ Finset.range (ν j i), f k) ∈ U.toPresentation.a ^ n.val := by
+    have hp := Ideal.prod_mem_prod (I := fun _ : ℕ => U.toPresentation.a)
+      (s := Finset.range (ν j i)) (x := f) fun k _ => ndFactor_mem a j i k
+    rw [Finset.prod_const, Finset.card_range] at hp
+    exact Ideal.pow_le_pow_right hν hp
+  have hzero : U.toPresentation.toT n.val (∏ k ∈ Finset.range (ν j i), f k) = 0 := by
+    change Algebra.TensorProduct.includeRight (R := ℤ) (A := ℚ)
+      (Ideal.Quotient.mk _ (∏ k ∈ Finset.range (ν j i), f k)) = 0
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hf, map_zero]
+  have hzero' : (∏ k ∈ Finset.range (ν j i), τ
+      (varB (ndChart e) a.len j.succ (ndLabelEquiv e i) -
+        scalarB (ndChart e) a.len Polynomial.X ^ k *
+          varB (ndChart e) a.len 0 (ndLabelEquiv e i))) = 0 := by
+    rw [map_prod] at hzero
+    refine Eq.trans (Finset.prod_congr rfl (fun k _ => ?_)) hzero
+    have he : varB (ndChart e) a.len j.succ (ndLabelEquiv e i) -
+          scalarB (ndChart e) a.len Polynomial.X ^ k *
+            varB (ndChart e) a.len 0 (ndLabelEquiv e i) = algebraMap P _ (f k) := by
+      simp only [f, map_sub, map_mul, map_pow, varB, scalarB, RingHom.comp_apply]
+      rfl
+    rw [he]
+    exact X.tau_coeff n _
+  have hnum : τ (∏ j, ∏ i, ∏ k ∈ Finset.range (ν j i),
+      (varB (ndChart e) a.len j.succ (ndLabelEquiv e i) -
+        scalarB (ndChart e) a.len Polynomial.X ^ k *
+          varB (ndChart e) a.len 0 (ndLabelEquiv e i))) = 0 := by
+    rw [map_prod]
+    refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
+    rw [map_prod]
+    refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
+    rw [map_prod]
+    exact hzero'
+  have he := (map_mul τ _ _).symm.trans ((congrArg τ hN).trans hnum)
+  have h0 : τ N = 0 := hunit.mul_right_eq_zero.mp he
+  rcases n with ⟨_ | l, hl⟩
+  · omega
+  exact h0
+
+private theorem ndScalar_annihilates (a : SimplexCategory) (s n : ℕ+)
+    (ν : Fin a.len → Fin F.dim → ℕ) (j : Fin a.len) (i : Fin F.dim) (hν : n.val ≤ ν j i) :
+    ndScalar D (ndIndex a s n) (d n.val) * residueAt D a s n (gamma D a s ν) = 0 := by
+  obtain ⟨N, hN, hrep⟩ := ndGamma_model D a s ν
+  have horder := ndNewton_high_order F.dim a n ν j i hν N hN
+  let t := ndIndex a s n
+  let b : S := ∏ j, ∏ i, bScalar (ν j i)
+  have hb : b.eval 1 = 1 := by
+    simp only [b, Polynomial.eval_prod, bScalar_eval_one, Finset.prod_const_one]
+  let U := (ndChart F.dim).blocks a.len
+  let B := U.toAmbient.Bf U.J
+  let w : B := scalarB (ndChart F.dim) a.len (d n.val) * N
+  have hmul : w ∈ U.fractional.G n.val := by
+    rw [ndG_pos _ n.pos]
+    exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨(N : B), horder, rfl⟩
+  have hzero : ndAlgebraicRes D a s n (scalarB (ndChart F.dim) a.len (d n.val) * N) = 0 := by
+    let w' : (polynomialStage F.dim t).presentation.toAmbient.Bf
+        (polynomialStage F.dim t).presentation.J := w
+    have hmem : w' ∈ (polynomialStage F.dim t).orderRing.mixedIdeal (s.val, n.val) :=
+      Ideal.mem_sup_right (U.fractional.G_le_H n.val hmul)
+    have hq := Ideal.Quotient.eq_zero_iff_mem.mpr hmem
+    exact (congrArg (D.polynomial.app t).hom hq).trans (map_zero _)
+  rw [map_mul, ndAlgebraicRes_scalar, ← hrep n, ← mul_assoc,
+    mul_comm (ndScalar D t (d n.val)), mul_assoc] at hzero
+  exact (ndScalar_unit D t b hb).mul_right_eq_zero.mp hzero
+
+/-- Modulo the parameter power, the ordinary factorial power annihilates the high
+Newton monomials because the q-factorial specializes to the ordinary factorial. -/
+private theorem ndInteger_annihilates (a : SimplexCategory) (s n : ℕ+)
+    (ν : Fin a.len → Fin F.dim → ℕ) (j : Fin a.len) (i : Fin F.dim) (hν : n.val ≤ ν j i) :
+    ((n.val.factorial ^ s.val : ℕ) : D.B.obj (ndIndex a s n)) *
+      residueAt D a s n (gamma D a s ν) = 0 := by
+  let t := ndIndex a s n
+  let σ := ndScalar D t
+  let x := residueAt D a s n (gamma D a s ν)
+  let c : D.B.obj t := (n.val.factorial : ℕ)
+  have hd : σ (d n.val) * x = 0 := ndScalar_annihilates D a s n ν j i hν
+  obtain ⟨v, hv⟩ := Polynomial.X_sub_C_dvd_sub_C_eval (a := (1 : ℤ)) (p := d n.val)
+  rw [ndD_eval, Polynomial.C_1, ← h] at hv
+  have hh : σ (d n.val) - c = σ h * σ v := by
+    have he := congrArg σ hv
+    simpa only [map_sub, map_mul, eq_intCast Polynomial.C, map_intCast, Int.cast_natCast, map_natCast] using he
+  have hn : (σ h * σ v) ^ s.val = 0 := by
+    have hparam : (σ h) ^ s.val = 0 :=
+      (map_pow (D.polynomial.app t).hom _ _).symm.trans
+        ((congrArg (D.polynomial.app t).hom (stage_parameter_pow (polynomialStage F.dim t))).trans (map_zero _))
+    rw [mul_pow, hparam, zero_mul]
+  have hcx : c * x = (-(σ h * σ v)) * x := by
+    rw [← hh, neg_sub, sub_mul, hd, sub_zero]
+  have hpow (k : ℕ) : c ^ k * x = (-(σ h * σ v)) ^ k * x := by
+    induction k with
+    | zero => rw [pow_zero, pow_zero]
+    | succ k ih =>
+      rw [pow_succ, pow_succ, mul_assoc, hcx, ← mul_assoc,
+        mul_comm (c ^ k), mul_assoc, ih, ← mul_assoc, mul_comm (-(σ h * σ v)), mul_assoc]
+  have hneg : (-(σ h * σ v)) ^ s.val = 0 := by rw [neg_pow, hn, mul_zero]
+  rw [Nat.cast_pow]
+  exact (hpow s.val).trans (by rw [hneg, zero_mul])
+
+private theorem ndTruncated_natural (a : SimplexCategory) (s : ℕ+) {m n : ℕ+} (h : n ≤ m)
+    (x : truncation F s) :
+    D.B.map (ndArrow a s h) (truncatedEndpoint D (ndIndex a s m) 0 x) =
+      truncatedEndpoint D (ndIndex a s n) 0 x := by
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [truncatedEndpoint_mk, truncatedEndpoint_mk]
+  exact D.natural (ndArrow a s h) 0 z
+
+/-- At a fixed finite precision the terms of every restricted family have finite support. -/
+private theorem ndTail (a : SimplexCategory) (s n : ℕ+)
+    (c : (Fin a.len → Fin F.dim → ℕ) → truncation F s) (hc : Restricted c) :
+    ∃ L : Finset (Fin a.len → Fin F.dim → ℕ), ∀ ν ∉ L,
+      truncatedEndpoint D (ndIndex a s n) 0 (c ν) *
+        residueAt D a s n (gamma D a s ν) = 0 := by
+  classical
+  let k : ℕ+ := ⟨n.val.factorial ^ s.val, pow_pos (Nat.factorial_pos _) _⟩
+  have hsmall : {ν : Fin a.len → Fin F.dim → ℕ | ∀ j i, ν j i < n.val}.Finite := by
+    apply (Set.finite_range (fun ν : Fin a.len → Fin F.dim → Fin n.val => fun j i => (ν j i).val)).subset
+    intro ν hν
+    exact ⟨fun j i => ⟨ν j i, hν j i⟩, rfl⟩
+  let L := ((hc k).union hsmall).toFinset
+  refine ⟨L, fun ν hν => ?_⟩
+  have hn : ν ∉ ({ν | ¬ (k.val : truncation F s) ∣ c ν} ∪
+      {ν | ∀ j i, ν j i < n.val}) := by
+    simpa only [L, Set.Finite.mem_toFinset] using hν
+  have hd : (k.val : truncation F s) ∣ c ν := by
+    by_contra h; exact hn (Or.inl h)
+  have hlarge : ∃ j i, n.val ≤ ν j i := by
+    by_contra h
+    apply hn
+    right
+    intro j i
+    exact Nat.lt_of_not_ge (fun hi => h ⟨j, i, hi⟩)
+  obtain ⟨j, i, hi⟩ := hlarge
+  obtain ⟨v, hv⟩ := hd
+  rw [hv, map_mul, map_natCast, mul_right_comm]
+  change ((n.val.factorial ^ s.val : ℕ) : D.B.obj (ndIndex a s n)) *
+    residueAt D a s n (gamma D a s ν) * _ = 0
+  rw [ndInteger_annihilates D a s n ν j i hi, zero_mul]
+
+private theorem ndSum_eq (a : SimplexCategory) (s n : ℕ+)
+    (c : (Fin a.len → Fin F.dim → ℕ) → truncation F s)
+    {L K : Finset (Fin a.len → Fin F.dim → ℕ)} (hLK : L ⊆ K)
+    (hL : ∀ ν ∉ L, truncatedEndpoint D (ndIndex a s n) 0 (c ν) *
+      residueAt D a s n (gamma D a s ν) = 0) :
+    ∑ ν ∈ L, truncatedEndpoint D (ndIndex a s n) 0 (c ν) *
+        residueAt D a s n (gamma D a s ν) =
+      ∑ ν ∈ K, truncatedEndpoint D (ndIndex a s n) 0 (c ν) *
+        residueAt D a s n (gamma D a s ν) :=
+  Finset.sum_subset hLK (fun ν _ hν => hL ν hν)
+
+end NewtonSums
+
 /-- Paper: Complete Lemma I.3.4.2.2, p. 93. Conversely every restricted coefficient
 family sums to a unique section in the factorial completion. -/
 theorem sum_exists (a : SimplexCategory) (s : ℕ+) (c : (Fin a.len → Fin F.dim → ℕ) → truncation F s)
-    (hc : Restricted c) : ∃! z, Expands D a s z c := by sorry
+    (hc : Restricted c) : ∃! z, Expands D a s z c := by
+  classical
+  choose L hL using fun n => ndTail D a s n c hc
+  let v (n : ℕ+) : D.B.obj (ndIndex a s n) :=
+    ∑ ν ∈ L n, truncatedEndpoint D (ndIndex a s n) 0 (c ν) *
+      residueAt D a s n (gamma D a s ν)
+  have hv : ∀ {m n : ℕ+} (h : n ≤ m), D.B.map (ndArrow a s h) (v m) = v n := by
+    intro m n h
+    have hm := ndSum_eq D a s m c (Finset.subset_union_left (s₂ := L n)) (hL m)
+    have hn := ndSum_eq D a s n c (Finset.subset_union_right (s₁ := L m)) (hL n)
+    change D.B.map (ndArrow a s h) (∑ ν ∈ L m, _) = ∑ ν ∈ L n, _
+    rw [hm, hn, map_sum]
+    refine Finset.sum_congr rfl fun ν _ => ?_
+    rw [map_mul, ndTruncated_natural D a s h, ndResidue_transition D a s h]
+  obtain ⟨z, hz⟩ := ndLimit_exists D a s v hv
+  refine ⟨z, fun n => ⟨L n, fun K hK => ?_⟩, fun y hy => ?_⟩
+  · exact (ndSum_eq D a s n c hK (hL n)).symm.trans (hz n).symm
+  · refine Concrete.limit_ext (tower D a s) y z fun n => ?_
+    obtain ⟨K, hK⟩ := hy n.unop
+    exact (hK (K ∪ L n.unop) Finset.subset_union_left).symm.trans
+      ((ndSum_eq D a s n.unop c Finset.subset_union_right (hL n.unop)).symm.trans (hz n.unop).symm)
 
 section NewtonLine
 

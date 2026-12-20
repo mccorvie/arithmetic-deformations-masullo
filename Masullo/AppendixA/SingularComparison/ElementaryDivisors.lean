@@ -56,6 +56,76 @@ local notation "oneI" => FintypeCat.of (Fin 1)
 
 /-! ### Local and period-ring coefficient homomorphisms -/
 
+section Ed341CoeffMapHelpers
+
+private theorem ed341_shToBettiD_h (N : ℕ+) :
+    shToBettiD N (algebraMap S Sh h) = (PowerSeries.X : D(N)) := by
+  have hh : algebraMap S Sh h = algebraMap S Sh Polynomial.X - 1 := by
+    rw [← map_one (algebraMap S Sh), ← map_sub]
+    rfl
+  rw [hh, map_sub, map_one, (shToBettiD_spec N).1, add_sub_cancel_left]
+
+private theorem ed341_shToDp_h (p : Nat.Primes) :
+    shToDp p (algebraMap S Sh h) = algebraMap S Dp[p] h := by
+  apply AdicCompletion.ext_evalₐ
+  intro n
+  rw [shToDp_def, AdicCompletion.evalₐ_liftRingHom, RingHom.comp_apply]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
+    Ideal.Quotient.algebraMap_eq, Ideal.Quotient.factor_mk]
+
+private theorem ed341_powerSeries_ext {R T : Type*} [CommRing R] [CommRing T]
+    (f g : PowerSeries R →+* PowerSeries T) (hf : f PowerSeries.X = PowerSeries.X)
+    (hg : g PowerSeries.X = PowerSeries.X) (hC : f.comp PowerSeries.C = g.comp PowerSeries.C) :
+    f = g := by
+  have hcoeC : Polynomial.coeToPowerSeries.ringHom.comp (Polynomial.C : R →+* Polynomial R) =
+      PowerSeries.C := RingHom.ext fun r ↦ Polynomial.coe_C r
+  have hpoly : f.comp Polynomial.coeToPowerSeries.ringHom =
+      g.comp Polynomial.coeToPowerSeries.ringHom := by
+    apply Polynomial.ringHom_ext'
+    · simpa only [RingHom.comp_assoc, hcoeC] using hC
+    · simp only [RingHom.comp_apply, Polynomial.coeToPowerSeries.ringHom_apply,
+        Polynomial.coe_X, hf, hg]
+  refine RingHom.ext fun a ↦ PowerSeries.ext fun k ↦ ?_
+  let n := k + 1
+  have ht := RingHom.congr_fun hpoly (PowerSeries.trunc n a)
+  simp only [RingHom.comp_apply, Polynomial.coeToPowerSeries.ringHom_apply] at ht
+  have hfa := congrArg f (PowerSeries.eq_X_pow_mul_shift_add_trunc n a)
+  have hga := congrArg g (PowerSeries.eq_X_pow_mul_shift_add_trunc n a)
+  rw [map_add, map_mul, map_pow, hf] at hfa
+  rw [map_add, map_mul, map_pow, hg] at hga
+  have hd : (PowerSeries.X : PowerSeries T) ^ n ∣ f a - g a := by
+    rw [hfa, hga, ht, add_sub_add_right_eq_sub, ← mul_sub]
+    exact dvd_mul_right _ _
+  rw [← sub_eq_zero, ← map_sub]
+  exact PowerSeries.X_pow_dvd_iff.mp hd k (Nat.lt_succ_self k)
+
+private theorem ed341_taylor_ext {T : Type*} [CommRing T]
+    (f g : Sh →+* PowerSeries T) (hf : f (algebraMap S Sh h) = PowerSeries.X)
+    (hg : g (algebraMap S Sh h) = PowerSeries.X) : f = g := by
+  obtain ⟨e, he⟩ : ∃ e : Sh ≃+* PowerSeries ℤ,
+      e (algebraMap S Sh h) = PowerSeries.X := Masullo.ADI.completion_base
+  have hX : e.symm PowerSeries.X = algebraMap S Sh h := e.symm_apply_eq.mpr he.symm
+  have hfg := ed341_powerSeries_ext (f.comp e.symm.toRingHom) (g.comp e.symm.toRingHom)
+    ((congrArg f hX).trans hf) ((congrArg g hX).trans hg) (RingHom.ext_int _ _)
+  exact RingHom.ext fun x ↦ by
+    simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+      e.symm_apply_apply] using RingHom.congr_fun hfg (e x)
+
+private theorem ed341_localize {R T : Type*} [CommRing R] [CommRing T]
+    (x : R) (A : Type*) [CommRing A] [Algebra R A] [IsLocalization.Away x A]
+    (y : T) (f : R →+* T) (hf : f x = y) :
+    ∃! φ : A →+* Localization.Away y, φ.comp (algebraMap R A) =
+      (algebraMap T (Localization.Away y)).comp f := by
+  let g := (algebraMap T (Localization.Away y)).comp f
+  have hg : IsUnit (g x) := by
+    rw [RingHom.comp_apply, hf]
+    exact IsLocalization.Away.algebraMap_isUnit _
+  let φ : A →+* Localization.Away y := IsLocalization.Away.lift x hg
+  have hφ : φ.comp (algebraMap R A) = g := IsLocalization.Away.lift_comp x hg
+  exact ⟨φ, hφ, fun ψ hψ ↦ IsLocalization.ringHom_ext (Submonoid.powers x) (hψ.trans hφ.symm)⟩
+
+end Ed341CoeffMapHelpers
+
 section CoeffMaps
 
 /-- Paper: Complete Lemma A.7.5.7, p. 588. For `p ∤ N`, the canonical `h`-adically continuous ring map
@@ -65,7 +135,36 @@ theorem exists_bettiDToDp (N : ℕ+) (p : Nat.Primes) (_hpN : ¬ p.val ∣ N.val
       φ.comp (shToBettiD N) = shToDp p ∧
       ∀ n : ℕ, Ideal.map φ (Ideal.span {(PowerSeries.X : D(N))} ^ n) ≤
         Ideal.span {algebraMap S Dp[p] h} ^ n := by
-  sorry
+  have : Fact p.val.Prime := ⟨p.property⟩
+  obtain ⟨e, he⟩ := exists_apEquiv_adic p
+  have heh : e (algebraMap S Dp[p] h) = PowerSeries.X := (he h).trans (toAp_h p)
+  let i : B(N) →+* PadicInt p.val :=
+    IsLocalization.Away.lift ((N : ℕ+) : ℤ) (g := Int.castRingHom (PadicInt p.val)) (by
+      rw [map_natCast, PadicInt.isUnit_iff, PadicInt.norm_natCast_eq_one_iff]
+      exact p.property.coprime_iff_not_dvd.mpr _hpN)
+  let φ : D(N) →+* Dp[p] := e.symm.toRingHom.comp (PowerSeries.map i)
+  have hφX : φ PowerSeries.X = algebraMap S Dp[p] h := by
+    apply e.injective
+    simp only [φ, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+      PowerSeries.map_X, e.apply_symm_apply, heh]
+  have hcomp : φ.comp (shToBettiD N) = shToDp p := by
+    have hfg := ed341_taylor_ext (e.toRingHom.comp (φ.comp (shToBettiD N)))
+      (e.toRingHom.comp (shToDp p))
+      (by rw [RingHom.comp_apply, RingHom.comp_apply, ed341_shToBettiD_h, hφX]; exact heh)
+      (by rw [RingHom.comp_apply, ed341_shToDp_h]; exact heh)
+    exact RingHom.ext fun x ↦ e.injective (RingHom.congr_fun hfg x)
+  refine ⟨φ, ⟨hcomp, fun n ↦ ?_⟩, ?_⟩
+  · rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton, hφX]
+  · intro ψ hψ
+    have hψX : ψ PowerSeries.X = algebraMap S Dp[p] h := by
+      rw [← ed341_shToBettiD_h N, ← RingHom.comp_apply, hψ.1, ed341_shToDp_h]
+    let f := e.toRingHom.comp ψ
+    let g := e.toRingHom.comp φ
+    have hf : f PowerSeries.X = PowerSeries.X := heh ▸ congrArg e hψX
+    have hg : g PowerSeries.X = PowerSeries.X := heh ▸ congrArg e hφX
+    have hfg := ed341_powerSeries_ext f g hf hg
+      (IsLocalization.ringHom_ext (Submonoid.powers ((N : ℕ+) : ℤ)) (RingHom.ext_int _ _))
+    exact RingHom.ext fun x ↦ e.injective (RingHom.congr_fun hfg x)
 
 /-- Paper: Complete Lemma A.7.5.7, p. 588. The completion map `D = B⟦h⟧ → D_p = ℤ_p⟦h⟧` for `p ∤ N`. -/
 def bettiDToDp (N : ℕ+) (p : Nat.Primes) (hpN : ¬ p.val ∣ N.val) : D(N) →+* Dp[p] :=
@@ -83,7 +182,9 @@ theorem exists_bettiLToDpH (N : ℕ+) (p : Nat.Primes) (hpN : ¬ p.val ∣ N.val
     ∃! φ : L(N) →+* DpH[p],
       φ.comp (algebraMap D(N) L(N)) =
         (algebraMap Dp[p] DpH[p]).comp (bettiDToDp N p hpN) := by
-  sorry
+  apply ed341_localize (PowerSeries.X : D(N)) L(N) (algebraMap S Dp[p] h) (bettiDToDp N p hpN)
+  rw [← ed341_shToBettiD_h N, ← RingHom.comp_apply, (bettiDToDp_spec N p hpN).1,
+    ed341_shToDp_h]
 
 /-- Paper: Complete Lemma A.7.5.9, p. 589. The localized map `L → D_p[1/h]` for `p ∤ N`. -/
 def bettiLToDpH (N : ℕ+) (p : Nat.Primes) (hpN : ¬ p.val ∣ N.val) : L(N) →+* DpH[p] :=
@@ -95,6 +196,8 @@ theorem bettiLToDpH_spec (N : ℕ+) (p : Nat.Primes) (hpN : ¬ p.val ∣ N.val) 
       (algebraMap Dp[p] DpH[p]).comp (bettiDToDp N p hpN) :=
   (exists_bettiLToDpH N p hpN).exists.choose_spec
 
+open Masullo.ADII.Scholze (periodBaseDp periodBaseDp_taylor periodBaseDp_X periodBaseDp_unique
+  periodTaylorEquiv periodTaylorEquiv_h periodBase_h) in
 /-- Paper: Complete Lemma A.7.5.12, p. 590, and Definition 7.6.1, p. 100, display (ADI 7.6.3). The canonical
 `(p, h)`-adically continuous ring map `f : D_p → A_inf` sending `q ↦ [ε]` and `h ↦ μ = [ε] − 1`,
 extending `ADII.Scholze.periodBase : Ŝ → A_inf`. -/
@@ -107,7 +210,30 @@ theorem exists_periodMapDp (p : Nat.Primes) [Fact p.val.Prime]
       f.comp (shToDp p) = periodBase p.val C ε hε ∧
       ∀ n : ℕ, Ideal.map f (Ideal.span {(p.val : Dp[p]), algebraMap S Dp[p] h} ^ n) ≤
         Ideal.span {(p.val : Ainf(p.val, C)), mu p.val C ε} ^ n := by
-  sorry
+  obtain ⟨e, he⟩ := exists_apEquiv_adic p
+  have heh : e (algebraMap S Dp[p] h) = PowerSeries.X := (he h).trans (toAp_h p)
+  have ht : e.toRingHom.comp (shToDp p) =
+      (PowerSeries.map (Int.castRingHom (PadicInt p.val))).comp periodTaylorEquiv.toRingHom := by
+    apply ed341_taylor_ext
+    · rw [RingHom.comp_apply, ed341_shToDp_h]
+      exact heh
+    · simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+        periodTaylorEquiv_h, PowerSeries.map_X]
+  let f := (periodBaseDp p.val C ε hε).comp e.toRingHom
+  have hf : f (algebraMap S Dp[p] h) = mu p.val C ε :=
+    (congrArg (periodBaseDp p.val C ε hε) heh).trans (periodBaseDp_X p.val C ε hε)
+  refine ⟨f, ⟨?_, fun n ↦ ?_⟩, ?_⟩
+  · rw [RingHom.comp_assoc, ht]
+    exact RingHom.ext (periodBaseDp_taylor p.val C ε hε)
+  · rw [Ideal.map_pow, Ideal.map_span, Set.image_pair, map_natCast, hf]
+  · intro g hg
+    have hgX : (g.comp e.symm.toRingHom) PowerSeries.X = mu p.val C ε := by
+      rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ← heh,
+        e.symm_apply_apply, ← ed341_shToDp_h, ← RingHom.comp_apply, hg.1, periodBase_h]
+    have hge := periodBaseDp_unique p.val C ε hε _ hgX
+    refine RingHom.ext fun x ↦ ?_
+    simpa only [f, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+      e.symm_apply_apply] using RingHom.congr_fun hge (e x)
 
 /-- Paper: Complete Lemma A.7.5.12 and Definition A.7.6.1, pp. 590, 591. The coefficient map `f : D_p → A_inf`,
 `q ↦ [ε]`, `h ↦ μ`. -/
@@ -141,7 +267,9 @@ theorem exists_periodMapDpH (p : Nat.Primes) [Fact p.val.Prime]
       f.comp (algebraMap Dp[p] DpH[p]) =
         (algebraMap (Ainf(p.val, C)) (Localization.Away (mu p.val C ε))).comp
           (periodMapDp p C ε hε) := by
-  sorry
+  apply ed341_localize (algebraMap S Dp[p] h) DpH[p] (mu p.val C ε) (periodMapDp p C ε hε)
+  rw [← ed341_shToDp_h, ← RingHom.comp_apply, (periodMapDp_spec p C ε hε).1,
+    Masullo.ADII.Scholze.periodBase_h]
 
 /-- Paper: Complete Lemma A.7.5.12, p. 590. The localized coefficient map `D_p[1/h] → A_inf[1/μ]`. -/
 def periodMapDpH (p : Nat.Primes) [Fact p.val.Prime]
@@ -221,40 +349,40 @@ realizing the completion unit, and chart compatibility `OnChartP` with `framedFr
 
 /-- Paper: Complete Lemma A.7.5.7, p. 588, `lem:i7-linear-frobenius`, display (A.7.5.7), TeX 7291–7347.
 For `Y` smooth and proper over `B = ℤ[1/N]`, `p ∤ N`, `CD` realizing `C = C_q(X)`, and
-`d = [p]_q`: given the primewise `E∞`-algebra Frobenius `(Φp, e, Fr)` of Proposition 7.2.4
-(`RealizesFr`), the global semilinear Frobenius `F : K → V(K)` descended from `Fr` on the affine
-étale chart basis `chartRings` (`GlobalFromCharts`) on a representative `K ≃ C ⊗^L_D D_p` has
-linearization `D_p ⊗_{D_p, φ} (C ⊗_D D_p) ⟶ C ⊗_D D_p` invertible in `D(D_p[1/d])` after
-inverting `d`. -/
+`d = [p]_q`: for every primewise `E∞`-algebra Frobenius `(Φp, e, Fr)` of Proposition A.7.2.4
+(`RealizesFr`) on a Scholze functor `Φ`, every representative `K ≃ C ⊗^L_D D_p`, and every global
+semilinear Frobenius `F : K → V(K)` descended from `Fr` on the affine étale chart basis `chartRings`
+(`GlobalFromCharts`), the linearization `D_p ⊗_{D_p, φ} (C ⊗_D D_p) ⟶ C ⊗_D D_p` of `F` becomes
+invertible in `D(D_p[1/d])` after inverting `d`. -/
 theorem linear_frobenius (N : ℕ+) {Y : Scheme.{0}} (g : Y ⟶ Spec (CommRingCat.of B(N)))
     (_hg : Smooth g) (_hp : IsProper g) (M : GlobalModel (constBaseLift g))
     (CD : CochainComplex (ModuleCat.{0} D(N)) ℤ) (_hCD : IsBettiComplex g M CD)
-    (p : Nat.Primes) (hpN : ¬ p.val ∣ N.val) :
-    let d := algebraMap S Dp[p] (qInt p.val)
-    let CDp := (totalDerivedExtensionScalars.{0, 0, 0} (bettiDToDp N p hpN)).functor.obj
-      (DerivedCategory.Q.obj CD)
-    let U := ModuleCat.restrictScalars.{0} (frobDp p)
-    let V := U.mapHomologicalComplex (.up ℤ)
-    ∃ (hY : smoothSchemes Y) (Φ : SmoothZ ⥤ IAlgebra) (D : Action)
-      (c : ∀ (R : SmoothZ) {s : ℕ} (G : ZFrame s R.obj),
-        DerivedCategory.Q.obj (IAlgebra.underlying.obj (Φ.obj R)) ≅ DerivedCategory.Q.obj (chartCx G))
-      (Lp : DPCompletion p)
-      (Φp : SmoothZ ⥤ ChainAlgebra (CommRingCat.of Dp[p]))
-      (e : Φp ⋙ ChainAlgebra.evaluation _ ⋙ DerivedCategory.Q ≅
-        Φ ⋙ IAlgebra.underlying ⋙ DerivedCategory.Q ⋙ Lp.F)
-      (Fr : ∀ R, ChainAlgebra.SemilinearEnd (R := CommRingCat.of Dp[p]) (frobDp p) (Φp.obj R))
-      (K : CochainComplex (ModuleCat.{0} Dp[p]) ℤ) (F : K ⟶ V.obj K),
-      IsScholzeFunctor Φ D ∧ RealizesFr Φ c p Lp Φp e Fr ∧
-      Nonempty (DerivedCategory.Q.obj K ≅ CDp) ∧
-      (let H := chartRings ⟨Y, hY⟩
-       let X := H ⋙ Φp ⋙ ChainAlgebra.evaluation _
-       ∃ φ : X ⟶ X ⋙ V,
-         (∀ j n x, ((φ.app j).f n).hom x = (Fr (H.obj j)).app oneI n x) ∧
-         GlobalFromCharts (frobDp p) X φ K F) ∧
-      IsIso ((totalDerivedExtensionScalars.{0, 0, 0}
-        (algebraMap Dp[p] (Localization.Away d))).functor.map
-          (((totalDerivedExtensionScalars.{0, 0, 0} (frobDp p)).adjunction.homEquiv _ _).symm
-            (DerivedCategory.Q.map F ≫ U.mapDerivedCategoryFactors.inv.app _))) := by
+    (p : Nat.Primes) (hpN : ¬ p.val ∣ N.val)
+    (hY : smoothSchemes Y) (Φ : SmoothZ ⥤ IAlgebra) (D : Action)
+    (c : ∀ (R : SmoothZ) {s : ℕ} (G : ZFrame s R.obj),
+      DerivedCategory.Q.obj (IAlgebra.underlying.obj (Φ.obj R)) ≅ DerivedCategory.Q.obj (chartCx G))
+    (Lp : DPCompletion p)
+    (Φp : SmoothZ ⥤ ChainAlgebra (CommRingCat.of Dp[p]))
+    (e : Φp ⋙ ChainAlgebra.evaluation _ ⋙ DerivedCategory.Q ≅
+      Φ ⋙ IAlgebra.underlying ⋙ DerivedCategory.Q ⋙ Lp.F)
+    (Fr : ∀ R, ChainAlgebra.SemilinearEnd (R := CommRingCat.of Dp[p]) (frobDp p) (Φp.obj R))
+    (K : CochainComplex (ModuleCat.{0} Dp[p]) ℤ)
+    (F : K ⟶ (ModuleCat.restrictScalars.{0} (frobDp p)).mapHomologicalComplex (.up ℤ) |>.obj K)
+    (hΦ : IsScholzeFunctor Φ D) (hFr : RealizesFr Φ c p Lp Φp e Fr)
+    (hK : Nonempty (DerivedCategory.Q.obj K ≅
+      (totalDerivedExtensionScalars.{0, 0, 0} (bettiDToDp N p hpN)).functor.obj
+        (DerivedCategory.Q.obj CD)))
+    (φ : (chartRings ⟨Y, hY⟩ ⋙ Φp ⋙ ChainAlgebra.evaluation _) ⟶
+      (chartRings ⟨Y, hY⟩ ⋙ Φp ⋙ ChainAlgebra.evaluation _) ⋙
+        (ModuleCat.restrictScalars.{0} (frobDp p)).mapHomologicalComplex (.up ℤ))
+    (hφ : ∀ j n x, ((φ.app j).f n).hom x = (Fr ((chartRings ⟨Y, hY⟩).obj j)).app oneI n x)
+    (hglue : GlobalFromCharts (frobDp p) (chartRings ⟨Y, hY⟩ ⋙ Φp ⋙ ChainAlgebra.evaluation _)
+      φ K F) :
+    IsIso ((totalDerivedExtensionScalars.{0, 0, 0}
+      (algebraMap Dp[p] (Localization.Away (algebraMap S Dp[p] (qInt p.val))))).functor.map
+        (((totalDerivedExtensionScalars.{0, 0, 0} (frobDp p)).adjunction.homEquiv _ _).symm
+          (DerivedCategory.Q.map F ≫
+            (ModuleCat.restrictScalars.{0} (frobDp p)).mapDerivedCategoryFactors.inv.app _))) := by
   sorry
 
 /-- Paper: Complete Lemma A.7.5.8, p. 589, `lem:i7-local-support`, TeX 7349–7381. For `Y` smooth and proper
@@ -714,6 +842,325 @@ theorem laurent_smulCommClass (N : ℕ+) : SMulCommClass B(N) L(N) L(N) :=
     rw [← HahnSeries.C_mul_eq_smul, ← HahnSeries.C_mul_eq_smul]
     ring⟩
 
+section ElementaryDivisorHelpers
+
+private theorem ed_prime_base (N : ℕ+) (p : Nat.Primes) (hpN : ¬ p.val ∣ N.val) :
+    Prime (p.val : B(N)) := by
+  have hp := Nat.prime_iff_prime_int.mp p.property
+  have hi := (Ideal.span_singleton_prime hp.ne_zero).mpr hp
+  have hd : Disjoint (Submonoid.powers (N.val : ℤ) : Set ℤ)
+      (Ideal.span {(p.val : ℤ)} : Set ℤ) := by
+    rw [Set.disjoint_left]
+    rintro _ ⟨n, rfl⟩ hmem
+    exact hpN (Int.natCast_dvd_natCast.mp
+      (hp.dvd_of_dvd_pow (Ideal.mem_span_singleton.mp hmem)))
+  have hmap := IsLocalization.isPrime_of_isPrime_disjoint _ B(N) _ hi hd
+  rw [Ideal.map_span, Set.image_singleton, map_natCast] at hmap
+  have hinj : Function.Injective (algebraMap ℤ B(N)) :=
+    IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors
+      (Int.natCast_ne_zero.mpr N.ne_zero))
+  have hn := hinj.ne hp.ne_zero
+  rw [map_natCast, map_zero] at hn
+  exact (Ideal.span_singleton_prime hn).mp hmap
+
+private theorem ed_irreducible_laurent {R : Type} [CommRing R] [IsDomain R]
+    (p : ℕ) (hp : Prime (p : R)) : Irreducible (p : LaurentSeries R) := by
+  have hc : (p : LaurentSeries R).leadingCoeff = (p : R) := by
+    rw [← map_natCast (HahnSeries.C : R →+* LaurentSeries R), HahnSeries.leadingCoeff_eq,
+      HahnSeries.order_C, HahnSeries.C_apply, HahnSeries.coeff_single_same]
+  refine ⟨fun hu ↦ hp.not_isUnit (hc ▸ HahnSeries.isUnit_iff.mp hu), ?_⟩
+  intro a b hab
+  rw [hab, HahnSeries.leadingCoeff_mul] at hc
+  exact (hp.irreducible.isUnit_or_isUnit hc.symm).imp
+    HahnSeries.isUnit_iff.mpr HahnSeries.isUnit_iff.mpr
+
+-- Constant terms detect divisibility between constants. Hence extension to L
+-- reflects equality of principal ideals, in particular the Fitting ideals below.
+private theorem ed_map_injective (R : Type) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] :
+    Function.Injective (Ideal.map (HahnSeries.C : R →+* LaurentSeries R)) := by
+  have hd (a b : R) (h : (HahnSeries.C a : LaurentSeries R) ∣ HahnSeries.C b) : a ∣ b := by
+    obtain ⟨f, hf⟩ := h
+    refine ⟨f.coeff 0, ?_⟩
+    have h0 := congrArg (fun z : LaurentSeries R ↦ z.coeff 0) hf
+    simpa only [HahnSeries.C_apply, HahnSeries.coeff_single_same,
+      HahnSeries.coeff_single_zero_mul] using h0
+  intro I J hij
+  obtain ⟨a, rfl⟩ := (IsPrincipalIdealRing.principal I).principal
+  obtain ⟨b, rfl⟩ := (IsPrincipalIdealRing.principal J).principal
+  rw [Ideal.map_span, Ideal.map_span, Set.image_singleton, Set.image_singleton,
+    Ideal.span_singleton_eq_span_singleton,
+    ← dvd_dvd_iff_associated] at hij
+  exact Ideal.span_singleton_eq_span_singleton.mpr
+    (dvd_dvd_iff_associated.mp ⟨hd _ _ hij.1, hd _ _ hij.2⟩)
+
+private theorem ed_unique (R T U V : Type) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+    [CommRing T] [Algebra R T] [AddCommGroup U] [Module R U] [Module.Finite R U]
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    (hi : Function.Injective (Ideal.map (algebraMap R T)))
+    (e : (T ⊗[R] U) ≃ₗ[T] (T ⊗[R] V)) : Nonempty (U ≃ₗ[R] V) := by
+  apply Masullo.nonempty_linearEquiv_of_fittingIdeal_eq
+  intro k
+  apply hi
+  rw [← (fittingIdeal_basic_properties.{0,0,0,0} (R := R) (M := U)).2.2.1 T k,
+    ← (fittingIdeal_basic_properties.{0,0,0,0} (R := R) (M := V)).2.2.1 T k]
+  exact fittingIdeal_eq_of_linearEquiv e k
+
+private def ed_extend (R T : Type) [CommRing R] [CommRing T] [Algebra R T]
+    (r s : ℕ) (q : Fin s → Nat.Primes) (e : Fin s → ℕ) :
+    (T ⊗[R] ((Fin r → R) × ∀ k : Fin s, R ⧸ Ideal.span {((q k).val : R) ^ e k})) ≃ₗ[T]
+      ((Fin r → T) × ∀ k : Fin s, T ⧸ Ideal.span {((q k).val : T) ^ e k}) := by
+  refine TensorProduct.prodRight R T T _ _ ≪≫ₗ LinearEquiv.prodCongr
+    (TensorProduct.piRight R T T (fun _ : Fin r ↦ R) ≪≫ₗ
+      LinearEquiv.piCongrRight fun _ ↦ TensorProduct.AlgebraTensorModule.rid R T T)
+    (TensorProduct.piRight R T T _ ≪≫ₗ LinearEquiv.piCongrRight fun k ↦ ?_)
+  refine (Algebra.TensorProduct.quotIdealMapEquivTensorQuot T _).symm.toLinearEquiv ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ ?_
+  rw [Ideal.map_span, Set.image_singleton, map_pow, map_natCast]
+
+section LaurentAlgebra
+
+-- Use the coefficientwise action in the statement for base change from the constants.
+attribute [-instance] HahnSeries.powerSeriesAlgebra
+
+private theorem ed_descent (R : Type) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+    (M : Type) [AddCommGroup M] [Module (LaurentSeries R) M]
+    (r s : ℕ) (q : Fin s → Nat.Primes) (e : Fin s → ℕ)
+    (u : M ≃ₗ[LaurentSeries R] ((Fin r → LaurentSeries R) ×
+      ∀ k : Fin s, LaurentSeries R ⧸ Ideal.span {((q k).val : LaurentSeries R) ^ e k})) :
+    ∃ (V : Type) (_ : AddCommGroup V) (_ : Module R V), Module.Finite R V ∧
+      Nonempty (M ≃ₗ[LaurentSeries R] (LaurentSeries R ⊗[R] V)) ∧
+      Module.finrank R V = Module.finrank (LaurentSeries R) M := by
+  have : FaithfulSMul R (LaurentSeries R) :=
+    (faithfulSMul_iff_algebraMap_injective _ _).mpr HahnSeries.C_injective
+  let V := (Fin r → R) × ∀ k : Fin s, R ⧸ Ideal.span {((q k).val : R) ^ e k}
+  let v := u ≪≫ₗ (ed_extend R (LaurentSeries R) r s q e).symm
+  exact ⟨V, inferInstance, inferInstance, inferInstance, ⟨v⟩,
+    (TensorProduct.isBaseChange R V (LaurentSeries R)).finrank_eq.symm.trans v.symm.finrank_eq⟩
+
+private theorem ed_laurent_unique (R : Type) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+    (U V : Type) [AddCommGroup U] [Module R U] [AddCommGroup V] [Module R V]
+    [Module.Finite R U] [Module.Finite R V]
+    (e : (LaurentSeries R ⊗[R] U) ≃ₗ[LaurentSeries R] (LaurentSeries R ⊗[R] V)) :
+    Nonempty (U ≃ₗ[R] V) :=
+  ed_unique R (LaurentSeries R) U V (ed_map_injective R) e
+
+end LaurentAlgebra
+
+-- Coprime annihilators force the whole base change of the torsion submodule to vanish.
+private theorem ed_vanish {R T M P : Type} [CommRing R] [CommRing T] [IsDomain T]
+    [Algebra R T] [Module.Flat R T] [AddCommGroup M] [Module R M]
+    [AddCommGroup P] [Module T P] (u : (T ⊗[R] M) ≃ₗ[T] P)
+    (p : ℕ) (hs : ∀ x : Submodule.torsion T P, ∃ k : ℕ, (p : T) ^ k • x = 0)
+    (f : R) (hf : algebraMap R T f ≠ 0) (hcop : IsCoprime f (p : R)) (e : ℕ) :
+    Subsingleton (T ⊗[R] Submodule.torsionBy R M (f ^ e)) := by
+  let K := Submodule.torsionBy R M (f ^ e)
+  have hinj : Function.Injective (K.subtype.lTensor T) :=
+    Module.Flat.lTensor_preserves_injective_linearMap K.subtype K.injective_subtype
+  refine subsingleton_of_forall_eq 0 fun z ↦ hinj (u.injective ?_)
+  rw [map_zero, map_zero]
+  let y := u (K.subtype.lTensor T z)
+  have hz : (algebraMap R T f) ^ e • y = 0 := by
+    dsimp only [y]
+    rw [← map_pow, ← map_smul, algebraMap_smul, ← map_smul]
+    suffices (f ^ e) • z = 0 by rw [this, map_zero, map_zero]
+    induction z using TensorProduct.inductionOn with
+    | tmul t x =>
+      have hx : f ^ e • x = 0 := Subtype.ext x.property
+      rw [← TensorProduct.tmul_smul, hx, TensorProduct.tmul_zero]
+    | add x y hx hy => rw [smul_add, hx, hy, add_zero]
+  have hy : y ∈ Submodule.torsion T P :=
+    ⟨⟨_, mem_nonZeroDivisors_of_ne_zero (pow_ne_zero e hf)⟩, hz⟩
+  obtain ⟨k, hk⟩ := hs ⟨y, hy⟩
+  have hk' : (p : T) ^ k • y = 0 := congrArg Subtype.val hk
+  have hc := hcop.map (algebraMap R T)
+  rw [map_natCast] at hc
+  obtain ⟨a, b, hab⟩ := (hc.pow : IsCoprime ((algebraMap R T f) ^ e) ((p : T) ^ k))
+  change y = 0
+  calc
+    y = (1 : T) • y := (one_smul T y).symm
+    _ = 0 := by rw [← hab, add_smul, mul_smul, mul_smul, hz, hk', smul_zero, smul_zero, add_zero]
+
+private theorem ed_has_torsion {R M : Type} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] {ι : Type} {r : ℕ} (f : ι → R) (e : ι → ℕ)
+    (u : M ≃ₗ[R] ((Fin r → R) × ∀ i, R ⧸ Ideal.span {f i ^ e i}))
+    (i : ι) (hi : Irreducible (f i)) (he : e i ≠ 0) :
+    Nontrivial (Submodule.torsionBy R M (f i ^ e i)) := by
+  classical
+  let A := fun j ↦ R ⧸ Ideal.span {f j ^ e j}
+  have : Nontrivial (A i) := Ideal.Quotient.nontrivial_iff.mpr fun h ↦
+    hi.not_isUnit ((isUnit_pow_iff he).mp (Ideal.span_singleton_eq_top.mp h))
+  let x : (Fin r → R) × ∀ j, A j := (0, LinearMap.single R A i 1)
+  have hx : u.symm x ∈ Submodule.torsionBy R M (f i ^ e i) := by
+    rw [Submodule.mem_torsionBy_iff, ← map_smul]
+    have h1 : (f i ^ e i) • (1 : A i) = 0 := by
+      rw [Algebra.smul_def, mul_one]
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))
+    rw [show (f i ^ e i) • x = 0 from Prod.ext (smul_zero _) (by
+      exact (map_smul (LinearMap.single R A i) _ _).symm.trans
+        ((congrArg _ h1).trans (map_zero _))), map_zero]
+  refine ⟨⟨⟨u.symm x, hx⟩, 0, fun h ↦ ?_⟩⟩
+  have h0 : u.symm x = 0 := congrArg Subtype.val h
+  have hx0 := congrArg (fun y ↦ (u y).2 i) h0
+  simp [x] at hx0
+
+-- The PID structure theorem may include zero cyclic modules. Restrict its index
+-- type to the positive exponents before applying the support test.
+-- Delete the zero-exponent summands before testing support on each remaining factor.
+private theorem ed_decompose (R M : Type) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] (N : ℕ+)
+    (hs : ∀ (f : R) (_ : Irreducible f) (n : ℕ),
+      Nontrivial (Submodule.torsionBy R M (f ^ n)) →
+      ∃ p : Nat.Primes, ¬ p.val ∣ N.val ∧ Associated f (p.val : R)) :
+    ∃ (r s : ℕ) (q : Fin s → Nat.Primes) (e : Fin s → ℕ),
+      (∀ k, ¬ (q k).val ∣ N.val ∧ 1 ≤ e k) ∧
+      Nonempty (M ≃ₗ[R] ((Fin r → R) × ∀ k : Fin s, R ⧸ Ideal.span {((q k).val : R) ^ e k})) := by
+  classical
+  obtain ⟨r, ι, _, f, hf, e, ⟨v⟩⟩ := Module.equiv_free_prod_directSum R M
+  let A := fun i ↦ R ⧸ Ideal.span {f i ^ e i}
+  let u : M ≃ₗ[R] ((Fin r → R) × ∀ i, A i) := v ≪≫ₗ
+    (Finsupp.linearEquivFunOnFinite R R _).prodCongr DFinsupp.linearEquivFunOnFintype
+  let J := {i // e i ≠ 0}
+  let a : (∀ i, A i) →ₗ[R] (∀ i : J, A i.val) := LinearMap.pi fun i ↦ LinearMap.proj i.val
+  have ha : Function.Bijective a := by
+    constructor
+    · intro x y h
+      funext i
+      by_cases hi : e i ≠ 0
+      · exact congrFun h ⟨i, hi⟩
+      · have : Subsingleton (A i) := by
+          dsimp only [A]
+          rw [not_ne_iff.mp hi, pow_zero, Ideal.span_singleton_one]
+          infer_instance
+        exact Subsingleton.elim _ _
+    · intro y
+      refine ⟨fun i ↦ if hi : e i ≠ 0 then y ⟨i, hi⟩ else 0, ?_⟩
+      funext i
+      exact dite_eq_left i.property
+  choose p hp hfp using fun i : J ↦ hs _ (hf i.val) _ (ed_has_torsion f e u i.val (hf _) i.2)
+  let b := Fintype.equivFin J
+  refine ⟨r, Fintype.card J, fun k ↦ p (b.symm k), fun k ↦ e (b.symm k).val,
+    fun k ↦ ⟨hp _, Nat.one_le_iff_ne_zero.mpr (b.symm k).2⟩, ⟨u ≪≫ₗ
+      (LinearEquiv.refl _ _).prodCongr (LinearEquiv.ofBijective a ha ≪≫ₗ
+        LinearEquiv.piCongrLeft' R (fun i : J ↦ A i.val) b ≪≫ₗ
+        LinearEquiv.piCongrRight fun k ↦ ?_)⟩⟩
+  exact Submodule.quotEquivOfEq _ _ (by
+    rw [← Ideal.span_singleton_pow, ← Ideal.span_singleton_pow,
+      Ideal.span_singleton_eq_span_singleton.mpr (show Associated _ _ from hfp (b.symm k))])
+
+private theorem ed_finite_of_perfect {R : Type} [CommRing R] [IsNoetherianRing R]
+    {C : CochainComplex (ModuleCat.{0} R) ℤ} (hC : IsPerfectComplex R C) (i : ℤ) :
+    Module.Finite R (C.homology i) := by
+  obtain ⟨P, _, _, _, _, hP, ⟨e⟩⟩ := hC
+  have := (hP i).1
+  have : Module.Finite R (P.cycles i) := Module.Finite.of_injective (P.iCycles i).hom
+    ((ModuleCat.mono_iff_injective _).mp inferInstance)
+  have : Module.Finite R (P.homology i) := Module.Finite.of_surjective (P.homologyπ i).hom
+    ((ModuleCat.epi_iff_surjective _).mp inferInstance)
+  let η := DerivedCategory.homologyFunctorFactors (ModuleCat.{0} R) i
+  let u : P.homology i ≅ C.homology i := (η.app P).symm ≪≫
+    (DerivedCategory.homologyFunctor _ i).mapIso e ≪≫ η.app C
+  exact Module.Finite.equiv u.toLinearEquiv
+
+private theorem ed_support (N : ℕ+) {Y : Scheme.{0}} (g : Y ⟶ Spec (CommRingCat.of B(N)))
+    (hg : Smooth g) (hp : IsProper g) (M : GlobalModel (constBaseLift g))
+    (CD : CochainComplex (ModuleCat.{0} D(N)) ℤ) (hCD : IsBettiComplex g M CD) (i : ℤ)
+    (f : L(N)) (hf : Irreducible f) (n : ℕ)
+    (hne : Nontrivial (Submodule.torsionBy L(N) (L(N) ⊗[D(N)] CD.homology i) (f ^ n))) :
+    ∃ p : Nat.Primes, ¬ p.val ∣ N.val ∧ Associated f (p.val : L(N)) := by
+  have : IsDomain B(N) := sec7g_away_isDomain N
+  have := (bettiL_pid N).2
+  by_contra h
+  apply (not_nontrivial_iff_subsingleton.mpr ((bettiL_jointly_faithfully_flat N).2 _ ?_)) hne
+  intro p hpN
+  let : Algebra L(N) DpH[p] := (bettiLToDpH N p hpN).toAlgebra
+  let : Algebra D(N) DpH[p] := ((algebraMap Dp[p] DpH[p]).comp (bettiDToDp N p hpN)).toAlgebra
+  have : IsScalarTower D(N) L(N) DpH[p] := IsScalarTower.of_algebraMap_eq'
+    (bettiLToDpH_spec N p hpN).symm
+  have : Module.Flat L(N) DpH[p] := (bettiL_jointly_faithfully_flat N).1 p hpN
+  have : IsDomain DpH[p] := sec7g_dpH_isDomain p
+  have hcop : IsCoprime f (p.val : L(N)) := (hf.isCoprime_or_dvd _).resolve_right fun hd ↦
+    h ⟨p, hpN, hf.associated_of_dvd (ed_irreducible_laurent p.val (ed_prime_base N p hpN)) hd⟩
+  have hne' : algebraMap L(N) DpH[p] f ≠ 0 :=
+    (sec7g_bettiLToDpH_injective N p hpN).ne_iff' (map_zero _ ) |>.mpr hf.ne_zero
+  exact ed_vanish (TensorProduct.AlgebraTensorModule.cancelBaseChange D(N) L(N)
+    DpH[p] DpH[p] (CD.homology i)) p.val (local_support N g hg hp M CD hCD p hpN i).2.2
+      f hne' hcop n
+
+private theorem ed_rat_inj (N : ℕ+) : Function.Injective (bettiToRat N) := by
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨⟨a, s⟩, hs⟩ := IsLocalization.surj (Submonoid.powers (N.val : ℤ)) x
+  have he : algebraMap ℤ B(N) a = (a : B(N)) := by
+    simpa only [Int.cast_id] using map_intCast (algebraMap ℤ B(N)) a
+  have ha : (a : ℚ) = 0 := by
+    rw [← map_intCast (bettiToRat N), ← he, ← hs, map_mul, hx, zero_mul]
+  rw [Int.cast_eq_zero.mp ha, map_zero] at hs
+  exact (IsLocalization.map_units B(N) s).mul_left_eq_zero.mp hs
+
+-- A.7.5.2 supplies one perfect representative and comparisons at every precision.
+-- The action of h determines the power series action on finite cohomology.
+private theorem ed_rank_integral (N : ℕ+) {Y : Scheme.{0}} (g : Y ⟶ Spec (CommRingCat.of B(N)))
+    (hg : Smooth g) (hp : IsProper g) (M : GlobalModel (constBaseLift g))
+    (CD : CochainComplex (ModuleCat.{0} D(N)) ℤ) (hCD : IsBettiComplex g M CD) (i : ℤ) :
+    letI : Smooth g := hg
+    letI : Algebra B(N) ℚ := (bettiToRat N).toAlgebra
+    Module.Finite D(N) (CD.homology i) ∧ Module.Finite ℚ (ℚ ⊗[B(N)] relDeRhamCoh g i) ∧
+      Module.finrank L(N) (L(N) ⊗[D(N)] CD.homology i) =
+        Module.finrank ℚ (ℚ ⊗[B(N)] relDeRhamCoh g i) := by
+  let : Algebra B(N) ℚ := (bettiToRat N).toAlgebra
+  have : IsDomain B(N) := sec7g_away_isDomain N
+  have : IsPrincipalIdealRing B(N) := sec7g_away_isPIR N
+  have : FaithfulSMul B(N) ℚ :=
+    (faithfulSMul_iff_algebraMap_injective _ _).mpr (ed_rat_inj N)
+  obtain ⟨K, ⟨hK⟩, hPerf, _, hprec⟩ := betti_perfect N g hg hp M
+  have hf := ed_finite_of_perfect hPerf
+  have := hf i
+  obtain ⟨e⟩ := hCD
+  obtain ⟨u⟩ := homology_equiv_of_restriction N (shToBettiD N) (algebraMap S Sh h)
+    (sec7g_shToBettiD_h N) CD K i (e ≪≫ hK.symm)
+  have : FaithfulSMul D(N) L(N) := (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (IsLocalization.injective L(N) (powers_le_nonZeroDivisors_of_noZeroDivisors
+      (PowerSeries.X_ne_zero (R := B(N)))))
+  refine ⟨Module.Finite.equiv u.symm, ?_⟩
+  rw [(TensorProduct.isBaseChange D(N) (CD.homology i) L(N)).finrank_eq, u.finrank_eq]
+  apply rank_from_cones (R := B(N)) (V := relDeRhamCoh g i) K i hf
+  intro m
+  let : Module B(N) ((bettiRed N m K).homology i) := Module.compHom _ (algebraMap B(N) D(N))
+  have : IsScalarTower B(N) D(N) ((bettiRed N m K).homology i) :=
+    IsScalarTower.of_algebraMap_smul (fun _ _ ↦ rfl)
+  let Qm := Polynomial ℚ ⧸ Ideal.span {(Polynomial.X : Polynomial ℚ) ^ m.val}
+  let : Algebra D(N) Qm := (bettiDToRatMod N m).toAlgebra
+  have : IsScalarTower B(N) D(N) Qm := bettiDToRatMod_tower N m
+  exact ⟨(hprec m i).some.toAddEquiv⟩
+
+/-- Paper: Complete Proposition A.7.5.10, pp. 589–590. Flat base change for relative
+de Rham cohomology along the inclusion of the coefficients into their fraction field. -/
+private theorem relDeRhamCoh_bettiToRat (N : ℕ+) {Y : Scheme.{0}} (g : Y ⟶ Spec (CommRingCat.of B(N)))
+    (hg : Smooth g) (hp : IsProper g) (i : ℤ) :
+    letI : Smooth g := hg
+    letI : Smooth (baseChangeToRat g) := baseChangeToRat_smooth g hg
+    letI : Algebra B(N) ℚ := (bettiToRat N).toAlgebra
+    Nonempty ((ℚ ⊗[B(N)] relDeRhamCoh g i) ≃ₗ[ℚ] relDeRhamCoh (baseChangeToRat g) i) := by
+  let : Algebra B(N) ℚ := (bettiToRat N).toAlgebra
+  have : IsDomain B(N) := sec7g_away_isDomain N
+  have : IsPrincipalIdealRing B(N) := sec7g_away_isPIR N
+  have : FaithfulSMul B(N) ℚ :=
+    (faithfulSMul_iff_algebraMap_injective _ _).mpr (ed_rat_inj N)
+  have : CharZero B(N) := charZero_of_injective_algebraMap
+    (IsLocalization.injective B(N) (powers_le_nonZeroDivisors_of_noZeroDivisors
+      (Int.natCast_ne_zero.mpr N.ne_zero)))
+  have hf : (bettiToRat N).Flat := RingHom.flat_algebraMap_iff.mpr
+    (inferInstanceAs (Module.Flat B(N) ℚ))
+  -- The generic lemma uses the canonical integer algebra, while the open immersion
+  -- instance is stated for the localization algebra.
+  have hB (v : ℤ →+* B(N)) : IsOpenImmersion (Spec.map (CommRingCat.ofHom v)) := by
+    rw [Subsingleton.elim v (algebraMap ℤ B(N))]
+    infer_instance
+  have := hB (@algebraMap ℤ B(N) _ _ (Ring.toIntAlgebra B(N)))
+  exact GenericFibre.flat_base_change g (bettiToRat N) hf i
+
+end ElementaryDivisorHelpers
+
 /-- Paper: Complete Proposition A.7.5.10, p. 589, `prop:scholze-integral-support`, TeX 7405–7429. Every
 torsion elementary divisor of `Hⁱ(C) ⊗_D L` is a power of an ordinary prime `p ∤ N`, up to a
 unit of `L`. Consequently `Hⁱ(C) ⊗_D L ≃ M_i ⊗_B L` for a finitely generated `B`-module `M_i`,
@@ -737,7 +1184,19 @@ theorem scholze_integral_support (N : ℕ+) {Y : Scheme.{0}} (g : Y ⟶ Spec (Co
       Module.Finite B(N) M₁ → Module.Finite B(N) M₂ →
       Nonempty ((L(N) ⊗[B(N)] M₁) ≃ₗ[L(N)] (L(N) ⊗[B(N)] M₂)) →
       Nonempty (M₁ ≃ₗ[B(N)] M₂) := by
-  sorry
+  have : IsDomain B(N) := sec7g_away_isDomain N
+  have : IsPrincipalIdealRing B(N) := sec7g_away_isPIR N
+  have := (bettiL_pid N).2
+  let : Algebra B(N) ℚ := (bettiToRat N).toAlgebra
+  obtain ⟨_, _, hRank⟩ := ed_rank_integral N g hg _hp M CD _hCD i
+  let H := L(N) ⊗[D(N)] CD.homology i
+  obtain ⟨r, s, q, e, hq, ⟨u⟩⟩ := ed_decompose L(N) H N (ed_support N g hg _hp M CD _hCD i)
+  obtain ⟨V, _, _, hV, hv, hr⟩ := ed_descent B(N) H r s q e u
+  refine ⟨⟨r, s, q, e, hq, ⟨u⟩⟩, ⟨V, _, _, hV, hv, ?_⟩, ?_⟩
+  · obtain ⟨a⟩ := relDeRhamCoh_bettiToRat N g hg _hp i
+    exact ⟨Module.Finite.equiv a, hr.trans (hRank.trans a.finrank_eq)⟩
+  · intro U W _ _ _ _ hu hw uw
+    exact ed_laurent_unique B(N) U W uw.some
 
 end TorsionSupport
 

@@ -306,6 +306,13 @@ def baseChangeComp {A B C : Type} [CommRing A] [CommRing B] [CommRing C]
     (f : A →+* B) (g : B →+* C) : bc f ⋙ bc g ≅ bc (g.comp f) :=
   StacksDraft.DerivedExtensionScalarsComp.derivedExtensionScalarsCompIso f g
 
+/-- Identify the Part III base-change comparison with the canonical derived comparison. -/
+theorem baseChangeComp_def {A B C : Type} [CommRing A] [CommRing B] [CommRing C]
+    (f : A →+* B) (g : B →+* C) :
+    baseChangeComp f g =
+      StacksDraft.DerivedExtensionScalarsComp.derivedExtensionScalarsCompIso f g := by
+  rfl
+
 /-- Paper: Complete Proposition IV.2.5.2.1, p. 424. Equivalences persist
 under a further derived extension of scalars. -/
 theorem baseChangeComp_isIso {A B C : Type} [CommRing A] [CommRing B] [CommRing C]

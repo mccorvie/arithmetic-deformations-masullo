@@ -1,0 +1,12 @@
+module
+
+public import Masullo.PartII.Chapter3.PrimewiseComparison.Bounded
+public import Masullo.PartII.Chapter3.PrimewiseComparison.SourceCompletion
+public import Mathlib.RingTheory.AdicCompletion.Topology
+public import StacksFrontier.Homology.Perfect.LargeUniverse
+public import StacksFrontier.CategoryTheory.Triangulated.DerivedLimitOfAHomotopyColimit
+public import StacksFrontier.Homology.DerivedComplete.CompleteRestrictScalars
+public import StacksFrontier.Homology.DerivedComplete.PrincipalRecurrence
+public import Mathlib.Algebra.Homology.Linear
+public import Mathlib.RingTheory.Regular.Flat
+public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct

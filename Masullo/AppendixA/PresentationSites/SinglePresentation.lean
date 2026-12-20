@@ -566,6 +566,239 @@ end Single
 
 /-! ### Lemma 5.4.3: passage from finite precision to derived sections -/
 
+section CountableTower
+
+universe v
+
+open Opposite CountableMilnorTower
+open Masullo.ADII.Higher.IAlgebra
+
+-- The Milnor fibers of the eventually constant prefixes give a resolution of the
+-- whole diagram. Their augmentations are quasi-isomorphisms because each prefix
+-- has a split difference map and limit equal to its last term.
+private def sw340_r29_prefix (n : ℕᵒᵖ) : ℕᵒᵖ ⥤ ℕᵒᵖ where
+  obj k := op (min n.unop k.unop)
+  map f := (homOfLE (min_le_min_left _ (leOfHom f.unop))).op
+
+private def sw340_r29_prefixMap {n m : ℕᵒᵖ} (f : n ⟶ m) :
+    sw340_r29_prefix n ⟶ sw340_r29_prefix m where
+  app k := (homOfLE (min_le_min_right _ (leOfHom f.unop))).op
+
+private def sw340_r29_prefixFrom (n : ℕᵒᵖ) : (Functor.const ℕᵒᵖ).obj n ⟶
+    sw340_r29_prefix n where
+  app k := (homOfLE (min_le_left n.unop k.unop)).op
+
+private def sw340_r29_prefixTo (n : ℕᵒᵖ) : 𝟭 ℕᵒᵖ ⟶ sw340_r29_prefix n where
+  app k := (homOfLE (min_le_right n.unop k.unop)).op
+
+variable {A : Type} [CommRing A]
+
+private def sw340_r29_resolve : (Tower.{0, v} (A := A)) ⥤ (ℕᵒᵖ ⥤ (Tower.{0, v} (A := A))) where
+  obj F :=
+    { obj := fun n ↦ sw340_r29_prefix n ⋙ F
+      map := fun f ↦ Functor.whiskerRight (sw340_r29_prefixMap f) F
+      map_id := fun n ↦ NatTrans.ext (funext fun k ↦ by
+        exact (congrArg F.map (Subsingleton.elim _ (𝟙 _))).trans (F.map_id _))
+      map_comp := fun f g ↦ NatTrans.ext (funext fun k ↦ by
+        exact (congrArg F.map (Subsingleton.elim _ (_ ≫ _))).trans (F.map_comp _ _)) }
+  map φ :=
+    { app := fun n ↦ Functor.whiskerLeft (sw340_r29_prefix n) φ
+      naturality := fun _ _ f ↦ NatTrans.ext (funext fun k ↦
+        φ.naturality ((sw340_r29_prefixMap f).app k)) }
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+private def sw340_r29_constCone (B : CochainComplex (ModuleCat.{v} A) ℤ) :
+    Cone ((Functor.const ℕᵒᵖ).obj B) :=
+  ⟨B, 𝟙 _⟩
+
+private def sw340_r29_comparison :
+    𝟭 (CochainComplex (ModuleCat.{v} A) ℤ) ⟶ Functor.const ℕᵒᵖ ⋙
+      countableMilnorFunctor.{0, v} (A := A) :=
+  augmentationNatTrans _ _ (fun _ ↦ 𝟙 _) (fun _ _ ↦ Category.comp_id _)
+
+private def sw340_r29_restrict :
+    countableMilnorFunctor.{0, v} (A := A) ⋙ Functor.const ℕᵒᵖ ⟶
+      sw340_r29_resolve ⋙ (Functor.whiskeringRight _ _ _).obj
+        (countableMilnorFunctor.{0, v} (A := A)) where
+  app F :=
+    { app := fun n ↦ (countableMilnorFunctor.{0, v} (A := A)).map (Functor.whiskerRight (sw340_r29_prefixTo n) F)
+      naturality := fun n m f ↦ by
+        let M := countableMilnorFunctor.{0, v} (A := A)
+        change 𝟙 _ ≫ M.map (Functor.whiskerRight (sw340_r29_prefixTo m) F) =
+          M.map (Functor.whiskerRight (sw340_r29_prefixTo n) F) ≫
+            M.map (Functor.whiskerRight (sw340_r29_prefixMap f) F)
+        rw [Category.id_comp, ← M.map_comp]
+        apply congrArg M.map
+        apply NatTrans.ext
+        funext k
+        exact (congrArg F.map (Subsingleton.elim _ _)).trans
+          (F.map_comp ((sw340_r29_prefixTo n).app k) ((sw340_r29_prefixMap f).app k)) }
+  naturality F G φ := NatTrans.ext (funext fun n ↦ by
+    let M := countableMilnorFunctor.{0, v} (A := A)
+    change M.map φ ≫ M.map (Functor.whiskerRight (sw340_r29_prefixTo n) G) =
+      M.map (Functor.whiskerRight (sw340_r29_prefixTo n) F) ≫
+        M.map (Functor.whiskerLeft (sw340_r29_prefix n) φ)
+    rw [← M.map_comp, ← M.map_comp]
+    apply congrArg M.map
+    exact NatTrans.ext (funext fun k ↦ (φ.naturality ((sw340_r29_prefixTo n).app k)).symm))
+
+private def sw340_r29_prefixCone (F : Tower.{0, v} (A := A)) (n : ℕᵒᵖ) :
+    Cone (sw340_r29_prefix n ⋙ F) :=
+  { pt := F.obj n
+    π :=
+      { app := fun k ↦ F.map ((sw340_r29_prefixFrom n).app k)
+        naturality := fun _ _ _ ↦ (Category.id_comp _).trans
+          ((congrArg F.map (Subsingleton.elim _ _)).trans (F.map_comp _ _)) } }
+
+private def sw340_r29_prefixLimit (F : Tower.{0, v} (A := A)) (n : ℕᵒᵖ) :
+    IsLimit (sw340_r29_prefixCone F n) := by
+  let e : (sw340_r29_prefix n).obj n = n := congrArg op (min_self n.unop)
+  refine
+    { lift := fun s ↦ s.π.app n ≫ F.map (eqToHom e)
+      fac := ?_
+      uniq := ?_ }
+  · intro s k
+    let j := op (max n.unop k.unop)
+    let f : j ⟶ n := (homOfLE (le_max_left _ _)).op
+    let g : j ⟶ k := (homOfLE (le_max_right _ _)).op
+    calc
+      (s.π.app n ≫ F.map (eqToHom e)) ≫ (sw340_r29_prefixCone F n).π.app k =
+          s.π.app j ≫ F.map
+            ((sw340_r29_prefix n).map f ≫ eqToHom e ≫ (sw340_r29_prefixFrom n).app k) := by
+        rw [← s.w f, Functor.comp_map]
+        simp only [sw340_r29_prefixCone, Functor.map_comp,
+          Category.assoc]
+      _ = s.π.app j ≫ (sw340_r29_prefix n ⋙ F).map g :=
+        congrArg (s.π.app j ≫ ·) (congrArg F.map (Subsingleton.elim _ _))
+      _ = s.π.app k := s.w g
+  · intro s
+    change ∀ m : s.pt ⟶ F.obj n, _ → m = s.π.app n ≫ F.map (eqToHom e)
+    intro m hm
+    have h := congrArg (· ≫ F.map (eqToHom e)) (hm n)
+    have h' : F.map ((sw340_r29_prefixFrom n).app n) ≫ F.map (eqToHom e) = 𝟙 (F.obj n) :=
+      (F.map_comp _ _).symm.trans ((congrArg F.map (Subsingleton.elim _ _)).trans (F.map_id _))
+    exact ((Category.assoc _ _ _).trans
+      ((congrArg (m ≫ ·) h').trans (Category.comp_id _))).symm.trans h
+
+private def sw340_r29_unitApp (F : Tower.{0, v} (A := A)) (n : ℕᵒᵖ) :
+    F.obj n ⟶ (countableMilnorFunctor.{0, v} (A := A)).obj (sw340_r29_prefix n ⋙ F) :=
+  (TowerAugmentation.ofCone (sw340_r29_prefixCone F n)).augmentationMap
+
+private def sw340_r29_unit :
+    𝟭 (Tower.{0, v} (A := A)) ⟶
+      sw340_r29_resolve ⋙ (Functor.whiskeringRight _ _ _).obj
+        (countableMilnorFunctor.{0, v} (A := A)) where
+  app F :=
+    { app := sw340_r29_unitApp F
+      naturality := fun n m f ↦
+        TowerAugmentation.augmentationMap_naturality
+          (TowerAugmentation.ofCone (sw340_r29_prefixCone F n))
+          (TowerAugmentation.ofCone (sw340_r29_prefixCone F m)) (F.map f)
+          (Functor.whiskerRight (sw340_r29_prefixMap f) F) (fun _ ↦
+            (F.map_comp _ _).symm.trans ((congrArg F.map (Subsingleton.elim _ _)).trans
+              (F.map_comp _ _))) }
+  naturality F G φ := NatTrans.ext (funext fun n ↦
+    TowerAugmentation.augmentationMap_naturality
+      (TowerAugmentation.ofCone (sw340_r29_prefixCone F n))
+      (TowerAugmentation.ofCone (sw340_r29_prefixCone G n))
+      (φ.app n) (Functor.whiskerLeft (sw340_r29_prefix n) φ) (fun k ↦
+        (φ.naturality ((sw340_r29_prefixFrom n).app (op k))).symm))
+
+private theorem sw340_r29_unit_quasiIso (F : Tower.{0, v} (A := A)) (n : ℕᵒᵖ) :
+    QuasiIso (sw340_r29_unitApp F n) := by
+  let s := sw340_r29_prefixCone F n
+  have he : Epi (oneMinusShift (sw340_r29_prefix n ⋙ F)) :=
+    (Stacks.InverseSystem.isSplitEpi_milnorDifference_functor _ n.unop (fun k hk ↦ by
+      let f := (homOfLE (Nat.le_succ k)).op
+      have h : (sw340_r29_prefix n).obj (op (k + 1)) =
+          (sw340_r29_prefix n).obj (op k) := congrArg op
+        ((min_eq_left (hk.trans (Nat.le_succ k))).trans (min_eq_left hk).symm)
+      have : IsIso ((sw340_r29_prefix n).map f) := by
+        rw [show (sw340_r29_prefix n).map f = eqToHom h from Subsingleton.elim _ _]
+        infer_instance
+      exact F.map_isIso _)).epi
+  have hl := sw340_r29_prefixLimit F n
+  have hker := isLimitKernelForkOfCone s hl
+  let B := ShortComplex.mk (TowerAugmentation.ofCone s).productLift
+    (oneMinusShift (sw340_r29_prefix n ⋙ F)) (TowerAugmentation.productLift_oneMinusShift _)
+  have hB : B.ShortExact :=
+    { exact := ShortComplex.exact_of_f_is_kernel B hker
+      mono_f := mono_of_isLimit_fork hker
+      epi_g := he }
+  have h := CochainComplex.mappingCocone.quasiIso_lift_of_shortExact hB
+  unfold CochainComplex.mappingCocone.liftShortComplex at h
+  unfold sw340_r29_unitApp TowerAugmentation.augmentationMap
+  exact h
+
+private theorem sw340_r29_epiTower_homotopyLimit {F : Tower.{0, v} (A := A)}
+    (s : Cone F) (hs : IsLimit s)
+    (he : ∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op)) :
+    IsHomotopyLimitCone (HomologicalComplex.quasiIso (ModuleCat.{v} A) (.up ℤ)) s.π := by
+  apply Precision.criterion _ (countableMilnorFunctor.{0, v} (A := A))
+    (sw340_r29_resolve ⋙ (Functor.whiskeringRight _ _ _).obj (countableMilnorFunctor.{0, v} (A := A)))
+    sw340_r29_comparison sw340_r29_restrict sw340_r29_unit s.π
+  · intro D E φ hφ
+    exact map_quasiIso_and_milnor_triangle.1 φ (fun n ↦ hφ (op n))
+  · intro D E φ hφ n
+    exact map_quasiIso_and_milnor_triangle.1
+      (Functor.whiskerLeft (sw340_r29_prefix n) φ) (fun k ↦ hφ _)
+  · intro B
+    apply NatTrans.ext
+    funext n
+    let D := (Functor.const ℕᵒᵖ).obj B
+    let a := TowerAugmentation.ofCone (sw340_r29_constCone B)
+    let b := TowerAugmentation.ofCone (sw340_r29_prefixCone D n)
+    let f := Functor.whiskerRight (sw340_r29_prefixTo n) D
+    have h := TowerAugmentation.augmentationMap_naturality a b (𝟙 B) f
+      (fun k ↦ (Category.comp_id (𝟙 B)).trans (Category.id_comp (𝟙 B)).symm)
+    exact h.symm.trans (Category.id_comp b.augmentationMap)
+  · intro n
+    change QuasiIso (sw340_r29_unitApp F n)
+    exact sw340_r29_unit_quasiIso F n
+  · let a := TowerAugmentation.ofCone (sw340_r29_constCone s.pt)
+    let b := TowerAugmentation.ofCone s
+    have h := TowerAugmentation.augmentationMap_naturality a b (𝟙 s.pt) s.π
+      (fun k ↦ (Category.id_comp (s.π.app (op k))).trans
+        (Category.id_comp (s.π.app (op k))).symm)
+    change QuasiIso (a.augmentationMap ≫ (countableMilnorFunctor.{0, v} (A := A)).map s.π)
+    rw [h.symm.trans (Category.id_comp b.augmentationMap)]
+    exact @quasiIso_augmentationMap_ofCone _ _ _ he s hs
+
+end CountableTower
+
+section ExtendTower
+
+variable {A : Type} [CommRing A]
+
+private theorem sw340_r29_extend_preservesLimits :
+    PreservesLimitsOfShape ℕᵒᵖ
+      (ComplexShape.embeddingUpNat.extendFunctor (ModuleCat.{u} A)) := by
+  let e := ComplexShape.embeddingUpNat
+  apply HomologicalComplex.preservesLimitsOfShape_of_eval
+  intro j
+  by_cases hj : ∃ i, e.f i = j
+  · obtain ⟨i, hi⟩ := hj
+    exact preservesLimitsOfShape_of_natIso (e.extendFunctorCompEvalIso (ModuleCat.{u} A) hi).symm
+  · refine Functor.preservesLimitsOfShape_of_isZero _ ?_ _
+    rw [Functor.isZero_iff]
+    exact fun K ↦ K.isZero_extend_X e j (fun i hi ↦ hj ⟨i, hi⟩)
+
+private theorem sw340_r29_extend_epi {C D : CochainComplex (ModuleCat.{u} A) ℕ}
+    (f : C ⟶ D) (hf : ∀ k, Epi (f.f k)) :
+    Epi ((ComplexShape.embeddingUpNat.extendFunctor (ModuleCat.{u} A)).map f) := by
+  let e := ComplexShape.embeddingUpNat
+  apply HomologicalComplex.epi_of_epi_f
+  intro j
+  by_cases hj : ∃ i, e.f i = j
+  · obtain ⟨i, hi⟩ := hj
+    rw [e.extendFunctor_map, HomologicalComplex.extendMap_f f e hi]
+    have := hf i
+    infer_instance
+  · exact (D.isZero_extend_X e j (fun i hi ↦ hj ⟨i, hi⟩)).epi _
+
+end ExtendTower
+
 section SingleLimit
 
 variable {R : Type} [CommRing R] [Algebra S R] {I : Type u} (G : Word I ⥤ MarkedObj R)
@@ -707,7 +940,19 @@ theorem derivedTower :
       (∀ n, c.app (Opposite.op n) =
         E.map (altMap (Functor.whiskerLeft G (limit.π (structureTower R) (Opposite.op n))))) ∧
       IsHomotopyLimitCone (qisU.{u} S) c := by
-  sorry
+  dsimp only
+  let E := ComplexShape.embeddingUpNat.extendFunctor (ModuleCat.{u} S)
+  have := @sw340_r29_extend_preservesLimits.{u} S _
+  let s := E.mapCone (sec5f_l_cone G)
+  refine ⟨s.π, fun _ ↦ rfl, sw340_r29_epiTower_homotopyLimit s
+    (isLimitOfPreserves E (sec5f_l_isLimit G)) ?_⟩
+  intro n
+  change Epi (E.map ((altTower G).map (homOfLE (Nat.le_succ n)).op))
+  rw [show (altTower G).map (homOfLE (Nat.le_succ n)).op =
+      altMap (Functor.whiskerLeft G (structureStep R n)) from
+    Functor.ofOpSequence_map_homOfLE_succ _ n]
+  exact sw340_r29_extend_epi _ (fun k ↦
+    (ModuleCat.epi_iff_surjective _).mpr (sec5f_l_step_surj G n k))
 
 variable {G} in
 open Masullo.ADII.Higher.IAlgebra (IsHomotopyLimitCone) in
@@ -721,7 +966,28 @@ theorem pointwiseTower (X : MarkedObj R) :
     ∃ c : (Functor.const ℕᵒᵖ).obj (Z.obj ((completedStructure R).obj X)) ⟶ D,
       (∀ n, c.app n = Z.map ((limit.π (structureTower R) n).app X)) ∧
       IsHomotopyLimitCone (qis S) c := by
-  sorry
+  dsimp only
+  let Z := HomologicalComplex.single (ModuleCat.{0} S) (ComplexShape.up ℤ) 0
+  let F := (evaluation _ _).obj X ⋙ Z
+  let s := F.mapCone (limit.cone (structureTower R))
+  refine ⟨s.π, fun _ ↦ rfl, sw340_r29_epiTower_homotopyLimit s
+    (isLimitOfPreserves F (limit.isLimit (structureTower R))) ?_⟩
+  intro n
+  change Epi (Z.map (((structureTower R).map (homOfLE (Nat.le_succ n)).op).app X))
+  rw [show (structureTower R).map (homOfLE (Nat.le_succ n)).op = structureStep R n from
+    Functor.ofOpSequence_map_homOfLE_succ _ n]
+  let f := (structureStep R n).app X
+  have hf : Epi f :=
+    (ModuleCat.epi_iff_surjective _).mpr
+      (sec5f_l_transition_surj X (Nat.le_succ (n + 1)) (Nat.le_succ (n + 1)))
+  change Epi (Z.map f)
+  apply HomologicalComplex.epi_of_epi_f
+  intro k
+  by_cases hk : k = 0
+  · subst k
+    rw [HomologicalComplex.single_map_f_self]
+    exact epi_comp' inferInstance (epi_comp' hf inferInstance)
+  · exact (HomologicalComplex.isZero_single_obj_X _ 0 _ k hk).epi _
 
 end SingleLimit
 

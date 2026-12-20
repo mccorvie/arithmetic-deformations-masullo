@@ -1408,7 +1408,7 @@ theorem FamilyAtPoint.proper_fibre {C : DeformedDeRhamAlgebraModel G} {i : ℕ}
   rw [← Over.w A.toBase.hom]
   infer_instance
 
-/-- Paper: Complete (IV.2.5.4.5), p. 429. Relative evaluation, characterized
+/-- Paper: Complete Corollary IV.2.5.4.2, (IV.2.5.4.5), p. 429. Relative evaluation, characterized
 on all reductions, and the associated crystal on every chart. -/
 theorem relative_evaluation {C : DeformedDeRhamAlgebraModel G} {i : ℕ}
     (A : FamilyAtPoint G C i) (hf : finiteThrough (structureComplex G C A.fibre) i)
@@ -1448,23 +1448,80 @@ theorem relative_evaluation_map {C : DeformedDeRhamAlgebraModel G} {i : ℕ}
   intro m
   exact Subtype.ext (funext fun n => (compat m n).trans (ea _ n).symm)
 
-/-- Paper: Complete Corollary IV.2.5.4.2, p. 429. For compatible base
-change the map on evaluated systems agrees with fibre pullback and commutes
-with the comparisons at all division divisors. -/
+/-- Functoriality of the cohomology pullback on the global model: the pullback along a
+composite is the composite of the pullbacks, in reverse order. -/
+private theorem relCart_structurePullback_comp (C : DeformedDeRhamAlgebraModel G)
+    {X Y Z : Sm} (f : X ⟶ Y) (g : Y ⟶ Z) (a : ℤ) (z : coh (A := S) (structureComplex G C Z) a) :
+    structurePullback G C (f ≫ g) a z =
+      structurePullback G C f a (structurePullback G C g a z) := by
+  unfold structurePullback
+  simp only [op_comp, Functor.map_comp, Functor.comp_map]
+  rfl
+
+/-- The pullback along equal morphisms agrees. -/
+private theorem relCart_structurePullback_congr (C : DeformedDeRhamAlgebraModel G)
+    {X Y : Sm} {f g : X ⟶ Y} (h : f = g) (a : ℤ) (z : coh (A := S) (structureComplex G C Y) a) :
+    structurePullback G C f a z = structurePullback G C g a z := by
+  subst h
+  rfl
+
+/-- Paper: Complete Corollary IV.2.5.4.2, p. 429. For compatible Cartesian data on `A` and `B`
+(the squares `cart`, `pt`, `top`, `bottom`), the map on Shtuka data induced by fibre pullback `k`
+exists uniquely; any `S`-linear map `α` between the evaluated systems `B.evaluated → A.evaluated`
+compatible with the base-change comparison of `A` along `k` is pinned (by
+`relative_evaluation_map`) to the evaluation of the fibre pullback: `α (eB m)` is `eA (k^* m)`;
+and the comparison isomorphisms `eA`, `eB` commute with the base-change maps induced by the
+Cartesian data `(u, v, p)` and `k`: the cohomology classes pulled back from the target of `B`
+through its total space `B.X` (resp. through its point `B.s`) are carried by `α` to those pulled
+back along `v`, `A.f`, `A.toX` (resp. along `p`, `A.toBase`), and the point-evaluation squares
+`A.y ≫ v = p ≫ B.y` commute on cohomology. -/
 theorem relative_cartesian {C : DeformedDeRhamAlgebraModel G} (P : StructureComparisons G C)
     {i : ℕ} (A B : FamilyAtPoint G C i) (u : A.X ⟶ B.X) (v : A.Y ⟶ B.Y)
     (p : A.s ⟶ B.s) (k : A.fibre ⟶ B.fibre)
-    (_cart : IsPullback u.hom.left A.f.hom.left B.f.hom.left v.hom.left)
-    (_pt : A.y ≫ v = p ≫ B.y) (_top : k ≫ B.toX = A.toX ≫ u)
-    (_bottom : k ≫ B.toBase = A.toBase ≫ p)
+    (cart : IsPullback u.hom.left A.f.hom.left B.f.hom.left v.hom.left)
+    (pt : A.y ≫ v = p ≫ B.y) (top : k ≫ B.toX = A.toX ≫ u)
+    (bottom : k ≫ B.toBase = A.toBase ≫ p)
     (ha : finiteThrough (structureComplex G C A.fibre) i)
     (hb : finiteThrough (structureComplex G C B.fibre) i)
     {r t : ℕ} (U : ShtukaOn G (coh (structureComplex G C A.fibre) i) r)
     (V : ShtukaOn G (coh (structureComplex G C B.fibre) i) t)
     (hu : InducesEdges G U.Y U.e (fun x => directImagePsi G P A.fibre i x (A.proper_fibre G) ha))
-    (hv : InducesEdges G V.Y V.e (fun x => directImagePsi G P B.fibre i x (B.proper_fibre G) hb)) :
-    ∃! m : ShtukaHom V.Y U.Y, ∀ z, m.toLinearMap (V.e z) = U.e (structurePullback G C k i z) :=
-  directImage_pullback G P A.fibre i k (A.proper_fibre G) (B.proper_fibre G) ha hb U V hu hv
+    (hv : InducesEdges G V.Y V.e (fun x => directImagePsi G P B.fibre i x (B.proper_fibre G) hb))
+    (eA : coh (structureComplex G C A.fibre) i ≃ₗ[S] pointEvaluation G A.empty A.evaluated)
+    (eB : coh (structureComplex G C B.fibre) i ≃ₗ[S] pointEvaluation G B.empty B.evaluated)
+    (α : pointEvaluation G B.empty B.evaluated →ₗ[S] pointEvaluation G A.empty A.evaluated)
+    (ea : ∀ m n, letI := A.evaluated.action (A.empty.T n)
+                 (eA m).val n = A.baseChange.level n (PullbackModule.tmul _ 1 m))
+    (compat : ∀ m n, letI := A.evaluated.action (A.empty.T n)
+                     (α (eB m)).val n = A.baseChange.level n
+                       (PullbackModule.tmul _ 1 (structurePullback G C k i m))) :
+    (∃! m : ShtukaHom V.Y U.Y, ∀ z, m.toLinearMap (V.e z) = U.e (structurePullback G C k i z)) ∧
+      (∀ m, α (eB m) = eA (structurePullback G C k i m)) ∧
+      (∀ z : coh (structureComplex G C B.Y) i,
+        α (eB (structurePullback G C B.toX i (structurePullback G C B.f i z))) =
+          eA (structurePullback G C A.toX i (structurePullback G C A.f i
+            (structurePullback G C v i z)))) ∧
+      (∀ w : coh (structureComplex G C B.s) i,
+        α (eB (structurePullback G C B.toBase i w)) =
+          eA (structurePullback G C A.toBase i (structurePullback G C p i w))) ∧
+      (∀ z : coh (structureComplex G C B.Y) i,
+        structurePullback G C p i (structurePullback G C B.y i z) =
+          structurePullback G C A.y i (structurePullback G C v i z)) := by
+  have hα := relative_evaluation_map G A B k eA eB α ea compat
+  have hsq : u ≫ B.f = A.f ≫ v := by
+    apply InducedCategory.Hom.ext
+    exact Over.OverMorphism.ext (by simpa using cart.w)
+  refine ⟨directImage_pullback G P A.fibre i k (A.proper_fibre G) (B.proper_fibre G) ha hb U V
+      hu hv, hα, fun z => ?_, fun w => ?_, fun z => ?_⟩
+  · rw [hα]
+    simp only [← relCart_structurePullback_comp]
+    exact congrArg eA (relCart_structurePullback_congr G C
+      (by rw [← Category.assoc, top, Category.assoc, hsq]) _ z)
+  · rw [hα]
+    simp only [← relCart_structurePullback_comp]
+    exact congrArg eA (relCart_structurePullback_congr G C bottom _ w)
+  · simp only [← relCart_structurePullback_comp]
+    exact relCart_structurePullback_congr G C pt.symm _ z
 
 /-- Paper: Complete Remark IV.2.5.4.3, p. 430. After base change from A
 the underlying module is still over B⟦h⟧. There is no descent assertion. -/

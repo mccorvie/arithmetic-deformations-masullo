@@ -80,6 +80,153 @@ diagram `U ↦ 𝒬(U)` of a Kan model. -/
   (diagramEquivalences (qis Sh) (Basis f)ᵒᵖ).Q.obj ((basisFibre f).op ⋙ secFunctor Sh M.I) ≅
     (diagramEquivalences (qis Sh) (Basis f)ᵒᵖ).Q.obj (basisDiagram f K)
 
+section
+
+open Stacks.EtaleCohomology
+
+-- Close the affine basis under pullbacks and a terminal object. This keeps the
+-- comma categories computing inverse image small enough for ModuleCat.{0}.
+private theorem ft338_dense (X : Scheme.{0}) :
+    ∃ P : ObjectProperty X.Etale, EssentiallySmall.{0} P.FullSubcategory ∧
+      HasFiniteLimits P.FullSubcategory ∧ PreservesFiniteLimits P.ι ∧
+      P.ι.IsCoverDense X.smallEtaleTopology := by
+  let J : Bool → Cat.{0,0} := fun b ↦
+    if b then Cat.of WalkingCospan else Cat.of (Discrete PEmpty.{1})
+  let G := Scheme.AffineEtale.Spec X
+  let P := G.essImage.limitsClosure (fun b ↦ (J b : Type))
+  have : P.IsClosedUnderLimitsOfShape WalkingCospan :=
+    G.essImage.instIsClosedUnderLimitsOfShapeLimitsClosure (fun b ↦ (J b : Type)) true
+  have : P.IsClosedUnderLimitsOfShape (Discrete PEmpty.{1}) :=
+    G.essImage.instIsClosedUnderLimitsOfShapeLimitsClosure (fun b ↦ (J b : Type)) false
+  refine ⟨P, inferInstance, hasFiniteLimits_of_hasTerminal_and_pullbacks,
+    preservesFiniteLimits_of_preservesTerminal_and_pullbacks P.ι, ⟨fun U ↦ ?_⟩⟩
+  refine X.smallEtaleTopology.superset_covering ?_
+    (G.is_cover_of_isCoverDense X.smallEtaleTopology U)
+  rintro W a ⟨⟨V, b, c, h⟩⟩
+  exact ⟨⟨⟨G.obj V, .of_mem _ (G.obj_mem_essImage V)⟩, b, c, h⟩⟩
+
+private theorem ft338_lan {C D : Type 1} [Category.{0} C] [Category.{0} D]
+    [EssentiallySmall.{0} C] (G : C ⥤ D) [RepresentablyFlat G]
+    [∀ Z, HasColimitsOfShape (CostructuredArrow G.op Z) (ModuleCat.{0} Sh)] :
+    PreservesFiniteLimits (G.op.lan : (Cᵒᵖ ⥤ ModuleCat.{0} Sh) ⥤ _) := by
+  apply preservesFiniteLimits_of_preservesFiniteLimitsOfSize.{0}
+  intro I _ _
+  apply preservesLimitsOfShape_of_evaluation _ I
+  intro Z
+  let e := equivSmallModel.{0} (CostructuredArrow G.op Z)
+  have : IsFiltered (CostructuredArrow G.op Z) :=
+    IsFiltered.of_equivalence (structuredArrowOpEquivalence G Z.unop)
+  have := IsFiltered.of_equivalence e
+  have : HasExactColimitsOfShape (CostructuredArrow G.op Z) (ModuleCat.{0} Sh) :=
+    HasExactColimitsOfShape.of_domain_equivalence _ e.symm
+  exact preservesLimitsOfShape_of_natIso
+    (lanEvaluationIsoColimit (ModuleCat.{0} Sh) G.op Z).symm
+
+-- Restriction to the dense subsite is fully faithful. Restrict the adjunction
+-- there to obtain an exact left adjoint to direct image on the full site.
+private theorem ft338_push {X Y : Scheme.{0}} (a : Y ⟶ X)
+    (I : CochainComplex (Sheaf Y.smallEtaleTopology (ModuleCat.{0} Sh)) ℤ) [I.IsKInjective] :
+    ∃ H : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{0} Sh)) ℤ,
+      H.IsKInjective ∧ secFunctor Sh H = (smallEtaleBaseChange a).op ⋙ secFunctor Sh I := by
+  obtain ⟨P, hsmall, hlim, hpres, hdense⟩ := ft338_dense X
+  let A := ModuleCat.{0} Sh
+  let J := P.ι.inducedTopology X.smallEtaleTopology
+  let G := P.ι ⋙ smallEtaleBaseChange a
+  have : G.IsContinuous J Y.smallEtaleTopology :=
+    Functor.isContinuous_comp P.ι (smallEtaleBaseChange a) J X.smallEtaleTopology
+      Y.smallEtaleTopology
+  have : RepresentablyFlat G := flat_of_preservesFiniteLimits G
+  have : HasSheafify J A := hasSheafifyEssentiallySmallSite.{0} J A
+  have : ∀ Z, HasColimitsOfShape (CostructuredArrow G.op Z) A :=
+    fun Z ↦ hasColimitsOfShape_of_equivalence (equivSmallModel.{0} _).symm
+  have := ft338_lan G
+  let L := G.sheafPullback A J Y.smallEtaleTopology
+  let R := (smallEtaleBaseChange a).sheafPushforwardContinuous A
+    X.smallEtaleTopology Y.smallEtaleTopology
+  let E := P.ι.sheafPushforwardContinuous A J X.smallEtaleTopology
+  have hE : PreservesFiniteLimits E := by
+    have : PreservesFiniteLimits (E ⋙ sheafToPresheaf J A) :=
+      preservesFiniteLimits_of_natIso
+        (P.ι.sheafPushforwardContinuousCompSheafToPresheafIso A J X.smallEtaleTopology).symm
+    exact preservesFiniteLimits_of_reflects_of_preserves E (sheafToPresheaf J A)
+  have hL : PreservesFiniteLimits L :=
+    Functor.sheafPullbackConstruction.preservesFiniteLimits G A J Y.smallEtaleTopology
+  let adj : E ⋙ L ⊣ R :=
+    (G.sheafAdjunctionContinuous A J Y.smallEtaleTopology).restrictFullyFaithful
+      (.ofFullyFaithful E) (.ofFullyFaithful (𝟭 _)) (Functor.rightUnitor _).symm
+      ((Functor.leftUnitor _) ≪≫
+        (P.ι.sheafPushforwardContinuousComp (smallEtaleBaseChange a) A J
+          X.smallEtaleTopology Y.smallEtaleTopology).symm)
+  have := adj.isLeftAdjoint
+  have := adj.isRightAdjoint
+  have : R.Additive := Functor.additive_of_preserves_binary_products _
+  have : (E ⋙ L).Additive := Functor.additive_of_preserves_binary_products _
+  exact ⟨_, CochainComplex.isKInjective_mapHomologicalComplex_of_exact R (E ⋙ L) adj I, rfl⟩
+
+private theorem ft338_sectionEpi {C : Type*} [Category* C] [Abelian C]
+    (T : ShortComplex C) (F : C ⥤ ModuleCat.{0} Sh) [F.Additive] [PreservesFiniteLimits F]
+    (h : (T.map F).Exact) : Epi (F.map (kernel.lift T.g T.f T.zero)) := by
+  rw [ModuleCat.epi_iff_surjective]
+  intro x
+  have hx : F.map T.g (F.map (kernel.ι T.g) x) = 0 := by
+    rw [← ModuleCat.comp_apply, ← Functor.map_comp, kernel.condition, Functor.map_zero]
+    rfl
+  obtain ⟨y, hy⟩ := (ShortComplex.moduleCat_exact_iff _).mp h _ hx
+  refine ⟨y, (ModuleCat.mono_iff_injective (F.map (kernel.ι T.g))).mp inferInstance ?_⟩
+  rw [← ModuleCat.comp_apply, ← Functor.map_comp, kernel.lift_ι]
+  exact hy
+
+-- Negative-degree cycles lift to boundaries locally, since every étale
+-- object has a cover by charts whose section complexes are connective.
+private theorem ft338_bounded {X : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)}
+    (M : GlobalModel f) (hcov : ∀ U : X.Etale, Nonempty (ResolutionCover (U.hom ≫ f)))
+    (H : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{0} Sh)) ℤ)
+    (he : secFunctor Sh H = cqPresheaf f M) : H.IsGE 0 := by
+  rw [CochainComplex.isGE_iff]
+  intro n hn
+  rw [HomologicalComplex.exactAt_iff, ShortComplex.exact_iff_epi_kernel_lift]
+  suffices Sheaf.IsLocallySurjective
+      (kernel.lift (H.sc n).g (H.sc n).f (H.sc n).zero) from inferInstance
+  refine ⟨fun {U} y ↦ ?_⟩
+  obtain ⟨F⟩ := hcov U
+  have : MorphismProperty.IsStableUnderComposition @Etale :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  let c (i : F.κ) : EtaleChartOver f :=
+    ⟨(F.chart i).R, (F.chart i).D.dimStar, (F.chart i).D.chart, (F.chart i).chart ≫ U.hom,
+      MorphismProperty.comp_mem _ _ _ (F.chart i).etale U.prop,
+      (Category.assoc _ _ _).trans (F.chart i).over⟩
+  let V (i : F.κ) := @Scheme.Etale.mk _ _ (c i).map (c i).etale
+  let a (i : F.κ) : V i ⟶ U := MorphismProperty.Over.homMk (F.chart i).chart rfl trivial
+  have hcover : Sieve.ofArrows V a ∈ X.smallEtaleTopology U := by
+    rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+    intro x
+    obtain ⟨i, z, hz⟩ := F.covers x
+    exact Set.mem_iUnion.mpr ⟨i, z, hz⟩
+  refine X.smallEtaleTopology.superset_covering ?_ hcover
+  rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+  intro i
+  have hge : ((secFunctor Sh H).obj (op (V i))).IsGE 0 := by
+    rw [he, ← DerivedCategory.isGE_Q_obj_iff]
+    let e : (c i).fibreObj ≅ (fibreEtale f).obj (V i) :=
+      MorphismProperty.Over.isoMk (c i).isPullback_fibreTo.isoPullback
+        (c i).isPullback_fibreTo.isoPullback_hom_snd
+    let u := (secFunctor Sh M.I).mapIso e.op
+    let v := DerivedCategory.Q.mapIso u ≪≫ M.chartIso (c i)
+    have : (c i).toAffineChart.object.IsGE 0 := by
+      let L := (ADII.ToricPresentation.hCompletion.mapHomologicalComplex (.up ℕ)).obj
+        (c i).toAffineChart.chart.complex
+      exact (DerivedCategory.isGE_Q_obj_iff (L.extend ComplexShape.embeddingUpNat) 0).mpr
+        inferInstance
+    exact DerivedCategory.TStructure.t.isGE_of_iso v.symm 0
+  let ev := sheafToPresheaf X.smallEtaleTopology (ModuleCat.{0} Sh) ⋙
+    (evaluation _ _).obj (op (V i))
+  have hsec := ft338_sectionEpi (H.sc n) ev
+    ((HomologicalComplex.exactAt_iff ((secFunctor Sh H).obj (op (V i))) n).mp
+      ((CochainComplex.isGE_iff _ 0).mp hge n hn))
+  exact (ModuleCat.epi_iff_surjective _).mp hsec ((kernel (H.sc n).g).obj.map (a i).op y)
+
+end
+
 /-- Paper: Complete Theorem A.5.8.22, p. 557, `thm:framedqglobalisation`, TeX 5347–5388, displays
 (5.8.26)–(5.8.27). Let `X` be smooth over `S = ℤ[q]`, `A = ℤ[[q − 1]]`, and fix a coherent Kan model
 of the affine diagram. There is a derived `h`-complete object `𝒦_X` of the derived category of
@@ -110,7 +257,15 @@ theorem framedqGlobalisation (_hf : Smooth f) {Ch : Choices} (K : KanModel Ch) (
         H.IsKInjective ∧ H'.IsStrictlyGE 0 ∧ QuasiIso j ∧
           Nonempty ((diagramEquivalences (qis Sh) X.Etaleᵒᵖ).Q.obj (secFunctor Sh H) ≅
             (diagramEquivalences (qis Sh) X.Etaleᵒᵖ).Q.obj (cqPresheaf f M)) := by
-  sorry
+  obtain ⟨M, hR, hS, hL, A, hA, _⟩ := exists_descent _hf K _H
+  have : M.I.IsKInjective := M.global.1
+  obtain ⟨H, hH, he⟩ := ft338_push (Y := EtaleSite.thickening f 0)
+    (pullback.fst f (EtaleSite.base 0)) M.I
+  have : H.IsGE 0 := ft338_bounded M (fun U ↦ ⟨(hA.2 U).1.some.F⟩) H he
+  obtain ⟨H', hH', ⟨e⟩⟩ := DerivedCategory.exists_iso_Q_obj_of_isGE (DerivedCategory.Q.obj H) 0
+  obtain ⟨j, hj, _⟩ := CochainComplex.exists_quasiIso_of_isKInjective_of_iso H' H e.symm
+  exact ⟨M, hR, hS, hL, M.chartIso_map, H, H', j, hH, hH', hj, ⟨eqToIso
+    (congrArg (diagramEquivalences (qis Sh) X.Etaleᵒᵖ).Q.obj he)⟩⟩
 
 /-- Paper: Complete Theorem A.5.8.22, p. 557, TeX 5385–5387 ("The object is unique up to the isomorphism
 compatible with the specified descent data"). For two models `M, M'` of `𝒦_X` with coherent
@@ -125,6 +280,420 @@ sheaf complexes `φ : M.I → M'.I` carrying `e` to `e'` on the basis (different
       (diagramEquivalences (qis Sh) (Basis f)ᵒᵖ).Q.map
         (Functor.whiskerLeft (basisFibre f).op (secMap Sh φ)) ≫ e'.hom = e.hom
 
+section FramedUniquenessProof
+
+open Stacks.EtaleCohomology
+
+section
+
+variable {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S))
+
+-- Forget coordinates before using the affine étale comparison lemma.
+private def forgetCoord : Basis f ⥤ X.AffineEtale where
+  obj c := @Scheme.AffineEtale.mk _ _ c.map c.etale
+  map u := MorphismProperty.CostructuredArrow.homMk
+    (CommRingCat.ofHom u.1.toRingHom).op trivial u.2
+  map_id _ := MorphismProperty.CostructuredArrow.Hom.ext rfl
+  map_comp _ _ := MorphismProperty.CostructuredArrow.Hom.ext rfl
+
+private def forgetCoord_fullFaithful : (forgetCoord f).FullyFaithful := by
+  let F := forgetCoord f
+  let : F.Faithful := ⟨fun {c d} {u v} huv ↦ by
+    apply Subtype.ext
+    exact AlgHom.ext fun x ↦ congrArg (fun g : F.obj c ⟶ F.obj d ↦ g.left.unop.hom x) huv⟩
+  let : F.Full := ⟨fun {c d} u ↦ by
+    let k : CommRingCat.of d.R ⟶ CommRingCat.of c.R := u.left.unop
+    have hw : Spec.map k ≫ d.map = c.map :=
+      MorphismProperty.Over.w ((Scheme.AffineEtale.Spec X).map u)
+    have hb : CommRingCat.ofHom (algebraMap S d.R) ≫ k =
+        CommRingCat.ofHom (algebraMap S c.R) := by
+      apply Spec.map_injective
+      rw [Spec.map_comp, ← d.over, ← c.over, ← Category.assoc, hw]
+    let φ : d.R →ₐ[S] c.R :=
+      { k.hom with
+        commutes' := fun s ↦ congrArg (fun a : CommRingCat.of S ⟶ CommRingCat.of c.R ↦ a.hom s) hb }
+    exact ⟨⟨φ, hw⟩, MorphismProperty.CostructuredArrow.Hom.ext rfl⟩⟩
+  exact Functor.FullyFaithful.ofFullyFaithful F
+
+private theorem forgetCoord_dense
+    (hcov : ∀ U : X.Etale, Nonempty (ResolutionCover (U.hom ≫ f))) :
+    (forgetCoord f ⋙ Scheme.AffineEtale.Spec X).IsCoverDense X.smallEtaleTopology := by
+  refine ⟨fun U ↦ ?_⟩
+  obtain ⟨F⟩ := hcov U
+  have : MorphismProperty.IsStableUnderComposition @Etale :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  let c (i : F.κ) : Basis f :=
+    ⟨(F.chart i).R, (F.chart i).D.dimStar, (F.chart i).D.chart, (F.chart i).chart ≫ U.hom,
+      MorphismProperty.comp_mem _ _ _ (F.chart i).etale U.prop,
+      (Category.assoc _ _ _).trans (F.chart i).over⟩
+  let a (i : F.κ) : (forgetCoord f ⋙ Scheme.AffineEtale.Spec X).obj (c i) ⟶ U :=
+    MorphismProperty.Over.homMk (F.chart i).chart rfl trivial
+  have hcover : Sieve.ofArrows _ a ∈ X.smallEtaleTopology U := by
+    rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+    intro x
+    obtain ⟨i, z, hz⟩ := F.covers x
+    exact Set.mem_iUnion.mpr ⟨i, z, hz⟩
+  refine X.smallEtaleTopology.superset_covering ?_ hcover
+  rw [Sieve.ofArrows, Sieve.generate_le_iff]
+  rintro Y b ⟨i⟩
+  exact Presieve.in_coverByImage _ (a i)
+
+private def basisFibreIso :
+    basisFibre f ≅ (forgetCoord f ⋙ Scheme.AffineEtale.Spec X) ⋙
+      smallEtaleBaseChange (pullback.fst f (EtaleSite.base 0)) := by
+  let i := pullback.fst f (EtaleSite.base 0)
+  let p (c : Basis f) := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (hIdeal c.R)))
+  let E (c : Basis f) : (basisFibre f).obj c ≅
+      ((forgetCoord f ⋙ Scheme.AffineEtale.Spec X) ⋙ smallEtaleBaseChange i).obj c :=
+    MorphismProperty.Over.isoMk c.isPullback_fibreTo.isoPullback
+      c.isPullback_fibreTo.isoPullback_hom_snd
+  refine NatIso.ofComponents E ?_
+  intro c d u
+  apply MorphismProperty.Over.Hom.ext
+  apply pullback.hom_ext
+  · have hquot : (fibreHom u.1).comp (Ideal.Quotient.mk (hIdeal d.R)) =
+        (Ideal.Quotient.mk (hIdeal c.R)).comp u.1.toRingHom :=
+      Ideal.quotientMap_comp_mk _
+    have hq : Spec.map (CommRingCat.ofHom (fibreHom u.1)) ≫ p d =
+        p c ≫ Spec.map (CommRingCat.ofHom u.1.toRingHom) := by
+      dsimp only [p]
+      rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+        ← CommRingCat.ofHom_comp, hquot]
+    have hd : (E d).hom.left ≫ pullback.fst d.map i = p d :=
+      d.isPullback_fibreTo.isoPullback_hom_fst
+    have hc : (E c).hom.left ≫ pullback.fst c.map i = p c :=
+      c.isPullback_fibreTo.isoPullback_hom_fst
+    have hu : ((smallEtaleBaseChange i).map
+        ((forgetCoord f ⋙ Scheme.AffineEtale.Spec X).map u)).left ≫ pullback.fst d.map i =
+          pullback.fst c.map i ≫ Spec.map (CommRingCat.ofHom u.1.toRingHom) :=
+      pullback.lift_fst _ _ _
+    change ((basisFibreMap u).left ≫ (E d).hom.left) ≫ pullback.fst d.map i =
+      ((E c).hom.left ≫ ((smallEtaleBaseChange i).map
+        ((forgetCoord f ⋙ Scheme.AffineEtale.Spec X).map u)).left) ≫ pullback.fst d.map i
+    exact ((Category.assoc _ _ _).trans
+      ((congrArg ((E c).hom.left ≫ ·) hu).trans
+        ((Category.assoc _ _ _).symm.trans
+          ((congrArg (· ≫ Spec.map (CommRingCat.ofHom u.1.toRingHom)) hc).trans
+            (hq.symm.trans ((congrArg ((basisFibreMap u).left ≫ ·) hd.symm).trans
+              (Category.assoc _ _ _).symm)))))).symm
+  · let l : (basisFibre f).obj c ⟶
+          ((forgetCoord f ⋙ Scheme.AffineEtale.Spec X) ⋙ smallEtaleBaseChange i).obj d :=
+        (basisFibre f).map u ≫ (E d).hom
+    let r : (basisFibre f).obj c ⟶
+          ((forgetCoord f ⋙ Scheme.AffineEtale.Spec X) ⋙ smallEtaleBaseChange i).obj d :=
+        (E c).hom ≫ ((forgetCoord f ⋙ Scheme.AffineEtale.Spec X) ⋙ smallEtaleBaseChange i).map u
+    exact (MorphismProperty.Over.w l).trans (MorphismProperty.Over.w r).symm
+
+end
+
+-- The following two claims are adapted from StacksFrontier
+-- AlgebraicGeometry/EtaleCohomology/ClosedImmersionsPushforward/SetSheafEssentialImage.lean
+-- using the covering and morphism-lifting lemmas (Stacks Tags 04FW and 04FV).
+private theorem closedCoverDense {Z X : Scheme.{0}} (i : Z ⟶ X)
+    [IsClosedImmersion i] :
+    (smallEtaleBaseChange i).IsCoverDense (Scheme.smallEtaleTopology Z) := by
+  refine ⟨fun V ↦ ?_⟩
+  have hV : Etale (V.hom : V.left ⟶ Z) := V.prop
+  obtain ⟨I, W, q, g, hq, hg, hcov⟩ :=
+    exists_etale_zariskiCover_baseChange_of_isClosedImmersion i (V.hom : V.left ⟶ Z)
+  let A : I → X.Etale := fun j ↦ MorphismProperty.Over.mk ⊤ (q j) (hq j)
+  let G : ∀ j, (smallEtaleBaseChange i).obj (A j) ⟶ V := fun j ↦
+    MorphismProperty.Over.homMk (g j) (hg j) trivial
+  have hmem : Sieve.ofArrows _ G ∈ Scheme.smallEtaleTopology Z V := by
+    rw [Scheme.ofArrows_mem_smallEtaleTopology_iff]
+    rw [Scheme.ofArrows_mem_precoverage_iff] at hcov
+    ext y
+    simp only [Set.mem_iUnion, Set.mem_range, Set.mem_univ, iff_true]
+    exact hcov.1 y
+  refine Scheme.smallEtaleTopology Z |>.superset_covering ?_ hmem
+  rw [Sieve.ofArrows, Sieve.generate_le_iff]
+  rintro Y f ⟨j⟩
+  exact Presieve.in_coverByImage _ (G j)
+
+/-- Base change along a closed immersion is a locally full functor of small étale sites. -/
+private theorem closedLocallyFull {Z X : Scheme.{0}} (i : Z ⟶ X)
+    [IsClosedImmersion i] :
+    (smallEtaleBaseChange i).IsLocallyFull (Scheme.smallEtaleTopology Z) := by
+  refine ⟨fun {U V} h ↦ ?_⟩
+  have hU : Etale (U.hom : U.left ⟶ X) := U.prop
+  have hV : Etale (V.hom : V.left ⟶ X) := V.prop
+  obtain ⟨W, a, b, hab, hW, e, hehom, hh⟩ :=
+    exists_span_baseChange_iso i (U.hom : U.left ⟶ X) (V.hom : V.left ⟶ X) h.left
+      (MorphismProperty.Over.w h)
+  let A : X.Etale := MorphismProperty.Over.mk ⊤ (a ≫ (U.hom : U.left ⟶ X)) hW
+  let iA : A ⟶ U := MorphismProperty.Over.homMk a rfl trivial
+  let lA : A ⟶ V := MorphismProperty.Over.homMk b hab.symm trivial
+  have hiAleft : ((smallEtaleBaseChange i).map iA).left = e.hom := by
+    rw [hehom]
+    rfl
+  have hsnd : e.inv ≫ pullback.snd (A.hom : A.left ⟶ X) i =
+      pullback.snd (U.hom : U.left ⟶ X) i := by
+    have h1 : e.hom ≫ pullback.snd (U.hom : U.left ⟶ X) i =
+        pullback.snd (A.hom : A.left ⟶ X) i := by
+      rw [hehom]
+      exact pullback.lift_snd _ _ _
+    exact e.inv_comp_eq.mpr h1.symm
+  have hh' : h.left = e.inv ≫ ((smallEtaleBaseChange i).map lA).left := hh
+  have hkey : (smallEtaleBaseChange i).map lA = (smallEtaleBaseChange i).map iA ≫ h :=
+    MorphismProperty.Over.Hom.ext <|
+      (((congrArg (· ≫ h.left) hiAleft).trans (congrArg (e.hom ≫ ·) hh')).trans
+        (e.hom_inv_id_assoc _)).symm
+  have htop : ((smallEtaleBaseChange i).imageSieve h).functorPushforward
+      (smallEtaleBaseChange i) = ⊤ := by
+    rw [← Sieve.id_mem_iff_eq_top]
+    exact ⟨A, iA, MorphismProperty.Over.homMk e.inv hsnd trivial, ⟨lA, hkey⟩,
+      MorphismProperty.Over.Hom.ext ((congrArg (e.inv ≫ ·) hiAleft).trans e.inv_hom_id).symm⟩
+  rw [htop]
+  exact (Scheme.smallEtaleTopology Z).top_mem _
+
+
+-- The exact left adjoint constructed on the finite-limit dense subsite in ft338_push.
+private theorem pushAdj {X Y : Scheme.{0}} (a : Y ⟶ X) :
+    ∃ L : Sheaf X.smallEtaleTopology (ModuleCat.{0} Sh) ⥤
+        Sheaf Y.smallEtaleTopology (ModuleCat.{0} Sh),
+      Nonempty (L ⊣ (smallEtaleBaseChange a).sheafPushforwardContinuous (ModuleCat.{0} Sh)
+          X.smallEtaleTopology Y.smallEtaleTopology) ∧ PreservesFiniteLimits L := by
+  obtain ⟨P, hsmall, hlim, hpres, hdense⟩ := ft338_dense X
+  let A := ModuleCat.{0} Sh
+  let J := P.ι.inducedTopology X.smallEtaleTopology
+  let G := P.ι ⋙ smallEtaleBaseChange a
+  have : G.IsContinuous J Y.smallEtaleTopology :=
+    Functor.isContinuous_comp P.ι (smallEtaleBaseChange a) J X.smallEtaleTopology
+      Y.smallEtaleTopology
+  have : RepresentablyFlat G := flat_of_preservesFiniteLimits G
+  have : HasSheafify J A := hasSheafifyEssentiallySmallSite.{0} J A
+  have : ∀ Z, HasColimitsOfShape (CostructuredArrow G.op Z) A :=
+    fun Z ↦ hasColimitsOfShape_of_equivalence (equivSmallModel.{0} _).symm
+  have := ft338_lan G
+  let L := G.sheafPullback A J Y.smallEtaleTopology
+  let R := (smallEtaleBaseChange a).sheafPushforwardContinuous A
+    X.smallEtaleTopology Y.smallEtaleTopology
+  let E := P.ι.sheafPushforwardContinuous A J X.smallEtaleTopology
+  have hE : PreservesFiniteLimits E := by
+    have : PreservesFiniteLimits (E ⋙ sheafToPresheaf J A) :=
+      preservesFiniteLimits_of_natIso
+        (P.ι.sheafPushforwardContinuousCompSheafToPresheafIso A J X.smallEtaleTopology).symm
+    exact preservesFiniteLimits_of_reflects_of_preserves E (sheafToPresheaf J A)
+  have hL : PreservesFiniteLimits L :=
+    Functor.sheafPullbackConstruction.preservesFiniteLimits G A J Y.smallEtaleTopology
+  let adj : E ⋙ L ⊣ R :=
+    (G.sheafAdjunctionContinuous A J Y.smallEtaleTopology).restrictFullyFaithful
+      (.ofFullyFaithful E) (.ofFullyFaithful (𝟭 _)) (Functor.rightUnitor _).symm
+      ((Functor.leftUnitor _) ≪≫
+        (P.ι.sheafPushforwardContinuousComp (smallEtaleBaseChange a) A J
+          X.smallEtaleTopology Y.smallEtaleTopology).symm)
+  exact ⟨E ⋙ L, ⟨adj⟩, inferInstance⟩
+
+section
+
+variable {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S))
+local notation "Z" => EtaleSite.thickening f 0
+local notation "A" => (ModuleCat Sh : Type 1)
+
+private def basisRes : Sheaf (Z).smallEtaleTopology A ⥤ (Basis f)ᵒᵖ ⥤ A :=
+  sheafToPresheaf _ _ ⋙ (Functor.whiskeringLeft _ _ A).obj (basisFibre f).op
+
+-- Factor restriction through the closed immersion, the chart subsite equivalence,
+-- and the inclusion of sheaves into presheaves. Their composite left adjoint is exact.
+private theorem basisRes_adj
+    (hcov : ∀ U : X.Etale, Nonempty (ResolutionCover (U.hom ≫ f))) :
+    ∃ L : ((Basis f)ᵒᵖ ⥤ A) ⥤ Sheaf (Z).smallEtaleTopology A,
+      Nonempty (L ⊣ basisRes f) ∧ PreservesFiniteLimits L ∧ (basisRes f).Full ∧ (basisRes f).Faithful := by
+  let i : Z ⟶ X := pullback.fst f (EtaleSite.base 0)
+  have : IsClosedImmersion (EtaleSite.base 0) := by
+    rw [EtaleSite.base]
+    exact IsClosedImmersion.spec_of_quotient_mk (R := CommRingCat.of S) _
+  have : IsClosedImmersion i := inferInstanceAs (IsClosedImmersion (pullback.fst f (EtaleSite.base 0)))
+  have := closedCoverDense i
+  have := closedLocallyFull i
+  let B := smallEtaleBaseChange i
+  let R₀ := B.sheafPushforwardContinuous A X.smallEtaleTopology (Z).smallEtaleTopology
+  have hR₀ : R₀.Full := inferInstance
+  have hR₀' : R₀.Faithful := inferInstance
+  obtain ⟨L₀, ⟨adj₀⟩, hL₀⟩ := pushAdj i
+  let G := forgetCoord f ⋙ Scheme.AffineEtale.Spec X
+  have hF := forgetCoord_fullFaithful f
+  have := hF.full
+  have := hF.faithful
+  have : G.Full := inferInstance
+  have : G.Faithful := inferInstance
+  have : EssentiallySmall.{0} (Basis f) := essentiallySmall_of_fully_faithful (forgetCoord f)
+  have : G.IsCoverDense X.smallEtaleTopology := forgetCoord_dense f hcov
+  let J := G.inducedTopology X.smallEtaleTopology
+  have : HasSheafify J A := hasSheafifyEssentiallySmallSite.{0} J A
+  have : ∀ W, HasLimitsOfShape (StructuredArrow W G.op) A :=
+    fun W ↦ hasLimitsOfShape_of_equivalence (equivSmallModel.{0} _).symm
+  let e := G.sheafInducedTopologyEquivOfIsCoverDense X.smallEtaleTopology A
+  let R₁ := G.sheafPushforwardContinuous A J X.smallEtaleTopology
+  let L₁ := e.functor
+  have adj₁ : L₁ ⊣ R₁ := e.toAdjunction
+  have : R₁.Full := inferInstanceAs e.inverse.Full
+  have : R₁.Faithful := inferInstanceAs e.inverse.Faithful
+  let R₂ := sheafToPresheaf J A
+  let L₂ := presheafToSheaf J A
+  let adj₂ := sheafificationAdjunction J A
+  let L := (L₂ ⋙ L₁) ⋙ L₀
+  let R := R₀ ⋙ R₁ ⋙ R₂
+  have hR : R.Full := inferInstance
+  have hR' : R.Faithful := inferInstance
+  let eR : R ≅ basisRes f := NatIso.ofComponents
+    (fun F ↦ Functor.isoWhiskerRight (NatIso.op (basisFibreIso f)) F.obj) (by
+      intro F F' u
+      apply NatTrans.ext
+      funext c
+      exact (u.hom.naturality ((basisFibreIso f).hom.app c.unop).op).symm)
+  have adj : L ⊣ basisRes f :=
+    Adjunction.ofNatIsoRight (adj₂.comp adj₁ |>.comp adj₀) eR
+  have hFF := (Functor.FullyFaithful.ofFullyFaithful R).ofIso eR
+  exact ⟨L, ⟨adj⟩, inferInstance, hFF.full, hFF.faithful⟩
+end
+
+section
+
+variable {B : Type*} [Category* B]
+local notation "Mod" => (ModuleCat Sh : Type 1)
+local notation "Cx" => CochainComplex Mod ℤ
+local notation "Cd" => CochainComplex (B ⥤ Mod) ℤ
+local notation "Dg" => B ⥤ Cx
+local notation "asD" => HomologicalComplex.complexOfFunctorsToFunctorToComplex
+
+-- Exchange complexes of diagrams with diagrams of complexes before localization.
+private def complexOfDiagrams : Dg ⥤ Cd where
+  obj K :=
+    { X := fun n ↦ K ⋙ HomologicalComplex.eval _ _ n
+      d := fun n m ↦ { app := fun c ↦ (K.obj c).d n m
+                       naturality := fun _ _ g ↦ (K.map g).comm n m }
+      shape := fun n m h ↦ NatTrans.ext (funext fun c ↦ (K.obj c).shape n m h)
+      d_comp_d' := fun i j k _ _ ↦ NatTrans.ext (funext fun c ↦ (K.obj c).d_comp_d i j k) }
+  map g :=
+    { f := fun n ↦ Functor.whiskerRight g (HomologicalComplex.eval _ _ n)
+      comm' := fun i j _ ↦ NatTrans.ext (funext fun c ↦ (g.app c).comm i j) }
+  map_id _ := by ext n c; rfl
+  map_comp _ _ := by ext n c; rfl
+
+private def diagramsEquiv : Dg ≌ Cd where
+  functor := complexOfDiagrams
+  inverse := asD
+  unitIso := Iso.refl _
+  counitIso := Iso.refl _
+
+private theorem diagramsLoc : (complexOfDiagrams (B := B) ⋙ DerivedCategory.Q).IsLocalization
+    (diagramEquivalences (qis Sh) B) := by
+  let e := diagramsEquiv (B := B)
+  let W := diagramEquivalences (qis Sh) B
+  let W' := HomologicalComplex.quasiIso (B ⥤ Mod) (.up ℤ)
+  have hW : W' ≤ W.isoClosure.inverseImage e.inverse := by
+    intro K L g hg
+    exact W.le_isoClosure _ ((HomologicalComplex.quasiIso_iff_evaluation _).mp hg)
+  have h' : W.IsInvertedBy (e.functor ⋙ DerivedCategory.Q) := by
+    intro K L g hg
+    exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr ((HomologicalComplex.quasiIso_iff_evaluation _).mpr hg)
+  exact Functor.IsLocalization.of_equivalence_source DerivedCategory.Q W'
+    (e.functor ⋙ DerivedCategory.Q) W e.symm hW h'
+    ((Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight e.counitIso _ ≪≫ Functor.leftUnitor _)
+
+end
+
+section
+
+variable {V W : Type*} [Category* V] [Category* W] [Abelian V] [Abelian W]
+variable (R : V ⥤ W) (L : W ⥤ V) [R.Full] [R.Faithful] [R.Additive] [L.Additive]
+  [PreservesFiniteLimits L] [PreservesFiniteColimits L]
+variable (adj : L ⊣ R)
+local notation "Rc" => (Functor.mapHomologicalComplex R (ComplexShape.up ℤ))
+local notation "Lc" => (Functor.mapHomologicalComplex L (ComplexShape.up ℤ))
+
+include adj in
+private theorem reflect_map_quasiIso {I J : CochainComplex V ℤ} (g : I ⟶ J)
+    (hg : QuasiIso ((Rc).map g)) : QuasiIso g := by
+  let a := Adjunction.mapHomologicalComplexAdjunction adj (.up ℤ)
+  have : IsIso a.counit := inferInstance
+  have : QuasiIso ((Lc).map ((Rc).map g)) := inferInstance
+  have he := a.counit.naturality g
+  rw [Functor.comp_map] at he
+  have hq : QuasiIso ((Lc).map ((Rc).map g) ≫ a.counit.app J) := inferInstance
+  rw [he] at hq
+  exact (quasiIso_iff_comp_left (a.counit.app I) g).mp hq
+
+include adj in
+private theorem reflect_derived_eq {I J : CochainComplex V ℤ} (g k : I ⟶ J)
+    (hg : DerivedCategory.Q.map ((Rc).map g) = DerivedCategory.Q.map ((Rc).map k)) :
+    DerivedCategory.Q.map g = DerivedCategory.Q.map k := by
+  let a := Adjunction.mapHomologicalComplexAdjunction adj (.up ℤ)
+  have : IsIso a.counit := inferInstance
+  have hn (u : I ⟶ J) := congrArg DerivedCategory.Q.map (a.counit.naturality u)
+  have hL (u : I ⟶ J) := (L.mapDerivedCategoryFactors.hom.naturality ((Rc).map u))
+  have h_eq : DerivedCategory.Q.map ((Lc).map ((Rc).map g)) =
+      DerivedCategory.Q.map ((Lc).map ((Rc).map k)) := by
+    apply (cancel_epi (L.mapDerivedCategoryFactors.hom.app ((Rc).obj I))).mp
+    exact (hL g).symm.trans ((congrArg
+      (fun z ↦ L.mapDerivedCategory.map z ≫ L.mapDerivedCategoryFactors.hom.app ((Rc).obj J)) hg).trans
+        (hL k))
+  apply (cancel_epi (DerivedCategory.Q.map (a.counit.app I))).mp
+  simp only [Functor.comp_map, Functor.id_map, Functor.map_comp] at hn
+  exact (hn g).symm.trans ((congrArg (· ≫ DerivedCategory.Q.map (a.counit.app J)) h_eq).trans (hn k))
+end
+
+-- Exactness of the left adjoint makes the restricted K-injective model K-injective
+-- as a complex of presheaves. Lift the prescribed derived isomorphism, then
+-- recover its unique derived class with the counit of the adjunction.
+private theorem unique_from_basis {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S))
+    (hcov : ∀ U : X.Etale, Nonempty (ResolutionCover (U.hom ≫ f)))
+    {Ch : Choices} (K : KanModel Ch)
+    (M M' : GlobalModel f) (e : BasisModel f M K) (e' : BasisModel f M' K) :
+    Uniqueness f K M M' e e' := by
+  obtain ⟨L, ⟨adj⟩, hL, hR, hR'⟩ := basisRes_adj f hcov
+  let R := basisRes f
+  have : R.Full := hR
+  have : R.Faithful := hR'
+  have := adj.isLeftAdjoint
+  have := adj.isRightAdjoint
+  have : R.Additive := Functor.additive_of_preserves_binary_products _
+  have : L.Additive := Functor.additive_of_preserves_binary_products _
+  let Rc := R.mapHomologicalComplex (.up ℤ)
+  have : M'.I.IsKInjective := M'.global.1
+  have : CochainComplex.IsKInjective (Rc.obj M'.I) :=
+    CochainComplex.isKInjective_mapHomologicalComplex_of_exact R L adj M'.I
+  let W := diagramEquivalences (qis Sh) (Basis f)ᵒᵖ
+  let U := complexOfDiagrams (B := (Basis f)ᵒᵖ)
+  have : (U ⋙ DerivedCategory.Q).IsLocalization W := diagramsLoc
+  let E := Localization.equivalenceFromModel (U ⋙ DerivedCategory.Q) W
+  let fac := Localization.qCompEquivalenceFromModelFunctorIso (U ⋙ DerivedCategory.Q) W
+  let D := (basisFibre f).op ⋙ secFunctor Sh M.I
+  let D' := (basisFibre f).op ⋙ secFunctor Sh M'.I
+  let c : E.functor.obj (W.Q.obj D) ≅ DerivedCategory.Q.obj (Rc.obj M.I) := fac.app D
+  let c' : E.functor.obj (W.Q.obj D') ≅ DerivedCategory.Q.obj (Rc.obj M'.I) := fac.app D'
+  let E₀ : W.Q.obj D ≅ W.Q.obj (basisDiagram f K) := e
+  let E₁ : W.Q.obj D' ≅ W.Q.obj (basisDiagram f K) := e'
+  let v : W.Q.obj D ≅ W.Q.obj D' := E₀ ≪≫ E₁.symm
+  let v' := c.symm ≪≫ E.functor.mapIso v ≪≫ c'
+  obtain ⟨g, hg, hq⟩ := CochainComplex.exists_quasiIso_of_isKInjective_of_iso _ _ v'
+  obtain ⟨φ, hφ⟩ := Rc.map_surjective g
+  have hφq : QuasiIso φ := reflect_map_quasiIso R L adj φ (hφ.symm ▸ hg)
+  have read (ψ : M.I ⟶ M'.I) :
+      E.functor.map (W.Q.map (Functor.whiskerLeft (basisFibre f).op (secMap Sh ψ))) ≫ c'.hom =
+        c.hom ≫ DerivedCategory.Q.map (Rc.map ψ) :=
+    fac.hom.naturality (Functor.whiskerLeft (basisFibre f).op (secMap Sh ψ))
+  have hmap : W.Q.map (Functor.whiskerLeft (basisFibre f).op (secMap Sh φ)) = v.hom := by
+    apply E.functor.map_injective
+    apply (cancel_mono c'.hom).mp
+    rw [read, hφ, hq]
+    simp only [v', Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc, Functor.mapIso_hom]
+  have hv : v.hom ≫ E₁.hom = E₀.hom :=
+    (Category.assoc _ _ _).trans
+      ((congrArg (E₀.hom ≫ ·) E₁.inv_hom_id).trans (Category.comp_id _))
+  refine ⟨DerivedCategory.Q.map φ, ⟨φ, hφq, rfl, ?_⟩, ?_⟩
+  · exact (congrArg (· ≫ E₁.hom) hmap).trans hv
+  · rintro u ⟨ψ, _, rfl, hψ⟩
+    have hmap' : W.Q.map (Functor.whiskerLeft (basisFibre f).op (secMap Sh ψ)) = v.hom := by
+      have hψ' : W.Q.map (Functor.whiskerLeft (basisFibre f).op (secMap Sh ψ)) ≫ E₁.hom = E₀.hom := hψ
+      exact (cancel_mono E₁.hom).mp (hψ'.trans hv.symm)
+    apply reflect_derived_eq R L adj
+    apply (cancel_epi c.hom).mp
+    rw [← read, ← read, hmap, hmap']
+end FramedUniquenessProof
+
 /-- Paper: Complete Theorem A.5.8.22, p. 557, TeX 5385–5387 ("The object is unique up to the isomorphism
 compatible with the specified descent data"). For `X` smooth over `S`, two models of `𝒦_X` with
 coherent identifications `e, e'` with the affine complexes are related by a unique derived morphism
@@ -132,7 +701,8 @@ compatible with them (`Uniqueness`). -/
 theorem framedq_unique (_hf : Smooth f) {Ch : Choices} (K : KanModel Ch) (_H : Coherent K)
     (M M' : GlobalModel f) (e : BasisModel f M K) (e' : BasisModel f M' K) :
     Uniqueness f K M M' e e' := by
-  sorry
+  obtain ⟨_, _, _, _, _, hA, _⟩ := exists_descent _hf K _H
+  exact unique_from_basis f (fun U ↦ ⟨(hA.2 U).1.some.F⟩) K M M' e e'
 
 section
 
@@ -569,13 +1139,99 @@ theorem properProducts (d : ℕ) (M : GlobalModel (projLinePow d).hom) :
       ∀ j : ℤ, (∀ r : ℕ, r ≤ d → j ≠ 2 * r) → IsZero (Hq M j) := by
   sorry
 
+section
+
+open Stacks.AlgebraicGeometry.ProjPolyChart
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+private theorem ft338_lineSmooth : Smooth projLine.hom := by
+  have heq : projLine.hom = projToSpecCoeff S 1 := by
+    dsimp only [projLine, Over.mk_hom, projToSpecCoeff]
+    congr 2
+    refine CommRingCat.hom_ext (RingHom.ext fun b ↦ Subtype.ext ?_)
+    exact (DirectSum.decompose_of_mem_same _ (MvPolynomial.isHomogeneous_C (Fin 2) b)).symm
+  rw [heq]
+  exact smooth_projToSpecCoeff S 1
+
+private theorem ft338_lineProper : IsProper projLine.hom := by
+  let 𝒜 := MvPolynomial.homogeneousSubmodule (Fin 2) S
+  have hbij : Function.Bijective (algebraMap S (𝒜 0)) :=
+    ⟨fun _ _ h₁ ↦ MvPolynomial.C_injective (Fin 2) S (congrArg Subtype.val h₁),
+      exists_algebraMap_eq S 1⟩
+  have : IsScalarTower S (𝒜 0) (MvPolynomial (Fin 2) S) :=
+    IsScalarTower.of_algebraMap_eq' rfl
+  have : Algebra.FiniteType (𝒜 0) (MvPolynomial (Fin 2) S) :=
+    Algebra.FiniteType.of_restrictScalars_finiteType S (𝒜 0) (MvPolynomial (Fin 2) S)
+  have : IsIso (CommRingCat.ofHom (algebraMap S (𝒜 0))) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr hbij
+  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap S (𝒜 0)))) :=
+    Scheme.Spec.map_isIso (CommRingCat.ofHom (algebraMap S (𝒜 0))).op
+  exact inferInstanceAs (IsProper (Proj.toSpecZero 𝒜 ≫
+    Spec.map (CommRingCat.ofHom (algebraMap S (𝒜 0)))))
+
+-- Split off coordinate zero. The binary product in the slice is a pullback over T.
+private theorem ft338_powerSucc {T : Scheme.{0}} (Y : Over T) (d : ℕ) :
+    let A := ∏ᶜ (fun _ : Fin d ↦ Y)
+    let B := ∏ᶜ (fun _ : Fin (d + 1) ↦ Y)
+    ∃ (p : B ⟶ Y) (q : B ⟶ A), IsPullback p.left q.left Y.hom A.hom := by
+  intro A B
+  let π := Pi.π (fun _ : Fin (d + 1) ↦ Y)
+  let ρ := Pi.π (fun _ : Fin d ↦ Y)
+  let q : B ⟶ A := Pi.lift (fun i : Fin d ↦ π i.succ)
+  have hq (i : Fin d) : q ≫ ρ i = π i.succ := Pi.lift_comp_π _ i
+  refine ⟨π 0, q, Over.isPullback_of_binaryFan_isLimit (BinaryFan.mk (π 0) q) ?_⟩
+  let legs (s : BinaryFan Y A) : Fin (d + 1) → (s.pt ⟶ Y) :=
+    Fin.cons s.fst (fun i ↦ s.snd ≫ ρ i)
+  refine BinaryFan.isLimitMk (fun s ↦ Pi.lift (legs s)) ?_ ?_ ?_
+  · intro s
+    exact (Pi.lift_comp_π (legs s) 0).trans (Fin.cons_zero _ _)
+  · intro s
+    apply Pi.hom_ext
+    intro i
+    rw [Category.assoc, hq i]
+    exact (Pi.lift_comp_π (legs s) i.succ).trans (Fin.cons_succ _ _ i)
+  · intro s m hm hn
+    apply Pi.hom_ext
+    intro j
+    rw [Pi.lift_comp_π]
+    refine Fin.cases ?_ (fun i ↦ ?_) j
+    · simpa only [legs, Fin.cons_zero] using hm
+    · simp only [legs, Fin.cons_succ]
+      exact (congrArg (m ≫ ·) (hq i).symm).trans
+        ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ ρ i) hn))
+
+private theorem ft338_powerGeometry {T : Scheme.{0}} (Y : Over T)
+    (hs : Smooth Y.hom) (hp : IsProper Y.hom) (d : ℕ) :
+    Smooth (∏ᶜ (fun _ : Fin d ↦ Y)).hom ∧ IsProper (∏ᶜ (fun _ : Fin d ↦ Y)).hom := by
+  induction d with
+  | zero =>
+    let A := ∏ᶜ (fun _ : Fin 0 ↦ Y)
+    let hA : IsTerminal A := IsTerminal.ofUniqueHom
+      (fun _ ↦ Pi.lift (fun i : Fin 0 ↦ Fin.elim0 i))
+      (fun _ _ ↦ Pi.hom_ext _ _ (fun i : Fin 0 ↦ Fin.elim0 i))
+    let e : A ≅ Over.mk (𝟙 T) := hA.uniqueUpToIso Over.mkIdTerminal
+    let u : A.left ≅ T := (Over.forget T).mapIso e
+    have hu : u.hom ≫ 𝟙 T = A.hom := e.hom.w
+    rw [Category.comp_id] at hu
+    rw [← hu]
+    exact ⟨inferInstance, inferInstance⟩
+  | succ d ih =>
+    obtain ⟨p, q, hpb⟩ := ft338_powerSucc Y d
+    rw [← q.w]
+    exact ⟨MorphismProperty.comp_mem _ _ _ (MorphismProperty.of_isPullback hpb hs) ih.1,
+      MorphismProperty.comp_mem _ _ _ (MorphismProperty.of_isPullback hpb hp) ih.2⟩
+
+end
+
 /-- Paper: Complete Proposition A.5.9.4, p. 560 ("For `X = (ℙ¹_S)^d`"). For every `d`, the product
 `(ℙ¹_S)^d` is smooth and proper over `S` (for `d = 0` it is `Spec S` with its identity; in general by
 base change and composition), and a model of `𝒦_{(ℙ¹_S)^d}` exists. -/
 theorem projLinePow_geometry (d : ℕ) :
     Smooth (projLinePow d).hom ∧ IsProper (projLinePow d).hom ∧
       Nonempty (GlobalModel (projLinePow d).hom) := by
-  sorry
+  obtain ⟨hs, hp⟩ := ft338_powerGeometry projLine ft338_lineSmooth ft338_lineProper d
+  exact ⟨hs, hp, globalEtale hs⟩
 
 /-- Paper: Complete §A.5.9 (joint non-vacuity for Propositions 5.9.3 and 5.9.4). The projective
 line `ℙ¹_S` is smooth and proper over `S`, a model of `𝒦_{ℙ¹}` exists, and `H_q^0(ℙ¹)` is

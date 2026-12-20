@@ -45,6 +45,192 @@ open Masullo.ADII.Scholze
 
 /-! ### §III.4.2.4.2: `GΩ_X`, concrete complex, and Theorem III.4.2.4.2 -/
 
+section DerivedElemCompletenessHelpers
+
+open Pretriangulated
+attribute [local instance] HasDerivedCategory.standard
+
+universe u
+variable {A : Type u} [CommRing A]
+
+private theorem ddr351_smul_cone {D : Type*} [Category* D] [Preadditive D] [Linear A D]
+    [HasZeroObject D] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
+    (T : Triangle D) (hT : T ∈ distTriang D) (e : T.obj₁ ≅ T.obj₂) (a : A)
+    (h : T.mor₁ = a • e.hom) (h' : a • T.mor₃ = 0) :
+    (a * a) • 𝟙 T.obj₃ = 0 := by
+  obtain ⟨s, hs⟩ := Triangle.coyoneda_exact₃ T hT (a • 𝟙 T.obj₃) (by
+    rw [Linear.smul_comp, Category.id_comp, h'])
+  have h₂ : a • T.mor₂ = 0 := by
+    have h₀ := comp_distTriang_mor_zero₁₂ T hT
+    rw [h, Linear.smul_comp, ← Linear.comp_smul] at h₀
+    exact (cancel_epi e.hom).mp (h₀.trans comp_zero.symm)
+  rw [mul_smul, hs, ← Linear.comp_smul, h₂, comp_zero]
+
+private theorem ddr351_stage_complete (t : A) (K : CochainComplex (ModuleCat.{u} A) ℤ) (m : ℕ)
+    [HasProductsOfShape ℕ (DerivedCategory (ModuleCat.{u} A))] :
+    IsDerivedCompleteAt (DerivedCategory.Q.obj (derivedElemStage t K m)) t := by
+  apply isDerivedCompleteAt_of_isNilpotent
+  let a := t ^ (m + 1)
+  have hT := DerivedCategory.mappingCone_triangle_distinguished (a • 𝟙 K)
+  have h₁ : DerivedCategory.Q.map (a • 𝟙 K) = a • 𝟙 _ := by
+    rw [Functor.Linear.map_smul, CategoryTheory.Functor.map_id]
+  have h := ddr351_smul_cone (A := A) _ hT (Iso.refl _) a h₁ (by
+    have h₀ := comp_distTriang_mor_zero₃₁ _ hT
+    have h₃ : (DerivedCategory.Q.mapTriangle.obj (CochainComplex.mappingCone.triangle (a • 𝟙 K))).mor₁⟦(1 : ℤ)⟧' = a • 𝟙 _ := by
+      refine (congrArg (fun f ↦ f⟦(1 : ℤ)⟧') h₁).trans ?_
+      rw [Functor.Linear.map_smul, CategoryTheory.Functor.map_id]
+      rfl
+    rw [h₃, Linear.comp_smul, Category.comp_id] at h₀
+    exact h₀)
+  refine ⟨(m + 1) + (m + 1), End.ext ?_⟩
+  rw [smul_id_pow, End.zero_asHom, pow_add]
+  exact h
+
+private theorem ddr351_isZero_cocone {X : CochainComplex (ModuleCat.{u} A) ℤ} (f : X ⟶ X)
+    (hf : QuasiIso f) : IsZero (DerivedCategory.Q.obj (CochainComplex.mappingCocone f)) :=
+  (Triangle.isZero₁_iff_isIso₂ _ (DerivedCategory.mappingCocone_triangle_distinguished f)).2
+    ((DerivedCategory.isIso_Q_map_iff_quasiIso _ f).2 hf)
+
+open CountableMilnorTower in
+/-- A compatible family of short exact sequences from a constant tower to a tower whose
+Milnor operator is a quasi-isomorphism makes the augmentation a quasi-isomorphism. -/
+private theorem ddr351_quasiIso_lift {K Y : CochainComplex (ModuleCat.{u} A) ℤ}
+    {X : ℕ → CochainComplex (ModuleCat.{u} A) ℤ}
+    (s : ∀ n, X (n + 1) ⟶ X n) (a : ∀ n, K ⟶ X n) (b : ∀ n, X n ⟶ Y) (v : Y ⟶ Y)
+    (ha : ∀ n, a (n + 1) ≫ s n = a n) (hb : ∀ n, s n ≫ b n = b (n + 1) ≫ v)
+    (w : ∀ n, a n ≫ b n = 0) (hS : ∀ n, (ShortComplex.mk (a n) (b n) (w n)).ShortExact)
+    (hv : QuasiIso (Pi.lift fun n : ℕ ↦
+      Pi.π (fun _ : ℕ ↦ Y) n - Pi.π (fun _ : ℕ ↦ Y) (n + 1) ≫ v))
+    (d : (∏ᶜ X) ⟶ (∏ᶜ X)) (hd : ∀ n, d ≫ Pi.π X n = Pi.π X n - Pi.π X (n + 1) ≫ s n)
+    (h : CochainComplex.HomComplex.δ (-1) 0 0 +
+      CochainComplex.HomComplex.Cochain.ofHom (Pi.lift a ≫ d) = 0) :
+    QuasiIso (CochainComplex.mappingCocone.lift d (Pi.lift a) 0 h) := by
+  let F : Tower.{u, u} (A := A) := Functor.ofOpSequence s
+  let C : Tower.{u, u} (A := A) := (Functor.const ℕᵒᵖ).obj K
+  let G : Tower.{u, u} (A := A) := Functor.ofOpSequence (X := fun _ : ℕ ↦ Y) fun _ ↦ v
+  have hF (n : ℕ) : F.map (homOfLE (Nat.le_succ n)).op = s n :=
+    Functor.ofOpSequence_map_homOfLE_succ s n
+  have hG (n : ℕ) : G.map (homOfLE (Nat.le_succ n)).op = v :=
+    Functor.ofOpSequence_map_homOfLE_succ (X := fun _ : ℕ ↦ Y) (fun _ ↦ v) n
+  let α : C ⟶ F := NatTrans.ofOpSequence a fun n ↦ by
+    rw [hF]; exact (Category.id_comp _).trans (ha n).symm
+  let β : F ⟶ G := NatTrans.ofOpSequence b fun n ↦ by rw [hF, hG]; exact hb n
+  have hαβ : α ≫ β = 0 := NatTrans.ext (funext fun n ↦ w n.unop)
+  let T := ShortComplex.mk α β hαβ
+  have hT : T.ShortExact := by
+    have hpt (n : ℕᵒᵖ) : (T.map ((evaluation ℕᵒᵖ _).obj n)).ShortExact := hS n.unop
+    refine { exact := ?_, mono_f := ?_, epi_g := ?_ }
+    · rw [T.exact_iff_isZero_homology]
+      exact Functor.isZero _ fun n ↦ ((T.map ((evaluation ℕᵒᵖ _).obj n)).exact_iff_isZero_homology.mp
+        (hpt n).exact).of_iso (T.mapHomologyIso ((evaluation ℕᵒᵖ _).obj n)).symm
+    · have (n : ℕᵒᵖ) : Mono (α.app n) := (hpt n).mono_f
+      exact NatTrans.mono_of_mono_app α
+    · have (n : ℕᵒᵖ) : Epi (β.app n) := (hpt n).epi_g
+      exact NatTrans.epi_of_epi_app β
+  have hdF : d = oneMinusShift F := by
+    apply Pi.hom_ext
+    intro n
+    exact (hd n).trans ((congrArg (fun z : X (n + 1) ⟶ X n ↦ Pi.π X n - Pi.π X (n + 1) ≫ z) (hF n)).symm.trans
+      (oneMinusShift_π F n).symm)
+  subst hdF
+  have hM := countableMilnorFunctor_map_shortExact T hT
+  have hvG : oneMinusShift G = Pi.lift fun n : ℕ ↦
+      Pi.π (fun _ : ℕ ↦ Y) n - Pi.π (fun _ : ℕ ↦ Y) (n + 1) ≫ v := by
+    apply Pi.hom_ext
+    intro n
+    exact (oneMinusShift_π G n).trans ((congrArg (fun z : Y ⟶ Y ↦ Pi.π (fun _ : ℕ ↦ Y) n -
+      Pi.π (fun _ : ℕ ↦ Y) (n + 1) ≫ z) (hG n)).trans
+        (Pi.lift_comp_π (fun n : ℕ ↦ Pi.π (fun _ : ℕ ↦ Y) n -
+          Pi.π (fun _ : ℕ ↦ Y) (n + 1) ≫ v) n).symm)
+  have hZ : IsZero (DerivedCategory.Q.obj (countableMilnorFunctor.obj G)) :=
+    ddr351_isZero_cocone (oneMinusShift G) (hvG ▸ hv)
+  have hα : QuasiIso (countableMilnorFunctor.map α) := by
+    rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
+    exact (Triangle.isZero₃_iff_isIso₁ _ (DerivedCategory.triangleOfSES_distinguished hM)).1 hZ
+  have (n : ℕ) : Epi (C.map (homOfLE (Nat.le_succ n)).op) := inferInstanceAs (Epi (𝟙 K))
+  have hc := quasiIso_augmentationMap_ofCone (constCone ℕᵒᵖ K) (isLimitConstCone ℕᵒᵖ K)
+  let e : TowerAugmentation F := ⟨K, a, fun n ↦ by rw [hF]; exact ha n⟩
+  have he := TowerAugmentation.augmentationMap_naturality
+    (TowerAugmentation.ofCone (constCone ℕᵒᵖ K)) e (𝟙 K) α
+    (fun n ↦ (Category.id_comp _).trans (Category.id_comp _).symm)
+  have he' : TowerAugmentation.augmentationMap e =
+      TowerAugmentation.augmentationMap (TowerAugmentation.ofCone (constCone ℕᵒᵖ K)) ≫
+        countableMilnorFunctor.map α := (Category.id_comp _).symm.trans he
+  have hq : QuasiIso (TowerAugmentation.augmentationMap e) := by
+    rw [he']
+    exact quasiIso_comp _ _ (hφ := hc) (hφ' := hα)
+  exact hq
+
+private theorem ddr351_complete_of_iso [HasProductsOfShape ℕ (DerivedCategory (ModuleCat.{u} A))]
+    {X Y : DerivedCategory (ModuleCat.{u} A)} (e : X ≅ Y) (t : A)
+    (hX : IsDerivedCompleteAt X t) : IsDerivedCompleteAt Y t := by
+  rw [isDerivedCompleteAt_iff_isIso] at hX ⊢
+  have h := oneSubSmulShift_naturality t e.hom
+  have : IsIso (Limits.Pi.map fun _ : ℕ ↦ e.hom) := Limits.Pi.map_isIso _
+  have h' : IsIso (Limits.Pi.map (fun _ : ℕ ↦ e.hom) ≫ oneSubSmulShift Y t) := h ▸ inferInstance
+  exact IsIso.of_isIso_comp_left (Limits.Pi.map fun _ : ℕ ↦ e.hom) _
+
+private theorem ddr351_completion_complete (t : A) (K : CochainComplex (ModuleCat.{u} A) ℤ)
+    [HasProductsOfShape ℕ (DerivedCategory (ModuleCat.{u} A))]
+    [PreservesLimitsOfShape (Discrete ℕ) (DerivedCategory.Q (C := ModuleCat.{u} A))] :
+    IsDerivedCompleteAt (DerivedCategory.Q.obj (derivedElemCompletion t K)) t := by
+  have hP : IsDerivedCompleteAt (DerivedCategory.Q.obj (∏ᶜ derivedElemStage t K)) t :=
+    ddr351_complete_of_iso (PreservesProduct.iso DerivedCategory.Q (derivedElemStage t K)).symm t
+      (isDerivedCompleteAt_pi fun n ↦ ddr351_stage_complete t K n)
+  exact isDerivedCompleteAt_of_distTriang
+    (DerivedCategory.mappingCocone_triangle_distinguished (derivedElemOneMinusShift t K)) hP hP
+
+private theorem ddr351_shift_quasiIso (t : A) (L : CochainComplex (ModuleCat.{u} A) ℤ)
+    [HasProductsOfShape ℕ (DerivedCategory (ModuleCat.{u} A))]
+    [PreservesLimitsOfShape (Discrete ℕ) (DerivedCategory.Q (C := ModuleCat.{u} A))]
+    (hL : IsDerivedCompleteAt (DerivedCategory.Q.obj L) t) :
+    QuasiIso (oneSubSmulShift (L⟦(1 : ℤ)⟧) t) := by
+  have h₁ : IsDerivedCompleteAt (DerivedCategory.Q.obj (L⟦(1 : ℤ)⟧)) t :=
+    ddr351_complete_of_iso ((DerivedCategory.Q.commShiftIso (1 : ℤ)).app L).symm t
+      (isDerivedCompleteAt_map (shiftFunctor _ (1 : ℤ)) _ t hL)
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
+  rw [isDerivedCompleteAt_iff_isIso] at h₁
+  have he : piComparison DerivedCategory.Q (fun _ : ℕ ↦ L⟦(1 : ℤ)⟧) ≫ oneSubSmulShift _ t =
+      DerivedCategory.Q.map (oneSubSmulShift (L⟦(1 : ℤ)⟧) t) ≫ piComparison DerivedCategory.Q _ := by
+    apply Pi.hom_ext
+    intro n
+    rw [Category.assoc, Category.assoc, oneSubSmulShift_π, piComparison_comp_π, ← Functor.map_comp,
+      oneSubSmulShift_π, Functor.map_sub, Functor.Linear.map_smul, Preadditive.comp_sub,
+      Linear.comp_smul, piComparison_comp_π, piComparison_comp_π]
+  have h₂ : IsIso (DerivedCategory.Q.map (oneSubSmulShift (L⟦(1 : ℤ)⟧) t) ≫
+      piComparison DerivedCategory.Q fun _ : ℕ ↦ L⟦(1 : ℤ)⟧) := he ▸ inferInstance
+  exact IsIso.of_isIso_comp_right _ (piComparison DerivedCategory.Q fun _ : ℕ ↦ L⟦(1 : ℤ)⟧)
+
+/-- A complex on which the telescope of `t` is invertible is derived `t`-complete. -/
+private theorem ddr351_complete_of_telescope (t : A) (L : CochainComplex (ModuleCat.{u} A) ℤ)
+    (hL : QuasiIso (oneSubSmulShift (L⟦(1 : ℤ)⟧) t)) : IsDerivedElemComplete t L := by
+  obtain ⟨h, hh⟩ := derivedElemCompletionMap_lift t L
+  rw [IsDerivedElemComplete, DerivedCategory.isIso_Q_map_iff_quasiIso, hh]
+  refine ddr351_quasiIso_lift (derivedElemStep t L) _
+    (fun n ↦ (CochainComplex.mappingCone.triangle ((t ^ (n + 1)) • 𝟙 L)).mor₃) (t • 𝟙 _) ?_ ?_
+    (fun n ↦ (CochainComplex.mappingCone.triangleRotateShortComplex ((t ^ (n + 1)) • 𝟙 L)).zero)
+    (fun n ↦ ?_) hL _ (derivedElemOneMinusShift_π t L) h
+  · intro n
+    rw [derivedElemStep_def]
+    exact (CochainComplex.mappingCone.inr_desc _ _ _ _).trans (Category.id_comp _)
+  · intro n
+    have hs : (t • 𝟙 L)⟦(1 : ℤ)⟧' = t • 𝟙 (L⟦(1 : ℤ)⟧) := by
+      rw [Functor.Linear.map_smul, CategoryTheory.Functor.map_id]
+    rw [derivedElemStep_def, ← hs]
+    exact (CochainComplex.mappingCone.triangleMap _ _ _ _ (by
+      simp only [Category.comp_id, Linear.comp_smul, smul_smul, pow_succ t (n + 1)])).comm₃.symm
+  · exact HomologicalComplex.shortExact_of_degreewise_shortExact _ fun i ↦
+      (CochainComplex.mappingCone.triangleRotateShortComplexSplitting _ i).shortExact
+
+private theorem ddr351_derivedElemCompletion_complete (t : A) (K : CochainComplex (ModuleCat.{u} A) ℤ) :
+    IsDerivedElemComplete t (derivedElemCompletion t K) := by
+  have : PreservesLimitsOfShape (Discrete ℕ) (DerivedCategory.Q (C := ModuleCat.{u} A)) :=
+    Stacks.DerivedProducts.preservesLimitsOfShape_Q
+  have : HasProductsOfShape ℕ (DerivedCategory (ModuleCat.{u} A)) :=
+    Stacks.DerivedProducts.hasProductsOfShape_derivedCategory
+  exact ddr351_complete_of_telescope t _ (ddr351_shift_quasiIso t _ (ddr351_completion_complete t K))
+
+end DerivedElemCompletenessHelpers
 section DeformedDeRham
 
 variable {F H : Type} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
@@ -628,7 +814,7 @@ instance instCategoryDeformedPresentation : Category (DeformedPresentation (H :=
   assoc f g h := DeformedPresentationHom.ext (Category.assoc f.hom g.hom h.hom)
 
 /-- Forgetting the chosen generators. -/
-def deformedPresentationRing : DeformedPresentation (H := H) ⥤ (smoothBAlgebras H).FullSubcategory where
+@[expose] def deformedPresentationRing : DeformedPresentation (H := H) ⥤ (smoothBAlgebras H).FullSubcategory where
   obj A := A.ring
   map f := f.hom
 
@@ -674,7 +860,8 @@ presentation, with operations induced by the cosimplicial chart rings. -/
 /-- Paper: Complete Theorem III.4.2.4.2 (derived `h`-completeness), p. 322. For any smooth
 `B`-scheme `X`, the complex `GΩ_X` is derived `h`-complete. -/
 theorem deformedDeRham_complete (X : (smoothBSchemes H).FullSubcategory) :
-    IsDerivedElemComplete (ULift.up (PowerSeries.X : S)) (deformedDeRhamComplex M X) := by sorry
+    IsDerivedElemComplete (ULift.up (PowerSeries.X : S)) (deformedDeRhamComplex M X) :=
+  ddr351_derivedElemCompletion_complete _ _
 
 /-- Paper: Complete Theorem III.4.2.4.2, pp. 322–323. The canonical map from the
 presentation algebra to the full normalized affine cochain complex is a quasi-isomorphism. -/
@@ -896,6 +1083,337 @@ structure DeformedDeRhamAlgebraModel where
   concrete_qi (A) : RelativeAlgebra.weakEquivalences S (toConcrete.app A)
   global_qi (A) : RelativeAlgebra.weakEquivalences S (toGlobal.app A)
 
+section Functoriality
+
+open DeformedDeRhamGlobal
+
+local notation "AlgB" => ObjectProperty.FullSubcategory (smoothBAlgebras H)
+
+private theorem deformedDeRham_presentation_comparison (G : DeformedDeRhamAlgebraModel M) :
+    let L := (moduleCatLift S).mapHomologicalComplex (ComplexShape.up ℤ) ⋙ DerivedCategory.Q
+    let W := ChainAlgebra.evaluation (CommRingCat.of S) ⋙ L
+    let A := (deformedPresentationRing ⋙ smoothSpecB (H := H) ⋙ G.G) ⋙ W
+    let C := deformedPresentationRings M ⋙ RelativeAlgebra.cochains S ⋙
+      ComplexShape.embeddingUpNat.extendFunctor _ ⋙ L
+    ∃ e : ∀ P, C.obj P ≅ A.obj P,
+      (∀ P, W.map (G.toConcrete.app P) ≫
+          L.map ((RelativeAlgebra.κ S).app ((deformedPresentationRings M).obj P)) ≫ (e P).hom =
+        W.map (G.toGlobal.app P)) ∧
+      ∀ {P Q} (f : P ⟶ Q), C.map f ≫ (e Q).hom = (e P).hom ≫ A.map f := by
+  intro L W A C
+  let a := Functor.whiskerRight G.toConcrete W
+  let b := Functor.whiskerRight G.toGlobal W
+  let k := Functor.whiskerRight
+    (Functor.whiskerLeft (deformedPresentationRings M) (RelativeAlgebra.κ S)) L
+  let U := ChainAlgebra.evaluation (CommRingCat.of S)
+  exact comparison_of_span a k b
+    (fun P ↦ isIso_lift_Q (U.map (G.toConcrete.app P)) (G.concrete_qi P))
+    (fun P ↦ isIso_lift_Q _ (deformedDeRham_concrete_comparison M P))
+    (fun P ↦ isIso_lift_Q (U.map (G.toGlobal.app P)) (G.global_qi P))
+
+private def genSets (R : AlgB) : Set (Finset R.obj) :=
+  {V | Algebra.adjoin (𝓞 H) (V : Set R.obj) = ⊤}
+
+private theorem genSets_filtered (R : AlgB) : IsFiltered (genSets R) := by
+  classical
+  let _ : Algebra.Smooth (𝓞 H) R.obj := R.property
+  obtain ⟨v, hv⟩ := (inferInstance : Algebra.FiniteType (𝓞 H) R.obj).out
+  refine { nonempty := ⟨⟨v, hv⟩⟩, cocone_objs := ?_, cocone_maps := ?_ }
+  · intro V W
+    have hle : V.val ⊆ V.val ∪ W.val := Finset.subset_union_left
+    have hV : Algebra.adjoin (𝓞 H) (V.val : Set R.obj) = ⊤ := V.property
+    let Z : genSets R := ⟨V.val ∪ W.val,
+      top_unique (hV.symm.trans_le (Algebra.adjoin_mono hle))⟩
+    exact ⟨Z, homOfLE hle, homOfLE Finset.subset_union_right, trivial⟩
+  · intro V W f g
+    exact ⟨W, 𝟙 W, Subsingleton.elim _ _⟩
+
+attribute [local instance] genSets_filtered
+
+private theorem genSets_target {R T : AlgB} (f : R ⟶ T) (V : genSets R) :
+    ∃ W : genSets T, ∀ v ∈ V.val, f.hom.hom v ∈ W.val := by
+  classical
+  obtain ⟨W⟩ := IsFiltered.nonempty (C := genSets T)
+  have hW : Algebra.adjoin (𝓞 H) (W.val : Set T.obj) = ⊤ := W.property
+  have hle : (W.val : Set T.obj) ⊆ (W.val ∪ V.val.image f.hom.hom : Finset T.obj) :=
+    Finset.coe_subset.mpr Finset.subset_union_left
+  exact ⟨⟨W.val ∪ V.val.image f.hom.hom,
+    top_unique (hW.symm.trans_le (Algebra.adjoin_mono hle))⟩,
+    fun v hv ↦ Finset.mem_union_right _ (Finset.mem_image_of_mem f.hom.hom hv)⟩
+
+private def genIncl (R : AlgB) : genSets R ⥤ DeformedPresentation (H := H) where
+  obj V := ⟨R, V.val, V.property⟩
+  map i := ⟨𝟙 R, fun _ h ↦ leOfHom i h⟩
+  map_id _ := rfl
+  map_comp _ _ := DeformedPresentationHom.ext (Category.id_comp (𝟙 R)).symm
+
+section
+variable {D : Type*} [Category* D] [HasFilteredColimitsOfSize.{0,0} D]
+
+private def stageMap (A : DeformedPresentation (H := H) ⥤ D) (R : AlgB) (V : genSets R) :
+    A.obj ((genIncl R).obj V) ⟶ colimit (genIncl R ⋙ A) :=
+  colimit.ι (genIncl R ⋙ A) V
+
+private theorem stageMap_comp (A : DeformedPresentation (H := H) ⥤ D)
+    {C : DeformedPresentation (H := H)} {R : AlgB} {W Z : genSets R}
+    (g : C ⟶ (genIncl R).obj W) (j : W ⟶ Z) :
+    A.map g ≫ stageMap A R W = A.map (g ≫ (genIncl R).map j) ≫ stageMap A R Z := by
+  rw [A.map_comp, Category.assoc]
+  exact congrArg (A.map g ≫ ·) (colimit.w (genIncl R ⋙ A) j).symm
+
+private theorem stageMap_independent (A : DeformedPresentation (H := H) ⥤ D)
+    {C : DeformedPresentation (H := H)} {R : AlgB} {W W' : genSets R}
+    (g : C ⟶ (genIncl R).obj W) (g' : C ⟶ (genIncl R).obj W') (h : g.hom = g'.hom) :
+    A.map g ≫ stageMap A R W = A.map g' ≫ stageMap A R W' := by
+  let j := IsFiltered.leftToMax W W'
+  let j' := IsFiltered.rightToMax W W'
+  have he : g ≫ (genIncl R).map j = g' ≫ (genIncl R).map j' :=
+    DeformedPresentationHom.ext ((Category.comp_id _).trans (h.trans (Category.comp_id _).symm))
+  rw [stageMap_comp A g j, stageMap_comp A g' j', he]
+
+private theorem stageMap_exists (A : DeformedPresentation (H := H) ⥤ D) {R T : AlgB} (f : R ⟶ T) :
+    ∃ η : colimit (genIncl R ⋙ A) ⟶ colimit (genIncl T ⋙ A),
+      ∀ (V : genSets R) (W : genSets T) (h : ∀ v ∈ V.val, f.hom.hom v ∈ W.val),
+        stageMap A R V ≫ η =
+          A.map (⟨f, h⟩ : (genIncl R).obj V ⟶ (genIncl T).obj W) ≫ stageMap A T W := by
+  let W := fun V ↦ (genSets_target f V).choose
+  let g (V) : (genIncl R).obj V ⟶ (genIncl T).obj (W V) :=
+    ⟨f, (genSets_target f V).choose_spec⟩
+  let c : Cocone (genIncl R ⋙ A) :=
+    { pt := colimit (genIncl T ⋙ A)
+      ι :=
+        { app := fun V ↦ A.map (g V) ≫ stageMap A T (W V)
+          naturality := fun V V' i ↦ by
+            refine Eq.trans ?_ (Category.comp_id _).symm
+            refine (Category.assoc _ _ _).symm.trans ?_
+            refine (congrArg (· ≫ stageMap A T (W V'))
+              (A.map_comp ((genIncl R).map i) (g V')).symm).trans ?_
+            exact stageMap_independent A ((genIncl R).map i ≫ g V') (g V) (Category.id_comp _) } }
+  refine ⟨colimit.desc _ c, fun V Z h ↦ ?_⟩
+  exact (colimit.ι_desc c V).trans (stageMap_independent A (W' := Z) (g V) ⟨f, h⟩ rfl)
+
+private def affineExtension (A : DeformedPresentation (H := H) ⥤ D) : AlgB ⥤ D where
+  obj R := colimit (genIncl R ⋙ A)
+  map f := (stageMap_exists A f).choose
+  map_id R := by
+    refine colimit.hom_ext fun V ↦ ?_
+    refine ((stageMap_exists A (𝟙 R)).choose_spec V V fun _ h ↦ h).trans ?_
+    exact (congrArg (· ≫ stageMap A R V) (A.map_id ((genIncl R).obj V))).trans
+      ((Category.id_comp _).trans (Category.comp_id _).symm)
+  map_comp {R T U} f g := by
+    refine colimit.hom_ext fun V ↦ ?_
+    obtain ⟨W, hW⟩ := genSets_target f V
+    obtain ⟨Z, hZ⟩ := genSets_target g W
+    let u : (genIncl R).obj V ⟶ (genIncl T).obj W := ⟨f, hW⟩
+    let v : (genIncl T).obj W ⟶ (genIncl U).obj Z := ⟨g, hZ⟩
+    have h₁ := (stageMap_exists A f).choose_spec V W hW
+    have h₂ := (stageMap_exists A g).choose_spec W Z hZ
+    have h₃ : stageMap A R V ≫ (stageMap_exists A (f ≫ g)).choose =
+        A.map (u ≫ v) ≫ stageMap A U Z :=
+      (stageMap_exists A (f ≫ g)).choose_spec V Z (fun x hx ↦ hZ _ (hW x hx))
+    refine h₃.trans ?_
+    rw [A.map_comp, Category.assoc]
+    exact (congrArg (A.map u ≫ ·) h₂.symm).trans ((Category.assoc _ _ _).symm.trans
+      ((congrArg (· ≫ (stageMap_exists A g).choose) h₁.symm).trans (Category.assoc _ _ _)))
+
+private def toAffine (A : DeformedPresentation (H := H) ⥤ D) :
+    A ⟶ deformedPresentationRing ⋙ affineExtension A where
+  app P := stageMap A P.ring ⟨P.generators, P.generates⟩
+  naturality P Q f :=
+    ((stageMap_exists A f.hom).choose_spec ⟨P.generators, P.generates⟩
+      ⟨Q.generators, Q.generates⟩ f.mapsGenerators).symm
+
+end
+
+
+private theorem vertex_surjective (R : AlgB) (V : genSets R) (a : SimplexCategory) :
+    Function.Surjective (presentationMap H (fun p : Fin (a.len + 1) × V.val ↦ p.2.val)) := by
+  let u : Fin (a.len + 1) × V.val → R.obj := fun p ↦ p.2.val
+  have hgen : Algebra.adjoin (𝓞 H) (Set.range u) = ⊤ := by
+    have hr : Set.range u = (V.val : Set R.obj) :=
+      Set.ext fun z ↦ ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2.property,
+        fun hz ↦ ⟨(0, ⟨z, hz⟩), rfl⟩⟩
+    rw [hr]
+    exact V.property
+  intro y
+  have hy : y ∈ (⊤ : Subalgebra (𝓞 H) R.obj) := trivial
+  rw [← hgen, Algebra.adjoin_range_eq_range_aeval] at hy
+  obtain ⟨p, hp⟩ := hy
+  refine ⟨MvPolynomial.map PowerSeries.C p, ?_⟩
+  rw [← hp, presentationMap, MvPolynomial.eval₂Hom_map_hom]
+  simp only [MvPolynomial.coe_eval₂Hom]
+  have hc : ((algebraMap (𝓞 H) R.obj).comp PowerSeries.constantCoeff).comp
+      (PowerSeries.C (R := 𝓞 H)) = algebraMap (𝓞 H) R.obj := by
+    ext b
+    simp only [RingHom.comp_apply, PowerSeries.constantCoeff_C]
+  rw [hc]
+  rfl
+
+private theorem regular_adams (R : AlgB) (V : genSets R) (n : ℕ) :
+    IsSMulRegular ((adamsComplexOfSet M R.obj V.val).X n) (PowerSeries.X : S) := by
+  rw [adamsComplexOfSet_X]
+  exact (h_isSMulRegular_completions M R.property _ (vertex_surjective R V ⦋n⦌)).2.1
+
+-- Choose the equivalence of (III.4.2.4.3) with its specified projections,
+-- and identify module-valued completion with the completion at the extended ideal.
+private def chartCompletionDegreeEquiv (R : AlgB) (V : genSets R) (n : ℕ) :
+    AdicCompletion (Ideal.span {(PowerSeries.X : S)})
+      ((adamsComplexOfSet M R.obj V.val).X n) ≃ₗ[S]
+        ((genIncl R ⋙ deformedPresentationRings M ⋙ alt S).obj V).X n := by
+  rw [adamsComplexOfSet_X]
+  let u : Fin (n + 1) × V.val → R.obj := fun p ↦ p.2.val
+  let K := RingHom.ker (presentationMap H u)
+  let hh := memH u
+  let A := factorialCompletion M K hh
+  let I : Ideal S := Ideal.span {PowerSeries.X}
+  let e : factorialCompletionHAdic M K hh ≃ₐ[S] concreteDegRing M V.val ⦋n⦌ :=
+    (completions_commute_iso M R.property u (vertex_surjective R V ⦋n⦌)).choose
+  have hI : I.map (algebraMap S A) = Ideal.span {algebraMap S A PowerSeries.X} := by
+    rw [Ideal.map_span, Set.image_singleton]
+  let e' : AdicCompletion I A ≃ₗ[S]
+      AdicCompletion (Ideal.span {algebraMap S A PowerSeries.X}) A := by
+    rw [← hI]
+    exact AdicCompletion.mapAlgebraMapLinearEquiv I A A
+  exact e'.trans e.toLinearEquiv
+
+private def chartCompletionDegree (R : AlgB) (V : genSets R) (n : ℕ) :
+    (adamsComplexOfSet M R.obj V.val).X n ⟶
+      ((genIncl R ⋙ deformedPresentationRings M ⋙ alt S).obj V).X n :=
+  ModuleCat.ofHom ((chartCompletionDegreeEquiv M R V n).toLinearMap.comp
+    (AdicCompletion.of (Ideal.span {(PowerSeries.X : S)}) _))
+
+/-- Paper: Complete Theorem III.4.2.4.1 and Theorem III.4.2.4.2, pp. 321–323.
+The specified chart completion units of (III.4.2.4.3) commute with the alternating
+coface differential. This is the termwise coface compatibility of the two limits. -/
+private theorem deformedDeRham_chartCompletion_comm (R : AlgB) (V : genSets R)
+    (i j : ℕ) (hij : (ComplexShape.up ℕ).Rel i j) :
+    chartCompletionDegree M R V i ≫ ((genIncl R ⋙ deformedPresentationRings M ⋙ alt S).obj V).d i j =
+      (adamsComplexOfSet M R.obj V.val).d i j ≫ chartCompletionDegree M R V j := by
+  sorry
+
+/-- Paper: Complete Theorem III.4.2.4.2, p. 323. The specified chart completion units
+intertwine the actual generator-inclusion maps in every cochain degree. -/
+private theorem deformedDeRham_chartCompletion_substitution (R : AlgB) {V W : genSets R}
+    (i : V ⟶ W) (n : ℕ) :
+    (adamsComplexOfSetMap M (AlgHom.id (𝓞 H) R.obj)
+      (U := V.val) (V := W.val) (fun _ hu ↦ leOfHom i hu)).f n ≫
+        chartCompletionDegree M R W n =
+      chartCompletionDegree M R V n ≫
+        ((genIncl R ⋙ deformedPresentationRings M ⋙ alt S).map i).f n := by
+  sorry
+
+private def chartCompletionMap (R : AlgB) (V : genSets R) :
+    adamsComplexOfSet M R.obj V.val ⟶ (genIncl R ⋙ deformedPresentationRings M ⋙ alt S).obj V where
+  f := chartCompletionDegree M R V
+  comm' i j hij := deformedDeRham_chartCompletion_comm M R V i j hij
+
+private theorem chartCompletionMap_completes (R : AlgB) (V : genSets R) (n : ℕ) :
+    Completes (PowerSeries.X : S) ((chartCompletionMap M R V).f n) :=
+  ⟨chartCompletionDegreeEquiv M R V n, fun _ ↦ rfl⟩
+
+private theorem mixed_inclusion (R : AlgB) {V W : genSets R} (i : V ⟶ W) :
+    QuasiIso ((alt S).map ((genIncl R ⋙ deformedPresentationRings M).map i)) := by
+  let f := adamsComplexOfSetMap M (AlgHom.id (𝓞 H) R.obj)
+    (U := V.val) (V := W.val) (fun _ hu ↦ leOfHom i hu)
+  let k := (genIncl R ⋙ deformedPresentationRings M ⋙ alt S).map i
+  have hs : f ≫ chartCompletionMap M R W = chartCompletionMap M R V ≫ k := by
+    apply HomologicalComplex.hom_ext
+    intro n
+    exact deformedDeRham_chartCompletion_substitution M R i n
+  exact quasiIso_complete_square f k _ _ hs
+    (adamsComplex_inclusion_quasiIso M R V.val W.val V.property (leOfHom i)).1
+    (chartCompletionMap_completes M R V) (chartCompletionMap_completes M R W)
+    (regular_adams M R V) (regular_adams M R W)
+
+private def deformedAffineRings : AlgB ⥤ SimplexCategory ⥤ CommAlgCat.{0} S :=
+  affineExtension (deformedPresentationRings M)
+
+private theorem toAffine_quasiIso (P : DeformedPresentation (H := H)) :
+    QuasiIso ((RelativeAlgebra.cochains S).map
+      ((toAffine (deformedPresentationRings M)).app P)) :=
+  normalized_colimit_ι S (genIncl P.ring ⋙ deformedPresentationRings M)
+    (fun {_ _} i ↦ mixed_inclusion M P.ring i) ⟨P.generators, P.generates⟩
+
+attribute [local instance] smallSmoothB
+
+private def affineSpecFullyFaithful : (smoothSpecB (H := H)).leftOp.FullyFaithful := by
+  let U := ObjectProperty.lift (smoothBSchemes H) (specBFunctor H)
+    (fun R ↦ specBFunctor_smooth H R.unop)
+  let h : U.FullyFaithful := Functor.FullyFaithful.ofCompFaithful
+    (G := (smoothBSchemes H).ι) (specBFullyFaithful H)
+  exact h.ofIso (Functor.rightOpLeftOpIso U).symm
+
+private instance instAffineSpecFull : (smoothSpecB (H := H)).leftOp.Full :=
+  (affineSpecFullyFaithful (H := H)).full
+
+private instance instAffineSpecFaithful : (smoothSpecB (H := H)).leftOp.Faithful :=
+  (affineSpecFullyFaithful (H := H)).faithful
+
+private def deformedGlobalRings :
+    (smoothBSchemes H).FullSubcategoryᵒᵖ ⥤ SimplexCategory ⥤ CommAlgCat.{0} S :=
+  globalDiagram (smoothSpecB (H := H)).leftOp (unopUnop AlgB ⋙ deformedAffineRings M)
+
+private def affineToGlobal : deformedAffineRings M ⟶ smoothSpecB (H := H) ⋙ deformedGlobalRings M :=
+  Functor.whiskerLeft (opOp AlgB) (globalAugmentation (smoothSpecB (H := H)).leftOp
+    (unopUnop AlgB ⋙ deformedAffineRings M))
+
+private theorem affineToGlobal_quasiIso (R : AlgB) :
+    QuasiIso ((RelativeAlgebra.cochains S).map ((affineToGlobal M).app R)) :=
+  globalAugmentation_quasiIso (smoothSpecB (H := H)).leftOp
+    (unopUnop AlgB ⋙ deformedAffineRings M) (op (op R))
+
+/-- Paper: Complete Theorem III.4.2.4.2, p. 323. Étale descent of the mixed-completion
+bar complex gives a natural quasi-isomorphism from its underlying complex to sections
+of a global resolution that remains K-injective on each small étale site. -/
+private theorem deformedDeRham_global_resolution :
+    ∃ (I : SmoothBEtaleResolution H S)
+      (a : deformedGlobalRings M ⋙ RelativeAlgebra.functor S ⋙
+        ChainAlgebra.evaluation (CommRingCat.of S) ⋙
+        (moduleCatLift S).mapHomologicalComplex (.up ℤ) ⟶ smoothBEtaleSectionsComplex I),
+      ∀ X, QuasiIso (a.app (op X)) := by
+  sorry
+
+/-- Paper: Complete (III.4.2.4.4)–(III.4.2.4.5) and Theorem III.4.2.4.2,
+pp. 322–323. Evaluate the explicitly constructed bar algebra and compare its underlying
+object to the derived-completed sections of the deformation site. -/
+private theorem deformedDeRham_global_site_comparison (X : (smoothBSchemes H).FullSubcategory) :
+    Nonempty (((deformedGlobalRings M ⋙ RelativeAlgebra.functor S ⋙
+      ChainAlgebra.evaluation (CommRingCat.of S) ⋙
+      (moduleCatLift S).mapHomologicalComplex (.up ℤ) ⋙ DerivedCategory.Q).obj (op X)) ≅
+      deformedDeRham M X) := by
+  sorry
+
+private theorem deformedDeRham_model_exists : Nonempty (DeformedDeRhamAlgebraModel M) := by
+  obtain ⟨I, a, ha⟩ := deformedDeRham_global_resolution M
+  let u := toAffine (deformedPresentationRings M) ≫
+    Functor.whiskerLeft deformedPresentationRing (affineToGlobal M)
+  let b := Functor.whiskerRight u (RelativeAlgebra.functor S)
+  have : (RelativeAlgebra.weakEquivalences S).IsMultiplicative := by
+    rw [RelativeAlgebra.weakEquivalences]
+    infer_instance
+  refine ⟨{
+    G := deformedGlobalRings M ⋙ RelativeAlgebra.functor S
+    resolution := I
+    toResolution := a
+    toResolution_qi := ha
+    underlying := fun X ↦ (deformedDeRham_global_site_comparison M X).some
+    common := deformedPresentationAlgebra M
+    toConcrete := 𝟙 _
+    toGlobal := b
+    concrete_qi := fun _ ↦ (RelativeAlgebra.weakEquivalences S).id_mem _
+    global_qi := fun P ↦ ?_ }⟩
+  apply algebra_weak_of_normalized
+  change QuasiIso ((RelativeAlgebra.cochains S).map
+    (((toAffine (deformedPresentationRings M)).app P) ≫ (affineToGlobal M).app P.ring))
+  let f := (toAffine (deformedPresentationRings M)).app P
+  let k : (deformedPresentationRing ⋙ affineExtension (deformedPresentationRings M)).obj P ⟶
+      (smoothSpecB ⋙ deformedGlobalRings M).obj P.ring := (affineToGlobal M).app P.ring
+  have hk : QuasiIso ((RelativeAlgebra.cochains S).map k) := affineToGlobal_quasiIso M P.ring
+  exact (Functor.map_comp (RelativeAlgebra.cochains S) f k).symm ▸
+    quasiIso_comp _ _ (hφ := toAffine_quasiIso M P) (hφ' := hk)
+
+end Functoriality
+
 /-- Paper: Complete Theorem III.4.2.4.2, pp. 322–323. The global algebra and its natural
 comparison on presentations. This comparison intertwines the maps for every affine
 algebra homomorphism preserving the chosen generators. -/
@@ -910,7 +1428,207 @@ theorem deformedDeRham_functorial :
         (∀ P, W.map (G.toConcrete.app P) ≫
             L.map ((RelativeAlgebra.κ S).app ((deformedPresentationRings M).obj P)) ≫ (e P).hom =
           W.map (G.toGlobal.app P)) ∧
-        ∀ {P Q} (f : P ⟶ Q), C.map f ≫ (e Q).hom = (e P).hom ≫ A.map f := by sorry
+        ∀ {P Q} (f : P ⟶ Q), C.map f ≫ (e Q).hom = (e P).hom ≫ A.map f := by
+  obtain ⟨G⟩ := deformedDeRham_model_exists M
+  exact ⟨G, deformedDeRham_presentation_comparison M G⟩
+
+section SpecialFibreHelpers
+
+open CochainComplex DeformedDeRhamReduction CochainComplex.DerivedExtensionScalars
+
+section Resolution
+
+private theorem natural_sections (G : DeformedDeRhamAlgebraModel M) :
+    let specializedG := G.G ⋙ ChainAlgebra.evaluation (CommRingCat.of S) ⋙ DerivedCategory.Q ⋙
+      derivedBaseChangeFunctor (PowerSeries.constantCoeff (R := 𝓞 H)) ⋙
+      (moduleCatLift (𝓞 H)).mapDerivedCategory
+    let t : ULift.{1} S := ULift.up PowerSeries.X
+    let R := (ModuleCat.restrictScalars.{1} (uliftRingHom
+      (PowerSeries.C (R := 𝓞 H)))).mapDerivedCategory
+    Nonempty (specializedG ≅ smoothBEtaleSectionsComplex G.resolution ⋙
+      parameterCone t ⋙ DerivedCategory.Q ⋙ R) := by
+  intro specializedG t R
+  obtain ⟨a⟩ := natural_specialization (B := 𝓞 H)
+  let e := Functor.isoWhiskerLeft (G.G ⋙ ChainAlgebra.evaluation (CommRingCat.of S)) a
+  let b := Functor.whiskerRight G.toResolution (parameterCone t ⋙ DerivedCategory.Q)
+  have h (X) : IsIso (b.app X) := cone_inverts t _ (G.toResolution_qi X.unop)
+  have := NatIso.isIso_of_isIso_app b
+  exact ⟨e ≪≫ Functor.isoWhiskerRight (asIso b) R⟩
+
+end Resolution
+
+section GlobalCone
+
+local notation "coeff" => uliftRingHom (PowerSeries.C (R := 𝓞 H))
+
+attribute [local instance] instRestrictSmoothBEtaleZero
+
+private theorem flat_constants (R : Type) [CommRing R] [IsDedekindDomain R] :
+    (PowerSeries.C (R := R)).Flat := by
+  have : Module.IsTorsionFree R (PowerSeries R) :=
+    Module.isTorsionFree_iff_algebraMap_injective.mpr PowerSeries.C_injective
+  exact RingHom.flat_algebraMap_iff.mpr (inferInstance : Module.Flat R (PowerSeries R))
+
+private theorem flat_lift {R T : Type} [CommRing R] [CommRing T] (f : R →+* T)
+    (hf : f.Flat) : (uliftRingHom f).Flat := RingHom.Flat.ulift_iff.{1,1}.mpr hf
+
+private theorem flat_coeff : (coeff).Flat :=
+  flat_lift (PowerSeries.C (R := 𝓞 H)) (flat_constants (𝓞 H))
+
+private instance instRestrictionAdd (Λ : Type) [CommRing Λ]
+    (X : (smoothBSchemes H).FullSubcategory) : (restrictSmoothBEtale Λ X).Additive where
+  map_add := rfl
+
+private def reducedResolution (I : SmoothBEtaleResolution H S) :
+    SmoothBEtaleResolution H (𝓞 H) where
+  complex := ((restrictSheafCoefficients (smoothBEtaleTopology H)
+    (coeff)).mapHomologicalComplex (.up ℤ)).obj
+      (mappingCone ((ULift.up PowerSeries.X : ULift.{1} S) • 𝟙 I.complex))
+  injective := flat_restrict_injective (smoothBEtaleTopology H) (coeff) (flat_coeff (H := H)) _
+    (cone_injective I.injective ((ULift.up PowerSeries.X : ULift.{1} S) • 𝟙 I.complex))
+  injective_restrict X := by
+    let f := (ULift.up PowerSeries.X : ULift.{1} S) • 𝟙 I.complex
+    let U := restrictSmoothBEtale S X
+    let L := U.mapHomologicalComplex (.up ℤ)
+    have hi : CochainComplex.IsKInjective (L.obj (mappingCone f)) :=
+      (isKInjective_iff_of_iso (mappingCone.mapHomologicalComplexIso f U)).mpr
+        (cone_injective (I.injective_restrict X) (L.map f))
+    exact flat_restrict_injective X.obj.left.smallEtaleTopology (coeff) (flat_coeff (H := H)) _ hi
+
+-- Naturality in the additive functor, as in StacksFrontier UniformDerivedReduction.
+private instance eval_add (X : (smoothBSchemes H).FullSubcategoryᵒᵖ) :
+    (evalSmoothBEtale S X).Additive where
+  map_add := rfl
+
+private def coneResolution (I : SmoothBEtaleResolution H S) : SmoothBEtaleResolution H S where
+  complex := mappingCone ((ULift.up PowerSeries.X : ULift.{1} S) • 𝟙 I.complex)
+  injective := cone_injective I.injective _
+  injective_restrict X := by
+    let f := (ULift.up PowerSeries.X : ULift.{1} S) • 𝟙 I.complex
+    let U := restrictSmoothBEtale S X
+    exact (isKInjective_iff_of_iso (mappingCone.mapHomologicalComplexIso f U)).mpr
+      (cone_injective (I.injective_restrict X) ((U.mapHomologicalComplex (.up ℤ)).map f))
+
+private theorem sections_cone (I : SmoothBEtaleResolution H S) :
+    let t : ULift.{1} S := ULift.up PowerSeries.X
+    Nonempty (smoothBEtaleSectionsComplex (coneResolution I) ≅
+      smoothBEtaleSectionsComplex I ⋙ parameterCone t) := by
+  intro t
+  let f := t • 𝟙 I.complex
+  let E := evalSmoothBEtale (H := H) S
+  refine ⟨NatIso.ofComponents (fun X ↦ mappingCone.mapHomologicalComplexIso f (E X)) ?_⟩
+  intro X Y g
+  exact (mapHomologicalComplexIso_naturality
+    (evalSmoothBEtaleMap S g) f).symm
+
+private theorem specialized_resolution (G : DeformedDeRhamAlgebraModel M) :
+    Nonempty (G.G ⋙ ChainAlgebra.evaluation (CommRingCat.of S) ⋙ DerivedCategory.Q ⋙
+      derivedBaseChangeFunctor (PowerSeries.constantCoeff (R := 𝓞 H)) ⋙
+      (moduleCatLift (𝓞 H)).mapDerivedCategory ≅
+      smoothBEtaleSections (reducedResolution G.resolution)) := by
+  obtain ⟨a⟩ := natural_sections M G
+  obtain ⟨b⟩ := sections_cone G.resolution
+  let U := ModuleCat.restrictScalars.{1} (coeff)
+  let c₁ := Functor.isoWhiskerRight b.symm (DerivedCategory.Q ⋙ U.mapDerivedCategory)
+  let c₂ := Functor.isoWhiskerLeft (smoothBEtaleSectionsComplex
+    (coneResolution G.resolution)) U.mapDerivedCategoryFactors
+  exact ⟨a ≪≫ c₁ ≪≫ c₂⟩
+
+end GlobalCone
+
+section AffineReduction
+attribute [local instance] instRestrictSmoothBEtaleZero
+
+private def reducedG (G : DeformedDeRhamAlgebraModel M) :=
+  G.G ⋙ ChainAlgebra.evaluation (CommRingCat.of S) ⋙
+    (moduleCatLift S).mapHomologicalComplex (.up ℤ) ⋙ parameterCone (ULift.up PowerSeries.X : ULift.{1} S) ⋙
+      (ModuleCat.restrictScalars.{1} (uliftRingHom (PowerSeries.C (R := 𝓞 H)))).mapHomologicalComplex (.up ℤ)
+
+private theorem reduce_comparison (G : DeformedDeRhamAlgebraModel M) :
+    ∃ a : reducedG M G ⟶ smoothBEtaleSectionsComplex (reducedResolution G.resolution),
+      ∀ X, QuasiIso (a.app X) := by
+  obtain ⟨e⟩ := sections_cone G.resolution
+  let t : ULift.{1} S := ULift.up PowerSeries.X
+  let L := (ModuleCat.restrictScalars.{1} (uliftRingHom (PowerSeries.C (R := 𝓞 H)))).mapHomologicalComplex (.up ℤ)
+  let b := Functor.whiskerRight G.toResolution (parameterCone t) ≫ e.inv
+  refine ⟨Functor.whiskerRight b L, fun X ↦ ?_⟩
+  have h : QuasiIso ((parameterCone t).map (G.toResolution.app X)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mp
+      (cone_inverts t _ (G.toResolution_qi X.unop))
+  have hb : QuasiIso (b.app X) := quasiIso_comp ((parameterCone t).map (G.toResolution.app X)) (e.inv.app X) (hφ := h)
+  exact HomologicalComplex.quasiIso_map_of_preservesHomology (b.app X)
+    (ModuleCat.restrictScalars.{1} (uliftRingHom (PowerSeries.C (R := 𝓞 H))))
+
+private def affineG (G : DeformedDeRhamAlgebraModel M) (X : (smoothBSchemes H).FullSubcategory) :=
+  (Scheme.AffineEtale.Spec X.obj.left).op ⋙ (smoothBEtaleChart X).op ⋙ reducedG M G
+
+private theorem restricted_cone_of_affine (G : DeformedDeRhamAlgebraModel M)
+    (X : (smoothBSchemes H).FullSubcategory)
+    (I : CochainComplex (Sheaf X.obj.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H)))) ℤ)
+    (L : X.obj.left.AffineEtaleᵒᵖ ⥤ CochainComplex (ModuleCat.{1} (ULift.{1} (𝓞 H))) ℤ)
+    (a : L ⟶ affineG M G X) (b : L ⟶ affineSections X.obj.left I)
+    (ha : ∀ U, QuasiIso (a.app U)) (hb : ∀ U, QuasiIso (b.app U)) :
+    let res := (restrictSmoothBEtale (𝓞 H) X).mapHomologicalComplex (.up ℤ)
+    Nonempty (DerivedCategory.Q.obj (res.obj (reducedResolution G.resolution).complex) ≅
+      DerivedCategory.Q.obj I) := by
+  intro res
+  obtain ⟨u, hu⟩ := reduce_comparison M G
+  let T := (Scheme.AffineEtale.Spec X.obj.left).op ⋙ (smoothBEtaleChart X).op
+  let v : affineG M G X ⟶ affineSections X.obj.left
+      (res.obj (reducedResolution G.resolution).complex) := Functor.whiskerLeft T u
+  exact compare_affine X.obj.left (res.obj (reducedResolution G.resolution).complex) I L (a ≫ v) b
+    (fun U ↦ quasiIso_comp (a.app U) (v.app U) (hφ := ha U) (hφ' := hu (T.obj U))) hb
+
+end AffineReduction
+
+private theorem reduction_site (X : (smoothBSchemes H).FullSubcategory) :
+    let φ := PowerSeries.constantCoeff (R := 𝓞 H)
+    let D := (derivedExtensionScalarsGeneral.{1,1,1} (uliftRingHom φ)).functor
+    Nonempty (D.obj (deformedDeRham M X) ≅ D.obj (deformationSiteCohomology M X)) := by
+  intro φ D
+  rw [deformationSiteCohomology_def]
+  let K := deformationSiteSheafComplex M X (deformationStructureSheaf M X)
+  let t : ULift.{1} S := ULift.up PowerSeries.X
+  have hi : IsIso (D.map (DerivedCategory.Q.map (derivedElemCompletionMap t K))) :=
+    specialization_completion_general (uliftRingHom φ) t
+      (congrArg ULift.up PowerSeries.constantCoeff_X) K
+  exact ⟨(asIso (D.map (DerivedCategory.Q.map (derivedElemCompletionMap t K)))).symm⟩
+
+private theorem specializedG_objectwise (G : DeformedDeRhamAlgebraModel M)
+    (X : (smoothBSchemes H).FullSubcategory) :
+    let specializedG := G.G ⋙ ChainAlgebra.evaluation (CommRingCat.of S) ⋙ DerivedCategory.Q ⋙
+      derivedBaseChangeFunctor (PowerSeries.constantCoeff (R := 𝓞 H)) ⋙
+      (moduleCatLift (𝓞 H)).mapDerivedCategory
+    Nonempty (specializedG.obj (op X) ≅ ramifiedCrisCohomology M X.obj) := by
+  intro specializedG
+  let φ := PowerSeries.constantCoeff (R := 𝓞 H)
+  let D := (derivedExtensionScalarsGeneral.{1,1,1} (uliftRingHom φ)).functor
+  let K := (G.G ⋙ ChainAlgebra.evaluation (CommRingCat.of S)).obj (op X)
+  let A := etaleHypercohomology X ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M)
+  obtain ⟨eK⟩ := special_lift (B := 𝓞 H) (DerivedCategory.Q.obj K)
+  obtain ⟨eA⟩ := special_lift (B := 𝓞 H) A
+  obtain ⟨e₁⟩ := reduction_site M X
+  obtain ⟨e₂⟩ := deformationSite_comparison M X
+  obtain ⟨e₃⟩ := ramifiedCris_comparison M X
+  exact ⟨eK ≪≫ D.mapIso ((moduleCatLift S).mapDerivedCategoryFactors.app K ≪≫ G.underlying X) ≪≫
+    e₁ ≪≫ D.mapIso e₂ ≪≫ eA.symm ≪≫ e₃⟩
+
+/-- Paper: Complete Theorem III.4.2.4.2, p. 323. On the affine étale basis of a
+smooth X, compare the scalar-cone reduction of its algebra model with a complex
+representing the ramified crystalline derived pushforward. The comparison is a
+natural span of quasi-isomorphisms of complexes of sections. -/
+private theorem deformedDeRham_specialFibre_affine_span (G : DeformedDeRhamAlgebraModel M)
+    (X : (smoothBSchemes H).FullSubcategory) :
+    ∃ (I : CochainComplex (Sheaf X.obj.left.smallEtaleTopology
+        (ModuleCat.{1} (ULift.{1} (𝓞 H)))) ℤ)
+      (L : X.obj.left.AffineEtaleᵒᵖ ⥤ CochainComplex (ModuleCat.{1} (ULift.{1} (𝓞 H))) ℤ)
+      (a : L ⟶ affineG M G X) (b : L ⟶ affineSections X.obj.left I),
+      (∀ U, QuasiIso (a.app U)) ∧ (∀ U, QuasiIso (b.app U)) ∧
+        Nonempty (DerivedCategory.Q.obj I ≅ ramifiedCrisPushforward M
+          (ramifiedCrisStructureCrystal M X.obj).sheaf) := by
+  sorry
+
+end SpecialFibreHelpers
 
 /-- Paper: Complete Theorem III.4.2.4.2, p. 323. Specialization along the constant
 coefficient map compares the section functors for the crystalline calculation
@@ -933,7 +1651,21 @@ theorem deformedDeRham_specialFibre (G : DeformedDeRhamAlgebraModel M) :
         Nonempty (crisSections.obj (op X) ≅ ramifiedCrisCohomology M X.obj) ∧
         ∃ hp : HasProduct (fun r : ℕ ↦ tower.obj (op r)),
           letI := hp
-          Pretriangulated.IsDerivedLimit tower (DerivedCategory.Q.obj (res.obj Itower.complex)) := by sorry
+          Pretriangulated.IsDerivedLimit tower (DerivedCategory.Q.obj (res.obj Itower.complex)) := by
+  intro specializedG
+  let I := reducedResolution G.resolution
+  obtain ⟨a⟩ := specialized_resolution M G
+  refine ⟨I, I, ⟨a⟩, ⟨Iso.refl _⟩, ?_⟩
+  intro X C tower res
+  obtain ⟨J, L, p, q, hp, hq, ⟨e⟩⟩ := deformedDeRham_specialFibre_affine_span M G X
+  obtain ⟨u⟩ := restricted_cone_of_affine M G X J L p q hp hq
+  let v := u ≪≫ e
+  obtain ⟨e₀⟩ := specializedG_objectwise M G X
+  obtain ⟨hprod, J', hJ', _, ⟨eJ'⟩, _⟩ :=
+    ramifiedCris_embedding_hypercohomology M (Y := X) (𝟙 X.obj)
+      (isClosedImmersion_id X.obj.left) C
+  have := hprod
+  exact ⟨⟨v⟩, ⟨(a.app (op X)).symm ≪≫ e₀⟩, hprod, hJ'.of_isoObj (v ≪≫ eJ').symm⟩
 
 section RationalQDeRhamComparison
 

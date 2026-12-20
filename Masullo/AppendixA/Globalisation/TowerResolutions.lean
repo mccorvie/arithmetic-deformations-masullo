@@ -548,6 +548,405 @@ section Roof
 
 variable {X : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)} {I : Type 1}
 
+section ReductionModels
+
+open CochainComplex
+
+section
+variable {A : Type 1} [CommRing A]
+
+/-- The free module on the nonzero elements of a module, pointed at zero. -/
+private def tr338_generator (M : ModuleCat.{1} A) (x : M) :
+    (ModuleCat.free A).obj {y : M // y ≠ 0} := by
+  classical
+  exact if h : x ≠ 0 then ModuleCat.freeMk ⟨x, h⟩ else 0
+
+private theorem tr338_generator_zero (M : ModuleCat.{1} A) : tr338_generator M 0 = 0 := by
+  classical
+  simp only [tr338_generator, ne_self_iff_false, dite_false]
+
+private theorem tr338_generator_ne_zero (M : ModuleCat.{1} A) {x : M} (hx : x ≠ 0) :
+    tr338_generator M x = ModuleCat.freeMk ⟨x, hx⟩ := by
+  classical
+  simp only [tr338_generator, dite_eq_left hx]
+
+private def tr338_freeMap {M N : ModuleCat.{1} A} (g : M ⟶ N) :
+    (ModuleCat.free A).obj {y : M // y ≠ 0} ⟶ (ModuleCat.free A).obj {y : N // y ≠ 0} :=
+  ModuleCat.freeDesc (↾fun x ↦ tr338_generator N (g x.val))
+
+private theorem tr338_freeMap_generator {M N : ModuleCat.{1} A} (g : M ⟶ N) (x : M) :
+    tr338_freeMap g (tr338_generator M x) = tr338_generator N (g x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp only [tr338_generator_zero, map_zero]
+  · rw [tr338_generator_ne_zero M hx]
+    exact ModuleCat.freeDesc_apply (↾fun y : {y : M // y ≠ 0} ↦ tr338_generator N (g y.val)) ⟨x, hx⟩
+
+private def tr338_free : ModuleCat.{1} A ⥤ ModuleCat.{1} A where
+  obj M := (ModuleCat.free A).obj {y : M // y ≠ 0}
+  map := tr338_freeMap
+  map_id M := ModuleCat.free_hom_ext fun x ↦ by
+    rw [← tr338_generator_ne_zero M x.property, tr338_freeMap_generator]
+    rfl
+  map_comp {M N P} g k := ModuleCat.free_hom_ext fun x ↦ by
+    rw [← tr338_generator_ne_zero M x.property]
+    simp only [ModuleCat.comp_apply, tr338_freeMap_generator]
+
+private theorem tr338_freePreservesZero :
+    (tr338_free (A := A)).PreservesZeroMorphisms where
+  map_zero M N := ModuleCat.free_hom_ext fun x ↦ by
+    rw [← tr338_generator_ne_zero M x.property]
+    change tr338_freeMap (0 : M ⟶ N) _ = 0
+    rw [tr338_freeMap_generator]
+    change tr338_generator N 0 = 0
+    exact tr338_generator_zero N
+
+private def tr338_freeAug : tr338_free (A := A) ⟶ 𝟭 _ where
+  app M := ModuleCat.freeDesc (↾Subtype.val)
+  naturality M N g := ModuleCat.free_hom_ext fun x ↦ by
+    rw [← tr338_generator_ne_zero M x.property]
+    change (ModuleCat.freeDesc (↾Subtype.val)) (tr338_freeMap g (tr338_generator M x.val)) =
+      g ((ModuleCat.freeDesc (↾Subtype.val)) (tr338_generator M x.val))
+    rw [tr338_freeMap_generator, tr338_generator_ne_zero M x.property, ModuleCat.freeDesc_apply]
+    change (ModuleCat.freeDesc (↾Subtype.val)) (tr338_generator N (g x.val)) = g x.val
+    rcases eq_or_ne (g x.val) 0 with hx | hx
+    · rw [hx, tr338_generator_zero, map_zero]
+    · rw [tr338_generator_ne_zero N hx, ModuleCat.freeDesc_apply]
+      rfl
+
+private theorem tr338_freeAug_epi (M : ModuleCat.{1} A) : Epi (tr338_freeAug.app M) := by
+  apply (ModuleCat.epi_iff_surjective _).2
+  intro x
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨0, map_zero _⟩
+  · let y : {y : M // y ≠ 0} := ⟨x, hx⟩
+    exact ⟨ModuleCat.freeMk y, ModuleCat.freeDesc_apply (↾Subtype.val) y⟩
+
+private theorem tr338_free_regular {r : A} (hr : IsRegular r) (M : ModuleCat.{1} A) :
+    Mono (r • 𝟙 (tr338_free.obj M)) := by
+  refine (ModuleCat.mono_iff_injective _).2 ?_
+  intro x y hxy
+  apply Finsupp.ext
+  intro i
+  exact hr.left (congrArg (fun v : {x : M // x ≠ 0} →₀ A ↦ v i) hxy)
+
+end
+
+section
+variable {B : Type 1} [Category.{0} B] (J : GrothendieckTopology B)
+
+private theorem tr338_sheafify_scalar (r : ShU) (P : Bᵒᵖ ⥤ ModuleCat.{1} ShU) :
+    (presheafToSheaf J (ModuleCat.{1} ShU)).map (r • 𝟙 P) = r • 𝟙 ((presheafToSheaf J (ModuleCat.{1} ShU)).obj P) := by
+  let F := presheafToSheaf J (ModuleCat.{1} ShU)
+  apply ((sheafificationAdjunction J (ModuleCat.{1} ShU)).homEquiv P (F.obj P)).injective
+  simp only [Adjunction.homEquiv_unit]
+  change toSheafify J P ≫ (F.map (r • 𝟙 P)).hom = toSheafify J P ≫ (r • 𝟙 (F.obj P)).hom
+  rw [← toSheafify_naturality J (r • 𝟙 P)]
+  change (r • 𝟙 P) ≫ toSheafify J P = toSheafify J P ≫ (r • 𝟙 (F.obj P).obj)
+  simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp]
+  exact (Category.comp_id _).symm
+
+
+/-- Resolve a complex by the cone of the kernel of its pointed free cover. -/
+private theorem tr338_regular_replacement {r : ShU} (hr : IsRegular r)
+    (M : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ) :
+    ∃ (P : (CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ)) (p : P ⟶ M), QuasiIso p ∧ ∀ i, Mono (r • 𝟙 (P.X i)) := by
+  let F := presheafToSheaf J (ModuleCat.{1} ShU)
+  let U := sheafToPresheaf J (ModuleCat.{1} ShU)
+  let G := (Functor.whiskeringRight Bᵒᵖ _ _).obj (tr338_free (A := ShU))
+  let := tr338_freePreservesZero (A := ShU)
+  have : G.PreservesZeroMorphisms := ⟨fun P Q ↦ NatTrans.ext (funext fun V ↦ by
+    exact (tr338_free (A := ShU)).map_zero (P.obj V) (Q.obj V))⟩
+  let a : G ⟶ 𝟭 _ :=
+    (Functor.whiskeringRight Bᵒᵖ _ _).map tr338_freeAug
+  let L := ((U ⋙ G ⋙ F).mapHomologicalComplex (.up ℤ)).obj M
+  let g : L ⟶ M := (NatTrans.mapHomologicalComplex
+    (Functor.whiskerLeft U (Functor.whiskerRight a F) ≫
+      (sheafificationAdjunction J (ModuleCat.{1} ShU)).counit) (.up ℤ)).app M
+  have hg (i : ℤ) : Epi (g.f i) := by
+    let e := a.app (M.X i).obj
+    have h (V : Bᵒᵖ) : Epi (e.app V) := tr338_freeAug_epi _
+    have : Epi e := NatTrans.epi_of_epi_app e
+    change Epi (F.map e ≫ (sheafificationAdjunction J _).counit.app (M.X i))
+    have : F.PreservesEpimorphisms :=
+      Functor.preservesEpimorphisms_of_adjunction (sheafificationAdjunction J (ModuleCat.{1} ShU))
+    have : IsIso ((sheafificationAdjunction J (ModuleCat.{1} ShU)).counit.app (M.X i)) :=
+      NatIso.isIso_app_of_isIso _ _
+    have : Epi (F.map e) := F.map_epi e
+    infer_instance
+  have : Epi g := HomologicalComplex.epi_of_epi_f g hg
+  have hL (i : ℤ) : Mono (r • 𝟙 (L.X i)) := by
+    let Q := G.obj (M.X i).obj
+    have h (V : Bᵒᵖ) : Mono ((r • 𝟙 Q).app V) := tr338_free_regular hr _
+    have : Mono (r • 𝟙 Q) := NatTrans.mono_of_mono_app _
+    change Mono (r • 𝟙 (F.obj Q))
+    rw [← tr338_sheafify_scalar J]
+    infer_instance
+  let k := kernel.ι g
+  let T := ShortComplex.mk k g (kernel.condition g)
+  have hT : T.ShortExact :=
+    ⟨T.exact_of_f_is_kernel (kernelIsKernel g)⟩
+  refine ⟨mappingCone k, mappingCone.descShortComplex T,
+    mappingCone.quasiIso_descShortComplex hT, ?_⟩
+  have hk (i : ℤ) : Mono (r • 𝟙 ((kernel g).X i)) := by
+    have : Mono (k.f i) := (HomologicalComplex.eval (Sheaf J (ModuleCat.{1} ShU)) (.up ℤ) i).map_mono k
+    have := hL i
+    have he : (r • 𝟙 ((kernel g).X i)) ≫ k.f i = k.f i ≫ (r • 𝟙 (L.X i)) := by
+      simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
+    have : Mono ((r • 𝟙 ((kernel g).X i)) ≫ k.f i) := he ▸ inferInstance
+    exact mono_of_mono _ (k.f i)
+  intro i
+  refine ⟨fun {Z} x y hxy ↦ mappingCone.ext_to k i (i + 1) rfl ?_ ?_⟩
+  · let f := (mappingCone.fst k).val.v i (i + 1) rfl
+    have := hk (i + 1)
+    apply (cancel_mono (r • 𝟙 ((kernel g).X (i + 1)))).1
+    simpa only [Category.assoc, Linear.comp_smul, Linear.smul_comp, Category.comp_id,
+      Category.id_comp] using congrArg (fun z ↦ z ≫ f) hxy
+  · let f := (mappingCone.snd k).v i i (add_zero i)
+    have := hL i
+    apply (cancel_mono (r • 𝟙 (L.X i))).1
+    simpa only [Category.assoc, Linear.comp_smul, Linear.smul_comp, Category.comp_id,
+      Category.id_comp] using congrArg (fun z ↦ z ≫ f) hxy
+
+end
+
+section
+variable {B : Type 1} [Category.{0} B] (J : GrothendieckTopology B)
+
+private theorem tr338_liftHat_exact [HasSheafify J (ModuleCat.{0} Sh)]
+    [J.WEqualsLocallyBijective (ModuleCat.{0} Sh)]
+    [J.HasSheafCompose (forget (ModuleCat.{0} Sh))] :
+    letI := hatCompose J
+    letI := hatAdditive J
+    (sheafCompose J liftHat).PreservesHomology := by
+  let := hatCompose J
+  let := hatAdditive J
+  let F := sheafCompose J liftHat
+  have : PreservesFiniteLimits liftHat := by
+    let e : ShU ≃+* Sh := ULift.ringEquiv
+    have : (ModuleCat.restrictScalars.{1} e.toRingHom).IsEquivalence :=
+      ModuleCat.restrictScalars_isEquivalence_of_ringEquiv e
+    exact inferInstanceAs (PreservesFiniteLimits
+      (ModuleCat.uliftFunctor.{1,0} Sh ⋙ ModuleCat.restrictScalars.{1} e.toRingHom))
+  have : PreservesFiniteLimits F := by
+    constructor
+    intro D _ _
+    let U := sheafToPresheaf J (ModuleCat.{1} ShU)
+    have : PreservesLimitsOfShape D (F ⋙ U) :=
+      inferInstanceAs (PreservesLimitsOfShape D (sheafToPresheaf J (ModuleCat.{0} Sh) ⋙
+        (Functor.whiskeringRight Bᵒᵖ _ _).obj liftHat))
+    exact preservesLimitsOfShape_of_reflects_of_preserves F U
+  have : PreservesFiniteColimits F := by
+    apply (Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi F).2
+    intro T hT
+    refine ⟨(T.map F).exact_of_f_is_kernel (KernelFork.mapIsLimit _ hT.fIsKernel F), ?_⟩
+    have : Epi T.g := hT.epi_g
+    have hl := (Sheaf.isLocallySurjective_iff_epi' (ModuleCat.{0} Sh) T.g).2 inferInstance
+    have hs : Sheaf.IsLocallySurjective (F.map T.g) := by
+      constructor
+      intro U x
+      refine J.superset_covering ?_ (hl.imageSieve_mem (ULift.down x))
+      intro V u hu
+      obtain ⟨y, hy⟩ := hu
+      exact ⟨ULift.up y, congrArg ULift.up hy⟩
+    exact Sheaf.epi_of_isLocallySurjective _
+  exact Functor.preservesHomologyOfExact F
+
+end
+
+section
+variable {X : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)}
+
+private theorem tr338_h_regular : IsRegular hShU := by
+  obtain ⟨e, he⟩ := Masullo.ADI.completion_base
+  let e' : ShU ≃+* PowerSeries ℤ := (ULift.ringEquiv (R := Sh)).trans e
+  have h : e' hShU = PowerSeries.X := he
+  have hi : Function.Injective (fun x : ShU ↦ hShU * x) := by
+    intro x y hxy
+    apply e'.injective
+    have hxy' := congrArg e' hxy
+    rw [map_mul, map_mul, h] at hxy'
+    exact mul_left_cancel₀ PowerSeries.X_ne_zero hxy'
+  exact ⟨hi, fun x y hxy ↦ hi (by simpa only [mul_comm] using hxy)⟩
+
+private theorem tr338_lift_fibre_connective (M : GlobalModel f) :
+    (mappingCone (hShU • 𝟙 ((hatCx _).obj M.I))).IsGE 0 := by
+  let J₀ := (Masullo.ADI.EtaleSite.thickening f 0).smallEtaleTopology
+  obtain ⟨Ω, t, ht, ⟨e⟩⟩ := M.fibre
+  let := hatCompose J₀
+  let := hatAdditive J₀
+  let F := sheafCompose J₀ liftHat
+  have : F.PreservesHomology := tr338_liftHat_exact J₀
+  have : PreservesFiniteLimits F := Functor.preservesFiniteLimits_of_preservesHomology F
+  have : PreservesFiniteColimits F := Functor.preservesFiniteColimits_of_preservesHomology F
+  let G := F.mapHomologicalComplex (.up ℤ)
+  have eq : G.map t = hShU • 𝟙 (G.obj M.I) := by
+    apply HomologicalComplex.hom_ext
+    intro i
+    apply Sheaf.hom_ext
+    apply NatTrans.ext
+    funext V
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    exact congrArg ULift.up (ht i V.unop x.down)
+  let eF := (F.mapDerivedCategoryFactors.app (mappingCone t)).symm ≪≫
+    F.mapDerivedCategory.mapIso e ≪≫
+    F.mapDerivedCategoryFactors.app (Ω.complex.extend ComplexShape.embeddingUpNat)
+  let eCone := mappingCone.mapHomologicalComplexIso t F
+  let A := Ω.complex.extend ComplexShape.embeddingUpNat
+  have hg : CochainComplex.IsStrictlyGE (G.obj A) 0 :=
+    (CochainComplex.isStrictlyGE_iff (G.obj A) 0).2
+      (fun i hi ↦ F.map_isZero (CochainComplex.isZero_of_isStrictlyGE A 0 i hi))
+  have : (DerivedCategory.Q.obj (G.obj A)).IsGE 0 := inferInstance
+  let eC : DerivedCategory.Q.obj (G.obj A) ≅ DerivedCategory.Q.obj (mappingCone (G.map t)) :=
+    eF.symm ≪≫ DerivedCategory.Q.mapIso eCone
+  have hC : (DerivedCategory.Q.obj (mappingCone (G.map t))).IsGE 0 :=
+    DerivedCategory.TStructure.t.isGE_of_iso eC 0
+  have hd := (DerivedCategory.isGE_Q_obj_iff _ _).1 hC
+  rw [eq] at hd
+  exact hd
+
+end
+
+section
+variable {B : Type 1} [Category.{0} B] {J : GrothendieckTopology B}
+
+private theorem tr338_cone_powers_connective (K : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ)
+    (hK : (mappingCone (hShU • 𝟙 K)).IsGE 0) (n : ℕ) :
+    (mappingCone (hShU ^ (n + 1) • 𝟙 K)).IsGE 0 := by
+  induction n with
+  | zero => simpa only [Nat.zero_add, pow_one] using hK
+  | succ n ih =>
+    let v := hShU • 𝟙 K
+    let u := hShU ^ (n + 1) • 𝟙 K
+    let w := hShU ^ (n + 1 + 1) • 𝟙 K
+    have h : u ≫ v = w := by
+      simp only [u, v, w, Linear.smul_comp, Category.id_comp, smul_smul, pow_succ hShU (n + 1)]
+    let Q := DerivedCategory.Q (C := Sheaf J (ModuleCat.{1} ShU))
+    have hcomp : Q.map u ≫ Q.map v = Q.map w :=
+      (Q.map_comp u v).symm.trans (congrArg Q.map h)
+    let H := Triangulated.someOctahedron hcomp
+      (DerivedCategory.mappingCone_triangle_distinguished u)
+      (DerivedCategory.mappingCone_triangle_distinguished v)
+      (DerivedCategory.mappingCone_triangle_distinguished w)
+    apply (DerivedCategory.isGE_Q_obj_iff _ _).1
+    exact DerivedCategory.TStructure.t.isGE₂ _ H.mem 0
+      ((DerivedCategory.isGE_Q_obj_iff _ _).2 ih) ((DerivedCategory.isGE_Q_obj_iff _ _).2 hK)
+
+private theorem tr338_cone_quasiIso_connective
+    {P K : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ}
+    (p : P ⟶ K) [QuasiIso p] {r : ShU}
+    (hK : (mappingCone (r • 𝟙 K)).IsGE 0) :
+    (mappingCone (r • 𝟙 P)).IsGE 0 := by
+  let Q := DerivedCategory.Q (C := Sheaf J (ModuleCat.{1} ShU))
+  have h : (r • 𝟙 P) ≫ p = p ≫ (r • 𝟙 K) := by
+    simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
+  let ep := asIso (Q.map p)
+  let e : Q.obj (mappingCone (r • 𝟙 P)) ≅ Q.obj (mappingCone (r • 𝟙 K)) :=
+    Pretriangulated.Triangle.π₃.mapIso (Pretriangulated.isoTriangleOfIso₁₂ _ _
+    (DerivedCategory.mappingCone_triangle_distinguished (r • 𝟙 P))
+    (DerivedCategory.mappingCone_triangle_distinguished (r • 𝟙 K)) ep ep
+    ((Q.map_comp _ _).symm.trans ((congrArg Q.map h).trans (Q.map_comp _ _))))
+  have : (Q.obj (mappingCone (r • 𝟙 K))).IsGE 0 := (DerivedCategory.isGE_Q_obj_iff _ _).2 hK
+  exact (DerivedCategory.isGE_Q_obj_iff _ _).1 (DerivedCategory.TStructure.t.isGE_of_iso e.symm 0)
+
+end
+
+section
+variable {B : Type 1} [Category.{0} B] {J : GrothendieckTopology B}
+
+private theorem tr338_mono_pow {V : Type*} [Category* V] [Preadditive V]
+    [Linear ShU V] (X : V) (n : ℕ) [Mono (hShU • 𝟙 X)] :
+    Mono (hShU ^ n • 𝟙 X) := by
+  induction n with
+  | zero => rw [pow_zero, one_smul]; infer_instance
+  | succ n ih =>
+    rw [show hShU ^ (n + 1) • 𝟙 X = (hShU ^ n • 𝟙 X) ≫ (hShU • 𝟙 X) by
+      rw [Linear.smul_comp, Category.id_comp, smul_smul, pow_succ]]
+    infer_instance
+
+private theorem tr338_cokernel_killed {V : Type*} [Category* V] [Preadditive V]
+    [Linear ShU V] (X : V) (r : ShU) [HasCokernel (r • 𝟙 X)] :
+    r • 𝟙 (cokernel (r • 𝟙 X)) = 0 := by
+  let p := cokernel.π (r • 𝟙 X)
+  apply (cancel_epi p).1
+  calc
+    p ≫ (r • 𝟙 _) = (r • 𝟙 X) ≫ p := by
+      simp only [Linear.comp_smul, Linear.smul_comp, Category.comp_id, Category.id_comp]
+    _ = p ≫ 0 := (cokernel.condition _).trans comp_zero.symm
+
+private theorem tr338_pow_quotients (P : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ)
+    (hp : ∀ i, Mono (hShU • 𝟙 (P.X i)))
+    (hconn : ∀ n : ℕ, (mappingCone (hShU ^ (n + 1) • 𝟙 P)).IsGE 0)
+    {K : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ} (p : P ⟶ K) (hq : QuasiIso p) :
+    ∃ C, RepresentsRed J K C := by
+  let u (n : ℕ) : P ⟶ P := hShU ^ (n + 1) • 𝟙 P
+  let t (n : ℕ) : P ⟶ cokernel (u n) := cokernel.π (u n)
+  have hw (n : ℕ) : u n ≫ t n = 0 := cokernel.condition _
+  let sq (n : ℕ) := ShortComplex.mk (u n) (t n) (hw n)
+  have hs (n : ℕ) : (sq n).ShortExact := by
+    have : Mono (u n) := HomologicalComplex.mono_of_mono_f _ fun i ↦
+      have := hp i
+      tr338_mono_pow (P.X i) (n + 1)
+    have : Epi (t n) := inferInstanceAs (Epi (cokernel.π (u n)))
+    exact ⟨(sq n).exact_of_g_is_cokernel (cokernelIsCokernel _)⟩
+  have hD (n : ℕ) : (cokernel (u n)).IsGE 0 := by
+    have := mappingCone.quasiIso_descShortComplex (hs n)
+    exact (DerivedCategory.isGE_Q_obj_iff _ _).1
+      (DerivedCategory.TStructure.t.isGE_of_iso
+        (asIso (DerivedCategory.Q.map (mappingCone.descShortComplex (sq n)))) 0)
+  have hdvd {m n : ℕ} (hmn : m ≤ n) : u n ≫ t m = 0 := by
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hmn
+    rw [hd]
+    change (hShU ^ (m + d + 1) • 𝟙 P) ≫ t m = 0
+    rw [show m + d + 1 = d + (m + 1) by omega, pow_add, mul_smul, Linear.smul_comp, hw, smul_zero]
+  let D : ℕᵒᵖ ⥤ (CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ) :=
+    { obj n := cokernel (u n.unop)
+      map g := cokernel.desc _ _ (hdvd (leOfHom g.unop))
+      map_id n := by
+        apply (cancel_epi (cokernel.π _)).1
+        rw [cokernel.π_desc, Category.comp_id]
+      map_comp g g' := by
+        apply (cancel_epi (cokernel.π _)).1
+        simp only [t, cokernel.π_desc, cokernel.π_desc_assoc] }
+  let π : (Functor.const ℕᵒᵖ).obj P ⟶ D :=
+    { app n := t n.unop
+      naturality _ _ g := (Category.id_comp _).trans (cokernel.π_desc _ _ _).symm }
+  have hk (n : ℕ) : hShU ^ (n + 1) • 𝟙 (D.obj (op n)) = 0 := tr338_cokernel_killed P _
+  have hkill : IsKilledTower J D := fun n i ↦ congrArg (fun g ↦ g.f i) (hk n)
+  let E := ComplexShape.embeddingUpNat.extendFunctor (Sheaf J (ModuleCat.{1} ShU))
+  let C := D ⋙ ComplexShape.embeddingUpNat.truncGE'Functor (Sheaf J (ModuleCat.{1} ShU))
+  let τ : D ⟶ C ⋙ E :=
+    (D.leftUnitor.inv ≫ Functor.whiskerLeft D
+      (ComplexShape.embeddingUpNat.πTruncGENatTrans (Sheaf J (ModuleCat.{1} ShU)))) ≫
+        (Functor.associator D (ComplexShape.embeddingUpNat.truncGE'Functor (Sheaf J (ModuleCat.{1} ShU))) E).inv
+  have hτ (n : ℕᵒᵖ) : QuasiIso (τ.app n) := by
+    change QuasiIso (HomologicalComplex.πTruncGE (D.obj n) ComplexShape.embeddingUpNat)
+    rw [HomologicalComplex.quasiIso_πTruncGE_iff_isSupported]
+    rw [← ComplexShape.embeddingUpIntGE_zero]
+    exact hD n.unop
+  have hτepi (n : ℕᵒᵖ) : Epi (τ.app n) := by
+    change Epi (HomologicalComplex.πTruncGE (D.obj n) ComplexShape.embeddingUpNat)
+    infer_instance
+  have hc : IsKilledTower J (C ⋙ E) := by
+    intro n i
+    have := hτepi (op n)
+    have hz : hShU ^ (n + 1) • 𝟙 ((C ⋙ E).obj (op n)) = 0 := by
+      apply (cancel_epi (τ.app (op n))).1
+      rw [Linear.comp_smul, Category.comp_id, comp_zero,
+        ← Category.id_comp (τ.app (op n)), ← Linear.smul_comp, hk, zero_comp]
+    exact congrArg (fun g ↦ g.f i) hz
+  let e : (⟨D, hkill⟩ : (IsKilledTower J).FullSubcategory) ⟶ ⟨C ⋙ E, hc⟩ :=
+    ObjectProperty.homMk τ
+  have hi : (killedQis J) e := hτ
+  have := Localization.inverts (killedQis J).Q (killedQis J) e hi
+  exact ⟨C, hc, P, p, ⟨D, hkill⟩, π, hq, hp,
+    fun n ↦ ⟨hw n, ⟨cokernelIsCokernel _⟩⟩, ⟨(asIso ((killedQis J).Q.map e)).symm⟩⟩
+
+end
+
+end ReductionModels
+
 /-- Paper: Complete Definition A.5.8.5, p. 550, `def:i46-tower-roof`, ADI TeX lines 4880–4887 ("Choose a tower of
 nonnegative cochain complexes `C_m` of sheaves of `A_m`-modules on `(X₀)_ét`, whose transition maps
 commute on cochains and which represents the tower `𝒦_X ⊗^L_A A_m`. For example, tensor a K-flat
@@ -556,7 +955,12 @@ at each level."). For `X` smooth over `S` such a tower exists: a killed tower `C
 derived reductions of `𝒦_X` (`RepresentsRed`). -/
 theorem exists_reductionTower (_hf : Smooth f) (M : GlobalModel f) :
     ∃ C, RepresentsRed (EtaleSite.thickening f 0).smallEtaleTopology ((hatCx _).obj M.I) C := by
-  sorry
+  let J := (EtaleSite.thickening f 0).smallEtaleTopology
+  let K := (hatCx J).obj M.I
+  obtain ⟨P, p, hp, hP⟩ := tr338_regular_replacement J tr338_h_regular K
+  have hK := tr338_lift_fibre_connective M
+  exact tr338_pow_quotients P hP
+    (fun n ↦ tr338_cone_quasiIso_connective p (tr338_cone_powers_connective K hK n)) p hp
 
 /-- Paper: Complete Definition A.5.8.5, p. 550, display (ADI 5.8.6), ADI TeX lines 4880–4887. A roof
 `C_m|_{U₀} → I_{U,m} ← L_{U,m}` of towers of nonnegative cochain complexes of sheaves of
@@ -600,6 +1004,561 @@ killed towers (5.8.6): `Q(b) = e ≫ Q(a)`. -/
         Q.map (Y := ⟨R.I ⋙ E, hi⟩) (ObjectProperty.homMk (Functor.whiskerRight R.b E)) =
           e.hom ≫ Q.map (ObjectProperty.homMk (Functor.whiskerRight R.a E))
 
+section ChartRestrictionForRoofs
+
+open CategoryTheory.Category
+
+variable {X : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of (Polynomial ℤ))} {I : Type 1}
+
+private theorem w356_11_smallEtale_cover {Y : Scheme.{0}} (W : Y.Etale) (R : Sieve W) :
+    R ∈ Y.smallEtaleTopology W ↔
+      ∀ x : W.left, ∃ (Z : Y.Etale) (g : Z ⟶ W) (z : Z.left),
+        R g ∧ Etale g.left ∧ g.left z = x := by
+  have : MorphismProperty.IsStableUnderComposition @Etale :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have e : Y.smallEtaleTopology = Y.smallEtalePretopology.toGrothendieck :=
+    Scheme.smallGrothendieckTopology_eq_toGrothendieck_smallPretopology Y le_rfl
+  rw [e]
+  exact Scheme.mem_toGrothendieck_smallPretopology W R
+
+private theorem w356_11_slice_cocontinuous (c : FlagChart f I) :
+    c.slice.IsCocontinuous (fibreSpec c.R).smallEtaleTopology
+      (Masullo.ADI.EtaleSite.thickening f 0).smallEtaleTopology := by
+  constructor
+  intro W R hR
+  rw [w356_11_smallEtale_cover] at hR ⊢
+  intro x
+  obtain ⟨Z, g, z, hg, hge, hz⟩ := hR x
+  let gl : Z.left ⟶ W.left := g.left
+  have : Etale gl := hge
+  have : Etale W.hom := W.prop
+  have : Etale (gl ≫ W.hom) := inferInstance
+  let Z' : (fibreSpec c.R).Etale := Scheme.Etale.mk (gl ≫ W.hom)
+  let g' : Z' ⟶ W := MorphismProperty.Over.homMk gl rfl trivial
+  have hw : g.left ≫ (W.hom ≫ c.toSpecial) = Z.hom := CategoryTheory.Over.w g.hom
+  let e : c.slice.obj Z' ⟶ Z :=
+    MorphismProperty.Over.homMk (𝟙 _)
+      ((id_comp _).trans (hw.symm.trans (assoc _ _ _).symm)) trivial
+  have he : c.slice.map g' = e ≫ g := MorphismProperty.Over.Hom.ext (id_comp _).symm
+  refine ⟨Z', g', z, ?_, hge, hz⟩
+  show R (c.slice.map g')
+  rw [he]
+  exact R.downward_closed hg e
+
+private theorem w356_11_chartRestrict_exact (c : FlagChart f I) :
+    letI := chartRestrict_additive c
+    (chartRestrict c).PreservesHomology := by
+  let U := fibreSpec c.R
+  let Y := Masullo.ADI.EtaleSite.thickening f 0
+  let F := Scheme.AffineEtale.Spec U ⋙ c.slice
+  let J := Scheme.AffineEtale.topology U
+  let K := Y.smallEtaleTopology
+  have := chartRestrict_additive c
+  have : F.IsContinuous J K := chartRestrict_isContinuous c
+  have : (Scheme.AffineEtale.Spec U).IsCocontinuous J U.smallEtaleTopology := inferInstance
+  have := w356_11_slice_cocontinuous c
+  have : F.IsCocontinuous J K := isCocontinuous_comp _ _ _ U.smallEtaleTopology
+  have : ∀ G : U.AffineEtaleᵒᵖ ⥤ ModuleCat.{1} ShU, F.op.HasPointwiseRightKanExtension G := by
+    intro G
+    have : HasLimitsOfSize.{0, 1} (ModuleCat.{1} ShU) := hasLimitsOfSizeShrink.{0, 1, 1, 1} _
+    infer_instance
+  have : (chartRestrict c).IsLeftAdjoint :=
+    (F.sheafAdjunctionCocontinuous (ModuleCat.{1} ShU) J K).isLeftAdjoint
+  have : (chartRestrict c).IsRightAdjoint :=
+    inferInstanceAs ((F.sheafPushforwardContinuous (ModuleCat.{1} ShU) J K).IsRightAdjoint)
+  infer_instance
+
+end ChartRestrictionForRoofs
+
+section ReductionTowerMaps
+
+open CategoryTheory.Category
+
+variable {V : Type*} [Category* V] [Abelian V] [Linear ShU V]
+
+private theorem w356_11_quotientShortExact
+    {X : CochainComplex V ℤ} (r : ShU) (hor : ∀ i, Mono (r • 𝟙 (X.X i)))
+    {Y : CochainComplex V ℤ} (g : X ⟶ Y) (w : (r • 𝟙 X) ≫ g = 0)
+    (hg : IsColimit (CokernelCofork.ofπ g w)) :
+    (ShortComplex.mk (r • 𝟙 X) g w).ShortExact := by
+  have : Mono (r • 𝟙 X) := HomologicalComplex.mono_of_mono_f _ hor
+  have : Epi g := Cofork.IsColimit.epi hg
+  exact ⟨ShortComplex.exact_of_g_is_cokernel _ hg⟩
+
+/-- A quasi-isomorphism between complexes regular for a scalar induces a
+quasi-isomorphism between their termwise quotients by that scalar. -/
+private theorem w356_11_quotientQuasiIso
+    {X Y D E : CochainComplex V ℤ} (r : ShU)
+    (hx : ∀ i, Mono (r • 𝟙 (X.X i))) (hy : ∀ i, Mono (r • 𝟙 (Y.X i)))
+    (q : X ⟶ Y) (hq : QuasiIso q)
+    (p : X ⟶ D) (p' : Y ⟶ E)
+    (wp : (r • 𝟙 X) ≫ p = 0) (wp' : (r • 𝟙 Y) ≫ p' = 0)
+    (hp : IsColimit (CokernelCofork.ofπ p wp)) (hp' : IsColimit (CokernelCofork.ofπ p' wp'))
+    (f : D ⟶ E) (hf : p ≫ f = q ≫ p') :
+    QuasiIso f := by
+  let a : ShortComplex.mk (r • 𝟙 X) p wp ⟶ ShortComplex.mk (r • 𝟙 Y) p' wp' :=
+    { τ₁ := q
+      τ₂ := q
+      τ₃ := f
+      comm₁₂ := by
+        change q ≫ _ = _ ≫ q
+        rw [Linear.smul_comp, Linear.comp_smul, id_comp, comp_id]
+      comm₂₃ := hf.symm }
+  exact HomologicalComplex.HomologySequence.quasiIso_τ₃ a
+    (w356_11_quotientShortExact r hx p wp hp) (w356_11_quotientShortExact r hy p' wp' hp') hq hq
+
+/-- A map between two parent complexes induces a single map on the inverse
+systems of scalar quotients. -/
+private theorem w356_11_quotientTowerMap
+    {X Y : CochainComplex V ℤ} {D E : ℕᵒᵖ ⥤ CochainComplex V ℤ}
+    (p : (Functor.const ℕᵒᵖ).obj X ⟶ D) (p' : (Functor.const ℕᵒᵖ).obj Y ⟶ E)
+    (q : X ⟶ Y) (hq : QuasiIso q)
+    (r : ℕᵒᵖ → ShU)
+    (hx : ∀ n i, Mono (r n • 𝟙 (X.X i))) (hy : ∀ n i, Mono (r n • 𝟙 (Y.X i)))
+    (wp : ∀ n, (r n • 𝟙 X) ≫ p.app n = 0) (wp' : ∀ n, (r n • 𝟙 Y) ≫ p'.app n = 0)
+    (hp : ∀ n, IsColimit (CokernelCofork.ofπ (p.app n) (wp n)))
+    (hp' : ∀ n, IsColimit (CokernelCofork.ofπ (p'.app n) (wp' n))) :
+    ∃ f : D ⟶ E, ∀ n, QuasiIso (f.app n) := by
+  have hw (n : ℕᵒᵖ) : (r n • 𝟙 X) ≫ (q ≫ p'.app n) = 0 := by
+    have h : (r n • 𝟙 X) ≫ q = q ≫ (r n • 𝟙 Y) := by
+      rw [Linear.smul_comp, Linear.comp_smul, id_comp, comp_id]
+    rw [← assoc, h, assoc, wp', comp_zero]
+  let f (n : ℕᵒᵖ) := CokernelCofork.IsColimit.desc' (hp n) (q ≫ p'.app n) (hw n)
+  have hf (n : ℕᵒᵖ) : p.app n ≫ (f n).val = q ≫ p'.app n := (f n).property
+  refine ⟨⟨fun n ↦ (f n).val, fun n m u ↦ ?_⟩, fun n ↦
+    w356_11_quotientQuasiIso (r n) (hx n) (hy n) q hq _ _ (wp n) (wp' n) (hp n) (hp' n) _ (hf n)⟩
+  have : Epi (p.app n) := Cofork.IsColimit.epi (hp n)
+  have hn := p.naturality u
+  have hn' := p'.naturality u
+  change 𝟙 X ≫ p.app m = p.app n ≫ D.map u at hn
+  change 𝟙 Y ≫ p'.app m = p'.app n ≫ E.map u at hn'
+  rw [id_comp] at hn hn'
+  apply (cancel_epi (p.app n)).1
+  rw [← assoc, ← hn, hf, ← assoc, hf, assoc, hn']
+
+end ReductionTowerMaps
+
+section RestrictReductionModel
+
+open CategoryTheory.Category
+
+variable {B B' : Type 1} [Category.{0} B] [Category.{0} B']
+  {J : GrothendieckTopology B} {J' : GrothendieckTopology B'}
+  [HasSheafify J (ModuleCat.{1} ShU)] [HasSheafify J' (ModuleCat.{1} ShU)]
+
+
+variable (F : (Sheaf J (ModuleCat.{1} ShU)) ⥤ (Sheaf J' (ModuleCat.{1} ShU))) [F.Additive] [F.Linear ShU] [F.PreservesHomology]
+
+private theorem w356_11_mapKilled (D : (IsKilledTower J).FullSubcategory) :
+    IsKilledTower J' (D.obj ⋙ F.mapHomologicalComplex (.up ℤ)) := by
+  intro n i
+  change hShU ^ (n + 1) • 𝟙 (F.obj ((D.obj.obj (op n)).X i)) = 0
+  rw [← F.map_id, ← F.map_smul, D.property n i, F.map_zero]
+
+private def w356_11_mapKilledFunctor : (IsKilledTower J).FullSubcategory ⥤
+    (IsKilledTower J').FullSubcategory where
+  obj D := ⟨D.obj ⋙ F.mapHomologicalComplex (.up ℤ), w356_11_mapKilled F D⟩
+  map g := ObjectProperty.homMk (Functor.whiskerRight g.hom (F.mapHomologicalComplex (.up ℤ)))
+  map_id D := ObjectProperty.hom_ext (IsKilledTower J')
+    (((Functor.whiskeringRight _ _ _).obj (F.mapHomologicalComplex (.up ℤ))).map_id D.obj)
+  map_comp g h := ObjectProperty.hom_ext (IsKilledTower J')
+    (((Functor.whiskeringRight _ _ _).obj (F.mapHomologicalComplex (.up ℤ))).map_comp g.hom h.hom)
+
+private theorem w356_11_killIso {D E : ℕᵒᵖ ⥤ CochainComplex (Sheaf J' (ModuleCat.{1} ShU)) ℤ}
+    (e : D ≅ E) (hD : IsKilledTower J' D) : IsKilledTower J' E := by
+  intro n i
+  have he : IsIso ((e.app (op n)).hom.f i) := inferInstance
+  apply (cancel_epi ((e.app (op n)).hom.f i)).1
+  rw [Linear.comp_smul, comp_id, comp_zero, ← id_comp ((e.app (op n)).hom.f i),
+    ← Linear.smul_comp, hD n i, zero_comp]
+
+private theorem w356_11_mapRepresentsRed (K : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ)
+    (C : ℕᵒᵖ ⥤ CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℕ) (hC : RepresentsRed J K C) :
+    RepresentsRed J' ((F.mapHomologicalComplex (.up ℤ)).obj K)
+      (C ⋙ F.mapHomologicalComplex (.up ℕ)) := by
+  obtain ⟨hc, P, p, D, π, hp, hP, hquot, ⟨e⟩⟩ := hC
+  have : PreservesFiniteLimits F := Functor.preservesFiniteLimits_of_preservesHomology F
+  have : PreservesFiniteColimits F := Functor.preservesFiniteColimits_of_preservesHomology F
+  let G := F.mapHomologicalComplex (.up ℤ)
+  let E := ComplexShape.embeddingUpNat.extendFunctor (Sheaf J (ModuleCat.{1} ShU))
+  let E' := ComplexShape.embeddingUpNat.extendFunctor (Sheaf J' (ModuleCat.{1} ShU))
+  let R := w356_11_mapKilledFunctor F
+  let A₀ := (⟨C ⋙ E, hc⟩ : (IsKilledTower J).FullSubcategory)
+  let u : E ⋙ G ≅ F.mapHomologicalComplex (.up ℕ) ⋙ E' :=
+    NatIso.ofComponents (fun L ↦ (HomologicalComplex.mapHomologicalComplexExtendIso F L
+      ComplexShape.embeddingUpNat).symm) (fun g ↦
+        HomologicalComplex.mapHomologicalComplexExtendIso_inv_naturality F _ g _)
+  let η : (C ⋙ E) ⋙ G ≅ (C ⋙ F.mapHomologicalComplex (.up ℕ)) ⋙ E' :=
+    Functor.associator C E G ≪≫
+      Functor.isoWhiskerLeft C u ≪≫
+      (Functor.associator C (F.mapHomologicalComplex (.up ℕ)) E').symm
+  have hc' : IsKilledTower J' ((C ⋙ F.mapHomologicalComplex (.up ℕ)) ⋙ E') :=
+    w356_11_killIso η (w356_11_mapKilled F A₀)
+  let Q := (killedQis J).Q
+  let Q' := (killedQis J').Q
+  have hInv : (killedQis J).IsInvertedBy (R ⋙ Q') := by
+    intro A B g hg
+    apply Localization.inverts Q' (killedQis J')
+    intro n
+    have : QuasiIso (g.hom.app n) := hg n
+    exact HomologicalComplex.quasiIso_map_of_preservesHomology (g.hom.app n) F
+  let L := Localization.lift (R ⋙ Q') hInv Q
+  let α := Localization.fac (R ⋙ Q') hInv Q
+  let e' : Q'.obj (R.obj A₀) ≅ Q'.obj (R.obj D) :=
+    (α.app A₀).symm ≪≫ L.mapIso e ≪≫ α.app D
+  let η' : R.obj A₀ ≅ (⟨_, hc'⟩ : (IsKilledTower J').FullSubcategory) :=
+    ObjectProperty.isoMk (IsKilledTower J') η
+  let π' : (Functor.const ℕᵒᵖ).obj (G.obj P) ⟶ (R.obj D).obj :=
+    { app n := G.map (π.app n)
+      naturality n m f := by
+        change 𝟙 (G.obj P) ≫ G.map (π.app m) = G.map (π.app n) ≫ G.map (D.obj.map f)
+        rw [id_comp, ← G.map_comp, ← π.naturality f]
+        change G.map (π.app m) = G.map (𝟙 P ≫ π.app m)
+        rw [id_comp] }
+  have : QuasiIso (G.map p) := HomologicalComplex.quasiIso_map_of_preservesHomology p F
+  refine ⟨hc', G.obj P, G.map p, R.obj D, π', this, ?_, ?_, ⟨(Q'.mapIso η').symm ≪≫ e'⟩⟩
+  · intro i
+    have hmono := hP i
+    have hm : Mono (F.map (hShU • 𝟙 (P.X i))) := F.map_mono _
+    change Mono (hShU • 𝟙 (F.obj (P.X i)))
+    rw [← F.map_id, ← F.map_smul]
+    exact hm
+  · intro n
+    obtain ⟨w, ⟨hw⟩⟩ := hquot n
+    have heq : G.map (hShU ^ (n + 1) • 𝟙 P) = hShU ^ (n + 1) • 𝟙 (G.obj P) := by
+      rw [G.map_smul, G.map_id]
+    have hw' := CokernelCofork.mapIsColimit _ hw G
+    have w' : (hShU ^ (n + 1) • 𝟙 (G.obj P)) ≫ G.map (π.app (op n)) = 0 := by
+      rw [← heq, ← G.map_comp, w, G.map_zero]
+    exact ⟨w', ⟨IsCokernel.ofIsoComp _ _ (Iso.refl _) ((id_comp _).trans heq.symm) hw'⟩⟩
+
+end RestrictReductionModel
+
+section CompareReductionModels
+
+open CategoryTheory.Category
+
+variable {B : Type 1} [Category.{0} B] (J : GrothendieckTopology B)
+
+/-- Every parent complex has a compatible tower of scalar cokernels. -/
+private theorem w356_11_cokernelTower
+    (P : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ) :
+    ∃ (D : (IsKilledTower J).FullSubcategory) (π : (Functor.const ℕᵒᵖ).obj P ⟶ D.obj),
+      ∀ n : ℕᵒᵖ, ∃ w : (hShU ^ (n.unop + 1) • 𝟙 P) ≫ π.app n = 0,
+        Nonempty (IsColimit (CokernelCofork.ofπ (π.app n) w)) := by
+  let u (n : ℕ) : P ⟶ P := hShU ^ (n + 1) • 𝟙 P
+  let t (n : ℕ) : P ⟶ cokernel (u n) := cokernel.π (u n)
+  have hw (n : ℕ) : u n ≫ t n = 0 := cokernel.condition _
+  have hdvd {m n : ℕ} (hmn : m ≤ n) : u n ≫ t m = 0 := by
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hmn
+    rw [hd]
+    change (hShU ^ (m + d + 1) • 𝟙 P) ≫ t m = 0
+    rw [show m + d + 1 = d + (m + 1) by omega, pow_add, mul_smul, Linear.smul_comp, hw, smul_zero]
+  let D : ℕᵒᵖ ⥤ CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ :=
+    { obj n := cokernel (u n.unop)
+      map g := cokernel.desc _ _ (hdvd (leOfHom g.unop))
+      map_id n := by
+        apply (cancel_epi (cokernel.π _)).1
+        rw [cokernel.π_desc, Category.comp_id]
+      map_comp g g' := by
+        apply (cancel_epi (cokernel.π _)).1
+        simp only [t, cokernel.π_desc, cokernel.π_desc_assoc] }
+  let π : (Functor.const ℕᵒᵖ).obj P ⟶ D :=
+    { app n := t n.unop
+      naturality _ _ g := (Category.id_comp _).trans (cokernel.π_desc _ _ _).symm }
+  have hkill : IsKilledTower J D := fun n i ↦
+    congrArg (fun g ↦ g.f i) (tr338_cokernel_killed P (hShU ^ (n + 1)))
+  exact ⟨⟨D, hkill⟩, π, fun n ↦ ⟨hw n.unop, ⟨cokernelIsCokernel _⟩⟩⟩
+
+/-- Regular representatives of the same derived object give isomorphic towers
+of scalar cokernels in the varying-coefficient localization. -/
+private theorem w356_11_reductionModelsIso
+    (K : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ)
+    (C C' : ℕᵒᵖ ⥤ CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℕ)
+    (hC : RepresentsRed J K C) (hC' : RepresentsRed J K C') :
+    let E := ComplexShape.embeddingUpNat.extendFunctor (Sheaf J (ModuleCat.{1} ShU))
+    let Q := (killedQis J).Q
+    ∃ (hc : IsKilledTower J (C ⋙ E)) (hc' : IsKilledTower J (C' ⋙ E)),
+      Nonempty (Q.obj ⟨C ⋙ E, hc⟩ ≅ Q.obj ⟨C' ⋙ E, hc'⟩) := by
+  dsimp only
+  obtain ⟨hc, P, p, D, π, hp, hP, hquot, ⟨e⟩⟩ := hC
+  obtain ⟨hc', P', p', D', π', hp', hP', hquot', ⟨e'⟩⟩ := hC'
+  let Q := DerivedCategory.Q (C := Sheaf J (ModuleCat.{1} ShU))
+  let φ := asIso (Q.map p) ≪≫ (asIso (Q.map p')).symm
+  obtain ⟨T, a, ha, b, hab⟩ := DerivedCategory.right_fac φ.hom
+  have hb : IsIso (Q.map b) := by
+    have eq : Q.map b = Q.map a ≫ φ.hom := by
+      rw [hab, ← Category.assoc, IsIso.hom_inv_id, Category.id_comp]
+    rw [eq]
+    infer_instance
+  have ha' : QuasiIso a := (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).1 ha
+  have hb' : QuasiIso b := (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).1 hb
+  obtain ⟨R, r, hr, hR⟩ := tr338_regular_replacement J tr338_h_regular T
+  obtain ⟨D₀, π₀, hquot₀⟩ := w356_11_cokernelTower J R
+  let s (n : ℕᵒᵖ) := hShU ^ (n.unop + 1)
+  have hpow (X : CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℤ)
+      (hX : ∀ i, Mono (hShU • 𝟙 (X.X i))) (n : ℕᵒᵖ) (i : ℤ) : Mono (s n • 𝟙 (X.X i)) :=
+    have := hX i
+    tr338_mono_pow _ _
+  choose w hw using hquot₀
+  choose u hu using fun n : ℕᵒᵖ ↦ hquot n.unop
+  choose u' hu' using fun n : ℕᵒᵖ ↦ hquot' n.unop
+  have hqa : QuasiIso (r ≫ a) := inferInstance
+  have hqb : QuasiIso (r ≫ b) := inferInstance
+  obtain ⟨v, hv⟩ := w356_11_quotientTowerMap π₀ π (r ≫ a) hqa s
+    (hpow R hR) (hpow P hP) w u (fun n ↦ (hw n).some) (fun n ↦ (hu n).some)
+  obtain ⟨v', hv'⟩ := w356_11_quotientTowerMap π₀ π' (r ≫ b) hqb s
+    (hpow R hR) (hpow P' hP') w u' (fun n ↦ (hw n).some) (fun n ↦ (hu' n).some)
+  let Q' := (killedQis J).Q
+  let f : D₀ ⟶ D := ObjectProperty.homMk v
+  let f' : D₀ ⟶ D' := ObjectProperty.homMk v'
+  have := Localization.inverts Q' (killedQis J) f hv
+  have := Localization.inverts Q' (killedQis J) f' hv'
+  exact ⟨hc, hc', ⟨e ≪≫ (asIso (Q'.map f)).symm ≪≫ asIso (Q'.map f') ≪≫ e'.symm⟩⟩
+
+end CompareReductionModels
+
+section StrictTowerRoofs
+
+open CategoryTheory.Category
+
+variable {B : Type 1} [Category.{0} B] (J : GrothendieckTopology B)
+
+private def w356_11_killedTerm : ObjectProperty (ℕᵒᵖ ⥤ (Sheaf J (ModuleCat.{1} ShU))) :=
+  fun K ↦ ∀ n : ℕᵒᵖ, (hShU ^ (n.unop + 1)) • 𝟙 (K.obj n) = 0
+
+
+private theorem w356_11_scalar_natural {X Y : (Sheaf J (ModuleCat.{1} ShU))} (f : X ⟶ Y) (r : ShU) :
+    (r • 𝟙 X) ≫ f = f ≫ (r • 𝟙 Y) := by
+  rw [Linear.smul_comp, Linear.comp_smul, id_comp, comp_id]
+
+private instance w356_11_killedTerm_subobjects : (w356_11_killedTerm J).IsClosedUnderSubobjects where
+  prop_of_mono {X Y} f _ hy n := by
+    let F := (evaluation ℕᵒᵖ (Sheaf J (ModuleCat.{1} ShU))).obj n
+    have hm : Mono (F.map f) := F.map_mono f
+    apply (cancel_mono (F.map f)).1
+    change _ ≫ f.app n = _
+    rw [w356_11_scalar_natural J (f.app n), hy n, comp_zero, zero_comp]
+
+private instance w356_11_killedTerm_quotients : (w356_11_killedTerm J).IsClosedUnderQuotients where
+  prop_of_epi {X Y} f _ hx n := by
+    let F := (evaluation ℕᵒᵖ (Sheaf J (ModuleCat.{1} ShU))).obj n
+    have he : Epi (F.map f) := F.map_epi f
+    apply (cancel_epi (F.map f)).1
+    change f.app n ≫ _ = _
+    rw [← w356_11_scalar_natural J (f.app n), hx n, comp_zero, zero_comp]
+
+variable [HasSheafify J (ModuleCat.{1} ShU)]
+local instance w356_11_ambientAbelian : Abelian (ℕᵒᵖ ⥤ Sheaf J (ModuleCat.{1} ShU)) :=
+  Abelian.functorCategoryAbelian
+
+open ZeroObject in
+private instance w356_11_killedTerm_zero : (w356_11_killedTerm J).ContainsZero := by
+  let z := (Functor.const ℕᵒᵖ).obj (0 : Sheaf J (ModuleCat.{1} ShU))
+  have hz (n : ℕᵒᵖ) : IsZero (z.obj n) := by
+    change IsZero (0 : Sheaf J (ModuleCat.{1} ShU))
+    exact isZero_zero _
+  exact ⟨⟨z, (Functor.isZero_iff z).2 hz, fun n ↦ (hz n).eq_of_src _ _⟩⟩
+
+private instance w356_11_killedTerm_products : (w356_11_killedTerm J).IsClosedUnderFiniteProducts where
+  isClosedUnderLimitsOfShape K _ := ⟨by
+    rintro Q ⟨p⟩ n
+    let F := (evaluation ℕᵒᵖ (Sheaf J (ModuleCat.{1} ShU))).obj n
+    apply (isLimitOfPreserves F p.isLimit).hom_ext
+    intro j
+    change (hShU ^ (n.unop + 1) • 𝟙 (Q.obj n)) ≫ F.map (p.π.app j) = 0 ≫ _
+    have he := w356_11_scalar_natural J ((p.π.app j).app n) (hShU ^ (n.unop + 1))
+    change _ = 0 ≫ F.map (p.π.app j)
+    exact he.trans (by rw [p.prop_diag_obj j n, comp_zero, zero_comp])⟩
+
+
+private def w356_11_curry : ((IsKilledTower J).FullSubcategory) ⥤ (CochainComplex (w356_11_killedTerm J).FullSubcategory ℤ) where
+  obj K :=
+    { X := fun i ↦ ⟨K.obj ⋙ HomologicalComplex.eval (Sheaf J (ModuleCat.{1} ShU)) (.up ℤ) i,
+        fun n ↦ K.property n.unop i⟩
+      d := fun i j ↦ ObjectProperty.homMk (Functor.whiskerLeft K.obj (HomologicalComplex.dNatTrans (Sheaf J (ModuleCat.{1} ShU)) (.up ℤ) i j))
+      shape := fun i j h ↦ by
+        apply ObjectProperty.hom_ext
+        apply NatTrans.ext
+        funext n
+        exact (K.obj.obj n).shape i j h
+      d_comp_d' := fun i j k _ _ ↦ by
+        apply ObjectProperty.hom_ext
+        apply NatTrans.ext
+        funext n
+        exact (K.obj.obj n).d_comp_d i j k }
+  map f :=
+    { f := fun i ↦ ObjectProperty.homMk (Functor.whiskerRight f.hom (HomologicalComplex.eval (Sheaf J (ModuleCat.{1} ShU)) (.up ℤ) i))
+      comm' := fun i j _ ↦ by
+        apply ObjectProperty.hom_ext
+        apply NatTrans.ext
+        funext n
+        exact (f.hom.app n).comm i j }
+  map_id K := rfl
+  map_comp f g := rfl
+
+private def w356_11_uncurry :
+    CochainComplex (w356_11_killedTerm J).FullSubcategory ℤ ⥤ (IsKilledTower J).FullSubcategory where
+  obj K := ⟨(HomologicalComplex.complexOfFunctorsToFunctorToComplex.obj
+    (((w356_11_killedTerm J).ι.mapHomologicalComplex (.up ℤ)).obj K)),
+    fun n i ↦ (K.X i).property (op n)⟩
+  map f := ObjectProperty.homMk (HomologicalComplex.complexOfFunctorsToFunctorToComplex.map
+    (((w356_11_killedTerm J).ι.mapHomologicalComplex (.up ℤ)).map f))
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+private def w356_11_killedEquiv :
+    CochainComplex (w356_11_killedTerm J).FullSubcategory ℤ ≌ (IsKilledTower J).FullSubcategory where
+  functor := w356_11_uncurry J
+  inverse := w356_11_curry J
+  unitIso := NatIso.ofComponents (fun K ↦ Iso.refl _) (fun f ↦ by
+    change f ≫ 𝟙 _ = 𝟙 _ ≫ f
+    rw [id_comp, comp_id])
+  counitIso := NatIso.ofComponents (fun K ↦ Iso.refl _) (fun f ↦ by
+    change f ≫ 𝟙 _ = 𝟙 _ ≫ f
+    rw [id_comp, comp_id])
+
+private instance w356_11_killedTerm_abelian : Abelian (w356_11_killedTerm J).FullSubcategory :=
+  inferInstance
+
+private theorem w356_11_killedEquiv_quasiIso {K L : CochainComplex (w356_11_killedTerm J).FullSubcategory ℤ}
+    (f : K ⟶ L) :
+    killedQis J ((w356_11_killedEquiv J).functor.map f) ↔ QuasiIso f := by
+  let P := w356_11_killedTerm J
+  have : P.ι.PreservesHomology := ⟨fun _ _ f ↦ P.preservesKernels_ι f,
+    fun _ _ f ↦ P.preservesCokernels_ι f⟩
+  exact (HomologicalComplex.quasiIso_iff_evaluation
+    ((P.ι.mapHomologicalComplex (.up ℤ)).map f)).symm.trans
+    (HomologicalComplex.quasiIso_map_iff_of_preservesHomology f P.ι)
+
+attribute [local instance] HasDerivedCategory.standard
+
+/-- The left fractions in the derived category of killed coefficient towers
+give roofs of strict towers. -/
+private theorem w356_11_roof_of_iso {K L : (IsKilledTower J).FullSubcategory}
+    (e : (killedQis J).Q.obj K ≅ (killedQis J).Q.obj L) :
+    ∃ (D : (IsKilledTower J).FullSubcategory) (a : L ⟶ D) (b : K ⟶ D),
+      killedQis J a ∧ killedQis J b ∧
+      (killedQis J).Q.map b = e.hom ≫ (killedQis J).Q.map a := by
+  let P := w356_11_killedTerm J
+  let F := w356_11_killedEquiv J
+  let Q := DerivedCategory.Q (C := P.FullSubcategory)
+  let W := killedQis J
+  let Q' := F.inverse ⋙ Q
+  have hInv : W.IsInvertedBy Q' := by
+    intro X Y f hf
+    apply (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).2
+    apply (w356_11_killedEquiv_quasiIso J (F.inverse.map f)).mp
+    exact hf
+  have hQ' : Q'.IsLocalization W := by
+    apply Functor.IsLocalization.of_equivalence_source Q
+      (HomologicalComplex.quasiIso P.FullSubcategory (.up ℤ)) Q' W F ?_ hInv
+      ((Functor.associator _ _ _).symm ≪≫
+        Functor.isoWhiskerRight F.unitIso.symm Q ≪≫ Functor.leftUnitor Q)
+    intro X Y f hf
+    exact MorphismProperty.le_isoClosure _ _ ((w356_11_killedEquiv_quasiIso J f).mpr hf)
+  let E (X Y : (IsKilledTower J).FullSubcategory) :=
+    Localization.homEquiv W W.Q Q' (X := X) (Y := Y)
+  let φ := E K L e.hom
+  have hφ : IsIso φ :=
+    ⟨⟨E L K e.inv, by
+      change E K L e.hom ≫ E L K e.inv = _
+      rw [← Localization.homEquiv_comp, e.hom_inv_id, Localization.homEquiv_id], by
+      change E L K e.inv ≫ E K L e.hom = _
+      rw [← Localization.homEquiv_comp, e.inv_hom_id, Localization.homEquiv_id]⟩⟩
+  obtain ⟨D, b, a, ha, he⟩ := DerivedCategory.left_fac φ
+  have he' : Q.map b = φ ≫ Q.map a :=
+    ((congrArg (· ≫ Q.map a) he).trans (by rw [assoc, IsIso.inv_hom_id, comp_id])).symm
+  have hb : IsIso (Q.map b) := by
+    rw [he']
+    infer_instance
+  refine ⟨F.functor.obj D, F.functor.map a, F.functor.map b,
+    (w356_11_killedEquiv_quasiIso J a).2 ((DerivedCategory.isIso_Q_map_iff_quasiIso _ a).1 ha),
+    (w356_11_killedEquiv_quasiIso J b).2 ((DerivedCategory.isIso_Q_map_iff_quasiIso _ b).1 hb), ?_⟩
+  apply (E K (F.functor.obj D)).injective
+  have ea := Localization.homEquiv_map W W.Q Q' (F.functor.map a)
+  have eb := Localization.homEquiv_map W W.Q Q' (F.functor.map b)
+  exact eb.trans (he'.trans ((congrArg (φ ≫ ·) ea.symm).trans
+    (Localization.homEquiv_comp W W.Q Q' e.hom (W.Q.map (F.functor.map a))).symm))
+
+private theorem w356_11_connectiveRoof
+    (K L : ℕᵒᵖ ⥤ CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℕ) :
+    let E := ComplexShape.embeddingUpNat.extendFunctor (Sheaf J (ModuleCat.{1} ShU))
+    let Q := (killedQis J).Q
+    ∀ (hk : IsKilledTower J (K ⋙ E)) (hl : IsKilledTower J (L ⋙ E))
+      (e : Q.obj ⟨K ⋙ E, hk⟩ ≅ Q.obj ⟨L ⋙ E, hl⟩),
+      ∃ (N : ℕᵒᵖ ⥤ CochainComplex (Sheaf J (ModuleCat.{1} ShU)) ℕ)
+        (hn : IsKilledTower J (N ⋙ E)) (a : L ⟶ N) (b : K ⟶ N),
+        (∀ n, QuasiIso (a.app n)) ∧ (∀ n, QuasiIso (b.app n)) ∧
+          Q.map (Y := ⟨N ⋙ E, hn⟩) (ObjectProperty.homMk (Functor.whiskerRight b E)) =
+            e.hom ≫ Q.map (ObjectProperty.homMk (Functor.whiskerRight a E)) := by
+  dsimp only
+  intro hk hl e
+  obtain ⟨D, a, b, ha, hb, he⟩ := w356_11_roof_of_iso J e
+  let M := Sheaf J (ModuleCat.{1} ShU)
+  let ι := ComplexShape.embeddingUpNat
+  let E := ι.extendFunctor M
+  let Q := (killedQis J).Q
+  let N := D.obj ⋙ ι.truncGE'Functor M
+  let τ : D.obj ⟶ N ⋙ E :=
+    D.obj.leftUnitor.inv ≫ Functor.whiskerLeft D.obj (ι.πTruncGENatTrans M) ≫
+      (Functor.associator D.obj (ι.truncGE'Functor M) E).inv
+  have hτ (n : ℕᵒᵖ) : QuasiIso (τ.app n) := by
+    have := ha n
+    let QD := DerivedCategory.Q (C := M)
+    have hge : (QD.obj ((L ⋙ E).obj n)).IsGE 0 :=
+      (DerivedCategory.isGE_Q_obj_iff _ _).2 (by
+        change ((L.obj n).extend ComplexShape.embeddingUpNat).IsSupported
+          (ComplexShape.embeddingUpIntGE 0)
+        rw [ComplexShape.embeddingUpIntGE_zero]
+        infer_instance)
+    have hD : (D.obj.obj n).IsGE 0 := (DerivedCategory.isGE_Q_obj_iff _ _).1
+      (DerivedCategory.TStructure.t.isGE_of_iso (asIso (QD.map (a.hom.app n))) 0)
+    change QuasiIso (HomologicalComplex.πTruncGE (D.obj.obj n) ι)
+    rw [HomologicalComplex.quasiIso_πTruncGE_iff_isSupported]
+    change (D.obj.obj n).IsSupported ComplexShape.embeddingUpNat
+    rw [← ComplexShape.embeddingUpIntGE_zero]
+    exact hD
+  have hn : IsKilledTower J (N ⋙ E) := by
+    intro n i
+    have hepi : Epi (τ.app (op n)) := by
+      change Epi (HomologicalComplex.πTruncGE (D.obj.obj (op n)) ι)
+      infer_instance
+    have hz : hShU ^ (n + 1) • 𝟙 ((D.obj.obj (op n))) = 0 :=
+      HomologicalComplex.Hom.ext (funext (D.property n))
+    have hzero : hShU ^ (n + 1) • 𝟙 ((N ⋙ E).obj (op n)) = 0 := by
+      apply (cancel_epi (τ.app (op n))).1
+      rw [Linear.comp_smul, comp_id, comp_zero,
+        ← id_comp (τ.app (op n)), ← Linear.smul_comp, hz, zero_comp]
+    exact congrArg (fun g ↦ g.f i) hzero
+  let W := (Functor.whiskeringRight ℕᵒᵖ _ _).obj E
+  let a' := W.preimage (a.hom ≫ τ)
+  let b' := W.preimage (b.hom ≫ τ)
+  have ha' : Functor.whiskerRight a' E = a.hom ≫ τ := W.map_preimage _
+  have hb' : Functor.whiskerRight b' E = b.hom ≫ τ := W.map_preimage _
+  refine ⟨N, hn, a', b', fun n ↦ ?_, fun n ↦ ?_, ?_⟩
+  · apply (HomologicalComplex.quasiIso_extendMap_iff (a'.app n) ι).mp
+    have := ha n
+    have := hτ n
+    change QuasiIso (E.map (a'.app n))
+    rw [show E.map (a'.app n) = a.hom.app n ≫ τ.app n from congrArg (fun z ↦ z.app n) ha']
+    infer_instance
+  · apply (HomologicalComplex.quasiIso_extendMap_iff (b'.app n) ι).mp
+    have := hb n
+    have := hτ n
+    change QuasiIso (E.map (b'.app n))
+    rw [show E.map (b'.app n) = b.hom.app n ≫ τ.app n from congrArg (fun z ↦ z.app n) hb']
+    infer_instance
+  · let t : D ⟶ (⟨N ⋙ E, hn⟩ : (IsKilledTower J).FullSubcategory) := ObjectProperty.homMk τ
+    have ea : ObjectProperty.homMk (Functor.whiskerRight a' E) = a ≫ t :=
+      ObjectProperty.hom_ext (IsKilledTower J) ha'
+    have eb : ObjectProperty.homMk (Functor.whiskerRight b' E) = b ≫ t :=
+      ObjectProperty.hom_ext (IsKilledTower J) hb'
+    change Q.map _ = e.hom ≫ Q.map _
+    rw [ea, eb, Q.map_comp, Q.map_comp, he, assoc]
+
+end StrictTowerRoofs
+
 /-- Paper: Complete Lemma A.5.8.6, p. 551, `lem:i46-tower-roof`, ADI TeX lines 4888–4905 ("The roof (ADI 5.8.6) may be
 chosen at the level of towers ... the resulting morphism from `L_U` is represented by a cochain
 map"). For `X` smooth over `S`, a model `M`, a chart `c` with `A`-linear structure `H` and a tower
@@ -610,7 +1569,26 @@ theorem simultaneousRoof (_hf : Smooth f) (M : GlobalModel f) (c : FlagChart f I
     (C : ℕᵒᵖ ⥤ CochainComplex
       (Sheaf (EtaleSite.thickening f 0).smallEtaleTopology (ModuleCat.{1} ShU)) ℕ)
     (_hC : RepresentsRed _ ((hatCx _).obj M.I) C) : RoofClaim c H C := by
-  sorry
+  let J := Scheme.AffineEtale.topology (fibreSpec c.R)
+  let F := chartRestrict c
+  let := chartRestrict_additive c
+  have : F.PreservesHomology := w356_11_chartRestrict_exact c
+  have : F.Linear ShU := ⟨fun g r ↦ by apply Sheaf.hom_ext; rfl⟩
+  let A := C ⋙ F.mapHomologicalComplex (.up ℕ)
+  have ha : RepresentsRed J (restrictedK M c) A :=
+    w356_11_mapRepresentsRed F _ C _hC
+  have hl := towerComparison _hf M c H _hH
+  obtain ⟨hk, ha', ⟨e₀⟩⟩ := w356_11_reductionModelsIso J _ (locTowerNat c H) A hl ha
+  refine ⟨hk, ha', ⟨e₀⟩, fun e ↦ ?_⟩
+  obtain ⟨N, hn, a, b, qa, qb, eq⟩ := w356_11_connectiveRoof J (locTowerNat c H) A hk ha' e
+  have hkill (n i : ℕ) : hShU ^ (n + 1) • 𝟙 ((N.obj (op n)).X i) = 0 := by
+    let E := ComplexShape.embeddingUpNat
+    let iso := (N.obj (op n)).extendXIso E (rfl : E.f i = (i : ℤ))
+    apply (cancel_epi iso.hom).1
+    have hz : hShU ^ (n + 1) • 𝟙 (((N.obj (op n)).extend E).X (E.f i)) = 0 := hn n (i : ℤ)
+    rw [Linear.comp_smul, Category.comp_id, comp_zero, ← Category.id_comp iso.hom,
+      ← Linear.smul_comp, hz, zero_comp]
+  exact ⟨⟨N, a, b, qa, qb, hkill⟩, hn, eq⟩
 
 section Sec5qLocalWitness
 

@@ -172,35 +172,40 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIII.BoundedChart.add_comm`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L299) | No gap found |
 | [`ADIII.BoundedChart.add_mem`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L303) | No gap found |
 | [`ADIII.BoundedChart.add_assoc`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L309) | No gap found |
-| [`ADIII.BoundedChart.neg_mem_add_neg`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L323) | No gap found |
-| [`ADIII.BoundedChart.one_smul`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L333) | No gap found |
-| [`ADIII.BoundedChart.smul_smul`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L339) | No gap found |
-| [`ADIII.BoundedChart.add_smul`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L348) | No gap found |
-| [`ADIII.BoundedChart.smul_add`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L358) | No gap found |
-| [`ADIII.BoundedChart.add_analyticOnNhd`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L373) | No gap found |
-| [`ADIII.BoundedChart.smul_analyticOnNhd`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L386) | No gap found |
-| [`ADIII.isogeny_archLogSeries`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L638) | No gap found |
-| [`ADIII.isogeny_archLog_germ`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L659) | No gap found |
+| [`ADIII.BoundedChart.log_add`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L323) | No gap found |
+| [`ADIII.BoundedChart.log_smul`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L331) | No gap found |
+| [`ADIII.BoundedChart.neg_mem_add_neg`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L339) | No gap found |
+| [`ADIII.BoundedChart.one_smul`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L349) | No gap found |
+| [`ADIII.BoundedChart.smul_smul`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L355) | No gap found |
+| [`ADIII.BoundedChart.add_smul`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L364) | No gap found |
+| [`ADIII.BoundedChart.smul_add`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L374) | No gap found |
+| [`ADIII.BoundedChart.add_analyticOnNhd`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L389) | No gap found |
+| [`ADIII.BoundedChart.smul_analyticOnNhd`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L402) | No gap found |
+| [`ADIII.isogeny_archLogSeries`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L654) | No gap found |
+| [`ADIII.isogeny_archLog_germ`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L675) | No gap found |
+| [`ADIII.BoundedChart.add_assoc_on_common_domain`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChartExact.lean#L22) | No gap found |
+| [`ADIII.BoundedChart.add_smul_on_common_domain`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChartExact.lean#L33) | No gap found |
+| [`ADIII.BoundedChart.smul_add_on_common_domain`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChartExact.lean#L46) | No gap found |
 
 <a id="lean-r-iii-3-2-1-8"></a>
 ### [III.3.2.1.8](III.3.md#r-iii-3-2-1-8)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.BoundedChart.not_exists_holomorphic_groupLaw`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L411) | No gap found |
+| [`ADIII.BoundedChart.not_exists_holomorphic_groupLaw`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L427) | No gap found |
 
 <a id="lean-r-iii-3-2-1-9"></a>
 ### [III.3.2.1.9](III.3.md#r-iii-3-2-1-9)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.cyclotomic_archLog`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L804) | No gap found |
-| [`ADIII.cyclotomic_archExp`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L832) | No gap found |
-| [`ADIII.cyclotomic_add`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L851) | No gap found |
-| [`ADIII.cyclotomic_periods`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L876) | No gap found |
-| [`ADIII.cyclotomic_addOrderOf`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L896) | No gap found |
-| [`ADIII.cyclotomic_isPrimitiveRoot`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L923) | No gap found |
-| [`ADIII.cyclotomic_adjoin`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L930) | No gap found |
+| [`ADIII.cyclotomic_archLog`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L820) | No gap found |
+| [`ADIII.cyclotomic_archExp`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L848) | No gap found |
+| [`ADIII.cyclotomic_add`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L867) | No gap found |
+| [`ADIII.cyclotomic_periods`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L892) | No gap found |
+| [`ADIII.cyclotomic_addOrderOf`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L912) | No gap found |
+| [`ADIII.cyclotomic_isPrimitiveRoot`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L939) | No gap found |
+| [`ADIII.cyclotomic_adjoin`](../../Masullo/PartIII/Chapter3/AnalyticGroups/BoundedChart.lean#L946) | No gap found |
 
 <a id="lean-r-iii-3-2-1-11"></a>
 ### [III.3.2.1.11](III.3.md#r-iii-3-2-1-11)
@@ -223,87 +228,93 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIII.exists_isDivisionGenerator`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L699) | No gap found |
 | [`ADIII.cmWeberChart_value`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L734) | No gap found |
 | [`ADIII.cmWeberValue_generates`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L752) | Literature assumption |
-| [`ADIII.classNumberOne_principalizerBound`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L769) | No gap found |
+| [`ADIII.classNumberOne_principalizerBound`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L768) | No gap found |
 
 <a id="lean-r-iii-3-2-1-14"></a>
 ### [III.3.2.1.14](III.3.md#r-iii-3-2-1-14)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.gaussian_weber_fibers`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L805) | No gap found |
-| [`ADIII.gaussian_level_three_values`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L914) | No gap found |
-| [`ADIII.gaussian_level_three_field`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L944) | No gap found |
+| [`ADIII.gaussian_weber_fibers`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L804) | No gap found |
+| [`ADIII.gaussian_level_three_values`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L913) | No gap found |
+| [`ADIII.gaussian_level_three_field`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L943) | No gap found |
 
 <a id="lean-r-iii-3-2-1-15"></a>
 ### [III.3.2.1.15](III.3.md#r-iii-3-2-1-15)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.exists_cm_integral_data`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L978) | Literature assumption |
-| [`ADIII.cm_integral_comparison`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L1217) | No gap found |
+| [`ADIII.exists_cm_integral_data`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L977) | Literature assumption |
+| [`ADIII.cm_integral_comparison`](../../Masullo/PartIII/Chapter3/AnalyticGroups/ComplexMultiplication.lean#L1215) | No gap found |
 
 <a id="lean-r-iii-3-2-1-18"></a>
 ### [III.3.2.1.18](III.3.md#r-iii-3-2-1-18)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.torsionInvariant_invariants`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L259) | No gap found |
-| [`ADIII.torsionInvariant_separates`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L500) | No gap found |
+| [`ADIII.torsionInvariant_invariants`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L260) | No gap found |
+| [`ADIII.torsionInvariant_separates`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L501) | No gap found |
 
 <a id="lean-r-iii-3-2-1-19"></a>
 ### [III.3.2.1.19](III.3.md#r-iii-3-2-1-19)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.monomials_separate_torsion`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L943) | No gap found |
-| [`ADIII.polynomial_invariants_torsion`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L960) | No gap found |
-| [`ADIII.monomialProjection_not_hom`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L993) | No gap found |
+| [`ADIII.monomials_separate_torsion`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L944) | No gap found |
+| [`ADIII.polynomial_invariants_torsion`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L961) | No gap found |
+| [`ADIII.monomialProjection_not_hom`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L994) | No gap found |
+| [`ADIII.blockTorsionMonomialMap_eq_iff`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstructionExact.lean#L43) | No gap found |
+| [`ADIII.blockTorsionMonomialMap_analyticQuotient`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstructionExact.lean#L376) | No gap found |
+| [`ADIII.blockTorsionMonomialMap_rat_witness`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstructionExact.lean#L427) | No gap found |
 
 <a id="lean-r-iii-3-2-1-20"></a>
 ### [III.3.2.1.20](III.3.md#r-iii-3-2-1-20)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.invariant_analyticAt_eventually_const`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1031) | No gap found |
-| [`ADIII.invariant_meromorphic_iff_homogeneous`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1040) | No gap found |
-| [`ADIII.not_isWeberTuple_block`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1141) | No gap found |
+| [`ADIII.invariantMeromorphicTuple_failsToSeparate_atGeneralPoints`](../../Masullo/PartIII/Chapter3/AnalyticGroups/MeromorphicInvariantsExact.lean#L113) | No gap found |
+| [`ADIII.invariant_analyticAt_eventually_const`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1032) | No gap found |
+| [`ADIII.invariant_meromorphic_iff_homogeneous`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1041) | No gap found |
+| [`ADIII.not_isWeberTuple_block`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1142) | No gap found |
 
 <a id="lean-r-iii-3-2-1-21"></a>
 ### [III.3.2.1.21](III.3.md#r-iii-3-2-1-21)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.continuous_unitInvariant_eventually_const`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1239) | No gap found |
-| [`ADIII.not_hausdorff_orbit_map`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1251) | No gap found |
+| [`ADIII.continuous_unitInvariant_eventually_const`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1240) | No gap found |
+| [`ADIII.not_hausdorff_orbit_map`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1252) | No gap found |
 
 <a id="lean-r-iii-3-2-1-22"></a>
 ### [III.3.2.1.22](III.3.md#r-iii-3-2-1-22)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.realQuadratic_mixedInvariant`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1513) | No gap found |
+| [`ADIII.fullUnitOrbits_generalPoint_witness`](../../Masullo/PartIII/Chapter3/AnalyticGroups/DiagonalTorusInvariantsExact.lean#L231) | No gap found |
+| [`ADIII.realQuadratic_mixedInvariant`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1514) | No gap found |
 
 <a id="lean-r-iii-3-2-1-24"></a>
 ### [III.3.2.1.24](III.3.md#r-iii-3-2-1-24)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.invariant_of_mem_unitClosure`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1521) | No gap found |
-| [`ADIII.not_isWeberTuple_full`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1537) | No gap found |
+| [`ADIII.fullUnitOrbits_not_separated_at_generalPoint`](../../Masullo/PartIII/Chapter3/AnalyticGroups/DiagonalTorusInvariantsExact.lean#L143) | No gap found |
+| [`ADIII.invariant_of_mem_unitClosure`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1522) | No gap found |
+| [`ADIII.not_isWeberTuple_full`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1538) | No gap found |
 
 <a id="lean-r-iii-3-2-1-25"></a>
 ### [III.3.2.1.25](III.3.md#r-iii-3-2-1-25)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.exists_puncturedPeriodPair`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1679) | No gap found |
-| [`ADIII.punctured_weierstrassP_wellDefined`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1697) | No gap found |
-| [`ADIII.punctured_weierstrassP_meromorphicOn`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1789) | No gap found |
-| [`ADIII.punctured_weierstrassP_unitInvariant`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1805) | No gap found |
-| [`ADIII.punctured_inv`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1831) | No gap found |
-| [`ADIII.punctured_orbitMap_separates`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1892) | No gap found |
-| [`ADIII.punctured_tate`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1914) | No gap found |
-| [`ADIII.punctured_j_transcendental`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1943) | Literature assumption |
+| [`ADIII.exists_puncturedPeriodPair`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1680) | No gap found |
+| [`ADIII.punctured_weierstrassP_wellDefined`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1698) | No gap found |
+| [`ADIII.punctured_weierstrassP_meromorphicOn`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1790) | No gap found |
+| [`ADIII.punctured_weierstrassP_unitInvariant`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1806) | No gap found |
+| [`ADIII.punctured_inv`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1832) | No gap found |
+| [`ADIII.punctured_orbitMap_separates`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1893) | No gap found |
+| [`ADIII.punctured_tate`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1915) | No gap found |
+| [`ADIII.punctured_j_transcendental`](../../Masullo/PartIII/Chapter3/AnalyticGroups/WeberObstruction.lean#L1944) | Literature assumption |
 
 <a id="lean-r-iii-3-2-2-3"></a>
 ### [III.3.2.2.3](III.3.md#r-iii-3-2-2-3)

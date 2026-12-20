@@ -405,7 +405,7 @@ theorem kAff_witness : ∃ R : AffObj, ¬ IsZero ((kAff Ch).obj R) := by
 
 variable {Ch} (K : KanModel Ch)
 
-/-- Paper: Complete Proposition A.4.2.23, p. 525, `prop:affcomp-transport`, displays (A.4.2.45)–(A.4.2.48),
+/-- Paper: Complete Proposition A.4.2.22 and Proposition A.4.2.23, pp. 524–525, `prop:affcomp-transport`, displays (A.4.2.45)–(A.4.2.48),
 TeX lines 3578–3679. For a strict model with a coherent unit there is a natural isomorphism
 `a : 𝒬 = R lim_m 𝒬_m ≅ (R ↦ L_R, f ↦ f*_int)` whose components are the specified limit components
 (`isLimitComponent`), and the equivalence of diagrams `e : 𝒬 ≃ 𝒦^aff` whose component at
@@ -479,6 +479,99 @@ end Sec4WitnessHelpers
 
 section Witnesses
 
+section JointWitnessHelpers
+
+private theorem sw339_46_constant_tmul_ne_zero (p : Nat.Primes) (M : ModuleCat.{0} (Sm 2))
+    (ω : M) (lam : M →+ ℤ) (hω : lam ω ≠ 0) (r : ℚ) (hr : r ≠ 0) :
+    ((AdicCompletion.of (Ideal.span {((p.val : ℕ) : Sm 2)}) M ω) ⊗ₜ[ℤ] r :
+      AdicCompletion (Ideal.span {((p.val : ℕ) : Sm 2)}) M ⊗[ℤ] ℚ) ≠ 0 := by
+  let I : Ideal (Sm 2) := Ideal.span {((p.val : ℕ) : Sm 2)}
+  intro hz
+  have he := congrArg (TensorProduct.comm ℤ (AdicCompletion I M) ℚ) hz
+  rw [TensorProduct.comm_tmul, map_zero] at he
+  have ht := congrArg (fun x : ℚ ⊗[ℤ] AdicCompletion I M ↦ r⁻¹ • x) he
+  rw [TensorProduct.smul_tmul', smul_eq_mul, inv_mul_cancel₀ hr, smul_zero] at ht
+  obtain ⟨d, hd⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors ℤ)
+    (TensorProduct.mk ℤ ℚ (AdicCompletion I M) 1)).1 ht
+  have hd' : AdicCompletion.of I M ((d : ℤ) • ω) = 0 := (map_zsmul _ _ _).trans hd
+  have hdvd (k : ℕ) : ((p.val ^ k : ℕ) : ℤ) ∣ (d : ℤ) * lam ω := by
+    have hk := congrArg (AdicCompletion.eval I M k) hd'
+    rw [AdicCompletion.eval_of, map_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      show I = Ideal.span {((p.val : ℕ) : Sm 2)} from rfl, Ideal.span_singleton_pow,
+      Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at hk
+    obtain ⟨y, -, hy⟩ := hk
+    have h2 := congrArg lam hy
+    rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_nsmul, map_zsmul, nsmul_eq_mul, smul_eq_mul] at h2
+    exact ⟨lam y, h2.symm⟩
+  let z := (d : ℤ) * lam ω
+  have hz' : z ≠ 0 := mul_ne_zero (nonZeroDivisors.coe_ne_zero d) hω
+  have habs := Int.natAbs_dvd_natAbs.2 (hdvd z.natAbs)
+  rw [Int.natAbs_natCast] at habs
+  exact (not_le_of_gt (Nat.lt_pow_self (n := z.natAbs) p.prop.one_lt))
+    (Nat.le_of_dvd (Int.natAbs_pos.2 hz') habs)
+
+private theorem sw339_46_zero_form_eval {A B M : Type} [CommRing A] [CommRing B]
+    [AddCommGroup M] [Module B M] (ε : A →+* B) (φ : B →+* ℤ)
+    (f : Fin 0 → M) (n : ℕ) :
+    φ (exteriorPower.zeroEquiv B M ((ε (n : A)) • exteriorPower.ιMulti B 0 f)) = n := by
+  rw [map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one, map_natCast, map_natCast]
+
+private theorem sw339_46_eval_constant_nonzero (Ch : Choices) (p : Nat.Primes) (σ : Str)
+    (hs : SpecialNonempty (last.obj σ)) (φ : (last.obj σ).ring →+* ℤ)
+    (hφ : hIdeal (last.obj σ).ring ≤ RingHom.ker φ) (N : ℕ) (hN : N ≠ 0) :
+    (N : ℤ) • evalP Ch p 2 σ hs ≠ 0 := by
+  let J : Fin 0 ↪o Fin (vars Ch σ hs) := OrderEmbedding.ofIsEmpty
+  let y : Rm P[vars Ch σ hs] 2 := (taylorDenom 2 : ℕ)
+  let w := polyForm Ch p 2 σ hs 1 J
+  have hy : rmLocOf _ 2 y = (taylorDenom 2 : RmLoc P[vars Ch σ hs] 2) *
+      taylorSetInv (Graph.identityChart (vars Ch σ hs)) 2 J (rmLocOf _ 2 (rmMk _ 2 1)) := by
+    simp only [y, map_natCast, taylorSetInv, List.ofFn_zero, List.prod_nil, map_one]
+    exact (mul_one _).symm
+  let B := Rm (last.obj σ).ring 2
+  let φm : B →+* ℤ := Ideal.Quotient.lift _ φ
+    (fun _ ht ↦ hφ (Ideal.pow_le_self two_ne_zero ht))
+  let lam : ((dFunctor 2).obj (last.obj σ)).X 0 →+ ℤ :=
+    φm.toAddMonoidHom.comp (exteriorPower.zeroEquiv B (Ω[B⁄Sm 2])).toLinearMap.toAddMonoidHom
+  let ω := evalForm Ch 2 σ hs J y
+  have hω : lam ω ≠ 0 := by
+    have he : lam ω = (taylorDenom 2 : ℤ) :=
+      sw339_46_zero_form_eval (rmMap (aug Ch σ hs) 2).toRingHom φm _ (taylorDenom 2)
+    exact he ▸ (Nat.cast_ne_zero.mpr (by decide : taylorDenom 2 ≠ 0))
+  let x := AdicCompletion.of (Ideal.span {((p.val : ℕ) : Sm 2)}) _ ω
+  let r : ℚ := (taylorDenom 2 : ℚ)⁻¹
+  have hvalue : (evalP Ch p 2 σ hs).f 0 w = x ⊗ₜ[ℤ] r :=
+    (evalP_spec Ch p 2 σ hs).1 0 1 J y hy
+  intro hz
+  have hz' : (N : ℤ) • (evalP Ch p 2 σ hs).f 0 w = 0 :=
+    congrArg (fun k ↦ k.f 0 w) hz
+  have hzero : x ⊗ₜ[ℤ] ((N : ℤ) • r) = 0 := (TensorProduct.tmul_smul _ _ _).trans
+    ((congrArg ((N : ℤ) • ·) hvalue).symm.trans hz')
+  exact (sw339_46_constant_tmul_ne_zero p _ ω lam hω _ (by
+    rw [zsmul_eq_mul]
+    exact mul_ne_zero (Int.cast_ne_zero.mpr (Nat.cast_ne_zero.mpr hN))
+      (inv_ne_zero (Nat.cast_ne_zero.mpr (by decide))))) hzero
+
+private theorem sw339_46_eval_product_nonzero (Ch : Choices) (p : Nat.Primes) (σ : Str)
+    (hs : SpecialNonempty (last.obj σ)) (hn : evalP Ch p 2 σ hs ≠ 0) :
+    evalProd 2 Ch σ hs ≠ 0 := by
+  have : (resC 2).Additive := inferInstanceAs
+    ((ModuleCat.restrictScalars (algebraMap S (Sm 2))).mapHomologicalComplex (.up ℕ)).Additive
+  have hSm : evalSm 2 Ch p σ hs ≠ 0 := by
+    intro hz
+    apply hn
+    rw [← evalSm_spec, hz, Functor.map_zero, comp_zero]
+  let E := fun q ↦ (toSmC 2).obj (primeComplex Ch q 2 σ hs)
+  let D := fun q ↦ (ratCC 2).obj ((dpFunctor 2 q).obj (last.obj σ))
+  intro hz
+  let k : wComplex 2 (last.obj σ) ⟶ ∏ᶜ D :=
+    piComparison (ratCC 2) (fun q ↦ (dpFunctor 2 q).obj (last.obj σ))
+  have hprod : Limits.Pi.map (f := E) (g := D) (fun q ↦ evalSm 2 Ch q σ hs) = 0 :=
+    (evalProd_spec 2 Ch σ hs).symm.trans ((congrArg (· ≫ k) hz).trans zero_comp)
+  have he := congrArg (fun u ↦ Pi.ι E p ≫ u ≫ Pi.π D p) hprod
+  exact hSm (by simpa only [Limits.Pi.map_π, Pi.ι_π_eq_id_assoc, zero_comp, comp_zero] using he)
+
+end JointWitnessHelpers
+
 /-- Paper: ADI Definitions 4.2.1–4.2.3, Lemmas 4.2.4, 4.2.6, 4.2.8, Definition 4.2.9, pp. 45–48.
 Joint non-vacuity on the identity of the polynomial line at `p = m = 2` (where a denominator is
 possible): choices with a strict model and coherent unit exist; the target face of `(1_R)`
@@ -495,7 +588,44 @@ theorem joint :
       evalProd 2 Ch σ hs ≠ 0 ∧
       ∃ (k : ℕ) (e : primeComplex Ch p 2 σ hs ⟶ (resC 2).obj ((dpFunctor 2 p).obj (last.obj σ))),
         IsContinuousEval Ch p 2 σ hs e ∧ e ≠ 0 ∧
-        (((p.val ^ k : ℕ) : ℤ) • evalP Ch p 2 σ hs = e ≫ (resC 2).map (ratUnitC 2 _)) := by sorry
+        (((p.val ^ k : ℕ) : ℤ) • evalP Ch p 2 σ hs = e ≫ (resC 2).map (ratUnitC 2 _)) := by
+  intro R σ p
+  obtain ⟨Ch⟩ := choices_nonempty
+  obtain ⟨K, ⟨H⟩⟩ := kan Ch
+  let φ : R.ring →+* ℤ := MvPolynomial.eval₂Hom (Polynomial.evalRingHom 1) (fun _ ↦ 0)
+  have hφ : hIdeal R.ring ≤ RingHom.ker φ := by
+    rw [hIdeal, Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker]
+    change MvPolynomial.eval₂Hom (Polynomial.evalRingHom 1) (fun _ : Fin 1 ↦ (0 : ℤ))
+      (MvPolynomial.C h) = 0
+    rw [MvPolynomial.eval₂Hom_C]
+    simp only [Masullo.ADII.h, Polynomial.coe_evalRingHom, Polynomial.eval_sub, Polynomial.eval_X,
+      Polynomial.eval_one, sub_self]
+  have hs : SpecialNonempty (last.obj σ) :=
+    (Ideal.Quotient.lift _ φ (fun _ hx ↦ hφ hx)).domain_nontrivial
+  let ι := targetFace (𝟙 R)
+  have hlast : last.map ι = 𝟙 R := (last_endpoints (𝟙 R)).2
+  have hnonzero : evalP Ch p 2 σ hs ≠ 0 := by
+    simpa only [Nat.cast_one, one_zsmul] using sw339_46_eval_constant_nonzero Ch p σ hs φ hφ 1 one_ne_zero
+  have hface : faceHPrecStr Ch p 2 ι hs ≠ 0 := by
+    have hsingle : evalP Ch p 2 (singleton R) (specialNonempty_face ι hs) ≠ 0 := by
+      simpa only [Nat.cast_one, one_zsmul] using
+        sw339_46_eval_constant_nonzero Ch p (singleton R) (specialNonempty_face ι hs) φ hφ 1 one_ne_zero
+    let G := dpFunctor 2 p ⋙ ratCC 2 ⋙ resC 2
+    have hψ : G.map (last.map ι) = 𝟙 (G.obj R) :=
+      (congrArg G.map hlast).trans (G.map_id R)
+    intro hz
+    let a := evalP Ch p 2 (singleton R) (specialNonempty_face ι hs)
+    let b := evalP Ch p 2 σ hs
+    have he : faceHPrecStr Ch p 2 ι hs ≫ b = a ≫ G.map (last.map ι) := evalP_face Ch p 2 ι hs
+    have he₁ : a ≫ G.map (last.map ι) = a :=
+      (congrArg (a ≫ ·) hψ).trans (Category.comp_id a)
+    exact hsingle (he₁.symm.trans (he.symm.trans ((congrArg (· ≫ b) hz).trans zero_comp)))
+  obtain ⟨k, -, e, he, hcont⟩ := (evalP_spec Ch p 2 σ hs).2
+  refine ⟨Ch, K, H, hs, hlast, hface, sw339_46_eval_product_nonzero Ch p σ hs hnonzero,
+    k, e, hcont, ?_, he⟩
+  intro hz
+  rw [hz, zero_comp] at he
+  exact sw339_46_eval_constant_nonzero Ch p σ hs φ hφ _ (pow_ne_zero k p.prop.ne_zero) he
 
 /-- Paper: Complete Lemma A.4.2.4, p. 513 (strings with empty special fibre), with Definition 4.2.1. Joint
 non-vacuity for the empty-fibre case with a chart and a presenting surjection: `S[1/h]` (a
@@ -552,6 +682,127 @@ theorem spanTransportJoint :
     A.pres X (nontrivial_of_specialNonempty hx), l, hX,
     towerSpan A (𝟙 X) hx _ _ l⟩
 
+section InheritedWitnessHelpers
+
+private theorem sw339_46_choices_with_vars :
+    ∃ Ch : Choices, ∀ (R : AffObj) (hr : Nontrivial R.ring), 0 < (Ch.pres R hr).vars := by
+  classical
+  let d : AffObj → ℕ := fun R ↦ R.admits.choose
+  let chart : ∀ R : AffObj, Chart S R.ring (d R) := fun R ↦ R.admits.choose_spec.some
+  have hex (R : AffObj) (hr : Nontrivial R.ring) :
+      ∃ T : FramedPresentation (chart R), 0 < T.data.arity := by
+    let _ : Nontrivial R.ring := hr
+    exact FramedPresentation.exists_of_chart (chart R)
+  let Ch : Choices := ⟨d, chart, fun R hr ↦ (hex R hr).choose⟩
+  refine ⟨Ch, fun R hr ↦ ?_⟩
+  let j := ((Ch.pres R hr).auxiliary ⟨0, (hex R hr).choose_spec⟩).val
+  exact (Nat.zero_le j.val).trans_lt j.isLt
+
+private theorem sw339_46_edge_lifts (Ch : Choices) {X Y : AffObj} (f : X ⟶ Y)
+    (p : Nat.Primes) (hs : SpecialNonempty (last.obj (ofHom f)))
+    (hpos : 0 < posVars Ch (ofHom f) hs 0) :
+    ∃ (n : ℕ) (κ : Fin n ↪o Fin (vars Ch (ofHom f) hs))
+      (a : Fin n → MvPolynomial (Fin (posVars Ch (ofHom f) hs 1)) (Sp p)),
+      0 < n ∧
+      (∀ t, t ∈ Set.range κ ↔ t ∉ Set.range (blockEmb Ch (ofHom f) hs 1)) ∧
+      (∀ t, epsAt p (posPres Ch (ofHom f) hs 1).toPolynomialPresentation (a t) =
+        augAt Ch p (ofHom f) hs (MvPolynomial.X (κ t))) := by
+  let σ := ofHom f
+  let κ := blockEmb Ch σ hs (0 : Fin 2)
+  have hsplit (t : Fin (vars Ch σ hs)) :
+      t ∈ Set.range κ ↔ t ∉ Set.range (blockEmb Ch σ hs (1 : Fin 2)) := by
+    constructor
+    · rintro ⟨i, rfl⟩ ⟨j, hj⟩
+      have he := (blockEmb_apply Ch σ hs (1 : Fin 2) j).symm.trans
+        (hj.trans (blockEmb_apply Ch σ hs (0 : Fin 2) i))
+      exact (by decide : (1 : Fin 2) ≠ 0)
+        (congrArg Sigma.fst (finSigmaFinEquiv.injective he))
+    · intro ht
+      obtain ⟨⟨i, j⟩, rfl⟩ := finSigmaFinEquiv.surjective t
+      fin_cases i
+      · exact ⟨j, blockEmb_apply Ch σ hs 0 j⟩
+      · exact (ht ⟨j, blockEmb_apply Ch σ hs 1 j⟩).elim
+  let U := posPres Ch σ hs (1 : Fin 2)
+  have hLift (i : Fin (posVars Ch σ hs 0)) :
+      ∃ a : P[U.vars], U.data.ε a = aug Ch σ hs (MvPolynomial.X (κ i)) := U.data.onto _
+  choose a ha using hLift
+  refine ⟨_, κ, fun i ↦ toSp p _ (a i), hpos, hsplit, fun i ↦ ?_⟩
+  have hbase : ((epsAt p U.toPolynomialPresentation).restrictScalars S).comp (toSp p U.vars) =
+      (Algebra.TensorProduct.includeRight (R := S) (A := Sp p)).comp U.data.ε := by
+    apply MvPolynomial.algHom_ext
+    intro j
+    have hX : toSp p U.vars (MvPolynomial.X j) = MvPolynomial.X j :=
+      MvPolynomial.map_X _ _
+    exact (congrArg (epsAt p U.toPolynomialPresentation) hX).trans (MvPolynomial.aeval_X _ _)
+  have he : augAt Ch p σ hs (MvPolynomial.X (κ i)) =
+      (1 : Sp p) ⊗ₜ[S] aug Ch σ hs (MvPolynomial.X (κ i)) := MvPolynomial.aeval_X _ _
+  exact (AlgHom.congr_fun hbase (a i)).trans ((congrArg ((1 : Sp p) ⊗ₜ[S] ·) (ha i)).trans he.symm)
+
+private theorem sw339_46_special_of_eval (R : AffObj) (φ : R.ring →+* ℤ)
+    (hφ : φ (algebraMap S R.ring h) = 0) : SpecialNonempty R := by
+  have hker : hIdeal R.ring ≤ RingHom.ker φ := by
+    rw [hIdeal, Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker]
+    exact hφ
+  exact (Ideal.Quotient.lift _ φ (fun _ hx ↦ hker hx)).domain_nontrivial
+
+private theorem sw339_46_nbhd_face_id {σ : Str} (N : Nbhd 1 σ) : IsNbFace (𝟙 σ) N N := by
+  intro k j
+  rfl
+
+/-- The initial vertex of an étale edge inherits the parameters of the edge. -/
+private theorem sw339_46_nbhd_edge {X Y : AffObj} (f : X ⟶ Y)
+    (g : Chart S X.ring 1) (hu : (toAlg f).toRingHom.Etale) :
+    ∃ (N₀ : Nbhd 1 (singleton X)) (N₁ : Nbhd 1 (ofHom f)),
+      IsNbFace (sourceFace f) N₀ N₁ := by
+  let u := toAlg f
+  let g' := g.inherit u hu
+  let τ := singleton X
+  let σ := ofHom f
+  let ι := sourceFace f
+  let hτ : Nbhd 1 τ := by
+    refine ⟨fun _ ↦ g, fun i j hij k ↦ ?_⟩
+    obtain rfl : i = j := Subsingleton.elim (α := Fin 1) i j
+    have hi : τ.arr.map (homOfLE hij) = 𝟙 (τ.arr.obj i) :=
+      (congrArg τ.arr.map (Subsingleton.elim (homOfLE hij) (𝟙 i))).trans (τ.arr.map_id i)
+    exact congrArg (fun f' ↦ toAlg f' ((g.map (MvPolynomial.X k)))) hi
+  let hσ : Nbhd 1 σ := by
+    let c : ∀ i : Fin 2, Chart S (σ.arr.obj i).ring 1 :=
+      Fin.cases g (fun i ↦ by
+        obtain rfl : i = (0 : Fin 1) := Subsingleton.elim _ _
+        exact g')
+    refine ⟨c, fun i j hij k ↦ ?_⟩
+    fin_cases i <;> fin_cases j
+    · rfl
+    · exact (congrArg (fun m ↦ m (MvPolynomial.X k)) (g.inherit_map u hu)).symm
+    · exact ((by decide : ¬ (1 : Fin 2) ≤ 0) hij).elim
+    · rfl
+  refine ⟨hτ, hσ, ?_⟩
+  intro k j
+  obtain rfl : k = 0 := Subsingleton.elim (α := Fin 1) k 0
+  have key (i : Fin 2) (hi : i = 0) (e : τ.arr.obj 0 = σ.arr.obj i) :
+      toAlg (eqToHom e) ((hτ.chart 0).map (MvPolynomial.X j)) =
+        (hσ.chart i).map (MvPolynomial.X j) := by
+    subst i
+    rfl
+  exact key _ (sourceFace_pos f) (face_obj ι 0)
+
+/-- Inverting the coordinate on the polynomial line gives a proper restriction. -/
+private theorem sw339_46_laurent_not_surjective :
+    ¬ Function.Surjective (algebraMap P[1] (Localization.Away (MvPolynomial.X 0 : P[1]))) := by
+  let x : P[1] := MvPolynomial.X 0
+  let L := Localization.Away x
+  intro hsurj
+  obtain ⟨b, hb⟩ := hsurj (IsLocalization.Away.invSelf x)
+  have hb' : algebraMap P[1] L b = IsLocalization.Away.invSelf x := hb
+  have hx : x ≠ 0 := MvPolynomial.X_ne_zero _
+  have hi' := IsLocalization.injective L (powers_le_nonZeroDivisors_of_noZeroDivisors hx)
+  have hxb : x * b = 1 := hi' (by rw [map_mul, hb', IsLocalization.Away.mul_invSelf, map_one])
+  have hc := congrArg (MvPolynomial.eval₂Hom (RingHom.id S) (fun _ : Fin 1 ↦ (0 : S))) hxb
+  simp only [x, map_mul, MvPolynomial.eval₂Hom_X', zero_mul, map_one] at hc
+  exact zero_ne_one hc
+
+end InheritedWitnessHelpers
+
 /-- Paper: Complete Lemma A.4.1.3, p. 506, and Lemma 4.2.14, p. 50. An entire diagram of
 inherited faces containing a genuine restriction, with a nonempty list of lifts. -/
 theorem liftsInheritedJoint :
@@ -565,7 +816,63 @@ theorem liftsInheritedJoint :
         ¬ IsIso (last.map (F.map f)) ∧ 0 < n ∧
         (∀ t, t ∈ Set.range κ ↔ t ∉ Set.range (blockEmb Ch (F.obj j) hs (Fin.last (F.obj j).len))) ∧
         (∀ t, epsAt p (posPres Ch (F.obj j) hs (Fin.last (F.obj j).len)).toPolynomialPresentation
-          (a t) = augAt Ch p (F.obj j) hs (MvPolynomial.X (κ t))) := by sorry
+          (a t) = augAt Ch p (F.obj j) hs (MvPolynomial.X (κ t))) := by
+  intro p
+  let x : P[1] := MvPolynomial.X 0
+  let L := Localization.Away x
+  let g := Graph.identityChart 1
+  let u : P[1] →ₐ[S] L := IsScalarTower.toAlgHom S P[1] L
+  have hu : u.toRingHom.Etale := RingHom.etale_algebraMap.mpr (Algebra.Etale.of_isLocalizationAway x)
+  let g' := g.inherit u hu
+  let X : AffObj := ⟨CommAlgCat.of S P[1], 1, ⟨g⟩⟩
+  let Y : AffObj := ⟨CommAlgCat.of S L, 1, ⟨g'⟩⟩
+  let f : X ⟶ Y := u
+  have hnoniso : ¬ IsIso f := by
+    intro hi
+    have hsurj : Function.Surjective u := fun z ↦ ⟨toAlg (inv f) z, by
+      have he := congrArg (fun l : Y ⟶ Y ↦ toAlg l z) (IsIso.inv_hom_id f)
+      exact he⟩
+    exact sw339_46_laurent_not_surjective hsurj
+  have hs : SpecialNonempty Y := by
+    let ev : P[1] →+* ℤ := MvPolynomial.eval₂Hom (Polynomial.evalRingHom 1) (fun _ ↦ 1)
+    have hx : IsUnit (ev x) := by
+      rw [show ev x = 1 from MvPolynomial.eval₂Hom_X' _ _ _]
+      exact isUnit_one
+    let φ : L →+* ℤ := IsLocalization.Away.lift x hx
+    apply sw339_46_special_of_eval Y φ
+    rw [IsScalarTower.algebraMap_apply S P[1] L h, IsLocalization.Away.lift_eq x hx]
+    rw [MvPolynomial.algebraMap_eq, show ev (MvPolynomial.C h) = Polynomial.eval 1 h
+      from MvPolynomial.eval₂Hom_C _ _ _]
+    simp only [Masullo.ADII.h, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_one, sub_self]
+  let σ := ofHom f
+  let ι := sourceFace f
+  obtain ⟨hτ, hσ, hι⟩ := sw339_46_nbhd_edge f g hu
+  let J := ULift.{1} (Fin 2)
+  let instJ : Category.{0} J := uliftCategory (Fin 2)
+  let F : J ⥤ Str := ULift.downFunctor ⋙ ComposableArrows.mk₁ ι
+  let N : ∀ j, Nbhd 1 (F.obj j) := fun j ↦
+    Fin.cases (motive := fun i ↦ Nbhd 1 (F.obj (ULift.up i))) hτ (fun i ↦ by
+      obtain rfl : i = (0 : Fin 1) := Subsingleton.elim _ _
+      exact hσ) j.down
+  have hfaces : ∀ {i j : J} (l : i ⟶ j), IsNbFace (F.map l) (N i) (N j) := by
+    rintro ⟨i⟩ ⟨j⟩ l
+    rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl <;>
+      rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
+    · exact sw339_46_nbhd_face_id hτ
+    · exact hι
+    · let dl : (1 : Fin 2) ⟶ 0 := ULift.downFunctor.map l
+      exact ((by decide : ¬ (1 : Fin 2) ≤ 0) (leOfHom dl)).elim
+    · exact sw339_46_nbhd_face_id hσ
+  obtain ⟨Ch, hCh⟩ := sw339_46_choices_with_vars
+  have hpos : 0 < posVars Ch σ hs 0 :=
+    hCh X (nontrivial_of_specialNonempty (specialNonempty_of_hom f hs))
+  obtain ⟨n, κ, a, hn, hκ, ha⟩ := sw339_46_edge_lifts Ch f p hs hpos
+  refine ⟨Ch, J, inferInstance, F, N, hfaces, ⟨0⟩, ⟨1⟩,
+    ULift.upFunctor.map (homOfLE (by decide : (0 : Fin 2) ≤ 1)), hs, n, κ, a, ?_, hn, hκ, ha⟩
+  change ¬ IsIso (last.map (sourceFace f))
+  rw [(last_endpoints f).1]
+  exact hnoniso
+
 
 end Witnesses
 

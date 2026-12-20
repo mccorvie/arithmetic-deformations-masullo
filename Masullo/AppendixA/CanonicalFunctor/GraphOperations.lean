@@ -920,7 +920,7 @@ theorem exists_envParam (P : ZPres) (a : ℤ) (_ha : ¬ ((p : ℕ) : ℤ) ∣ a)
     ∃ σ : envelopeComplete p (P.idealAt p) ≃+* envelopeComplete p (P.idealAt p),
       (∀ j, σ (envCX p P j) = envCX p P j) ∧
       σ (algebraMap S _ Polynomial.X) = (((isUnit_envCq p P).unit ^ a : _ˣ) : _) := by
-  sorry
+  exact GraphSubstitution.exists_substitution p P.n (P.idealAt p) a _ha (isUnit_envCq p P)
 
 /-- Paper: Complete Lemma A.7.2.3, p. 574. A choice of the substitution `s_a` on `E_p(P, I_P)` (`p ∤ a`). -/
 def envParam (P : ZPres) (a : ℤ) (ha : ¬ ((p : ℕ) : ℤ) ∣ a) :
@@ -1776,6 +1776,153 @@ the complete primewise entry, `b dx_J ↦ (∏_{j ∈ J} B_{j,a}^{−1}) s_a(b) 
       (congrArg (List.ofFn fun k : Fin r ↦ (↑((isUnit_paramB p P a ha (J k)).unit⁻¹) : Module.End S _)).prod
         ((envParam p P a ha).map_add (ω J) (ω' J))).trans (LinearMap.map_add _ _ _)
 
+section ParameterWeights
+
+local notation "E[" p "," P "]" => envelopeComplete p (ZPres.idealAt p P)
+
+private theorem sec7c_map_qIntOp {M N : Type*} [Ring M] [Ring N] (F : M →+* N)
+    (u : Mˣ) (a : ℤ) : F (qIntOp a u) = qIntOp a (Units.map F.toMonoidHom u) := by
+  rw [qIntOp, qIntOp]
+  split_ifs
+  · rw [map_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    exact congrArg Units.val (map_pow (Units.map F.toMonoidHom) u k)
+  · rw [map_neg, map_sum]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro k _
+    exact congrArg Units.val (map_zpow (Units.map F.toMonoidHom) u (-((k : ℤ) + 1)))
+
+private theorem sec7c_commute_qIntOp {M : Type*} [Ring M] (C : M) (u : Mˣ) (a : ℤ)
+    (hc : Commute C (u : M)) : Commute C (qIntOp a u) := by
+  rw [qIntOp]
+  split_ifs
+  · exact Commute.sum_right _ _ _ fun k _ ↦ hc.pow_right k
+  · exact (Commute.sum_right (Finset.range (-a).toNat) _ _ fun k _ ↦ hc.units_zpow_right (-((k : ℤ) + 1))).neg_right
+
+private theorem sec7c_commute_scalar (p : Nat.Primes) (P : ZPres) (C : Module.End S E[p,P]) (s : S) :
+    Commute C (LinearMap.mulLeft S (algebraMap S E[p,P] s)) := by
+  apply LinearMap.ext
+  intro x
+  change C (algebraMap S E[p,P] s * x) = algebraMap S E[p,P] s * C x
+  rw [← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+
+private theorem sec7c_commute_Binv (p : Nat.Primes) (P : ZPres) (a : ℤ)
+    (ha : ¬ ((p : ℕ) : ℤ) ∣ a) (i : Fin P.n) (C : Module.End S E[p,P])
+    (hC : Commute C (envQAlpha p P i)) :
+    Commute C ((isUnit_paramB p P a ha i).unit⁻¹ : _ˣ).val := by
+  let L := (Algebra.lmul S E[p,P]).toRingHom
+  let q := (isUnit_envCq p P).unit
+  let u := (isUnit_qIntOp_q p P a ha).unit
+  have hq : Commute C ((Units.map L.toMonoidHom q : _ˣ).val) := by
+    change Commute C (L q.val)
+    rw [IsUnit.unit_spec]
+    exact sec7c_commute_scalar p P C Polynomial.X
+  have hqi := sec7c_commute_qIntOp C (Units.map L.toMonoidHom q) a hq
+  rw [← sec7c_map_qIntOp L q a, ← IsUnit.unit_spec (isUnit_qIntOp_q p P a ha)] at hqi
+  have hinv : Commute C (LinearMap.mulLeft S (u⁻¹ : _ˣ).val) := by
+    exact (show Commute C ((Units.map L.toMonoidHom u : _ˣ).val) from hqi).units_inv_right
+  have hqu : Commute C ((isUnit_envQAlpha p P i).unit : _ˣ).val := by
+    rw [IsUnit.unit_spec]
+    exact hC
+  have hb : Commute C ((isUnit_paramB p P a ha i).unit : _ˣ).val := by
+    rw [IsUnit.unit_spec, paramB]
+    exact hinv.mul_right (sec7c_commute_qIntOp C (isUnit_envQAlpha p P i).unit a hqu)
+  exact hb.units_inv_right
+
+-- Commuting units that agree at x have the same signed geometric sum at x.
+private theorem sec7c_agree_qIntOp {B : Type*} [AddCommGroup B] [Module S B]
+    (u v : (Module.End S B)ˣ) (hc : Commute u.val v.val) (x : B) (hx : u.val x = v.val x)
+    (a : ℤ) : qIntOp a u x = qIntOp a v x := by
+  have hp (U V : (Module.End S B)ˣ) (h : Commute U.val V.val) (he : U.val x = V.val x)
+      (k : ℕ) : (U ^ k).val x = (V ^ k).val x := by
+    induction k with
+    | zero => rw [pow_zero, pow_zero]
+    | succ k ih =>
+      rw [pow_succ', pow_succ, Units.val_mul, Units.val_mul, mul_apply_eq_comp, ih,
+        ← mul_apply_eq_comp, Units.val_pow_eq_pow_val, (h.pow_right k).eq, mul_apply_eq_comp, he, mul_apply_eq_comp]
+  have hi : (u⁻¹ : _ˣ).val x = (v⁻¹ : _ˣ).val x := by
+    have he := congrArg (fun y => (v⁻¹ : _ˣ).val ((u⁻¹ : _ˣ).val y)) hx
+    rw [← mul_apply_eq_comp (u⁻¹ : _ˣ).val u.val, Units.inv_mul, one_apply_eq_self,
+      ← mul_apply_eq_comp (u⁻¹ : _ˣ).val v.val, hc.units_inv_left.eq,
+      mul_apply_eq_comp, ← mul_apply_eq_comp (v⁻¹ : _ˣ).val v.val, Units.inv_mul, one_apply_eq_self] at he
+    exact he.symm
+  rw [qIntOp, qIntOp]
+  split_ifs
+  · rw [LinearMap.sum_apply, LinearMap.sum_apply]
+    exact Finset.sum_congr rfl fun k _ => hp u v hc hx k
+  · rw [LinearMap.neg_apply, LinearMap.neg_apply, LinearMap.sum_apply, LinearMap.sum_apply]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [← Nat.cast_one (R := ℤ), ← Nat.cast_add, zpow_neg, zpow_neg, zpow_natCast,
+      zpow_natCast, ← inv_pow, ← inv_pow]
+    exact hp _ _ hc.units_inv_left.units_inv_right hi _
+
+private theorem sec7c_qIntOp_on_eigenvector (p : Nat.Primes) (P : ZPres) (a : ℤ)
+    (i : Fin P.n) (k : ℕ) (x : E[p,P])
+    (hx : envQAlpha p P i x = algebraMap S E[p,P] (Polynomial.X ^ k) * x) :
+    qIntOp a (isUnit_envQAlpha p P i).unit x = qIntOp a ((isUnit_envCq p P).unit ^ k) * x := by
+  let L := (Algebra.lmul S E[p,P]).toRingHom
+  let q := (isUnit_envCq p P).unit
+  let u := (isUnit_envQAlpha p P i).unit
+  let v := Units.map L.toMonoidHom (q ^ k)
+  have hv : v.val = LinearMap.mulLeft S (algebraMap S E[p,P] (Polynomial.X ^ k)) := by
+    change L (q ^ k).val = _
+    rw [Units.val_pow_eq_pow_val, IsUnit.unit_spec, map_pow (algebraMap S E[p,P])]
+    rfl
+  have hc : Commute u.val v.val := by
+    rw [hv]
+    exact sec7c_commute_scalar p P _ _
+  have he : u.val x = v.val x := by
+    rw [IsUnit.unit_spec, hv]
+    exact hx
+  rw [sec7c_agree_qIntOp u v hc x he]
+  exact LinearMap.congr_fun (sec7c_map_qIntOp L (q ^ k) a).symm x
+
+-- On a monomial of i-degree k the factor q times scaling on its derivative
+-- has eigenvalue q^k. Apply (A.7.2.4) with k in place of p.
+private theorem sec7c_weight_on_eigenvector (p : Nat.Primes) (P : ZPres) (a : ℤ)
+    (ha : ¬ (p.val : ℤ) ∣ a) (i : Fin P.n) (k : ℕ) (x : E[p,P])
+    (hx : envQAlpha p P i x = algebraMap S E[p,P] (Polynomial.X ^ k) * x) :
+    algebraMap S E[p,P] (qInt k) * x = ((isUnit_paramB p P a ha i).unit⁻¹ : _ˣ).val
+      (envParam p P a ha (algebraMap S E[p,P] (qInt k)) * x) := by
+  let q := (isUnit_envCq p P).unit
+  let σ := envParam p P a ha
+  let u := (isUnit_qIntOp_q p P a ha).unit
+  let B := (isUnit_paramB p P a ha i).unit
+  let j := algebraMap S E[p,P]
+  have hk : j (qInt k) = qIntOp (k : ℤ) q := by
+    simp only [j, q, ADII.qInt_eq_sum, qIntOp, Int.natCast_nonneg, ite_true,
+      Int.toNat_natCast, map_sum, map_pow, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+  have hq : Units.map σ.toRingHom.toMonoidHom q = q ^ a := by
+    apply Units.ext
+    exact (param_spec p P a ha).2
+  have he : qIntOp a (q ^ k) * j (qInt k) = σ (j (qInt k)) * u.val := by
+    rw [hk, IsUnit.unit_spec]
+    change qIntOp a (q ^ k) * qIntOp (k : ℤ) q =
+      σ.toRingHom (qIntOp (k : ℤ) q) * qIntOp a q
+    rw [sec7c_map_qIntOp, hq, paramUnit_identity q a (k : ℤ), zpow_natCast]
+  have hb : B.val (j (qInt k) * x) = σ (j (qInt k)) * x := by
+    rw [IsUnit.unit_spec, paramB, mul_apply_eq_comp, LinearMap.mulLeft_apply,
+      ← Algebra.smul_def, map_smul, Algebra.smul_def, sec7c_qIntOp_on_eigenvector p P a i k x hx]
+    change (u⁻¹ : _ˣ).val * (j (qInt k) * (qIntOp a (q ^ k) * x)) = _
+    rw [mul_left_comm (j (qInt k)), ← mul_assoc (qIntOp a _), he, mul_comm _ u.val,
+      ← mul_assoc, ← mul_assoc, Units.inv_mul, one_mul]
+  have hb' := congrArg (fun y => (B⁻¹ : _ˣ).val y) hb
+  rw [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self] at hb'
+  exact hb'
+
+private theorem sec7c_envParam_h (p : Nat.Primes) (P : ZPres) (a : ℤ) (ha : ¬ (p.val : ℤ) ∣ a) :
+    algebraMap S E[p,P] h ∣ envParam p P a ha (algebraMap S E[p,P] h) := by
+  refine ⟨qIntOp a (isUnit_envCq p P).unit, ?_⟩
+  let σ := envParam p P a ha
+  rw [ADII.h, (algebraMap S E[p,P]).map_sub, (algebraMap S E[p,P]).map_one,
+    σ.map_sub, σ.map_one, (param_spec p P a ha).2]
+  exact (sec7c_qIntOp_spec (isUnit_envCq p P).unit a).symm
+
+end ParameterWeights
+
 /-- Paper: Complete Lemma A.7.2.3, p. 574 ("It gives a semilinear cochain automorphism of its Aomoto–Jackson
 complex"), with its proof (`s_a ∇ᵢ = B_{i,a} ∇ᵢ s_a`). The map (7.2.3) commutes with the Jackson
 differentials of the complete primewise entry. -/
@@ -1783,7 +1930,11 @@ theorem graphParam_cochain (P : ZPres) (a : ℤ) (ha : ¬ ((p : ℕ) : ℤ) ∣ 
     (ω : (Fin r ↪o Fin P.n) → envelopeComplete p (P.idealAt p)) :
     ADII.jacksonDifferential (jacksonComplete p (P.idealAt p)) r (graphParam p P a ha r ω) =
       graphParam p P a ha (r + 1) (ADII.jacksonDifferential (jacksonComplete p (P.idealAt p)) r ω) := by
-  sorry
+  exact GraphJackson.cochain p P (envParam p P a ha) (isUnit_envCq p P).unit a
+    (isUnit_envCq p P).unit_spec (param_spec p P a ha).2 (sec7c_envParam_h p P a ha)
+    (param_spec p P a ha).1 (envQAlpha p P)
+    (fun i => ((isUnit_paramB p P a ha i).unit⁻¹ : _ˣ).val) (fun _ _ => rfl)
+    (sec7c_commute_Binv p P a ha) (sec7c_weight_on_eigenvector p P a ha) r ω
 
 section Sec7cGraphParamHelpers
 
@@ -1941,6 +2092,64 @@ theorem param_scalar (P : ZPres) (a : ℤ) (ha : ¬ ((p : ℕ) : ℤ) ∣ a) (r 
       exact sec7c_commute_paramB_inv p P a ha (J k) _ (hmem (J k)))
   exact (LinearMap.congr_fun hcomm (envParam p P a ha (ω J))).symm
 
+section
+
+private theorem sw340_r49_jackson_mul (p : Nat.Primes) {e : ℕ}
+    (I : Ideal (MvPolynomial (Fin e) (Sp p))) (i : Fin e) (c x : envelopeAlg p I) :
+    jackson p I i (c * x) = c * jackson p I i x +
+      jackson p I i c * (x + (algebraMap _ (envelopeAlg p I)
+        (algebraMap S (MvPolynomial (Fin e) (Sp p)) h * MvPolynomial.X i)) * jackson p I i x) := by
+  apply Subtype.ext
+  apply sec7c_ploc_cancel_hX p i
+  have hsc (y : envelopeAlg p I) : locScaling p i y =
+      (y : Localization ((toricAmbient p e).denoms p)) +
+        algebraMap (MvPolynomial (Fin e) (Sp p)) _
+          (algebraMap S (MvPolynomial (Fin e) (Sp p)) h * MvPolynomial.X i) *
+          (jackson p I i y : Localization ((toricAmbient p e).denoms p)) := by
+    rw [jackson_spec]
+    abel
+  simp only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_algebraMap]
+  rw [jackson_spec p I i (c * x), Subalgebra.coe_mul, (locScaling p i).map_mul, hsc c, hsc x]
+  ring
+
+private theorem sw340_r49_jacksonComplete_mul_of_eq_zero (p : Nat.Primes) {e : ℕ}
+    (I : Ideal (MvPolynomial (Fin e) (Sp p))) (i : Fin e) {c : envelopeComplete p I}
+    (hc : jacksonComplete p I i c = 0) (x : envelopeComplete p I) :
+    jacksonComplete p I i (c * x) = c * jacksonComplete p I i x := by
+  refine Subtype.ext (funext fun n ↦ ?_)
+  obtain ⟨c₀, hc₀⟩ := Ideal.Quotient.mk_surjective (c.val n)
+  obtain ⟨x₀, hx₀⟩ := Ideal.Quotient.mk_surjective (x.val n)
+  let π := Ideal.Quotient.mk (rectIdeal p (envelopeAlg p I) n n)
+  have hprod : (c * x).val n = π (c₀ * x₀) := by
+    rw [π.map_mul, hc₀, hx₀]
+    rfl
+  have hzero := jacksonComplete_spec p I i c n c₀ hc₀.symm
+  rw [hc] at hzero
+  change 0 = π (jackson p I i c₀) at hzero
+  rw [jacksonComplete_spec p I i _ n _ hprod, sw340_r49_jackson_mul, π.map_add, π.map_mul, π.map_mul,
+    ← hzero, zero_mul, add_zero]
+  change π c₀ * π (jackson p I i x₀) = c.val n * (jacksonComplete p I i x).val n
+  rw [hc₀, jacksonComplete_spec p I i x n x₀ hx₀.symm]
+
+private theorem sw340_r49_envParam_horizontal (p : Nat.Primes) (P : ZPres)
+    (a : ℤ) (ha : ¬ ((p : ℕ) : ℤ) ∣ a) (i : Fin P.n)
+    {c : envelopeComplete p (P.idealAt p)} (hc : jacksonComplete p (P.idealAt p) i c = 0) :
+    jacksonComplete p (P.idealAt p) i (envParam p P a ha c) = 0 := by
+  let J : Fin 1 ↪o Fin P.n := OrderEmbedding.ofStrictMono (fun _ ↦ i) (by
+    intro j k hjk
+    exact (ne_of_lt hjk (Subsingleton.elim j k)).elim)
+  have heq := congrFun (graphParam_cochain p P a ha 0 (fun _ ↦ c)) J
+  have hJ : J 0 = i := rfl
+  have happly (b : envelopeComplete p (P.idealAt p)) :
+      ADII.jacksonDifferential (jacksonComplete p (P.idealAt p)) 0 (fun _ ↦ b) J =
+        jacksonComplete p (P.idealAt p) i b := by
+    rw [sec7c_jd_apply, Fin.sum_univ_one, Fin.val_zero, pow_zero, one_zsmul, hJ]
+  simp only [graphParam, AddMonoidHom.mk'_apply, List.ofFn_zero, List.prod_nil, one_apply_eq_self] at heq
+  rw [happly, happly, hc, map_zero, map_zero] at heq
+  exact heq
+
+end
+
 /-- Paper: Complete Lemma A.7.2.3, p. 574 ("semilinear"), extended by continuity to the completed scalars. For
 every coefficient `s` killed by all Jackson operators (in particular the image of `ℤ_p⟦h⟧`), the map
 (7.2.3) satisfies `s • ω ↦ s_a(s) • (7.2.3)(ω)`. -/
@@ -1949,7 +2158,20 @@ theorem param_scale (P : ZPres) (a : ℤ) (ha : ¬ ((p : ℕ) : ℤ) ∣ a) (r :
     (_hs : ∀ i : Fin P.n, jacksonComplete p (P.idealAt p) i s = 0)
     (ω : (Fin r ↪o Fin P.n) → envelopeComplete p (P.idealAt p)) :
     graphParam p P a ha r (s • ω) = envParam p P a ha s • graphParam p P a ha r ω := by
-  sorry
+  funext J
+  let c := envParam p P a ha s
+  let operators := List.ofFn fun k : Fin r ↦ ((isUnit_paramB p P a ha (J k)).unit⁻¹ : _ˣ).val
+  change operators.prod (envParam p P a ha (s * ω J)) =
+    c * operators.prod (envParam p P a ha (ω J))
+  rw [map_mul]
+  have hcomm := sec7c_commute_list_prod (LinearMap.mulLeft S c) operators (by
+    intro T hT
+    rw [List.mem_ofFn] at hT
+    obtain ⟨k, rfl⟩ := hT
+    exact sec7c_commute_paramB_inv p P a ha (J k) c
+      (sw340_r49_jacksonComplete_mul_of_eq_zero p (P.idealAt p) (J k)
+        (sw340_r49_envParam_horizontal p P a ha (J k) (_hs (J k)))))
+  exact (LinearMap.congr_fun hcomm (envParam p P a ha (ω J))).symm
 
 section Sec7cCompleteMapHelpers
 
@@ -2266,6 +2488,94 @@ primewise entries, `b dx_U ⊗ c dy_V ↦ bc dx_U ∧ dy_V`. -/
     (envelopeCompleteMap p _ (Fin.castAddEmb P'.n) _ (idealAt_le_tensor_left p P P'))
     (envelopeCompleteMap p _ (Fin.natAddEmb P.n) _ (idealAt_le_tensor_right p P P')) r s
 
+section TensorParameterHelpers
+
+private def w353_12_tensorLeft (P P' : ZPres) : P ⟶ P.tensor P' :=
+  { base := CommRingCat.ofHom (Algebra.TensorProduct.includeLeft :
+      P.R.ring →ₐ[ℤ] P.R.ring ⊗[ℤ] P'.R.ring).toRingHom
+    vars := Fin.castAddEmb P'.n
+    comm := by
+      apply MvPolynomial.algHom_ext
+      intro i
+      change (P.tensor P').ε (MvPolynomial.rename (Fin.castAdd P'.n) (MvPolynomial.X i)) =
+        P.ε (MvPolynomial.X i) ⊗ₜ[ℤ] (1 : P'.R.ring)
+      rw [MvPolynomial.rename_X]
+      exact (MvPolynomial.aeval_X _ _).trans (Fin.append_left _ _ i) }
+
+private def w353_12_tensorRight (P P' : ZPres) : P' ⟶ P.tensor P' :=
+  { base := CommRingCat.ofHom (Algebra.TensorProduct.includeRight :
+      P'.R.ring →ₐ[ℤ] P.R.ring ⊗[ℤ] P'.R.ring).toRingHom
+    vars := Fin.natAddEmb P.n
+    comm := by
+      apply MvPolynomial.algHom_ext
+      intro j
+      change (P.tensor P').ε (MvPolynomial.rename (Fin.natAdd P.n) (MvPolynomial.X j)) =
+        (1 : P.R.ring) ⊗ₜ[ℤ] P'.ε (MvPolynomial.X j)
+      rw [MvPolynomial.rename_X]
+      exact (MvPolynomial.aeval_X _ _).trans (Fin.append_right _ _ j) }
+
+private def w353_12_paramWeight (p : Nat.Primes) (P : ZPres) (a : ℤ)
+    (ha : ¬ ((p : ℕ) : ℤ) ∣ a) {r : ℕ} (J : Fin r ↪o Fin P.n) :
+    Module.End S (envelopeComplete p (P.idealAt p)) :=
+  (List.ofFn fun k : Fin r ↦ ((isUnit_paramB p P a ha (J k)).unit⁻¹).val).prod
+
+open scoped Classical in
+private theorem w353_12_param_map_symbol (p : Nat.Primes) {P P' : ZPres} (f : P ⟶ P')
+    (a : ℤ) (ha : ¬ ((p : ℕ) : ℤ) ∣ a) {r : ℕ}
+    (U : Fin r ↪o Fin P.n) (V : Fin r ↪o Fin P'.n)
+    (hV : ∀ j, V j = f.vars (U j)) (b : envelopeComplete p (P.idealAt p)) :
+    let g := envelopeCompleteMap p _ f.vars _ (idealAt_le_comap p f)
+    w353_12_paramWeight p P' a ha V (envParam p P' a ha (g b)) =
+      g (w353_12_paramWeight p P a ha U (envParam p P a ha b)) := by
+  let g := envelopeCompleteMap p _ f.vars _ (idealAt_le_comap p f)
+  let ω (c : envelopeComplete p (P.idealAt p)) (J : Fin r ↪o Fin P.n) :=
+    if J = U then c else 0
+  have hdet : (Matrix.of fun i j : Fin r ↦ if V i = f.vars (U j) then (1 : S) else 0).det = 1 := by
+    have hm : (Matrix.of fun i j : Fin r ↦ if V i = f.vars (U j) then (1 : S) else 0) = 1 := by
+      ext i j
+      simp only [Matrix.of_apply, hV, f.vars.injective.eq_iff, U.injective.eq_iff, Matrix.one_apply]
+    rw [hm, Matrix.det_one]
+  have hmap (c) : ((completeMap p f).f r).hom (ω c) V = g c := by
+    exact ((exists_completeMap p f).choose_spec r U V c).trans (by rw [hdet, one_smul])
+  have hpoint (c) : graphParam p P a ha r (ω c) =
+      ω (w353_12_paramWeight p P a ha U (envParam p P a ha c)) := by
+    funext J
+    simp only [graphParam, AddMonoidHom.mk'_apply, ω, w353_12_paramWeight]
+    split_ifs with hJU
+    · subst J
+      rfl
+    · rw [map_zero, map_zero]
+  have hn := congrFun (graphParam_natural p f a ha r (ω b)) V
+  rw [hpoint, hmap] at hn
+  have hr : graphParam p P' a ha r (((completeMap p f).f r).hom (ω b)) V =
+      w353_12_paramWeight p P' a ha V (envParam p P' a ha (g b)) := by
+    simp only [graphParam, AddMonoidHom.mk'_apply, w353_12_paramWeight, hmap]
+  exact (hn.trans hr).symm
+
+private theorem w353_12_param_map_coeff (p : Nat.Primes) {P P' : ZPres} (f : P ⟶ P')
+    (a : ℤ) (ha : ¬ ((p : ℕ) : ℤ) ∣ a) (b : envelopeComplete p (P.idealAt p)) :
+    let g := envelopeCompleteMap p _ f.vars _ (idealAt_le_comap p f)
+    envParam p P' a ha (g b) = g (envParam p P a ha b) := by
+  let U : Fin 0 ↪o Fin P.n := OrderEmbedding.ofStrictMono Fin.elim0 (fun {x} ↦ x.elim0)
+  let V : Fin 0 ↪o Fin P'.n := OrderEmbedding.ofStrictMono Fin.elim0 (fun {x} ↦ x.elim0)
+  simpa only [w353_12_paramWeight, List.ofFn_zero, List.prod_nil, one_apply_eq_self] using
+    w353_12_param_map_symbol p f a ha U V (fun j ↦ j.elim0) b
+
+private theorem w353_12_paramWeight_mul (p : Nat.Primes) (P : ZPres) (a : ℤ)
+    (ha : ¬ ((p : ℕ) : ℤ) ∣ a) {r : ℕ} (J : Fin r ↪o Fin P.n)
+    (c x : envelopeComplete p (P.idealAt p))
+    (hc : ∀ i, jacksonComplete p (P.idealAt p) (J i) c = 0) :
+    w353_12_paramWeight p P a ha J (c * x) = c * w353_12_paramWeight p P a ha J x := by
+  have h := sec7c_commute_list_prod (LinearMap.mulLeft S c)
+    (List.ofFn fun k : Fin r ↦ ((isUnit_paramB p P a ha (J k)).unit⁻¹).val) (by
+      intro T hT
+      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hT
+      exact sec7c_commute_paramB_inv p P a ha (J i) c
+        (sw340_r49_jacksonComplete_mul_of_eq_zero p (P.idealAt p) (J i) (hc i)))
+  exact (LinearMap.congr_fun h x).symm
+
+end TensorParameterHelpers
+
 /-- Paper: Complete proof of Proposition A.7.2.4, p. 574 ("each `B_{i,a}` in the first factor acts on `b` alone,
 since the scaling `αᵢ` fixes `c` ... `s_a` itself respects products"). The map (7.2.3) preserves
 external products. -/
@@ -2274,7 +2584,72 @@ theorem graphParam_ext (P P' : ZPres) (a : ℤ) (ha : ¬ ((p : ℕ) : ℤ) ∣ a
     (η : (Fin s ↪o Fin P'.n) → envelopeComplete p (P'.idealAt p)) :
     graphParam p (P.tensor P') a ha (r + s) (completeExt p P P' r s ω η) =
       completeExt p P P' r s (graphParam p P a ha r ω) (graphParam p P' a ha s η) := by
-  sorry
+  let T := P.tensor P'
+  let f := w353_12_tensorLeft P P'
+  let f' := w353_12_tensorRight P P'
+  let g := envelopeCompleteMap p _ f.vars _ (idealAt_le_comap p f)
+  let g' := envelopeCompleteMap p _ f'.vars _ (idealAt_le_comap p f')
+  funext W
+  change w353_12_paramWeight p T a ha W (envParam p T a ha (extForm g g' r s ω η W)) =
+    extForm g g' r s (graphParam p P a ha r ω) (graphParam p P' a ha s η) W
+  by_cases hW : ∃ UV : (Fin r ↪o Fin P.n) × (Fin s ↪o Fin P'.n), concatEmb UV.1 UV.2 = W
+  · obtain ⟨⟨U, V⟩, rfl⟩ := hW
+    let U' : Fin r ↪o Fin T.n := OrderEmbedding.ofStrictMono
+      (fun k ↦ Fin.castAdd P'.n (U k)) (fun _ _ hkl ↦ U.strictMono hkl)
+    let V' : Fin s ↪o Fin T.n := OrderEmbedding.ofStrictMono
+      (fun k ↦ Fin.natAdd P.n (V k)) (fun _ _ hkl ↦ Nat.add_lt_add_left (V.strictMono hkl) _)
+    have hU (i : Fin r) : U' i = f.vars (U i) := rfl
+    have hV (j : Fin s) : V' j = f'.vars (V j) := rfl
+    have hUL (i : Fin r) : concatEmb U V (Fin.castLE (Nat.le_add_right r s) i) = U' i := by
+      change concatEmb U V (Fin.castAdd s i) = _
+      simp only [concatEmb, OrderEmbedding.coe_ofStrictMono, Fin.addCases_left]
+      rfl
+    have hVR (j : Fin s) : concatEmb U V (Fin.natAdd r j) = V' j := by
+      simp only [concatEmb, OrderEmbedding.coe_ofStrictMono, Fin.addCases_right]
+      rfl
+    have hweights : w353_12_paramWeight p T a ha (concatEmb U V) =
+        w353_12_paramWeight p T a ha U' * w353_12_paramWeight p T a ha V' := by
+      let B (j : Fin T.n) : Module.End S (envelopeComplete p (T.idealAt p)) :=
+        ((isUnit_paramB p T a ha j).unit⁻¹).val
+      change (List.ofFn fun k ↦ B (concatEmb U V k)).prod =
+        (List.ofFn fun k ↦ B (U' k)).prod * (List.ofFn fun k ↦ B (V' k)).prod
+      rw [List.ofFn_add, List.prod_append]
+      have hL : (fun i : Fin r ↦ B (concatEmb U V (Fin.castLE (Nat.le_add_right r s) i))) =
+          (fun i ↦ B (U' i)) := funext fun i ↦ congrArg B (hUL i)
+      have hR : (fun j : Fin s ↦ B (concatEmb U V (Fin.natAdd r j))) =
+          (fun j ↦ B (V' j)) := funext fun j ↦ congrArg B (hVR j)
+      rw [hL, hR]
+    have hleft (x : envelopeComplete p (P'.idealAt p)) (i : Fin r) :
+        jacksonComplete p (T.idealAt p) (U' i) (g' x) = 0 := by
+      apply sec7c_envelopeCompleteMap_jackson_new
+      rintro ⟨j, hj⟩
+      have hh := congrArg Fin.val hj
+      change P.n + j.val = (U i).val at hh
+      have hb := (U i).isLt
+      omega
+    have hright (x : envelopeComplete p (P.idealAt p)) (j : Fin s) :
+        jacksonComplete p (T.idealAt p) (V' j) (g x) = 0 := by
+      apply sec7c_envelopeCompleteMap_jackson_new
+      rintro ⟨i, hi⟩
+      have hh := congrArg Fin.val hi
+      change i.val = P.n + (V j).val at hh
+      have hb := i.isLt
+      omega
+    rw [extForm_concat, extForm_concat, hweights, mul_apply_eq_comp, map_mul,
+      w353_12_param_map_coeff p f a ha, w353_12_param_map_coeff p f' a ha,
+      w353_12_paramWeight_mul p T a ha V' _ _ (hright _)]
+    have hl := w353_12_param_map_symbol p f a ha U U' hU (ω U)
+    have hr := w353_12_param_map_symbol p f' a ha V V' hV (η V)
+    dsimp only at hl hr
+    rw [← w353_12_param_map_coeff p f' a ha, hr,
+      mul_comm (g (envParam p P a ha (ω U))), w353_12_paramWeight_mul p T a ha U' _ _ (hleft _),
+      ← w353_12_param_map_coeff p f a ha, hl, mul_comm]
+    rfl
+  · have hzero (ξ : (Fin r ↪o Fin P.n) → envelopeComplete p (P.idealAt p))
+        (ζ : (Fin s ↪o Fin P'.n) → envelopeComplete p (P'.idealAt p)) :
+        extForm g g' r s ξ ζ W = 0 := by
+      simp only [extForm, AddMonoidHom.mk'_apply, extFormFun, hW, ↓reduceDIte]
+    rw [hzero, hzero, map_zero, map_zero]
 
 end Parameter
 

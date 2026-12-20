@@ -55,6 +55,213 @@ sections over `V₀` of its direct image `(πρ)_* I`. -/
   letI := precDirect_additive F
   (secFunctor ShU (((precDirect F).mapHomologicalComplex _).obj I)).obj (op (topEtale _))
 
+
+section
+
+open CochainComplex HomologicalComplex Pretriangulated
+
+/-- A negative-degree vanishing of the reduction forces vanishing in the complete complex in the same degree. -/
+private theorem sw339_48_complete_exact (L : CochainComplex (ModuleCat.{0} S) ℤ)
+    (hc : Masullo.ADI.Derived.Complete L) (n : ℤ)
+    (hz : IsZero ((mappingCone (h • 𝟙 L)).homology n)) : L.ExactAt n := by
+  let T := mappingCone.triangle (h • 𝟙 L)
+  have hd : DerivedCategory.Q.mapTriangle.obj T ∈ distTriang _ :=
+    DerivedCategory.mappingCone_triangle_distinguished _
+  have he := (homologyMap_exact₂_of_distTriang T hd n).epi_f (hz.eq_of_tgt _ _)
+  have he' : Epi (homologyMap (h • 𝟙 L) n) := he
+  rw [homologyMap_smul_id_of_linear] at he'
+  have hs : Function.Surjective (fun x : L.homology n ↦ h • x) :=
+    (ModuleCat.epi_iff_surjective _).1 he'
+  have : HasProductsOfShape ℕ (DerivedCategory (ModuleCat.{0} S)) :=
+    Stacks.DerivedProducts.hasProductsOfShape_derivedCategory
+  have hc' := (Masullo.ADI.Derived.complete_iff_derivedComplete L).1 hc
+  have hm := (isDerivedComplete_iff_forall_isDerivedCompleteModule_homology
+    (hIdeal S) (DerivedCategory.Q.obj L)).1 hc' n
+  have hm' : IsDerivedCompleteModule (hIdeal S) (L.homology n) := by
+    exact (bijective_recurrence_iff_isDerivedCompleteModule _ _).2 fun a ha ↦ by
+      let e := (DerivedCategory.homologyFunctorFactors (ModuleCat.{0} S) n).app L
+      refine (isIso_oneSubSmulShift_moduleCat_iff _ _).1
+        ((isIso_oneSubSmulShift_congr e a).1 ?_)
+      exact (isIso_oneSubSmulShift_moduleCat_iff _ _).2
+        ((bijective_recurrence_iff_isDerivedCompleteModule _ _).1 hm a ha)
+  have hmem : h ∈ hIdeal S := by
+    change h ∈ Ideal.span {algebraMap S S h}
+    rw [Algebra.algebraMap_self_apply]
+    exact Ideal.subset_span (Set.mem_singleton h)
+  have hinj := ((bijective_recurrence_iff_isDerivedCompleteModule _ _).1 hm' h hmem).1
+  rw [exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun x y ↦ ?_⟩
+  obtain ⟨s, hs'⟩ := hs.hasRightInverse
+  let a : ℕ → L.homology n := Nat.rec (x - y) (fun _ z ↦ s z)
+  have ha : (fun i ↦ a i - h • a (i + 1)) = fun i : ℕ ↦ (0 : L.homology n) := by
+    funext i
+    exact sub_eq_zero.mpr ((hs' (a i)).symm)
+  have hzero : a = 0 := hinj (ha.trans (funext fun _ ↦ by
+    change 0 = (0 : L.homology n) - h • 0
+    rw [smul_zero, sub_zero]))
+  exact sub_eq_zero.mp (congrFun hzero 0)
+
+/-- The special-fibre cone has no negative cohomology on any étale object. -/
+private theorem sw339_48_cone_sections_exact (M : GlobalModel f) :
+    ∃ t : M.I ⟶ M.I, EtaleSite.IsHAction M.I t ∧
+      ∀ (W : (EtaleSite.thickening f 0).Etale) (n : ℤ), n < 0 →
+        IsZero (((secFunctor Sh (mappingCone t)).obj (op W)).homology n) := by
+  obtain ⟨Ω, t, ht, ⟨e⟩⟩ := M.fibre
+  let C := Sheaf (EtaleSite.thickening f 0).smallEtaleTopology (ModuleCat.{0} Sh)
+  let X : CochainComplex C ℤ := Ω.complex.extend ComplexShape.embeddingUpNat
+  have : X.IsStrictlyGE 0 := inferInstanceAs
+    (CochainComplex.IsStrictlyGE (Ω.complex.extend ComplexShape.embeddingUpNat) 0)
+  have : EnoughInjectives C := IsGrothendieckAbelian.enoughInjectives
+  obtain ⟨J', r, hr, hj, hge⟩ := CochainComplex.Plus.modelCategoryQuillen.exists_quasiIso_injective X 0
+  have : J'.IsKInjective := CochainComplex.isKInjective_of_injective J' 0
+  have : M.I.IsKInjective := M.global.1
+  have : CochainComplex.IsKInjective (mappingCone t) :=
+    (CochainComplex.isKInjective_two_out_of_three_of_distTriang _ _ _
+      (HomotopyCategory.mappingCone_triangleh_distinguished t)).2.2 M.global.1 M.global.1
+  let e' : DerivedCategory.Q.obj (mappingCone t) ≅ DerivedCategory.Q.obj J' :=
+    e ≪≫ asIso (DerivedCategory.Q.map r)
+  obtain ⟨g, hg, -⟩ := CochainComplex.exists_quasiIso_of_isKInjective_of_iso _ _ e'
+  obtain ⟨u, -⟩ := (CochainComplex.IsKInjective.quasiIso_iff g).1 hg
+  refine ⟨t, ht, fun W n hn ↦ ?_⟩
+  let E := (sheafSections (EtaleSite.thickening f 0).smallEtaleTopology (ModuleCat.{0} Sh)).obj (op W)
+  have : E.Additive := { map_add := by intros; rfl }
+  let v := E.mapHomotopyEquiv u
+  let L : CochainComplex (ModuleCat.{0} Sh) ℤ := (E.mapHomologicalComplex (.up ℤ)).obj J'
+  have : L.IsStrictlyGE 0 := (isStrictlyGE_iff L 0).2 fun j hj ↦
+    E.map_isZero (J'.isZero_of_isStrictlyGE 0 j hj)
+  let k := homologyMap v.hom n
+  have hk : IsIso k :=
+    (quasiIsoAt_iff_isIso_homologyMap v.hom n).1 (v.quasiIsoAt_hom n)
+  exact (L.isZero_of_isGE 0 n hn).of_iso (@asIso _ _ _ _ k hk)
+
+/-- A complete global model with connective special fibre is cohomologically bounded below. -/
+private theorem sw339_48_model_bounded (M : GlobalModel f) : M.I.IsGE 0 := by
+  obtain ⟨t, ht, hz⟩ := sw339_48_cone_sections_exact M
+  let J := (EtaleSite.thickening f 0).smallEtaleTopology
+  let C := ModuleCat.{0} Sh
+  let P := sheafToPresheaf J C
+  let F := presheafToSheaf J C
+  let K := (P.mapHomologicalComplex (.up ℤ)).obj M.I
+  rw [CochainComplex.isGE_iff]
+  intro n hn
+  have hK : K.ExactAt n := by
+    rw [exactAt_iff_isZero_homology]
+    apply Functor.isZero
+    intro W
+    let E := (sheafSections J C).obj W
+    let U := ModuleCat.restrictScalars (algebraMap S Sh)
+    let L := (U.mapHomologicalComplex (.up ℤ)).obj ((secFunctor Sh M.I).obj W)
+    have : E.Additive := { map_add := by intros; rfl }
+    let G := E ⋙ U
+    have : G.Additive := inferInstanceAs ((E ⋙ U).Additive)
+    have he : (G.mapHomologicalComplex (.up ℤ)).map t = h • 𝟙 L := by
+      apply HomologicalComplex.hom_ext
+      intro i
+      exact ModuleCat.hom_ext (LinearMap.ext (ht i W.unop))
+    have hc : Derived.Complete L := M.global.2.1 W.unop
+    have hz' : IsZero (((G.mapHomologicalComplex (.up ℤ)).obj (mappingCone t)).homology n) := by
+      exact (IsZero.of_iso (Functor.map_isZero U (hz W.unop n hn))
+        ((((secFunctor Sh (mappingCone t)).obj W).sc n).mapHomologyIso U))
+    have e := mappingCone.mapHomologicalComplexIso t G
+    rw [he] at e
+    have hL := sw339_48_complete_exact L hc n (hz'.of_iso (homologyMapIso e.symm n))
+    have hsmall := hL.isZero_homology.of_iso
+      ((((secFunctor Sh M.I).obj W).sc n).mapHomologyIso U).symm
+    have hbig : IsZero (((secFunctor Sh M.I).obj W).homology n) := by
+      apply (IsZero.iff_id_eq_zero _).2
+      apply U.map_injective
+      rw [CategoryTheory.Functor.map_id, Functor.map_zero]
+      exact hsmall.eq_of_src _ _
+    exact hbig.of_iso ((K.sc n).mapHomologyIso ((evaluation _ _).obj W)).symm
+  have : F.PreservesHomology := Functor.preservesHomologyOfExact F
+  have hF : ((F.mapHomologicalComplex (.up ℤ)).obj K).ExactAt n :=
+    ShortComplex.Exact.map hK F
+  let iso := NatIso.mapHomologicalComplex (asIso (sheafificationAdjunction J C).counit) (.up ℤ)
+  exact (exactAt_iff_isZero_homology _ _).2
+    (hF.isZero_homology.of_iso ((homologyFunctor _ (.up ℤ) n).mapIso (iso.app M.I).symm))
+
+
+end
+
+section
+
+/-- Lifting the coefficient universe preserves injective sheaves, by restricting to the
+essentially small affine étale site. -/
+private theorem ede1881_lift_injective (Z : Scheme.{0}) :
+    letI := hatCompose Z.smallEtaleTopology
+    (sheafCompose Z.smallEtaleTopology liftHat).PreservesInjectiveObjects := by
+  let J := Z.smallEtaleTopology
+  let K := Scheme.AffineEtale.topology Z
+  let i := Scheme.AffineEtale.Spec Z
+  let e : ShU ≃+* Sh := ULift.ringEquiv
+  have : (ModuleCat.restrictScalars.{1} e.toRingHom).IsEquivalence :=
+    ModuleCat.restrictScalars_isEquivalence_of_ringEquiv e
+  have : liftHat.PreservesInjectiveObjects := inferInstanceAs
+    ((ModuleCat.uliftFunctor.{1,0} Sh ⋙ ModuleCat.restrictScalars.{1} e.toRingHom).PreservesInjectiveObjects)
+  have : PreservesLimitsOfSize.{0,0} liftHat := inferInstanceAs
+    (PreservesLimitsOfSize.{0,0}
+      (ModuleCat.uliftFunctor.{1,0} Sh ⋙ ModuleCat.restrictScalars.{1} e.toRingHom))
+  have := hatCompose J
+  have := hatCompose K
+  have : (i.sheafPushforwardContinuous (ModuleCat.{0} Sh) K J).IsEquivalence :=
+    Functor.isEquivalence_of_isOneHypercoverDense.{0} _ _ _ _
+  have : (i.sheafPushforwardContinuous (ModuleCat.{1} ShU) K J).IsEquivalence :=
+    Functor.isEquivalence_of_isOneHypercoverDense.{0} _ _ _ _
+  let E := equivSmallModel.{0} Z.AffineEtale
+  let K₀ := E.inverse.inducedTopology K
+  have : (E.inverse.sheafPushforwardContinuous (ModuleCat.{0} Sh) K₀ K).IsEquivalence :=
+    (E.sheafCongr K K₀ (ModuleCat.{0} Sh)).isEquivalence_functor
+  have : (E.inverse.sheafPushforwardContinuous (ModuleCat.{1} ShU) K₀ K).IsEquivalence :=
+    (E.sheafCongr K K₀ (ModuleCat.{1} ShU)).isEquivalence_functor
+  have : K₀.HasSheafCompose liftHat := hasSheafCompose_of_preservesLimitsOfSize K₀
+  have : HasSheafify K₀ (ModuleCat.{0} Sh) := hasSheafifyEssentiallySmallSite _ _
+  have : ((Functor.whiskeringRight (SmallModel.{0} Z.AffineEtale)ᵒᵖ _ _).obj liftHat).PreservesInjectiveObjects :=
+    Masullo.ADIV.CoefficientReduction.whisker_injectives liftHat
+  constructor
+  intro F hF
+  let R := i.sheafPushforwardContinuous (ModuleCat.{0} Sh) K J ⋙
+    E.inverse.sheafPushforwardContinuous (ModuleCat.{0} Sh) K₀ K
+  let R' := i.sheafPushforwardContinuous (ModuleCat.{1} ShU) K J ⋙
+    E.inverse.sheafPushforwardContinuous (ModuleCat.{1} ShU) K₀ K
+  have hRF : Injective (R.obj F) := R.injective_obj F
+  have hP : Injective (R.obj F).obj := (sheafificationAdjunction K₀ _).map_injective _ hRF
+  have hQ : Injective ((R.obj F).obj ⋙ liftHat) :=
+    ((Functor.whiskeringRight _ _ _).obj liftHat).injective_obj _
+  have hS : Injective ((sheafCompose K₀ liftHat).obj (R.obj F)) :=
+    Functor.injective_of_map_injective (sheafToPresheaf K₀ _) hQ
+  have : R'.IsEquivalence := inferInstanceAs
+    ((i.sheafPushforwardContinuous (ModuleCat.{1} ShU) K J ⋙
+      E.inverse.sheafPushforwardContinuous (ModuleCat.{1} ShU) K₀ K).IsEquivalence)
+  exact Injective.of_iso (R'.asEquivalence.unitIso.app _).symm
+    (R'.asEquivalence.inverse.injective_obj_of_injective hS)
+
+/-- The precision direct image preserves K-injective complexes since its left adjoint
+is restriction of sheaves along a continuous and cocontinuous functor. -/
+private theorem ede1881_prec_injective (F : ResolutionCover f)
+    (I : CochainComplex (Sheaf (precTopology F) (ModuleCat.{1} ShU)) ℤ) [I.IsKInjective] :
+    letI := precDirect_additive F
+    CochainComplex.IsKInjective (((precDirect F).mapHomologicalComplex (.up ℤ)).obj I) := by
+  let := precDirect_additive F
+  let := precProj_isContinuous F
+  let := precProj_isCocontinuous F
+  let := precProj_hasRan F
+  let J := (EtaleSite.thickening f 0).smallEtaleTopology
+  let L := (precProj F).sheafPushforwardContinuous (ModuleCat.{1} ShU) (precTopology F) J
+  let adj := (precProj F).sheafAdjunctionCocontinuous (ModuleCat.{1} ShU) (precTopology F) J
+  have : L.Additive := { map_add := by intros; rfl }
+  have : L.IsLeftAdjoint := adj.isLeftAdjoint
+  have : PreservesFiniteLimits L := by
+    constructor
+    intro D _ _
+    let U := sheafToPresheaf (precTopology F) (ModuleCat.{1} ShU)
+    have : PreservesLimitsOfShape D (L ⋙ U) := inferInstanceAs
+      (PreservesLimitsOfShape D (sheafToPresheaf J (ModuleCat.{1} ShU) ⋙
+        (Functor.whiskeringLeft _ _ _).obj (precProj F).op))
+    exact preservesLimitsOfShape_of_reflects_of_preserves L U
+  exact CochainComplex.isKInjective_mapHomologicalComplex_of_exact (precDirect F) L adj I
+
+end
+
 /-- Paper: Complete Definition A.5.8.18, p. 556, TeX 5224–5240 ("Projection to its global index `G` gives
 `A_q(V) ≃ C_q(V)`"). For `V` smooth over `S`, resolution data and the structure module, and every
 K-injective resolution `𝒪^res → I` on `𝒫_V^prec`, `A_q(V)` is isomorphic in `D(A)` to `C_q(V)`
@@ -73,7 +280,47 @@ theorem aq_cq (_hf : Smooth f) (F : ResolutionCover f) (M : GlobalModel f)
     (_hI : I.IsKInjective) :
     Nonempty (DerivedCategory.Q.obj (Aq F I) ≅
       DerivedCategory.Q.obj ((secFunctor ShU ((hatCx _).obj M.I)).obj (op (topEtale _)))) := by
-  sorry
+  let Z := EtaleSite.thickening f 0
+  let J := Z.smallEtaleTopology
+  let B := M.I.truncGE 0
+  have : M.I.IsGE 0 := sw339_48_model_bounded M
+  have : M.I.IsKInjective := M.global.1
+  have : QuasiIso (M.I.πTruncGE 0) := (CochainComplex.quasiIso_πTruncGE_iff _ _).2 inferInstance
+  obtain ⟨J', s, hs, hj, hge⟩ :=
+    CochainComplex.Plus.modelCategoryQuillen.exists_quasiIso_injective B 0
+  have : J'.IsKInjective := CochainComplex.isKInjective_of_injective J' 0
+  let t := M.I.πTruncGE 0 ≫ s
+  obtain ⟨u, hu⟩ := (CochainComplex.IsKInjective.quasiIso_iff t).1 (inferInstance : QuasiIso t)
+  let := hatCompose J
+  let := hatAdditive J
+  let L := sheafCompose J liftHat
+  have : L.PreservesInjectiveObjects := ede1881_lift_injective Z
+  let Jhat := ((hatCx J).obj J')
+  have (n : ℤ) : Injective (Jhat.X n) := L.injective_obj (J'.X n)
+  have : Jhat.IsStrictlyGE 0 := (CochainComplex.isStrictlyGE_iff Jhat 0).2
+    fun n hn ↦ L.map_isZero (J'.isZero_of_isStrictlyGE 0 n hn)
+  have : Jhat.IsKInjective := CochainComplex.isKInjective_of_injective Jhat 0
+  let eq := L.mapHomotopyEquiv u
+  have heq : IsIso (DerivedCategory.Q.map eq.hom) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ eq.hom).2 eq.quasiIso_hom
+  let eJ : DerivedCategory.Q.obj ((hatCx J).obj M.I) ≅ DerivedCategory.Q.obj Jhat :=
+    @asIso _ _ _ _ (DerivedCategory.Q.map eq.hom) heq
+  let := precDirect_additive F
+  let P := ((precDirect F).mapHomologicalComplex (.up ℤ)).obj I
+  have : CochainComplex.IsKInjective P := ede1881_prec_injective F I
+  obtain ⟨e⟩ := (qindexedGlobal_prec _hf F M D O _hO).2 I r _hr _hI
+  obtain ⟨g, hg, -⟩ := CochainComplex.exists_quasiIso_of_isKInjective_of_iso P Jhat (e ≪≫ eJ)
+  obtain ⟨v, -⟩ := (CochainComplex.IsKInjective.quasiIso_iff g).1 hg
+  let E := (sheafSections J (ModuleCat.{1} ShU)).obj (op (topEtale Z))
+  have : E.Additive := { map_add := by intros; rfl }
+  let w := E.mapHomotopyEquiv v
+  let w' := E.mapHomotopyEquiv eq
+  have hw : IsIso (DerivedCategory.Q.map w.hom) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ w.hom).2 w.quasiIso_hom
+  have hw' : IsIso (DerivedCategory.Q.map w'.hom) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ w'.hom).2 w'.quasiIso_hom
+  exact ⟨@asIso _ _ _ _ (DerivedCategory.Q.map w.hom) hw ≪≫
+    (@asIso _ _ _ _ (DerivedCategory.Q.map w'.hom) hw').symm⟩
 
 /-- Paper: Complete Definition A.5.8.18, p. 556, TeX 5233–5236 ("Formula (ADI 5.8.16) applied to `𝒦_V`, with its
 prescribed affine comparisons"), and Theorem 5.8.21, p. 76, display (5.8.26). A strict roof
@@ -121,7 +368,24 @@ theorem cq_basis (_hf : Smooth f) (M : GlobalModel f) {Ch : Choices} (K : KanMod
     IsUniversalCone (D := basisDiagram f K) (Q := Cq M)
       (eqToHom (Functor.congr_obj fac (Cq M)) ≫ D.Q.map ρ ≫ (Localization.isoOfHom D.Q D l hl).inv ≫
         D.Q.map r) := by
-  sorry
+  intro D fac ρ hl
+  let B := M.I.truncGE 0
+  have : M.I.IsGE 0 := sw339_48_model_bounded M
+  have : M.I.IsKInjective := M.global.1
+  have : QuasiIso (M.I.πTruncGE 0) := (CochainComplex.quasiIso_πTruncGE_iff _ _).2 inferInstance
+  let i := CochainComplex.realizeDerivedIso B M.I (asIso (DerivedCategory.Q.map (M.I.πTruncGE 0))).symm
+  have hρ : IsHomotopyLimitCone (qis Sh) ρ :=
+    basis_sections f _hf Sh B M.I ⟨0, inferInstance⟩ i inferInstance M.global.1
+  let e := (Localization.isoOfHom D.Q D l hl).symm ≪≫
+    Localization.isoOfHom D.Q D r (fun c ↦ (hR.2 c.unop).2.1)
+  intro T
+  have he := (e.homToEquiv
+    (Z := (derivedConst (qis Sh) (Basis f)ᵒᵖ).obj ((qis Sh).Q.obj T))).bijective
+  have hcomp := he.comp (hρ T)
+  convert hcomp using 1
+  funext g
+  simp only [Function.comp_def, Iso.homToEquiv_apply, e, Iso.trans_hom, Iso.symm_hom, Category.assoc]
+  rfl
 
 end GlobalComplexes
 

@@ -850,8 +850,14 @@ theorem period_graphs_eq (p : Nat.Primes) [Fact p.val.Prime]
 on a constant family is computed on presentations with étale coordinates (`𝒫`) by a functorial
 primewise graph complex `J : 𝒫 ⥤ Ch≥0(D_p)` (agreeing with `completeComplex` and `primeMap` at
 every precision `m`) whose completed extension `G ≃ extA ∘ J` naturally computes both
-`K_p ⊗̂^L_{D_p, α} A` and `Δ_{𝔛_p^{(1)}/D_p} ⊗̂^L_{D_p, α} A`, commuting with inclusions of graph
-factors and changes of étale coordinates (arrows of `𝒫`). -/
+`K_p ⊗̂^L_{D_p, α} A` (`eK`) and `Δ_{𝔛_p^{(1)}/D_p} ⊗̂^L_{D_p, α} A` (`eΔ`), commuting with inclusions
+of graph factors and changes of étale coordinates (arrows of `𝒫`). The two isomorphisms of (A.6.1.9)
+are given: `e₁ : (𝒦)^{∧,L}_p ≃ qΩ` with the properties of `primeNat` (`he₁`, `hn₁`) and
+`e₂ : qΩ ≃ Δ` with the property of `prismSquares` (`hn₂`), for a selected system. The graph computes
+the extension of this very comparison: `eK⁻¹ ≫ eΔ = extA(e₁ ≫ e₂)` on global sections.
+Deviation: `eK` itself is required to be natural in `𝒫`, but its identification with the last-object
+map of Lemma A.6.1.6 through the strings of `Selected` is not stated. Joint non-vacuity of the
+hypotheses is part of `periodPart1Witness`. -/
 theorem period_graphs (p : Nat.Primes) [Fact p.val.Prime]
     (C : Type) [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C] [IsAlgClosed C]
     [NormedAlgebra ℚ_[p.val] C] [Fact ¬IsUnit ((p.val : ℕ) : valuationRing C)]
@@ -859,7 +865,30 @@ theorem period_graphs (p : Nat.Primes) [Fact p.val.Prime]
     (ε : tilt(p.val, C)) (hε : IsRootSystem p.val C ε)
     (Lp : DPCompletion p) (LA : PeriodCompletion p C ε hε)
     (D : Action) (sys : QSystem p) (_hsel : Selected p sys)
-    (_hnat : primeNat p D Lp sys) (_hprism : prismSquares p sys) :
+    (e₁ : ∀ {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S)) (hf : Smooth f)
+      (V : (EtaleSite.thickening f 0).Etale),
+      Lp.F.obj (DerivedCategory.Q.obj (sectionsCx (D.M f hf).I V)) ≅
+        DerivedCategory.Q.obj ((secFunctor Dp[p] (sys.B f hf).I).obj (op V)))
+    (_he₁ : ∀ {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S)) (hf : Smooth f),
+      primeRoof p Lp (D.M f hf) (sys.B f hf) (e₁ f hf))
+    (_hn₁ : ∀ {X Y : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)}
+      {g : Y ⟶ Spec (CommRingCat.of S)} (a : X ⟶ Y) (ha : a ≫ g = f) (hf : Smooth f)
+      (hg : Smooth g) (W : (EtaleSite.thickening g 0).Etale)
+      (V : (EtaleSite.thickening f 0).Etale) (t : V.left ⟶ W.left)
+      (ht : t ≫ W.hom = V.hom ≫ specialMap a ha),
+      Lp.F.map (DerivedCategory.Q.map (D.θ a ha hf hg W V t ht)) ≫ (e₁ f hf V).hom =
+        (e₁ g hg W).hom ≫ DerivedCategory.Q.map (sys.u a ha hf hg W V t ht))
+    (e₂ : ∀ {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S)) (hf : Smooth f)
+      (V : (EtaleSite.thickening f 0).Etale),
+      DerivedCategory.Q.obj ((secFunctor Dp[p] (sys.B f hf).I).obj (op V)) ≅
+        DerivedCategory.Q.obj ((secFunctor Dp[p] (sys.Δ f hf).J).obj (op V)))
+    (_hn₂ : ∀ {X Y : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)}
+      {g : Y ⟶ Spec (CommRingCat.of S)} (a : X ⟶ Y) (ha : a ≫ g = f) (hf : Smooth f)
+      (hg : Smooth g) (W : (EtaleSite.thickening g 0).Etale)
+      (V : (EtaleSite.thickening f 0).Etale) (t : V.left ⟶ W.left)
+      (ht : t ≫ W.hom = V.hom ≫ specialMap a ha),
+      DerivedCategory.Q.map (sys.u a ha hf hg W V t ht) ≫ (e₂ f hf V).hom =
+        (e₂ g hg W).hom ≫ DerivedCategory.Q.map (sys.v a ha hf hg W V t ht)) :
     let α := periodMapDp p C ε hε
     let extA := completedExt p C LA α
     ∃ (J : 𝒫 ⥤ CochainComplex (ModuleCat.{0} Dp[p]) ℕ)
@@ -870,20 +899,20 @@ theorem period_graphs (p : Nat.Primes) [Fact p.val.Prime]
            U.map (J.map v) ≫ (e P').hom ≫ toHPrecComplex p _ m =
              (e P).hom ≫ toHPrecComplex p _ m ≫ primeMap p m v.hom) ∧
       Nonempty (J ⋙ ComplexShape.embeddingUpNat.extendFunctor _ ⋙ DerivedCategory.Q ⋙ extA ≅ G) ∧
-      (∃ eK : ∀ P : 𝒫,
+      ∃ (eK : ∀ P : 𝒫,
           G.obj P ≅ extA.obj (periodCompletedComplex p Lp
-            (D.M (constMap P.obj.R.ring) (constMap_smooth P.obj.R.ring P.obj.R.smooth))),
-        ∀ {P P' : 𝒫} (u : P ⟶ P'),
+            (D.M (constMap P.obj.R.ring) (constMap_smooth P.obj.R.ring P.obj.R.smooth))))
+        (eΔ : ∀ P : 𝒫,
+          G.obj P ≅ extA.obj (DerivedCategory.Q.obj
+            ((secFunctor Dp[p] (sys.Δ (constMap P.obj.R.ring)
+              (constMap_smooth P.obj.R.ring P.obj.R.smooth)).J).obj (op (topEtale _))))),
+        (∀ {P P' : 𝒫} (u : P ⟶ P'),
           G.map u ≫ (eK P').hom = (eK P).hom ≫
             extA.map (Lp.F.map (DerivedCategory.Q.map
               (pb D (Spec.map (constHom u.hom.base)) (constHom_over u.hom.base)
                 (constMap_smooth P'.obj.R.ring P'.obj.R.smooth)
                 (constMap_smooth P.obj.R.ring P.obj.R.smooth))))) ∧
-      (∃ eΔ : ∀ P : 𝒫,
-          G.obj P ≅ extA.obj (DerivedCategory.Q.obj
-            ((secFunctor Dp[p] (sys.Δ (constMap P.obj.R.ring)
-              (constMap_smooth P.obj.R.ring P.obj.R.smooth)).J).obj (op (topEtale _)))),
-        ∀ {P P' : 𝒫} (u : P ⟶ P'),
+        (∀ {P P' : 𝒫} (u : P ⟶ P'),
           G.map u ≫ (eΔ P').hom = (eΔ P).hom ≫
             extA.map (DerivedCategory.Q.map
               (sys.v (Spec.map (constHom u.hom.base)) (constHom_over u.hom.base)
@@ -891,7 +920,12 @@ theorem period_graphs (p : Nat.Primes) [Fact p.val.Prime]
                 (constMap_smooth P.obj.R.ring P.obj.R.smooth)
                 (topEtale _) (topEtale _)
                 (specialMap _ (constHom_over u.hom.base))
-                ((Category.comp_id _).trans (Category.id_comp _).symm)))) := by
+                ((Category.comp_id _).trans (Category.id_comp _).symm)))) ∧
+        ∀ P : 𝒫, (eK P).inv ≫ (eΔ P).hom =
+          extA.map ((e₁ (constMap P.obj.R.ring)
+              (constMap_smooth P.obj.R.ring P.obj.R.smooth) (topEtale _)).hom ≫
+            (e₂ (constMap P.obj.R.ring)
+              (constMap_smooth P.obj.R.ring P.obj.R.smooth) (topEtale _)).hom) := by
   sorry
 
 /-- Paper: Complete Example A.7.6.4, p. 592 ("A polynomial chart over the period ring"), TeX 7606–7619.

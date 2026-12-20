@@ -552,10 +552,164 @@ private theorem sec4i_jacksonLoc_eq_taylor_of_leibniz {R : Type} [CommRing R] [A
 
 end Sec4iWeight
 
+section Sec4iTaylorLeibniz
+
+open Finset
+
+private theorem rel343_22_deriv_pow_succ {K A : Type} [CommRing K] [CommRing A] [Algebra K A]
+    (D : Derivation K A A) (n : ℕ) (z : A) :
+    ((D : A →ₗ[K] A) ^ (n + 1)) z = D (((D : A →ₗ[K] A) ^ n) z) := by
+  rw [pow_succ', mul_apply_eq_comp]
+  rfl
+
+private theorem rel343_22_iterated_leibniz {K A : Type} [CommRing K] [CommRing A] [Algebra K A]
+    (D : Derivation K A A) (n : ℕ) (a b : A) :
+    ((D : A →ₗ[K] A) ^ n) (a * b) = ∑ p ∈ antidiagonal n, (n.choose p.1 : A) *
+      ((D : A →ₗ[K] A) ^ p.1) a * ((D : A →ₗ[K] A) ^ p.2) b := by
+  let E : A →ₗ[K] A := D
+  change (E ^ n) (a * b) = _
+  simp only [mul_assoc]
+  induction n with
+  | zero =>
+    simp only [Nat.antidiagonal_zero, sum_singleton, pow_zero, one_apply_eq_self,
+      Nat.choose_zero_right, Nat.cast_one, one_mul]
+  | succ n ih =>
+    rw [sum_antidiagonal_choose_succ_mul (fun i j ↦ (E ^ i) a * (E ^ j) b),
+      rel343_22_deriv_pow_succ, ih, map_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun ⟨i, j⟩ hij ↦ ?_
+    have he : i + j = n := mem_antidiagonal.mp hij
+    simp only [Derivation.leibniz, Derivation.map_natCast, smul_eq_mul,
+      rel343_22_deriv_pow_succ, ← Nat.choose_symm_of_eq_add he.symm, E]
+    ring
+
+private theorem rel343_22_inverse_factorial {A : Type} [CommRing A] (i j : ℕ)
+    (hi : IsUnit (i.factorial : A)) (hj : IsUnit (j.factorial : A))
+    (hij : IsUnit ((i + j).factorial : A)) :
+    Ring.inverse ((i + j).factorial : A) * ((i + j).choose i : A) =
+      Ring.inverse (i.factorial : A) * Ring.inverse (j.factorial : A) := by
+  have hfac := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i j)
+  rw [Nat.add_sub_cancel_left] at hfac
+  apply (hi.mul hj).mul_right_cancel
+  calc
+    _ = Ring.inverse ((i + j).factorial : A) *
+        (((i + j).choose i : A) * (i.factorial : A) * (j.factorial : A)) := by ac_rfl
+    _ = 1 := by
+      rw [← Nat.cast_mul, ← Nat.cast_mul, hfac,
+        Ring.inverse_mul_cancel _ hij]
+    _ = _ := by
+      rw [mul_mul_mul_comm, Ring.inverse_mul_cancel _ hi, Ring.inverse_mul_cancel _ hj, mul_one]
+
+private theorem rel343_22_cross_sum {A : Type} [AddCommMonoid A] (n : ℕ) (f : ℕ → ℕ → A)
+    (hf : ∀ i j, n ≤ i + j → f i j = 0) :
+    ∑ k ∈ range n, ∑ p ∈ antidiagonal k, f p.1 p.2 =
+      ∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1), f i j := by
+  simp only [Nat.sum_antidiagonal_eq_sum_range_succ f, Nat.succ_eq_add_one, sum_range_diag_flip]
+  rw [sum_range_succ (fun i ↦ ∑ j ∈ range (n + 1), f i j)]
+  have hn : ∑ j ∈ range (n + 1), f n j = 0 :=
+    sum_eq_zero fun j _ ↦ hf n j (Nat.le_add_right _ _)
+  rw [hn, add_zero]
+  refine sum_congr rfl fun i _ ↦ sum_subset (range_mono (by omega)) ?_
+  intro j _ hj
+  exact hf i j (by rw [mem_range] at hj; omega)
+
+private def rel343_22_taylor_term {K A : Type} [CommRing K] [CommRing A] [Algebra K A]
+    (D : Derivation K A A) (lam : A) (k : ℕ) (z : A) : A :=
+  (Ring.inverse ((k + 1).factorial : A) * lam ^ k) * ((D : A →ₗ[K] A) ^ (k + 1)) z
+
+/-- The two endpoints of the iterated Leibniz formula give the ordinary product rule
+terms. The antidiagonal of positive indices gives the correction. -/
+private theorem rel343_22_taylor_term_leibniz {K A : Type} [CommRing K] [CommRing A] [Algebra K A]
+    (D : Derivation K A A) (lam : A) (k : ℕ)
+    (hu : ∀ n ≤ k + 2, IsUnit (n.factorial : A)) (a b : A) :
+    let F := rel343_22_taylor_term D lam
+    F (k + 1) (a * b) - (F (k + 1) a * b + a * F (k + 1) b) =
+      ∑ p ∈ antidiagonal k, lam * F p.1 a * F p.2 b := by
+  let E : A →ₗ[K] A := D
+  let c (k : ℕ) := Ring.inverse ((k + 1).factorial : A) * lam ^ k
+  have hD := rel343_22_iterated_leibniz D (k + 1 + 1) a b
+  rw [Nat.sum_antidiagonal_succ, Nat.sum_antidiagonal_succ'] at hD
+  simp only [Nat.choose_zero_right, Nat.choose_self, Nat.cast_one, one_mul, pow_zero,
+    one_apply_eq_self] at hD
+  change (E ^ (k + 1 + 1)) (a * b) = _ at hD
+  have he : c (k + 1) * (∑ p ∈ antidiagonal k,
+      ((k + 1 + 1).choose (p.1 + 1) : A) * (E ^ (p.1 + 1)) a *
+        (E ^ (p.2 + 1)) b) =
+      ∑ p ∈ antidiagonal k, lam * rel343_22_taylor_term D lam p.1 a *
+        rel343_22_taylor_term D lam p.2 b := by
+    rw [mul_sum]
+    refine sum_congr rfl fun ⟨i, j⟩ hij ↦ ?_
+    have hs : i + j = k := mem_antidiagonal.mp hij
+    have hsum : i + 1 + (j + 1) = k + 1 + 1 := by omega
+    have hcoeff := rel343_22_inverse_factorial (A := A) (i + 1) (j + 1)
+      (hu _ (by omega)) (hu _ (by omega)) (hu _ (by omega))
+    rw [hsum] at hcoeff
+    dsimp only [rel343_22_taylor_term, c]
+    calc
+      _ = (Ring.inverse ((k + 1 + 1).factorial : A) * ((k + 1 + 1).choose (i + 1) : A)) *
+          (lam ^ (k + 1) * (E ^ (i + 1)) a * (E ^ (j + 1)) b) := by ac_rfl
+      _ = _ := by rw [hcoeff, ← hs, pow_succ, pow_add]; ac_rfl
+  change c (k + 1) * (E ^ (k + 1 + 1)) (a * b) -
+    (c (k + 1) * (E ^ (k + 1 + 1)) a * b + a * (c (k + 1) * (E ^ (k + 1 + 1)) b)) = _
+  rw [hD, mul_add, mul_add, he]
+  ring
+
+private theorem rel343_22_weighted_leibniz {K A : Type} [CommRing K] [CommRing A] [Algebra K A]
+    (D : Derivation K A A) (lam : A) (m : ℕ) (hnil : lam ^ m = 0)
+    (hu : ∀ n ≤ m, IsUnit (n.factorial : A)) (a b : A) :
+    let N (z : A) := ∑ k ∈ range m, rel343_22_taylor_term D lam k z
+    N (a * b) = N a * b + a * N b + lam * N a * N b := by
+  dsimp only
+  cases m with
+  | zero => simp only [range_zero, sum_empty, zero_mul, mul_zero, add_zero]
+  | succ m =>
+    let E : A →ₗ[K] A := D
+    let F := rel343_22_taylor_term D lam
+    let C (i j : ℕ) := lam * F i a * F j b
+    let err (k : ℕ) := F k (a * b) - (F k a * b + a * F k b)
+    have hzero (i j : ℕ) (hij : m ≤ i + j) : C i j = 0 := by
+      have hz : lam ^ (i + j + 1) = 0 := pow_eq_zero_of_le (by omega) hnil
+      rw [pow_succ, pow_add] at hz
+      dsimp only [C, F, rel343_22_taylor_term]
+      calc
+        _ = (lam ^ i * lam ^ j * lam) *
+            (Ring.inverse ((i + 1).factorial : A) * (E ^ (i + 1)) a *
+              Ring.inverse ((j + 1).factorial : A) * (E ^ (j + 1)) b) := by ac_rfl
+        _ = 0 := by rw [hz, zero_mul]
+    have hbase : err 0 = 0 := by
+      simp only [err, F, rel343_22_taylor_term, zero_add, pow_zero, pow_one, Nat.factorial_one,
+        Nat.cast_one, Ring.inverse_one, one_mul, Derivation.coeFn_coe, Derivation.leibniz, smul_eq_mul]
+      ring
+    have hsum : ∑ k ∈ range (m + 1), err k =
+        ∑ i ∈ range (m + 1), ∑ j ∈ range (m + 1), C i j := by
+      rw [sum_range_succ', hbase, add_zero, ← rel343_22_cross_sum m C hzero]
+      exact sum_congr rfl fun k hk ↦ rel343_22_taylor_term_leibniz D lam k
+        (fun n hn ↦ hu n (by have := mem_range.mp hk; omega)) a b
+    change ∑ k ∈ range (m + 1), F k (a * b) =
+      (∑ k ∈ range (m + 1), F k a) * b + a * (∑ k ∈ range (m + 1), F k b) +
+        lam * (∑ k ∈ range (m + 1), F k a) * (∑ k ∈ range (m + 1), F k b)
+    dsimp only [err, C] at hsum
+    rw [sum_sub_distrib, sum_add_distrib, sum_comm] at hsum
+    simp only [mul_sum, sum_mul]
+    exact sub_eq_iff_eq_add'.mp hsum
+
+end Sec4iTaylorLeibniz
+
 /-- Paper: Complete Lemma A.4.2.6, p. 514. Taylor expansion: `∇_{q,i} = T_i ∂_i`. -/
 theorem jacksonLoc_eq_taylor (i : Fin d) :
     jacksonLoc g m i = taylorChart g m i ∘ₗ (ordPartialLoc g m i : RmLoc R m →ₗ[S] RmLoc R m) := by
-  sorry
+  refine sec4i_jacksonLoc_eq_taylor_of_leibniz g m i fun a b ↦ ?_
+  let D := ordPartialLoc g m i
+  let lam := algebraMap S (RmLoc R m) h * coordLoc g m i
+  have hnil : lam ^ m = 0 := by
+    dsimp only [lam]
+    rw [mul_pow, sec4i_hpow_rmLoc, zero_mul]
+  have hfac (n : ℕ) (hn : n ≤ m) : IsUnit (n.factorial : RmLoc R m) := by
+    cases n with
+    | zero => simp only [Nat.factorial_zero, Nat.cast_one, isUnit_one]
+    | succ n => exact taylor_factorial_isUnit R m n (Nat.lt_of_succ_le hn)
+  simpa only [rel343_22_taylor_term, lam, D, mul_pow, ← mul_assoc, pow_succ, mul_apply_eq_comp,
+    taylorChart, taylor, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, Derivation.coeFn_coe]
+    using rel343_22_weighted_leibniz D lam m hnil hfac a b
 
 section Sec4iIso
 

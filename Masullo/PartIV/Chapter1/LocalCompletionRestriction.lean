@@ -1026,11 +1026,534 @@ private theorem orbit_action {B : Base D} [CompactSpace D.units]
 
 end
 
+-- For an arrow f, write its scalar as a global power times a unit u.
+-- On orbit tests, precompose with translation by u⁻¹ to obtain an arrow
+-- with global scalar. Apply the extended operator for u before pulling
+-- along that arrow. The two translations then cancel on functions, so
+-- evaluation at 1 descends the pullback to the original tests.
+section
+
+/-- Projection to the unit factor using a global element of valuation one. -/
+private structure UnitSplit (D : Place g) where
+  unit : (D.v.adicCompletion F)ˣ →* D.units
+  globalPart : ∀ a, (unit a).val⁻¹ * a ∈ D.denseScalars
+  fixed : ∀ a : D.units, unit a.val = a
+
+private theorem unitSplit_nonempty (D : Place g) : Nonempty (UnitSplit D) := by
+  obtain ⟨d, hd, _, hj⟩ := D.generator
+  choose z hz using hj.surjective
+  have hm (a b : (D.v.adicCompletion F)ˣ) : z (a * b) = ((z a).1 + (z b).1, (z a).2 * (z b).2) := by
+    apply hj.injective
+    rw [hz]
+    simp only [Subgroup.coe_mul, zpow_add]
+    rw [mul_mul_mul_comm]
+    exact (congrArg₂ (· * ·) (hz a) (hz b)).symm
+  have hu (a : D.units) : z a.val = (0, a) := by
+    apply hj.injective
+    rw [hz]
+    simp only [zpow_zero, one_mul]
+  let j : (D.v.adicCompletion F)ˣ →* D.units :=
+    { toFun := fun a ↦ (z a).2
+      map_one' := congrArg Prod.snd (hu 1)
+      map_mul' := fun a b ↦ congrArg Prod.snd (hm a b) }
+  refine ⟨⟨j, ?_, fun a ↦ congrArg Prod.snd (hu a)⟩⟩
+  intro a
+  have he : d ^ (z a).1 * (z a).2.val = a := hz a
+  have ht : (z a).2.val⁻¹ * a = d ^ (z a).1 := by
+    conv_lhs => rhs; rw [← he]
+    rw [mul_comm (d ^ _), inv_mul_cancel_left]
+  exact (congrArg (· ∈ D.denseScalars) ht).mpr (D.denseScalars.zpow_mem hd _)
+
+/-- A map out of an orbit algebra which is linear over evaluation at one
+factors through the algebra of the original test. -/
+private theorem factor_evaluation {R S A C Z : Type u} [CommRing R] [CommRing S]
+    [CommRing A] [CommRing C] [CommRing Z] [Algebra R A] [Algebra S C]
+    (r : R →+* S) (s : S →+* Z) (p : A →+* C) (q : A →+* Z)
+    (hc : letI := r.toAlgebra
+          ∃ e : (S ⊗[R] A) ≃ₐ[S] C, ∀ x, e (1 ⊗ₜ[R] x) = p x)
+    (hq : ∀ b, q (algebraMap R A b) = s (r b)) :
+    ∃ l : C →+* Z, (∀ x, l (p x) = q x) ∧ ∀ b, l (algebraMap S C b) = s b := by
+  let := r.toAlgebra
+  let := s.toAlgebra
+  let := (s.comp r).toAlgebra
+  have : IsScalarTower R S Z := IsScalarTower.of_algebraMap_eq' rfl
+  obtain ⟨e, he⟩ := hc
+  let l := (AlgHom.liftEquiv R S A Z { toRingHom := q, commutes' := hq }).comp e.symm.toAlgHom
+  refine ⟨l.toRingHom, fun x ↦ ?_, l.commutes⟩
+  rw [← he]
+  exact (congrArg (AlgHom.liftEquiv R S A Z { toRingHom := q, commutes' := hq })
+    (e.symm_apply_apply _)).trans (one_smul S (q x))
+
+end
+
+section
+
+variable [CompactSpace D.units] {B : Base D} {U W T : X M B} (Y : Cover M (Zv B))
+
+private def denseOrigin (U : X M B) : Arrow (Zv B) (orbitTest U) U :=
+  orbitOrigin (Q := Zv B) U
+
+private theorem origin_surjective (U : X M B) :
+    Function.Surjective (Y.pull (denseOrigin U)) := by
+  let e := denseOrigin U
+  intro x
+  refine pull_induction Y e (p := fun z ↦ ∃ y, Y.pull e y = z) ?_ ?_ x
+  · rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
+    exact ⟨a + b, map_add _ _ _⟩
+  · intro r z
+    let b : (orbitTest (B := (Zv B).base) U).test.carrier :=
+      (ContinuousMap.C r : C(D.units, U.test.carrier))
+    exact ⟨b • z, pull_smul Y e b z⟩
+
+private def orbitOperator (U : X M B) := (orbit_action Y U).choose
+
+private def orbitShift (U : X M B) (a : D.units) :
+    (orbitTest (B := (Zv B).base) U).test.carrier →+*
+      (orbitTest (B := (Zv B).base) U).test.carrier :=
+  (orbitArrow U ⊤ a (Subgroup.mem_top _)).φ.toRingHom
+
+private theorem orbitShift_continuous (U : X M B)
+    (b : (orbitTest (B := (Zv B).base) U).test.carrier) :
+    Continuous (fun a : D.units ↦ orbitShift U a b) := by
+  let f : C(D.units, U.test.carrier) := b
+  have h : Continuous (fun a : D.units ↦ (⟨fun t : D.units ↦ f (a * t),
+      f.continuous.comp (continuous_const.mul continuous_id)⟩ : C(D.units, U.test.carrier))) :=
+    ContinuousMap.continuous_of_continuous_uncurry _
+      (f.continuous.comp (continuous_fst.mul continuous_snd))
+  exact h
+
+/-- Remove the unit part of the label by translating the argument of an
+orbit function. This gives a genuine arrow for the original dense group. -/
+private def orbitLift (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) :
+    Arrow (Zv B) (orbitTest U) (orbitTest W) where
+  a := (s.unit f.a).val⁻¹ * f.a
+  allowed := s.globalPart _
+  φ := (orbitArrow U ⊤ (s.unit f.a)⁻¹ (Subgroup.mem_top _)).φ ≫
+    { toRingHom := RingHom.compLeftContinuous D.units f.φ.toRingHom f.φ.continuous_toRingHom
+      continuous_toRingHom := ContinuousMap.continuous_postcomp
+        (⟨_, f.φ.continuous_toRingHom⟩ : C(U.test.carrier, W.test.carrier))
+      map_mem_plus := fun _ hb t ↦ f.φ.map_mem_plus _ (hb t)
+      commutes := RingHom.ext fun b ↦ ContinuousMap.ext fun _ ↦ RingHom.congr_fun f.φ.commutes b }
+  coeff := RingHom.ext fun b ↦ ContinuousMap.ext fun _ ↦ RingHom.congr_fun f.coeff b
+  point := by
+    have hV : f.φ.toRingHom.comp U.toV = W.toV := by
+      rw [← U.comm, ← RingHom.comp_assoc, f.coeff, W.comm]
+    let h : IntegralLocalTest.Hom U.toIntegralLocalTest (translate D f.a W.toIntegralLocalTest) :=
+      ⟨⟨f.φ, f.point⟩, hV⟩
+    apply PuncturedTowerPoint.ext
+    funext n
+    apply ContinuousMap.ext
+    intro t
+    let a := (s.unit f.a).val⁻¹
+    have he : translate D (a * t.val) (translate D f.a W.toIntegralLocalTest) =
+        translate D (a * f.a) (translate D t.val W.toIntegralLocalTest) := by
+      rw [← translate_mul, ← translate_mul, mul_right_comm]
+    exact (congrArg (fun p ↦ p.coord n) (translate_natural D (a * t.val) h)).trans
+      ((eq_of_heq (orbit_coord_congr he n)).trans
+        (congrArg (fun p ↦ p.coord n) (translate_natural D (a * f.a) (orbitAt W t))).symm)
+
+private theorem orbitLift_apply (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W)
+    (b : C(D.units, U.test.carrier)) (t : D.units) :
+    sectionEval W.test t ((orbitLift s f).φ.toRingHom b) =
+      f.φ.toRingHom (b ((s.unit f.a)⁻¹ * t)) := rfl
+
+end
+
+section
+
+private theorem pull_base (Y : Cover M Q) {U W : X M Q.base} (f : Arrow Q U W)
+    (b : U.test.carrier) :
+    Y.pull f (algebraMap U.test.carrier (Y.alg U).obj b) =
+      algebraMap W.test.carrier (Y.alg W).obj (f.φ.toRingHom b) := by
+  rw [Algebra.algebraMap_eq_smul_one, pull_smul, map_one, Algebra.algebraMap_eq_smul_one]
+
+private theorem pull_square (Y : Cover M Q) {U W W' T : X M Q.base}
+    (f : Arrow Q U W) (h : Arrow Q W T) (j : Arrow Q U W') (l : Arrow Q W' T)
+    (ha : f.a * h.a = j.a * l.a) (he : f.φ ≫ h.φ = j.φ ≫ l.φ)
+    (x : (Y.alg U).obj) : Y.pull h (Y.pull f x) = Y.pull l (Y.pull j x) := by
+  obtain ⟨v, hv, hv'⟩ := (arrow_laws (Q := Q) _).2 f h
+  exact RingHom.congr_fun ((Y.descent.composition f h v hv hv').symm.trans
+    (Y.descent.composition j l v (hv.trans ha) (hv'.trans he))) x
+
+end
+
+section
+
+variable [CompactSpace D.units] {B : Base D} {U W T : X M B} (Y : Cover M (Zv B))
+
+private theorem operator_continuous (U : X M B)
+    (x : (Y.alg (orbitTest U)).obj) :
+    letI := moduleTopology (orbitTest (B := (Zv B).base) U).test.carrier (Y.alg (orbitTest U)).obj
+    Continuous (fun a ↦ orbitOperator Y U a x) :=
+  (orbit_action Y U).choose_spec.2.1 x
+
+private theorem operator_dense (U : X M B) (a : (orbitStable U D.denseScalars).group) :
+    orbitOperator Y U (orbitInclusion U a) = Y.pull ((orbitStable U D.denseScalars).act a) :=
+  (orbit_action Y U).choose_spec.1 a
+
+private theorem operator_mul (U : X M B) (a b : D.units)
+    (x : (Y.alg (orbitTest U)).obj) :
+    orbitOperator Y U (a * b) x = orbitOperator Y U b (orbitOperator Y U a x) :=
+  RingHom.congr_fun ((orbit_action Y U).choose_spec.2.2.2 a b) x
+
+/-- Semilinearity of the extended operators follows by testing on scalars. -/
+private theorem operator_base (U : X M B) (a : D.units)
+    (b : (orbitTest (B := (Zv B).base) U).test.carrier) :
+    orbitOperator Y U a (algebraMap (orbitTest (B := (Zv B).base) U).test.carrier
+      (Y.alg (orbitTest U)).obj b) =
+    algebraMap (orbitTest (B := (Zv B).base) U).test.carrier
+      (Y.alg (orbitTest U)).obj (orbitShift U a b) := by
+  let R := (orbitTest (B := (Zv B).base) U).test.carrier
+  let A := (Y.alg (orbitTest U)).obj
+  let := moduleTopology R A
+  have := finiteEtale_t2 (Y.alg (orbitTest U))
+  have hc : Continuous (algebraMap R A) := by
+    have := IsModuleTopology.toContinuousAdd R A
+    exact IsModuleTopology.continuous_of_linearMap (Algebra.linearMap R A)
+  refine (orbitInclusion_dense U).dense.induction_on a
+    (isClosed_eq (operator_continuous Y U _) (hc.comp (orbitShift_continuous U b))) fun d ↦ ?_
+  exact (RingHom.congr_fun (operator_dense Y U d) _).trans
+    (pull_base Y ((orbitStable U D.denseScalars).act d) b)
+
+/-- Translation commutes with the lifted pullback, first on the dense subgroup,
+then everywhere by continuity. -/
+private theorem operator_natural (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W)
+    (a : D.units) (x : (Y.alg (orbitTest U)).obj) :
+    Y.pull (orbitLift s f) (orbitOperator Y U a x) =
+      orbitOperator Y W a (Y.pull (orbitLift s f) x) := by
+  let := moduleTopology (orbitTest (B := (Zv B).base) U).test.carrier (Y.alg (orbitTest U)).obj
+  let := moduleTopology (orbitTest (B := (Zv B).base) W).test.carrier (Y.alg (orbitTest W)).obj
+  have := finiteEtale_t2 (Y.alg (orbitTest W))
+  refine (orbitInclusion_dense U).dense.induction_on a (isClosed_eq
+    ((pull_continuous Y (orbitLift s f)).comp (operator_continuous Y U x))
+    (operator_continuous Y W _)) fun d ↦ ?_
+  have he : ((orbitStable U D.denseScalars).act d).φ ≫ (orbitLift s f).φ =
+      (orbitLift s f).φ ≫ ((orbitStable W D.denseScalars).act d).φ := by
+    apply UniformTateTest.Hom.ext
+    apply RingHom.ext
+    intro b
+    let z : C(D.units, U.test.carrier) := b
+    exact ContinuousMap.ext fun t ↦ congrArg (fun u ↦ f.φ.toRingHom (z u))
+      (mul_left_comm (orbitInclusion U d) (s.unit f.a)⁻¹ t)
+
+  have h := pull_square Y ((orbitStable U D.denseScalars).act d) (orbitLift s f)
+    (orbitLift s f) ((orbitStable W D.denseScalars).act d) (mul_comm _ _) he x
+  exact (congrArg (Y.pull (orbitLift s f)) (RingHom.congr_fun (operator_dense Y U d) x)).trans
+    (h.trans (RingHom.congr_fun (operator_dense Y W d) _).symm)
+
+private theorem lift_composition (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W)
+    (h : Arrow ⟨B, ⊤⟩ W T) (j : Arrow ⟨B, ⊤⟩ U T)
+    (ha : j.a = f.a * h.a) (he : j.φ = f.φ ≫ h.φ) :
+    Y.pull (orbitLift s j) = (Y.pull (orbitLift s h)).comp (Y.pull (orbitLift s f)) := by
+  apply Y.descent.composition
+  · simp only [orbitLift, ha, map_mul, Subgroup.coe_mul, mul_inv]
+    exact mul_mul_mul_comm _ _ _ _
+  · apply UniformTateTest.Hom.ext
+    apply RingHom.ext
+    intro b
+    let z : C(D.units, U.test.carrier) := b
+    refine ContinuousMap.ext fun t ↦ (orbitLift_apply s j z t).trans ?_
+    rw [ha, he, map_mul s.unit, mul_inv, mul_assoc]
+    rfl
+
+end
+
+section
+
+variable [CompactSpace D.units] {B : Base D} {U W T : X M B} (Y : Cover M (Zv B))
+
+private def projectLift (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) : Arrow (Zv B) (orbitTest U) W :=
+  ((arrow_laws (Q := Zv B) _).2 (orbitLift s f) (denseOrigin W)).choose
+
+private theorem project_spec (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) :
+    (projectLift s f).a = (s.unit f.a).val⁻¹ * f.a ∧
+      (projectLift s f).φ = (orbitLift s f).φ ≫ (denseOrigin W).φ := by
+  obtain ⟨ha, he⟩ := ((arrow_laws (Q := Zv B) _).2 (orbitLift s f) (denseOrigin W)).choose_spec
+  exact ⟨ha.trans (mul_one _), he⟩
+
+private theorem project_apply (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) (b : C(D.units, U.test.carrier)) :
+    (projectLift s f).φ.toRingHom b = f.φ.toRingHom (b ((s.unit f.a)⁻¹ * 1)) := by
+  exact congrArg (fun l : (orbitTest (B := (Zv B).base) U).test ⟶ W.test ↦ l.toRingHom b)
+    (project_spec s f).2
+
+private theorem project_pull (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W)
+    (x : (Y.alg (orbitTest U)).obj) :
+    Y.pull (projectLift s f) x = Y.pull (denseOrigin W) (Y.pull (orbitLift s f) x) :=
+  RingHom.congr_fun (Y.descent.composition (orbitLift s f) (denseOrigin W) (projectLift s f)
+    ((project_spec s f).1.trans (mul_one _).symm) (project_spec s f).2) x
+
+/-- The shift on the base cancels the inverse shift in the adjusted arrow,
+so evaluation at one gives a map out of the original algebra. -/
+private theorem exists_extended_pull (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) :
+    ∃ l : (Y.alg U).obj →+* (Y.alg W).obj,
+      (∀ x, l (Y.pull (denseOrigin U) x) =
+        Y.pull (projectLift s f) (orbitOperator Y U (s.unit f.a) x)) ∧
+      ∀ b, l (algebraMap U.test.carrier (Y.alg U).obj b) =
+        algebraMap W.test.carrier (Y.alg W).obj (f.φ.toRingHom b) := by
+  let e := denseOrigin U
+  let v := projectLift s f
+  let u := s.unit f.a
+  refine factor_evaluation e.φ.toRingHom
+    ((algebraMap W.test.carrier (Y.alg W).obj).comp f.φ.toRingHom) (Y.pull e)
+    ((Y.pull v).comp (orbitOperator Y U u)) (Y.descent.cartesian e) ?_
+  intro b
+  let z : C(D.units, U.test.carrier) := b
+  refine (congrArg (Y.pull v) (operator_base Y U u b)).trans
+    ((pull_base Y v (orbitShift U u b)).trans (congrArg
+      (algebraMap W.test.carrier (Y.alg W).obj) ?_))
+  let y : C(D.units, U.test.carrier) := orbitShift U u b
+  exact (project_apply s f y).trans
+    (congrArg (fun t ↦ f.φ.toRingHom (z t)) (mul_inv_cancel_left u (1 : D.units)))
+
+private def extendedPull (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) := (exists_extended_pull Y s f).choose
+
+private theorem extended_project (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W)
+    (x : (Y.alg (orbitTest U)).obj) :
+    extendedPull Y s f (Y.pull (denseOrigin U) x) =
+      Y.pull (projectLift s f) (orbitOperator Y U (s.unit f.a) x) :=
+  (exists_extended_pull Y s f).choose_spec.1 x
+
+private theorem extended_origin (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W)
+    (x : (Y.alg (orbitTest U)).obj) :
+    extendedPull Y s f (Y.pull (denseOrigin U) x) =
+      Y.pull (denseOrigin W) (Y.pull (orbitLift s f) (orbitOperator Y U (s.unit f.a) x)) :=
+  (extended_project Y s f x).trans (project_pull Y s f _)
+
+private theorem extended_composition (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) (h : Arrow ⟨B, ⊤⟩ W T)
+    (j : Arrow ⟨B, ⊤⟩ U T) (ha : j.a = f.a * h.a) (he : j.φ = f.φ ≫ h.φ) :
+    extendedPull Y s j = (extendedPull Y s h).comp (extendedPull Y s f) := by
+  apply RingHom.ext
+  intro x
+  obtain ⟨z, rfl⟩ := origin_surjective Y U x
+  rw [RingHom.comp_apply, extended_origin, extended_origin, extended_origin,
+    lift_composition Y s f h j ha he, RingHom.comp_apply, ha, map_mul s.unit, operator_mul,
+    operator_natural]
+
+private theorem extended_dense (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) (hf : f.a ∈ D.denseScalars) :
+    extendedPull Y s f = Y.pull (⟨f.a, hf, f.φ, f.coeff, f.point⟩ : Arrow (Zv B) U W) := by
+  let j : Arrow (Zv B) U W := ⟨f.a, hf, f.φ, f.coeff, f.point⟩
+  let u := s.unit f.a
+  have hu : u.val ∈ D.denseScalars := by
+    have h : u.val⁻¹ * f.a ∈ D.denseScalars := s.globalPart _
+    exact D.denseScalars.inv_mem_iff.mp ((D.denseScalars.mul_mem_cancel_right hf).mp h)
+  let d : (orbitStable U D.denseScalars).group := ⟨⟨u.val, hu⟩, u.property⟩
+  let a := (orbitStable U D.denseScalars).act d
+  have hs : a.a * (projectLift s f).a = (denseOrigin U).a * j.a := by
+    rw [(project_spec s f).1]
+    exact (mul_inv_cancel_left u.val f.a).trans (one_mul _).symm
+  have he : a.φ ≫ (projectLift s f).φ = (denseOrigin U).φ ≫ j.φ := by
+    apply UniformTateTest.Hom.ext
+    apply RingHom.ext
+    intro b
+    let z : C(D.units, U.test.carrier) := b
+    let y : C(D.units, U.test.carrier) := a.φ.toRingHom b
+    exact (project_apply s f y).trans
+      (congrArg (fun t ↦ f.φ.toRingHom (z t)) (mul_inv_cancel_left u (1 : D.units)))
+  apply RingHom.ext
+  intro x
+  obtain ⟨z, rfl⟩ := origin_surjective Y U x
+  exact (extended_project Y s f z).trans
+    ((congrArg (Y.pull (projectLift s f)) (RingHom.congr_fun (operator_dense Y U d) z)).trans
+      (pull_square Y a (projectLift s f) (denseOrigin U) j hs he z))
+
+end
+
+section
+
+variable [CompactSpace D.units] {B : Base D} {U W : X M B} (Y : Cover M (Zv B))
+
+private theorem extended_identity (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U U)
+    (ha : f.a = 1) (he : f.φ = 𝟙 U.test) :
+    extendedPull Y s f = RingHom.id _ := by
+  have hf : f.a ∈ D.denseScalars := by rw [ha]; exact D.denseScalars.one_mem
+  exact (extended_dense Y s f hf).trans (Y.descent.identity _ ha he)
+
+private theorem extended_cancel (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) (h : Arrow ⟨B, ⊤⟩ W U)
+    (ha : f.a * h.a = 1) (he : f.φ ≫ h.φ = 𝟙 U.test) :
+    Function.LeftInverse (extendedPull Y s h) (extendedPull Y s f) := by
+  obtain ⟨j, hj, hj'⟩ := (arrow_laws (Q := ⟨B, ⊤⟩) _).2 f h
+  exact fun x ↦ RingHom.congr_fun ((extended_composition Y s f h j hj hj').symm.trans
+    (extended_identity Y s j (hj.trans ha) (hj'.trans he))) x
+
+private def translatedTest (W : X M B) (a : Eˣ) : X M B :=
+  ⟨translate D a W.toIntegralLocalTest, W.coeff, W.cont, W.bounded, W.comm⟩
+
+private def scalarArrow (W : X M B) (a : Eˣ) :
+    Arrow ⟨B, ⊤⟩ (translatedTest W a) W :=
+  ⟨a, Subgroup.mem_top _, 𝟙 W.test, RingHom.id_comp _, PuncturedTowerPoint.map_id _⟩
+
+private def scalarInverse (W : X M B) (a : Eˣ) :
+    Arrow ⟨B, ⊤⟩ W (translatedTest W a) where
+  a := a⁻¹
+  allowed := Subgroup.mem_top _
+  φ := 𝟙 W.test
+  coeff := RingHom.id_comp _
+  point := by
+    refine (PuncturedTowerPoint.map_id W.pt).trans ?_
+    have h : translate D 1 W.toIntegralLocalTest =
+        translate D a⁻¹ (translate D a W.toIntegralLocalTest) := by
+      rw [← translate_mul, inv_mul_cancel]
+    apply PuncturedTowerPoint.ext
+    funext n
+    exact (congrArg (fun p ↦ p.coord n) (point_one (Q := ⟨B, ⊤⟩) W)).symm.trans
+      (eq_of_heq (orbit_coord_congr h n))
+
+private theorem cartesian_post {R : Presentation D} {X₁ X₂ : X M R.base}
+    (f : Arrow R X₁ X₂) (A : CommAlgCat.FiniteEtale.{u} X₁.test.carrier)
+    (C C' : CommAlgCat.FiniteEtale.{u} X₂.test.carrier) (p : A.obj →+* C.obj)
+    (q : C.obj →+* C'.obj) (r : A.obj →+* C'.obj)
+    (hp : Cartesian (R := A) (S := C) f p)
+    (hq : ∀ b, q (algebraMap X₂.test.carrier C.obj b) = algebraMap X₂.test.carrier C'.obj b)
+    (hb : Function.Bijective q) (hr : r = q.comp p) :
+    Cartesian (R := A) (S := C') f r := by
+  let := f.φ.toRingHom.toAlgebra
+  let l : C.obj →ₐ[X₂.test.carrier] C'.obj := { toRingHom := q, commutes' := hq }
+  obtain ⟨e, he⟩ := hp
+  exact ⟨e.trans (AlgEquiv.ofBijective l hb), fun x ↦
+    (congrArg q (he x)).trans (RingHom.congr_fun hr x).symm⟩
+
+/-- Separate the change of test from the invertible scalar arrow. -/
+private theorem extended_cartesian (s : UnitSplit D) (f : Arrow ⟨B, ⊤⟩ U W) :
+    Cartesian (R := Y.alg U) (S := Y.alg W) f (extendedPull Y s f) := by
+  let V' := translatedTest W f.a
+  let j : Arrow ⟨B, ⊤⟩ U V' := ⟨1, Subgroup.mem_top _, f.φ, f.coeff,
+    f.point.trans (point_one (Q := ⟨B, ⊤⟩) V').symm⟩
+  let d : Arrow (Zv B) U V' := ⟨1, D.denseScalars.one_mem, j.φ, j.coeff, j.point⟩
+  have hd : extendedPull Y s j = Y.pull d := extended_dense Y s j D.denseScalars.one_mem
+  have hc := extended_composition Y s j (scalarArrow W f.a) f (one_mul _).symm rfl
+  rw [hd] at hc
+  let v := scalarArrow W f.a
+  let h := scalarInverse W f.a
+  exact cartesian_post f (Y.alg U) (Y.alg V') (Y.alg W) (Y.pull d)
+    (extendedPull Y s v) (extendedPull Y s f) (Y.descent.cartesian d)
+    ((exists_extended_pull Y s v).choose_spec.2)
+    ⟨(extended_cancel Y s v h (mul_inv_cancel f.a) rfl).injective,
+      (extended_cancel Y s h v (inv_mul_cancel f.a) rfl).surjective⟩ hc
+
+end
+
+section
+
+variable [CompactSpace D.units] {B : Base D} {U W : X M B} (Y : Cover M (Zv B))
+
+/-- On the open unit subgroup the adjusted scalar is one. This lets us
+bundle a varying family of adjusted arrows and evaluate continuously. -/
+private theorem extended_units (s : UnitSplit D) {L : Type u} [TopologicalSpace L] [T2Space L]
+    [CompactlyCoherentSpace L] (f : L → Arrow ⟨B, ⊤⟩ U W)
+    (hu : ∀ a, (f a).a ∈ D.units) (ha : Continuous (fun a ↦ (f a).a))
+    (hf : ∀ b, Continuous (fun a ↦ (f a).φ.toRingHom b)) (x : (Y.alg U).obj) :
+    letI := moduleTopology W.test.carrier (Y.alg W).obj
+    Continuous (fun a ↦ extendedPull Y s (f a) x) := by
+  let := moduleTopology W.test.carrier (Y.alg W).obj
+  let := moduleTopology (orbitTest (B := (Zv B).base) U).test.carrier (Y.alg (orbitTest U)).obj
+  let u (a : L) : D.units := ⟨(f a).a, hu a⟩
+  have he (a) : s.unit (f a).a = u a := s.fixed (u a)
+  have hc : Continuous (fun a ↦ s.unit (f a).a) :=
+    (show Continuous u from ha.subtype_mk _).congr fun a ↦ (he a).symm
+  let v (a : L) := projectLift s (f a)
+  have hv (a) : (v a).a = 1 := by
+    dsimp only [v]
+    rw [(project_spec s (f a)).1, he]
+    exact inv_mul_cancel _
+  have hp (b : (orbitTest (B := (Zv B).base) U).test.carrier) :
+      Continuous (fun a ↦ (v a).φ.toRingHom b) := by
+    let z : C(D.units, U.test.carrier) := b
+    have ht : Continuous (fun a ↦ (s.unit (f a).a)⁻¹ * (1 : D.units)) :=
+      hc.inv.mul continuous_const
+    exact (vary_test (fun a ↦ (f a).φ) hf _ (z.continuous.comp ht)).congr
+      fun a ↦ (project_apply s (f a) z).symm
+  obtain ⟨z, rfl⟩ := origin_surjective Y U x
+  have h := pull_vary Y v (fun b ↦ vary_test (fun a ↦ (v a).φ) hp b b.continuous)
+    (unit_label_continuous Y v hv hp) _ ((operator_continuous Y U z).comp hc)
+  exact h.congr fun a ↦ (extended_project Y s (f a) z).symm
+
+private theorem extended_continuous (s : UnitSplit D) (U : X M B) (S : Stable ⟨B, ⊤⟩ U)
+    (x : (Y.alg U).obj) :
+    letI := moduleTopology U.test.carrier (Y.alg U).obj
+    Continuous (fun a ↦ extendedPull Y s (S.act a) x) := by
+  let := moduleTopology U.test.carrier (Y.alg U).obj
+  have ht : Continuous (fun a : S.group ↦ (S.act a).a) := by
+    simp only [S.scalar]
+    exact continuous_subtypeVal.comp continuous_subtypeVal
+  let L := (fun a : S.group ↦ (S.act a).a) ⁻¹' (D.units : Set Eˣ)
+  have hopen : IsOpen L := D.density.2.2.1.preimage ht
+  have h1 : (1 : S.group) ∈ L := by
+    rw [Set.mem_preimage, S.scalar]
+    exact D.units.one_mem
+  have : FirstCountableTopology E := by
+    have : Countable (WithZero (Multiplicative ℤ)) :=
+      inferInstanceAs (Countable (Option ℤ))
+    have : Countable (Valued.v (R := E)).ValueGroup₀ˣ :=
+      Function.Injective.countable
+        ((MonoidWithZeroHom.ValueGroup₀.embedding_injective
+          (f := (Valued.v (R := E) : E →*₀ WithZero (Multiplicative ℤ)))).comp Units.val_injective)
+    have := (Valued.hasBasis_nhds_zero E _).isCountablyGenerated
+    constructor
+    intro x
+    rw [← nhds_translation_add_neg x]
+    infer_instance
+  have : FirstCountableTopology Eˣ :=
+    IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.firstCountableTopology
+  have near (y : (Y.alg U).obj) :
+      ContinuousAt (fun a ↦ extendedPull Y s (S.act a) y) 1 := by
+    refine ContinuousOn.continuousAt (s := L) ?_ (hopen.mem_nhds h1)
+    apply continuousOn_iff_continuous_domRestrict.mpr
+    exact extended_units Y s (fun a : L ↦ S.act a.val) (fun a ↦ a.property)
+      (ht.comp continuous_subtypeVal) (fun b ↦ (S.continuous b).comp continuous_subtypeVal) y
+  apply continuous_iff_continuousAt.mpr
+  intro a
+  have hc : Continuous (fun b : S.group ↦ a⁻¹ * b) :=
+    ((continuous_const (y := a.val.val⁻¹)).mul
+      (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _ |>.subtype_mk _
+  have h := near (extendedPull Y s (S.act a) x)
+  rw [← inv_mul_cancel a] at h
+  refine (h.comp (hc.continuousAt (x := a))).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun b ↦ ?_)
+  have he := extended_composition Y s (S.act a) (S.act (a⁻¹ * b))
+    (S.act b)
+    (by
+      simp only [S.scalar]
+      exact congrArg (fun t : S.group ↦ t.val.val) (mul_inv_cancel_left a b).symm)
+    (by
+      have he := S.mul a (a⁻¹ * b)
+      rw [mul_inv_cancel_left] at he
+      exact he)
+  exact RingHom.congr_fun he x
+
+end
+
+section
+
+private theorem cover_eq_of_family {Y Y' : Cover M Q} (h : Y.toFamily = Y'.toFamily) : Y = Y' := by
+  cases Y
+  cases Y'
+  cases h
+  rfl
+
+end
+
 /-- Paper: Complete Proposition IV.1.6.2.1, p. 391. On the same finite
 algebras there is a unique continuous extension of the dense descent datum,
 including its agreement along all arrows of tests. -/
 theorem dense_extension {B : Base D} (hB : MainBase B) (Y : Cover M (Zv B)) :
-    ∃! Y' : Cover M ⟨B, ⊤⟩, ((denseMap B).restrict M).obj Y' = Y := by sorry
+    ∃! Y' : Cover M ⟨B, ⊤⟩, ((denseMap B).restrict M).obj Y' = Y := by
+  -- The orbit construction works over any coefficient pair.
+  have : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+  obtain ⟨s⟩ := unitSplit_nonempty D
+  let Y' : Cover M ⟨B, ⊤⟩ :=
+    { alg := Y.alg
+      pull := fun f ↦ extendedPull Y s f
+      descent :=
+        { cartesian := fun f ↦ extended_cartesian Y s f
+          identity := fun f ↦ extended_identity Y s f
+          composition := fun f h j ↦ extended_composition Y s f h j
+          continuous := extended_continuous Y s } }
+  have he : ((denseMap B).restrict M).obj Y' = Y := by
+    apply cover_eq_of_family
+    refine congrArg (Family.mk (Q := Zv B) (M := M) Y.alg) ?_
+    funext U W f
+    exact extended_dense Y s ((denseMap B).onArrow f) f.allowed
+  exact ⟨Y', he, fun Z h ↦ dense_restrict_injective (h.trans he.symm)⟩
 
 /-- Paper: Complete Proposition IV.1.6.2.1, p. 391. Every morphism
 commuting with the dense descent data commutes with the extended one. -/
@@ -1420,12 +1943,2082 @@ private theorem germs_faithful (D : Place g) (M : IntegralModel c) :
 
 end
 
+section
+
+open Algebra.TensorProduct
+
+variable {R S L : Type u} [CommRing R] [CommRing S] [CommRing L]
+
+/-- The comparison of two base changes identifying their original sections
+also respects a further specialization on which those sections agree. -/
+private theorem compare_specialization (r : R →+* S) (t : S →+* L)
+    {A : CommAlgCat.FiniteEtale.{u} R} {B B' : CommAlgCat.FiniteEtale.{u} S}
+    {C : CommAlgCat.FiniteEtale.{u} L}
+    {a : A.obj →+* B.obj} {a' : A.obj →+* B'.obj}
+    {b : B.obj →+* C.obj} {b' : B'.obj →+* C.obj}
+    (ha : Bands.Pull r A B a) (ha' : Bands.Pull r A B' a')
+    (hb : Bands.Pull t B C b) (hb' : Bands.Pull t B' C b')
+    (h : b.comp a = b'.comp a') :
+    ∃ e : B.obj ≃ₐ[S] B'.obj, ∀ x, b' (e x) = b x := by
+  let := r.toAlgebra
+  let := t.toAlgebra
+  let := Algebra.compHom C.obj t
+  let := Algebra.compHom C.obj r
+  have : IsScalarTower R S C.obj := IsScalarTower.of_algebraMap_eq' rfl
+  obtain ⟨e, he⟩ := ha
+  obtain ⟨e', he'⟩ := ha'
+  have comm {Z : CommAlgCat.FiniteEtale.{u} S} {p : Z.obj →+* C.obj}
+      (hp : Bands.Pull t Z C p) (s : S) :
+      p (algebraMap S Z.obj s) = algebraMap S C.obj s := by
+    obtain ⟨d, hd⟩ := hp
+    rw [← hd, ← algebraMap_apply', Algebra.TensorProduct.algebraMap_apply]
+    exact d.commutes (t s)
+  let f : B.obj →ₐ[S] C.obj := { toRingHom := b, commutes' := comm hb }
+  let f' : B'.obj →ₐ[S] C.obj := { toRingHom := b', commutes' := comm hb' }
+  have hh : f.comp e.toAlgHom = f'.comp e'.toAlgHom := by
+    apply Algebra.TensorProduct.ext (Subsingleton.elim _ _)
+    apply AlgHom.ext
+    intro x
+    exact (congrArg b (he x)).trans ((RingHom.congr_fun h x).trans (congrArg b' (he' x)).symm)
+  refine ⟨e.symm.trans e', fun x ↦ ?_⟩
+  exact (AlgHom.congr_fun hh (e.symm x)).symm.trans (congrArg b (e.apply_symm_apply x))
+
+end
+
+section
+
+/-- Keep the prescribed models when descending a morphism. Two cartesian
+models at the smaller stage have a comparison respecting specialization. -/
+private theorem descend_prescribed {T : TowerParameter D.w M} (Bds : Bands (D := D) T)
+    (n : ℕ) (hn : n ≤ 2)
+    (A B : ∀ i : ℕ, CommAlgCat.FiniteEtale.{u} C(Fin n → D.units, (Bds.U i).point.testOverV.test.carrier))
+    (A₀ B₀ : CommAlgCat.FiniteEtale.{u} C(Fin n → D.units, Bds.S.test.carrier))
+    (a : ∀ i : ℕ, (A i).obj →+* A₀.obj) (b : ∀ i : ℕ, (B i).obj →+* B₀.obj)
+    (ha : ∀ i : ℕ, Bands.Pull (Bds.closed n i) (A i) A₀ (a i))
+    (hb : ∀ i : ℕ, Bands.Pull (Bds.closed n i) (B i) B₀ (b i))
+    (ta : ∀ i : ℕ, ∃ p, Bands.Pull (Bds.shrink n (Nat.zero_le i)) (A 0) (A i) p ∧
+      (a i).comp p = a 0)
+    (tb : ∀ i : ℕ, ∃ p, Bands.Pull (Bds.shrink n (Nat.zero_le i)) (B 0) (B i) p ∧
+      (b i).comp p = b 0)
+    (f : A₀.obj →ₐ[C(Fin n → D.units, Bds.S.test.carrier)] B₀.obj) :
+    ∃ (i : ℕ) (l : (A i).obj →ₐ[C(Fin n → D.units, (Bds.U i).point.testOverV.test.carrier)] (B i).obj),
+      ∀ x, b i (l x) = f (a i x) := by
+  obtain ⟨j, _, _, _, _, _, _, _, l, ha', hb', hα, hβ, ea, eb, hl⟩ :=
+    Bds.descend_map n hn 0 (A 0) (B 0) A₀ B₀ (a 0) (b 0) (ha 0) (hb 0) f
+  obtain ⟨p, hp, ep⟩ := ta j
+  obtain ⟨q, hq, eq⟩ := tb j
+  obtain ⟨u, hu⟩ := compare_specialization _ _ hp ha' (ha j) hα (ep.trans ea.symm)
+  obtain ⟨v, hv⟩ := compare_specialization _ _ hb' hq hβ (hb j) (eb.trans eq.symm)
+  exact ⟨j, v.toAlgHom.comp (l.comp u.toAlgHom), fun x ↦
+    (hv (l (u x))).trans ((RingHom.congr_fun hl (u x)).trans (congrArg f (hu x)))⟩
+
+end
+
+-- First transport a morphism along any quotient arrow, then glue over nested translates.
+section
+
+variable {Y Z' : Cover M Q} {U W T : X M Q.base}
+
+private def CommutesAlong (f : Arrow Q U W)
+    (p : (Z'.alg U).obj →ₐ[U.test.carrier] (Y.alg U).obj)
+    (q : (Z'.alg W).obj →ₐ[W.test.carrier] (Y.alg W).obj) : Prop :=
+  ∀ x, q (Z'.pull f x) = Y.pull f (p x)
+
+/-- A map of section algebras pulls back uniquely along any quotient arrow. -/
+private theorem transport_map (f : Arrow Q U W)
+    (p : (Z'.alg U).obj →ₐ[U.test.carrier] (Y.alg U).obj) :
+    ∃! q, CommutesAlong (Y := Y) (Z' := Z') f p q := by
+  obtain ⟨l, hl, hl'⟩ := factor_evaluation f.φ.toRingHom
+    (algebraMap W.test.carrier (Y.alg W).obj) (Z'.pull f) ((Y.pull f).comp p.toRingHom)
+    (Z'.descent.cartesian f) (fun b ↦ (congrArg (Y.pull f) (p.commutes b)).trans (pull_base Y f b))
+  let q : (Z'.alg W).obj →ₐ[W.test.carrier] (Y.alg W).obj := { toRingHom := l, commutes' := hl' }
+  refine ⟨q, hl, fun r hr ↦ AlgHom.ext fun x ↦ ?_⟩
+  refine pull_induction Z' f (p := fun y ↦ r y = q y) ?_ ?_ x
+  · intro x y hx hy
+    rw [map_add, map_add, hx, hy]
+  · intro b y
+    rw [map_smul, map_smul]
+    exact congrArg (b • ·) ((hr y).trans (hl y).symm)
+
+private theorem commute_comp {f : Arrow Q U W} {h : Arrow Q W T} {j : Arrow Q U T}
+    {p : (Z'.alg U).obj →ₐ[U.test.carrier] (Y.alg U).obj}
+    {q : (Z'.alg W).obj →ₐ[W.test.carrier] (Y.alg W).obj}
+    {r : (Z'.alg T).obj →ₐ[T.test.carrier] (Y.alg T).obj}
+    (hf : CommutesAlong (Y := Y) (Z' := Z') f p q)
+    (hh : CommutesAlong (Y := Y) (Z' := Z') h q r)
+    (ha : j.a = f.a * h.a) (he : j.φ = f.φ ≫ h.φ) :
+    CommutesAlong (Y := Y) (Z' := Z') j p r := by
+  intro x
+  rw [Z'.descent.composition f h j ha he, Y.descent.composition f h j ha he,
+    RingHom.comp_apply, RingHom.comp_apply, hh _, hf _]
+
+/-- If two ways of reaching the same test differ by a chart endomorphism,
+an equivariant map gives the same answer along both ways. -/
+private theorem compare_transport {p : (Z'.alg U).obj →ₐ[U.test.carrier] (Y.alg U).obj}
+    (hp : ∀ f : Arrow Q U U, CommutesAlong (Y := Y) (Z' := Z') f p p)
+    {q r : (Z'.alg W).obj →ₐ[W.test.carrier] (Y.alg W).obj}
+    {f h : Arrow Q U W} (hf : CommutesAlong (Y := Y) (Z' := Z') f p q)
+    (hh : CommutesAlong (Y := Y) (Z' := Z') h p r)
+    (he : ∃ e : Arrow Q U U, h.a = e.a * f.a ∧ h.φ = e.φ ≫ f.φ) :
+    q = r := by
+  obtain ⟨e, ha, he⟩ := he
+  exact (transport_map (Y := Y) (Z' := Z') h p).unique (commute_comp (hp e) hf ha he) hh
+
+/-- The translates of a band are nested. A map on that band commuting
+with its endomorphisms therefore extends across all translates. -/
+private theorem glue_chart_map (p : (Z'.alg U).obj →ₐ[U.test.carrier] (Y.alg U).obj)
+    (hp : ∀ f : Arrow Q U U, CommutesAlong (Y := Y) (Z' := Z') f p p)
+    (reach : ∀ W, Nonempty (Arrow Q U W))
+    (nested : ∀ W (f h : Arrow Q U W),
+      (∃ e : Arrow Q U U, h.a = e.a * f.a ∧ h.φ = e.φ ≫ f.φ) ∨
+      (∃ e : Arrow Q U U, f.a = e.a * h.a ∧ f.φ = e.φ ≫ h.φ)) :
+    ∃ l : Y ⟶ Z', ∀ W (f : Arrow Q U W), CommutesAlong (Y := Y) (Z' := Z') f p (l.app W) := by
+  let a (W) := Classical.choice (reach W)
+  choose q hq using fun W ↦ (transport_map (Y := Y) (Z' := Z') (a W) p).exists
+  have eq (W) (f : Arrow Q U W) : CommutesAlong (Y := Y) (Z' := Z') f p (q W) := by
+    obtain ⟨r, hr⟩ := (transport_map (Y := Y) (Z' := Z') f p).exists
+    have h : q W = r := (nested W (a W) f).elim (compare_transport hp (hq W) hr)
+      (fun he ↦ (compare_transport hp hr (hq W) he).symm)
+    exact h.symm ▸ hr
+  refine ⟨⟨q, ?_⟩, eq⟩
+  intro W T f
+  obtain ⟨r, hr⟩ := (transport_map (Y := Y) (Z' := Z') f (q W)).exists
+  obtain ⟨j, ha, he⟩ := (arrow_laws (Q := Q) _).2 (a W) f
+  have h := (transport_map (Y := Y) (Z' := Z') j p).unique
+    (commute_comp (hq W) hr ha he) (eq T j)
+  exact h ▸ hr
+
+/-- Agreement after specialization detects equality of algebra maps on an
+integral chart, even before one has constructed a morphism of covers. -/
+private theorem chart_map_eq [IsDomain U.test.carrier] [Nontrivial W.test.carrier]
+    (f : Arrow Q U W) (p q : (Z'.alg U).obj →ₐ[U.test.carrier] (Y.alg U).obj)
+    (h : ∀ x, Y.pull f (p x) = Y.pull f (q x)) : p = q := by
+  let := f.φ.toRingHom.toAlgebra
+  obtain ⟨e, he⟩ := Y.descent.cartesian f
+  let j : (Y.alg U).obj →ₐ[U.test.carrier] W.test.carrier ⊗[U.test.carrier] (Y.alg U).obj :=
+    Algebra.TensorProduct.includeRight
+  have hcomp : j.comp p = j.comp q := AlgHom.ext fun x ↦
+    e.injective ((he _).trans ((h x).trans (he _).symm))
+  let d := Algebra.FormallyUnramified.equalizerIdempotent p q
+  have hd : IsIdempotentElem (1 - d) :=
+    (Algebra.FormallyUnramified.isIdempotentElem_equalizerIdempotent p q).one_sub
+  have hz : j (1 - d) = 0 := by
+    dsimp only [d]
+    rw [map_sub, map_one, Algebra.FormallyUnramified.map_equalizerIdempotent, hcomp,
+      Algebra.FormallyUnramified.equalizerIdempotent_self, sub_self]
+  exact Algebra.FormallyUnramified.equalizerIdempotent_eq_one_iff.mp
+    (sub_eq_zero.mp (band_idempotent (R := U.test.carrier) (S := W.test.carrier) hd hz)).symm
+
+end
+
+section
+
+variable {Y Z' : Cover M Q} {U : X M Q.base} {S : X M P.base}
+
+/-- A lift of a closed map automatically commutes with every chart
+endomorphism having a compatible action on the closed puncture. -/
+private theorem lift_equivariant [IsDomain U.test.carrier] [Nontrivial S.test.carrier]
+    (m : (i.restrict M).obj Y ⟶ (i.restrict M).obj Z')
+    (p : (Z'.alg U).obj →ₐ[U.test.carrier] (Y.alg U).obj)
+    (s : Arrow Q U (i.onTest S))
+    (hp : CommutesAlong (Y := Y) (Z' := Z') s p (m.app S))
+    (a : Arrow Q U U) (b : Arrow P S S)
+    (ha : a.a * s.a = s.a * (i.onArrow b).a) (he : a.φ ≫ s.φ = s.φ ≫ (i.onArrow b).φ) :
+    CommutesAlong (Y := Y) (Z' := Z') a p p := by
+  have : Nontrivial (i.onTest S).test.carrier := (inferInstance : Nontrivial S.test.carrier)
+  obtain ⟨q, hq⟩ := (transport_map (Y := Y) (Z' := Z') a p).exists
+  obtain ⟨j, hj, hj'⟩ := (arrow_laws (Q := Q) _).2 a s
+  have hb : CommutesAlong (Y := Y) (Z' := Z') (i.onArrow b) (m.app S) (m.app S) := m.natural b
+  have hc := commute_comp (j := j) hp hb (hj.trans ha) (hj'.trans he)
+  obtain ⟨r, hr⟩ := (transport_map (Y := Y) (Z' := Z') s q).exists
+  have heq : r = m.app S := (transport_map (Y := Y) (Z' := Z') j p).unique
+    (commute_comp hq hr hj hj') hc
+  have hqp : q = p := chart_map_eq (Y := Y) (Z' := Z') s q p fun x ↦
+    (hr x).symm.trans ((AlgHom.congr_fun heq _).trans (hp x))
+  exact hqp ▸ hq
+
+/-- For a band whose nested translates exhaust the tests, extending a
+morphism reduces to lifting just one algebra map on the closed puncture. -/
+private theorem extends_iff_on_chart [IsDomain U.test.carrier] [Nontrivial S.test.carrier]
+    (s : Arrow Q U (i.onTest S))
+    (reach : ∀ W, Nonempty (Arrow Q U W))
+    (nested : ∀ W (f h : Arrow Q U W),
+      (∃ e : Arrow Q U U, h.a = e.a * f.a ∧ h.φ = e.φ ≫ f.φ) ∨
+      (∃ e : Arrow Q U U, f.a = e.a * h.a ∧ f.φ = e.φ ≫ h.φ))
+    (closed : ∀ W, Nonempty (Arrow P S W))
+    (act : ∀ a : Arrow Q U U, ∃ b : Arrow P S S,
+      a.a * s.a = s.a * (i.onArrow b).a ∧ a.φ ≫ s.φ = s.φ ≫ (i.onArrow b).φ)
+    (m : (i.restrict M).obj Y ⟶ (i.restrict M).obj Z') :
+    (∃! l : Y ⟶ Z', (i.restrict M).map l = m) ↔
+      ∃ p, CommutesAlong (Y := Y) (Z' := Z') s p (m.app S) := by
+  constructor
+  · rintro ⟨l, rfl, _⟩
+    exact ⟨l.app U, l.natural s⟩
+  rintro ⟨p, hp⟩
+  have heq (a : Arrow Q U U) : CommutesAlong (Y := Y) (Z' := Z') a p p := by
+    obtain ⟨b, ha, he⟩ := act a
+    exact lift_equivariant i m p s hp a b ha he
+  obtain ⟨l, hl⟩ := glue_chart_map p heq reach nested
+  have hs : ((i.restrict M).map l).app S = m.app S :=
+    (transport_map (Y := Y) (Z' := Z') s p).unique (hl _ s) hp
+  have : (i.restrict M).Faithful := faithful_of_chart i U reach S s
+  have hm : (i.restrict M).map l = m := by
+    let n := (i.restrict M).map l
+    apply Cover.Hom.ext
+    funext W
+    obtain ⟨f⟩ := closed W
+    apply AlgHom.ext
+    intro x
+    refine pull_induction ((i.restrict M).obj Z') f (p := fun y ↦ n.app W y = m.app W y) ?_ ?_ x
+    · intro x y hx hy
+      rw [map_add, map_add, hx, hy]
+    · intro r z
+      rw [map_smul, map_smul, n.natural, m.natural]
+      exact congrArg (fun y ↦ r • ((i.restrict M).obj Y).pull f y) (AlgHom.congr_fun hs z)
+  exact ⟨l, hm, fun k' hk ↦ (i.restrict M).map_injective (hk.trans hm.symm)⟩
+
+end
+
+section
+
+variable {B : Base D} {U : X M B}
+
+private theorem nested_of_labels
+    (unique : ∀ W (f h : Arrow ⟨B, ⊤⟩ U W), f.a = h.a → f.φ = h.φ)
+    (labels : ∀ a : Eˣ, (∃ e : Arrow ⟨B, ⊤⟩ U U, e.a = a) ∨
+      (∃ e : Arrow ⟨B, ⊤⟩ U U, e.a = a⁻¹)) (W) (f h : Arrow ⟨B, ⊤⟩ U W) :
+    (∃ e : Arrow ⟨B, ⊤⟩ U U, h.a = e.a * f.a ∧ h.φ = e.φ ≫ f.φ) ∨
+    (∃ e : Arrow ⟨B, ⊤⟩ U U, f.a = e.a * h.a ∧ f.φ = e.φ ≫ h.φ) := by
+  rcases labels (h.a / f.a) with ⟨e, he⟩ | ⟨e, he⟩
+  · have ha : h.a = e.a * f.a := by rw [he, div_mul_cancel]
+    obtain ⟨j, hj, hj'⟩ := (arrow_laws (Q := ⟨B, ⊤⟩) _).2 e f
+    exact .inl ⟨e, ha, (unique W h j (ha.trans hj.symm)).trans hj'⟩
+  · have ha : f.a = e.a * h.a := by rw [he, inv_div, div_mul_cancel]
+    obtain ⟨j, hj, hj'⟩ := (arrow_laws (Q := ⟨B, ⊤⟩) _).2 e h
+    exact .inr ⟨e, ha, (unique W f j (ha.trans hj.symm)).trans hj'⟩
+
+end
+
+section
+
+private theorem closed_square {U : X M Q.base} {S : X M P.base}
+    (s : Arrow Q U (i.onTest S))
+    (unique : ∀ W (f h : Arrow Q U W), f.a = h.a → f.φ = h.φ)
+    (closed : ∀ a : Eˣ, ∃ b : Arrow P S S, b.a = a) (a : Arrow Q U U) :
+    ∃ b : Arrow P S S, a.a * s.a = s.a * (i.onArrow b).a ∧
+      a.φ ≫ s.φ = s.φ ≫ (i.onArrow b).φ := by
+  obtain ⟨b, hb⟩ := closed a.a
+  have ha : a.a * s.a = s.a * (i.onArrow b).a :=
+    (mul_comm _ _).trans (congrArg (s.a * ·) hb.symm)
+  obtain ⟨f, hf, hf'⟩ := (arrow_laws (Q := Q) _).2 a s
+  obtain ⟨j, hj, hj'⟩ := (arrow_laws (Q := Q) _).2 s (i.onArrow b)
+  exact ⟨b, ha, hf'.symm.trans ((unique _ f j (hf.trans (ha.trans hj.symm))).trans hj')⟩
+
+end
+
+section
+
+/-- Apply the quadratic bound to t^N after grouping powers of (π,t).
+Only cofinality is needed, so the resulting exponent 2N suffices. -/
+private theorem band_of_gain {R : Type u} [CommRing R] (S : UniformTateTest R)
+    (a t : S.plus) (ha : IsTopologicallyNilpotent a) (ht : IsUnit (t : S.carrier))
+    (N d : ℕ) (hk : 0 < d) (h : a ^ d ∈
+      (Ideal.span {a} ⊔ Ideal.span {t}) ^ ((1 + N) * (d+1+2*d))) :
+    ∃ b ∈ S.plus, (a : S.carrier) = (t : S.carrier) ^ N * b := by
+  have he : (Ideal.span {a} ⊔ Ideal.span {t}) ^ (1 + N) ≤
+      Ideal.span {a} ⊔ Ideal.span {t ^ N} := by
+    refine Ideal.sup_pow_add_le_pow_sup_pow.trans ?_
+    rw [pow_one, Ideal.span_singleton_pow]
+  rw [pow_mul] at h
+  have hu : IsUnit ((t ^ N : S.plus) : S.carrier) := by rw [Subring.coe_pow]; exact ht.pow N
+  obtain ⟨b, hb, eq⟩ := bound_of_power S a (t ^ N) ha hu d hk
+    (Ideal.pow_right_mono he _ h)
+  rw [Subring.coe_pow, sq, mul_assoc] at eq
+  exact ⟨_, S.plus.mul_mem (S.plus.pow_mem t.property N) hb, eq⟩
+
+end
+
+section
+
+open Filter
+
+/-- The first-band estimate extends to every smaller neighbourhood by increasing
+the number of division steps before applying the estimate. -/
+private theorem enter_arbitrary_band (T : TowerParameter D.w M) (N : ℕ) (hN : 1 < N)
+    (W : IntegralLocalTest M D.w.w) :
+    ∃ a : Eˣ, Band T N (translate D a W) := by
+  let j := W.toV.codRestrict W.test.plus W.map_plus
+  let π := j D.w.π
+  have hπ : IsTopologicallyNilpotent π := by
+    have hv : IsTopologicallyNilpotent D.w.π := tendsto_subtype_rng.mpr
+      (Valued.tendsto_zero_pow_of_le_exp_neg_one D.w.uniformizer.le)
+    exact W.test.isTopologicallyNilpotent_plus (hv.map W.continuous_toV)
+  obtain ⟨m, hm⟩ := W.pt.exists_isUnit
+  obtain ⟨d, hk, b, hb⟩ := unit_dvd_power W.test π (hcoord W m) hπ hm
+  let n := (1 + N) * (d+1+2*d)
+  let l := m * pp D.w (n+1)
+  let a := (Units.mk0 (l : F) (by exact_mod_cast l.ne_zero))⁻¹
+  have ha : (a : F) = (l : F)⁻¹ := Units.val_inv_eq_inv_val _
+  refine ⟨Units.map (algebraMap F E).toMonoidHom a, hN, ?_⟩
+  rw [translate_global]
+  let U := W.scalarAct a
+  let t : W.test.plus := ⟨T.root U 0, U.test.mem_plus_of_isTopologicallyNilpotent
+    (T.punctured U).isTopologicallyNilpotent⟩
+  let I : Ideal W.test.plus := Ideal.span {π} ⊔ Ideal.span {t}
+  have hI : π ∈ I := (show Ideal.span {π} ≤ I from le_sup_left) (Ideal.mem_span_singleton_self _)
+  have ht : t ∈ I := (show Ideal.span {t} ≤ I from le_sup_right) (Ideal.mem_span_singleton_self _)
+  have hp : (D.w.p : W.test.plus) ∈ I := by
+    have hh : IsLocalRing.maximalIdeal V = Ideal.span {D.w.π} :=
+      (TauCeti.isUniformizer_adicCompletion_iff.mpr D.w.uniformizer).is_generator
+    have h : (D.w.p : V) ∈ Ideal.span {D.w.π} := by
+      rw [← hh]
+      exact (IsLocalRing.mem_maximalIdeal _).mpr fun h ↦
+        (D.w.w.isUnit_natCast_adicCompletionIntegers_iff D.w.p).mp h D.w.above
+    rw [← map_natCast j]
+    obtain ⟨q,hq⟩ := map_dvd j (Ideal.mem_span_singleton.mp h)
+    rw [hq]
+    exact I.mul_mem_right _ hI
+  have hsq : hcoord W l ^ 2 ∈ I := by
+    obtain ⟨z,hz,he⟩ := root_sq T U
+    have he' : (t - hcoord W l)^2 = π * (⟨z,hz⟩ : W.test.plus) := by
+      apply Subtype.ext
+      have hf : U.pt.coord 1 = W.pt.coord l := by
+        simpa only [mul_one] using! scalarAct_inv_nat M W.test W.pt l a ha 1
+      rw [hf] at he
+      exact he
+    rw [show hcoord W l ^ 2 = π * (⟨z,hz⟩ : W.test.plus) +
+      t * (2*hcoord W l - t) by rw [← he']; ring]
+    exact I.add_mem (I.mul_mem_right _ hI) (I.mul_mem_right _ ht)
+  exact band_of_gain W.test π t hπ (T.punctured U).isUnit N d hk
+    (by
+      rw [hb]
+      exact (I ^ n).mul_mem_right _
+        (Ideal.pow_le_pow_right (Nat.le_succ n) (gain W I hp n m hsq)))
+
+end
+
+section
+
+-- Coordinate comparison for arbitrary integral scalars, following LocalCompletionGeometry.
+private theorem band_iff (T : TowerParameter D.w M) (W : IntegralLocalTest M D.w.w)
+    {N : ℕ} (hN : 1 < N) :
+    Band T N W ↔ ∃ b ∈ W.test.plus, W.toV D.w.π = T.root W 0 ^ N * b :=
+  ⟨fun ⟨_, hb⟩ ↦ hb, fun hb ↦ ⟨hN, hb⟩⟩
+
+open Filter Topology
+
+private theorem unit_one_add {B : Type u} [CommRing B] (S : UniformTateTest B)
+    {x : S.carrier} (hx : IsTopologicallyNilpotent x) :
+    ∃ u : S.plusˣ, (u.val : S.carrier) = 1 + x := by
+  obtain ⟨f, hf, _, _⟩ := chart_eval_series_plus S (RingHom.id _) hx
+  have h : IsUnit (1 + PowerSeries.X : PowerSeries S.plus) := by
+    rw [PowerSeries.isUnit_iff_constantCoeff, map_add, map_one, PowerSeries.constantCoeff_X, add_zero]
+    exact isUnit_one
+  obtain ⟨v, hv⟩ := h.map f
+  exact ⟨v, by rw [hv, map_add, map_one, Subring.coe_add, Subring.coe_one, hf]⟩
+
+private theorem witness_of_unit_multiple {B : Type u} [CommRing B] (S : UniformTateTest B)
+    {r x y : S.carrier} {N : ℕ} (u : S.plusˣ) (hy : y = x * u.val) :
+    (∃ b ∈ S.plus, r = x ^ N * b) → ∃ b ∈ S.plus, r = y ^ N * b := by
+  rintro ⟨b, hb, he⟩
+  have hu : (u.val : S.carrier) * (u⁻¹.val : S.carrier) = 1 :=
+    Units.mul_inv (u.map S.plus.subtype.toMonoidHom)
+  refine ⟨(u⁻¹.val : S.carrier) ^ N * b, S.plus.mul_mem (S.plus.pow_mem u⁻¹.val.property _) hb, ?_⟩
+  calc
+    r = x ^ N * b := he
+    _ = x ^ N * (((u.val : S.carrier) * (u⁻¹.val : S.carrier)) ^ N * b) := by rw [hu, one_pow, one_mul]
+    _ = y ^ N * ((u⁻¹.val : S.carrier) ^ N * b) := by simp only [hy, mul_pow]; ring
+
+private theorem witness_of_congruence {B : Type u} [CommRing B] (S : UniformTateTest B)
+    {r x y d : S.carrier} {N : ℕ} (hN : 1 < N) (hy : y = x + r * d)
+    (hx : x ∈ S.plus) (hd : IsTopologicallyNilpotent (x * d)) :
+    (∃ b ∈ S.plus, r = x ^ N * b) → ∃ b ∈ S.plus, r = y ^ N * b := by
+  rintro ⟨b, hb, hr⟩
+  obtain ⟨n, rfl⟩ : ∃ n, N = n + 2 := ⟨N - 2, by omega⟩
+  let s := (x * d) * (x ^ n * b)
+  have hbdd : Huber.IsBounded (S.plus : Set S.carrier) :=
+    (Huber.IsUniform.isBounded_powerBoundedSubring (A := S.carrier)).subset S.le_powerBounded
+  have hs : IsTopologicallyNilpotent s := by
+    intro U hU
+    have h := hbdd.tendsto_mul hd (Filter.Eventually.of_forall fun m : ℕ ↦
+      S.plus.pow_mem (S.plus.mul_mem (S.plus.pow_mem hx n) hb) m)
+    simpa only [s, mul_pow] using h hU
+  obtain ⟨u, hu⟩ := unit_one_add S hs
+  have hmul : y = x * u.val := by
+    rw [hu, hy, hr]
+    dsimp only [s]
+    ring
+  exact witness_of_unit_multiple S u hmul ⟨b, hb, hr⟩
+
+private theorem root_small_difference (T : TowerParameter D.w M) (W : IntegralLocalTest M D.w.w) :
+    ∃ d : W.test.carrier, T.root W 0 = W.pt.coord 1 + W.toV D.w.π * d ∧
+      IsTopologicallyNilpotent (T.root W 0 * d) ∧ IsTopologicallyNilpotent (W.pt.coord 1 * d) := by
+  let I := towerIdeal D.w.π (divisionStep D.w M)
+  let φ := (existsUnique_towerEvaluation D.w W).exists.choose
+  have hφ : IsTowerEvaluation D.w W φ := (existsUnique_towerEvaluation D.w W).exists.choose_spec
+  let X := towerStage D.w.π (divisionStep D.w M) 0 PowerSeries.X
+  let t := T.equiv (towerStage D.w.π (PowerSeries.X ^ D.w.p) 0 PowerSeries.X)
+  have hX : X ∈ I := Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _))
+  have hπ : towerStage D.w.π (divisionStep D.w M) 0 (PowerSeries.C D.w.π) ∈ I :=
+    Ideal.subset_span (Set.mem_insert _ _)
+  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp T.mod_pi
+  have ht : t ∈ I := by
+    have ha' : t - X ∈ I := ha ▸ I.mul_mem_right a hπ
+    exact sub_add_cancel t X ▸ I.add_mem ha' hX
+  have hnil (z : CompletedTower D.w.π (divisionStep D.w M)) (hz : z ∈ I) :
+      IsTopologicallyNilpotent (φ z * φ a) := by
+    rw [← map_mul]
+    intro U hU
+    obtain ⟨n, hn⟩ := hφ.continuous U hU
+    refine eventually_atTop.mpr ⟨n, fun m hm ↦ ?_⟩
+    simpa only [map_pow] using hn ((z * a) ^ m)
+      (Ideal.pow_le_pow_right hm (Ideal.pow_mem_pow (I.mul_mem_right a hz) m))
+  have he := congrArg φ ha
+  rw [map_sub, map_mul, hφ.constants, hφ.coord] at he
+  have hcoord : φ X = W.pt.coord 1 := hφ.coord 0
+  have hx := hnil X hX
+  rw [hcoord] at hx
+  exact ⟨φ a, sub_eq_iff_eq_add'.mp he, hnil t ht, hx⟩
+
+private theorem band_iff_coord (T : TowerParameter D.w M) (W : IntegralLocalTest M D.w.w)
+    {N : ℕ} (hN : 1 < N) :
+    Band T N W ↔ ∃ b ∈ W.test.plus, W.toV D.w.π = W.pt.coord 1 ^ N * b := by
+  obtain ⟨d, he, ht, hx⟩ := root_small_difference T W
+  have hrev : W.pt.coord 1 = T.root W 0 + W.toV D.w.π * (-d) := by rw [he]; ring
+  rw [band_iff T W hN]
+  exact ⟨witness_of_congruence W.test hN hrev
+      (W.test.mem_plus_of_isTopologicallyNilpotent (T.punctured W).isTopologicallyNilpotent)
+      (by simpa only [mul_neg] using ht.neg),
+    witness_of_congruence W.test hN he (W.test.mem_plus_of_isTopologicallyNilpotent
+      (W.pt.isTopologicallyNilpotent 1)) hx⟩
+
+end
+
+section
+
+private theorem integral_multiple (W : IntegralLocalTest M D.w.w) (a : Eˣ)
+    (ha : Valued.v (a : E) ≤ 1) :
+    ∃ u : W.test.plus, (translate D a W).pt.coord 1 = W.pt.coord 1 * (u : W.test.carrier) := by
+  let : Algebra O V := D.loc.intMap.toAlgebra
+  let b : O := ⟨a.val, ha⟩
+  let f := series D M b
+  have h0 : f.constantCoeff = 0 := ((completedAction D M).act b).zero_constantCoeff
+  obtain ⟨P, hP⟩ := PowerSeries.X_dvd_iff.mpr h0
+  let ι : V →+* W.test.plus := W.toV.codRestrict W.test.plus W.map_plus
+  obtain ⟨ψ, hψ, _, hs⟩ := chart_eval_series_plus W.test ι (W.pt.isTopologicallyNilpotent 1)
+  have hb : (b : E) = (a : E) * (D.w.p : E) ^ 0 := by rw [pow_zero, mul_one]
+  have htrans := translate_spec D a W 0 b hb 1
+  have hseries : HasSum (fun n : ℕ ↦ W.toV (PowerSeries.coeff n f) * W.pt.coord 1 ^ n)
+      ((translate D a W).pt.coord 1 : W.test.carrier) := by
+    simpa only [pow_zero, PNat.mk_one, mul_one] using htrans
+  refine ⟨ψ P, ?_⟩
+  have he : (ψ f : W.test.carrier) = (translate D a W).pt.coord 1 := (hs f).unique hseries
+  rw [← he, hP, map_mul, Subring.coe_mul, hψ]
+
+private theorem inverse_stable (T : TowerParameter D.w M) (N : ℕ) (hN : 1 < N)
+    {B : Base D} (U : X M B) (a : Eˣ) (ha : Valued.v (a : E) ≤ 1)
+    (h : Band T N U.toIntegralLocalTest) :
+    Band T N (translate D a⁻¹ U.toIntegralLocalTest) := by
+  have : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+  let W := translate D a⁻¹ U.toIntegralLocalTest
+  obtain ⟨u, hu⟩ := integral_multiple W a ha
+  have he : translate D 1 U.toIntegralLocalTest = translate D a W := by
+    dsimp only [W]
+    rw [← translate_mul, mul_inv_cancel]
+  have hx : U.pt.coord 1 = W.pt.coord 1 * (u : W.test.carrier) :=
+    (congrArg (fun p ↦ p.coord 1) (point_one (Q := ⟨B, ⊤⟩) U)).symm.trans
+      ((eq_of_heq (orbit_coord_congr he 1)).trans hu)
+  obtain ⟨b, hb, hh⟩ := (band_iff_coord T U.toIntegralLocalTest hN).mp h
+  let c : W.test.carrier := b
+  have hmul : (W.pt.coord 1 * (u : W.test.carrier)) ^ N * c =
+      W.pt.coord 1 ^ N * ((u : W.test.carrier) ^ N * c) := by rw [mul_pow, mul_assoc]
+  exact (band_iff_coord T W hN).mpr ⟨(u : W.test.carrier) ^ N * c,
+    W.test.plus.mul_mem (W.test.plus.pow_mem u.property N) hb,
+    hh.trans ((congrArg (fun x : U.test.carrier ↦ x ^ N * b) hx).trans hmul)⟩
+
+end
+
+section LaurentMonomials
+
+open LocalChart
+
+-- Laurent polynomial density as in LocalCompletionGerms, for uniqueness at a fixed label.
+variable {v : ChartPlace H} {D : CoeffField v} {B : LocalChart.Band}
+  {A : LaurentChart D B}
+
+private theorem exists_monomial (Z : LaurentChart D B) (j : exponents v.p) (b : D.L)
+    (hb : ∀ N hN, B = .integral N hN → Valued.v b ≤ 1) :
+    ∃ f, ∀ i, Z.coeff f i = if i = j then b else 0 := by
+  classical
+  let a (i : exponents v.p) : D.L := if i = j then b else 0
+  have hc (r : ℚ) : Converges D r a := fun c ↦ (Set.finite_singleton j).subset
+    (fun i hi ↦ by
+      by_contra hij
+      exact hi.1 (ite_eq_right hij))
+  have ha : Expands D a B := by
+    cases B with
+    | integral N hN =>
+      refine ⟨fun i ↦ ?_, hc N⟩
+      dsimp only [a]
+      split
+      · exact hb N hN rfl
+      · simp only [map_zero, zero_le_one]
+    | mixed l r hl hlr => exact ⟨hc l, hc r⟩
+  obtain ⟨f, hf, _⟩ := Z.existsUnique_of_expands a ha
+  exact ⟨f, congrFun hf⟩
+
+private theorem monomial_mul_coeff {f : A.test.carrier} {j : exponents v.p} {b : D.L}
+    (hf : ∀ i, A.coeff f i = if i = j then b else 0) (g : A.test.carrier) (i : exponents v.p) :
+    A.coeff (f * g) i = b * A.coeff g (i - j) := by
+  classical
+  have hsum := A.convolution f g i
+  have hs (m : exponents v.p) (hk : m ≠ j) : A.coeff f m * A.coeff g (i - m) = 0 := by
+    rw [hf, ite_eq_right hk, zero_mul]
+  rw [hsum.unique (hasSum_single j hs), hf j, ite_eq_left rfl]
+
+private theorem monomial_mul {f g : A.test.carrier} {j m : exponents v.p} {b c : D.L}
+    (hf : ∀ i, A.coeff f i = if i = j then b else 0)
+    (hg : ∀ i, A.coeff g i = if i = m then c else 0) (i : exponents v.p) :
+    A.coeff (f * g) i = if i = j + m then b * c else 0 := by
+  rw [monomial_mul_coeff hf, hg]
+  simp only [sub_eq_iff_eq_add, add_comm m j, mul_ite, mul_zero]
+
+private theorem monomial_pow {f : A.test.carrier} {j : exponents v.p} {b : D.L}
+    (hf : ∀ i, A.coeff f i = if i = j then b else 0) (n : ℕ) :
+    ∀ i : exponents v.p, A.coeff (f ^ n) i = if i = n • j then b ^ n else 0 := by
+  induction n with
+  | zero =>
+    intro i
+    have hi : i.val = 0 ↔ i = 0 := ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
+    simpa only [pow_zero, zero_nsmul, hi] using A.one i
+  | succ n ih =>
+    intro i
+    simp only [pow_succ, monomial_mul ih hf, succ_nsmul]
+
+private theorem clearIndex (j : exponents v.p) :
+    ∃ d m l : ℕ, j + m • rootIndex v.p d = l • rootIndex v.p d := by
+  obtain ⟨d,m,hm⟩ := (mem_exponents v.prime _).mp j.property
+  have he : m + (↑(-m).toNat : ℤ) = (m.toNat : ℤ) := by omega
+  have hp : (v.p : ℚ) ≠ 0 := by exact_mod_cast v.prime.ne_zero
+  refine ⟨d,(-m).toNat,m.toNat,Subtype.ext ?_⟩
+  simp only [AddSubgroup.coe_add, AddSubgroup.coe_nsmul, nsmul_eq_mul, rootIndex]
+  rw [(eq_div_iff (pow_ne_zero d hp)).mpr hm, div_eq_mul_inv, ← add_mul]
+  exact congrArg (· * ((v.p : ℚ)^d)⁻¹) (by exact_mod_cast he)
+
+end LaurentMonomials
+
+section LaurentUniqueness
+
+open LocalChart
+
+variable {T : TowerParameter D.w M} {N : ℕ} {hN : 1 < N}
+  {Z : LaurentChart (baseField D.w) (.integral N hN)}
+  (x : ChartPoint T Z) {W : IntegralLocalTest M D.w.w}
+
+private theorem agree_mono (f g : IntegralLocalTest.Hom x.testOverV W)
+    (j : exponents D.w.p) (b : D.w.w.adicCompletionIntegers H) (y : Z.test.carrier)
+    (hy : ∀ i, Z.coeff y i = if i = j then b.val else 0) :
+    f.hom.toRingHom y = g.hom.toRingHom y := by
+  obtain ⟨d,m,l,he⟩ := clearIndex j
+  let t : Z.test.carrier := T.root x.testOverV d
+  have ht (i) : Z.coeff t i = if i = rootIndex D.w.p d then 1 else 0 := by
+    simpa only [Subtype.val_inj] using! x.roots d i
+  have hb (i) : Z.coeff (x.toV b) i = if i = 0 then b.val else 0 := by
+    have hi : i.val = 0 ↔ i = 0 := ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
+    simpa only [hi] using! x.constants b i
+  have h : y * t ^ m = x.toV b * t ^ l := Z.ext fun i ↦ by
+    rw [monomial_mul hy (monomial_pow ht m), monomial_mul hb (monomial_pow ht l),
+      he, zero_add, one_pow, one_pow]
+  have hu : IsUnit (T.root W d) := by
+    clear h ht t he
+    induction d with
+    | zero => exact (T.punctured W).isUnit
+    | succ d ih => rw [← T.root_pow W d] at ih; exact (isUnit_pow_iff D.w.prime.ne_zero).mp ih
+  have hf (u : IntegralLocalTest.Hom x.testOverV W) :
+      u.hom.toRingHom y * T.root W d ^ m = W.toV b * T.root W d ^ l := by
+    let φ : Z.test.carrier →+* W.test.carrier := u.hom.toRingHom
+    have hh := congrArg φ h
+    rw [map_mul, map_mul, map_pow, map_pow, show φ t = _ from root_natural (D := D) T u d,
+      show φ (x.toV b) = W.toV b from RingHom.congr_fun u.comm_toV b] at hh
+    exact hh
+  exact (hu.pow m).mul_left_inj.mp ((hf f).trans (hf g).symm)
+
+private theorem chart_unique (f g : IntegralLocalTest.Hom x.testOverV W) :
+    f.hom.toRingHom = g.hom.toRingHom := by
+  classical
+  apply RingHom.ext
+  intro a
+  refine Set.EqOn.closure ?_ f.hom.continuous_toRingHom g.hom.continuous_toRingHom (Z.dense a)
+  intro y hy
+  have hfin : (Function.support (Z.coeff y)).Finite := hy
+  choose z hz using fun i ↦ exists_monomial Z i (Z.coeff y i) (fun _ _ _ ↦ (Z.expands y).1 i)
+  let s := hfin.toFinset
+  have he : y = ∑ i ∈ s, z i := Z.ext fun i ↦ by
+    simp only [map_sum, Finset.sum_apply, hz, Finset.sum_ite_eq, s, Set.Finite.mem_toFinset,
+      Function.mem_support]
+    split
+    · rfl
+    · rename_i h
+      exact not_not.mp h
+  let φ : Z.test.carrier →+* W.test.carrier := f.hom.toRingHom
+  let ψ : Z.test.carrier →+* W.test.carrier := g.hom.toRingHom
+  rw [he]
+  refine (map_sum φ z s).trans (Eq.trans ?_ (map_sum ψ z s).symm)
+  exact Finset.sum_congr rfl fun i _ ↦ agree_mono x f g i ⟨_,(Z.expands y).1 i⟩ _ (hz i)
+
+end LaurentUniqueness
+
+section
+
+private def closedPuncture (W : IntegralLocalTest M D.w.w) (hz : W.toV D.w.π = 0) :
+    X M (special D) := by
+  have hker : IsLocalRing.maximalIdeal V ≤ RingHom.ker W.toV := by
+    have hmax : IsLocalRing.maximalIdeal V = Ideal.span {D.w.π} :=
+      (TauCeti.isUniformizer_adicCompletion_iff.mpr D.w.uniformizer).is_generator
+    rw [hmax, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
+    exact hz
+  let f : k →+* W.test.carrier := Ideal.Quotient.lift _ W.toV (fun _ hb ↦ hker hb)
+  refine ⟨W, f, continuous_bot, ?_, rfl⟩
+  intro b _
+  obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective b
+  exact W.map_plus a
+
+private theorem closed_reach {T : TowerParameter D.w M} (Bds : Bands (D := D) T)
+    (W : X M (Zs D).base) (a : Eˣ) :
+    ∃ f : Arrow (Zs D) (closedPuncture Bds.S Bds.zero) W, f.a = a := by
+  have hz := (special_iff (D := D) W.toIntegralLocalTest).mp ⟨W, rfl⟩
+  obtain ⟨p, _, _⟩ := Bds.universal (translate D a W.toIntegralLocalTest) hz
+  refine ⟨⟨a, Subgroup.mem_top _, p.hom, ?_, p.map_pt⟩, rfl⟩
+  apply RingHom.ext
+  intro b
+  obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective b
+  exact (RingHom.congr_fun p.comm_toV r).trans (RingHom.congr_fun W.comm r).symm
+
+private def bandTest {T : TowerParameter D.w M} (Bds : Bands (D := D) T) (j : ℕ) :
+    X M (Z D).base := integralTest (Bds.U j).point.testOverV
+
+private def bandClosed {T : TowerParameter D.w M} (Bds : Bands (D := D) T) (j : ℕ) :
+    Arrow (Z D) (bandTest Bds j) (integralTest Bds.S) :=
+  ⟨1, Subgroup.mem_top _, (Bds.toClosed j).hom, (Bds.toClosed j).comm_toV,
+    (Bds.toClosed j).map_pt.trans (point_one (Q := Z D) (integralTest Bds.S)).symm⟩
+
+private theorem band_unique {T : TowerParameter D.w M} (Bds : Bands (D := D) T)
+    (j : ℕ) (W) (f h : Arrow (Z D) (bandTest Bds j) W) (he : f.a = h.a) : f.φ = h.φ := by
+  have hw : W.coeff = W.toV := W.comm
+  have hf := f.point
+  rw [he] at hf
+  let p : IntegralLocalTest.Hom (Bds.U j).point.testOverV (translate D h.a W.toIntegralLocalTest) :=
+    ⟨⟨f.φ, hf⟩, f.coeff.trans hw⟩
+  let q : IntegralLocalTest.Hom (Bds.U j).point.testOverV (translate D h.a W.toIntegralLocalTest) :=
+    ⟨⟨h.φ, h.point⟩, h.coeff.trans hw⟩
+  exact UniformTateTest.Hom.ext (chart_unique (Bds.U j).point p q)
+
+private theorem band_arrow {T : TowerParameter D.w M} (Bds : Bands (D := D) T) (j : ℕ)
+    (W : X M (Z D).base) (a : Eˣ) (h : Band T (j+2) (translate D a W.toIntegralLocalTest)) :
+    ∃ f : Arrow (Z D) (bandTest Bds j) W, f.a = a := by
+  obtain ⟨p⟩ := ((Bds.U j).point.factor_iff _).mp h.choose_spec
+  have hw : W.coeff = W.toV := W.comm
+  exact ⟨⟨a, Subgroup.mem_top _, p.hom, p.comm_toV.trans hw.symm, p.map_pt⟩, rfl⟩
+
+private theorem band_self {T : TowerParameter D.w M} (Bds : Bands (D := D) T) (j : ℕ) :
+    Band T (j+2) (bandTest Bds j).toIntegralLocalTest := by
+  refine ⟨by omega, ((Bds.U j).point.factor_iff _).mpr ?_⟩
+  exact ⟨⟨⟨𝟙 _, PuncturedTowerPoint.map_id _⟩, rfl⟩⟩
+
+end
+
+section
+
+private theorem chart_reach (T : TowerParameter D.w M) (N : ℕ) (hN : 1 < N)
+    {B : Base D} (U : X M B)
+    (chart : ∀ (W : X M B) (a : Eˣ), Band T N (translate D a W.toIntegralLocalTest) →
+      ∃ f : Arrow ⟨B, ⊤⟩ U W, f.a = a) (W : X M B) : Nonempty (Arrow ⟨B, ⊤⟩ U W) := by
+  obtain ⟨a, ha⟩ := enter_arbitrary_band T N hN W.toIntegralLocalTest
+  exact ⟨(chart W a ha).choose⟩
+
+private theorem chart_labels (T : TowerParameter D.w M) (N : ℕ) (hN : 1 < N)
+    {B : Base D} (U : X M B) (hU : Band T N U.toIntegralLocalTest)
+    (chart : ∀ a : Eˣ, Band T N (translate D a U.toIntegralLocalTest) →
+      ∃ f : Arrow ⟨B, ⊤⟩ U U, f.a = a) (a : Eˣ) :
+    (∃ f : Arrow ⟨B, ⊤⟩ U U, f.a = a) ∨ (∃ f : Arrow ⟨B, ⊤⟩ U U, f.a = a⁻¹) := by
+  rcases le_total (Valued.v (a : E)) 1 with ha | ha
+  · exact Or.inr (chart _ (inverse_stable T N hN U a ha hU))
+  · have hb : Valued.v ((a⁻¹ : Eˣ) : E) ≤ 1 := by
+      rw [Units.val_inv_eq_inv_val, map_inv₀]
+      exact inv_le_one_of_one_le₀ ha
+    have hi := inverse_stable T N hN U a⁻¹ hb hU
+    rw [inv_inv] at hi
+    exact Or.inl (chart a hi)
+
+end
+
+-- Glue objects with continuous descent on a single band. Both changes of
+-- coefficients use the same construction on labelled arrows.
+section
+
+open Algebra.TensorProduct
+
+variable {R S L : Type u} [CommRing R] [CommRing S] [CommRing L]
+  {A : CommAlgCat.FiniteEtale.{u} R} {B : CommAlgCat.FiniteEtale.{u} S}
+  {C : CommAlgCat.FiniteEtale.{u} L} {r : R →+* S} {s : S →+* L}
+  {p : A.obj →+* B.obj} {q : B.obj →+* C.obj}
+
+private theorem model_base (hp : Bands.Pull r A B p) (b : R) :
+    p (algebraMap R A.obj b) = algebraMap S B.obj (r b) := by
+  let := r.toAlgebra
+  obtain ⟨e, he⟩ := hp
+  rw [← he, ← algebraMap_apply', Algebra.TensorProduct.algebraMap_apply]
+  exact e.commutes (r b)
+
+private theorem model_induction (hp : Bands.Pull r A B p) (P : B.obj → Prop)
+    (ha : ∀ x y, P x → P y → P (x + y))
+    (ht : ∀ (b : S) x, P (b • p x)) (z : B.obj) : P z := by
+  let := r.toAlgebra
+  obtain ⟨e, he⟩ := hp
+  obtain ⟨w, rfl⟩ := e.surjective z
+  induction w using TensorProduct.inductionOn with
+  | add _ _ hx hy => rw [map_add]; exact ha _ _ hx hy
+  | tmul b x =>
+    have h := ht b x
+    rwa [← he, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h
+
+private theorem model_ext (hp : Bands.Pull r A B p) {Z : Type u} [CommRing Z]
+    {u v : B.obj →+* Z} (hb : ∀ b : S, u (algebraMap S B.obj b) = v (algebraMap S B.obj b))
+    (he : u.comp p = v.comp p) : u = v := by
+  apply RingHom.ext
+  exact model_induction hp (fun x ↦ u x = v x)
+    (fun x y hx hy ↦ by rw [map_add, map_add, hx, hy])
+    (fun b x ↦ by
+      rw [Algebra.smul_def, map_mul, map_mul, hb, show u (p x) = v (p x) from RingHom.congr_fun he x])
+
+private theorem model_comp (hp : Bands.Pull r A B p) (hq : Bands.Pull s B C q) :
+    Bands.Pull (s.comp r) A C (q.comp p) := by
+  let := r.toAlgebra
+  let := s.toAlgebra
+  let := (s.comp r).toAlgebra
+  have : IsScalarTower R S L := .of_algebraMap_eq' rfl
+  obtain ⟨e, he⟩ := hp
+  obtain ⟨d, hd⟩ := hq
+  refine ⟨(cancelBaseChange R S L L A.obj).symm.trans
+    ((Algebra.TensorProduct.congr AlgEquiv.refl e).trans d), fun x ↦ ?_⟩
+  exact (hd (e (1 ⊗ₜ[R] x))).trans (congrArg q (he x))
+
+/-- Cancel the first base change of a composite, keeping its specified section map. -/
+private theorem model_cancel (hp : Bands.Pull r A B p) (s : S →+* L)
+    {w : A.obj →+* C.obj} (hw : Bands.Pull (s.comp r) A C w) :
+    ∃ q : B.obj →+* C.obj, Bands.Pull s B C q ∧ q.comp p = w := by
+  let := r.toAlgebra
+  let := s.toAlgebra
+  let := (s.comp r).toAlgebra
+  have : IsScalarTower R S L := .of_algebraMap_eq' rfl
+  obtain ⟨e, he⟩ := hp
+  obtain ⟨d, hd⟩ := hw
+  let l : L ⊗[S] B.obj ≃ₐ[L] C.obj := (Algebra.TensorProduct.congr AlgEquiv.refl e.symm).trans
+    ((cancelBaseChange R S L L A.obj).trans d)
+  refine ⟨l.toRingHom.comp includeRight.toRingHom, ⟨l, fun _ ↦ rfl⟩, RingHom.ext fun x ↦ ?_⟩
+  refine Eq.trans (show l (1 ⊗ₜ[S] p x) = d (1 ⊗ₜ[R] x) from ?_) (hd x)
+  rw [← he]
+  suffices d (cancelBaseChange R S L L A.obj
+      (1 ⊗ₜ[S] e.symm (e (1 ⊗ₜ[R] x)))) = d (1 ⊗ₜ[R] x) from this
+  rw [AlgEquiv.symm_apply_apply, cancelBaseChange_tmul, one_smul]
+
+end
+
+section
+
+/-- A model on one band with cartesian descent along the self-maps of the band.
+Only the compact unit part of this descent needs a continuity hypothesis. -/
+private structure BandModel {Q : Presentation D} (U : X M Q.base) where
+  alg : CommAlgCat.FiniteEtale.{u} U.test.carrier
+  op : Arrow Q U U → alg.obj →+* alg.obj
+  cart : ∀ e : Arrow Q U U, Bands.Pull e.φ.toRingHom alg alg (op e)
+  one : ∀ e : Arrow Q U U, e.a = 1 → op e = RingHom.id _
+  mul : ∀ e d j : Arrow Q U U, j.a = e.a * d.a → op j = (op d).comp (op e)
+  unique : ∀ W (f h : Arrow Q U W), f.a = h.a → f.φ = h.φ
+  reach : ∀ W, Nonempty (Arrow Q U W)
+  labels : ∀ a : Eˣ, (∃ e : Arrow Q U U, e.a = a) ∨ (∃ e : Arrow Q U U, e.a = a⁻¹)
+  units : ∀ a : D.units, ∃ e : Arrow Q U U, e.a = a.val
+  cont : ∀ (e : D.units → Arrow Q U U), (∀ a, (e a).a = a.val) → ∀ x,
+    letI := moduleTopology U.test.carrier alg.obj
+    Continuous (fun a ↦ op (e a) x)
+
+variable {U W V' : X M Q.base}
+
+private def follow (f : Arrow Q U W) (h : Arrow Q W V') : Arrow Q U V' :=
+  ((arrow_laws (Q := Q) U).2 f h).choose
+
+private theorem follow_label (f : Arrow Q U W) (h : Arrow Q W V') :
+    (follow f h).a = f.a * h.a := ((arrow_laws (Q := Q) U).2 f h).choose_spec.1
+
+private theorem follow_map (f : Arrow Q U W) (h : Arrow Q W V') :
+    (follow f h).φ = f.φ ≫ h.φ := ((arrow_laws (Q := Q) U).2 f h).choose_spec.2
+
+namespace BandModel
+
+private theorem comparable (b : BandModel (Q := Q) U) (f h : Arrow Q U W) :
+    (∃ e : Arrow Q U U, h.a = e.a * f.a) ∨ (∃ e : Arrow Q U U, f.a = e.a * h.a) := by
+  rcases b.labels (h.a / f.a) with ⟨e, he⟩ | ⟨e, he⟩
+  · exact .inl ⟨e, by rw [he, div_mul_cancel]⟩
+  · exact .inr ⟨e, by rw [he, inv_div, div_mul_cancel]⟩
+
+private theorem base_comp (b : BandModel (Q := Q) U) (f : Arrow Q U W)
+    (h : Arrow Q W V') (j : Arrow Q U V')
+    (ha : j.a = f.a * h.a) :
+    j.φ.toRingHom = h.φ.toRingHom.comp f.φ.toRingHom := by
+  rw [b.unique _ j (follow f h) (ha.trans (follow_label f h).symm), follow_map]
+  rfl
+
+private theorem model_at (b : BandModel (Q := Q) U) (W : X M Q.base) :
+    ∃ (A : CommAlgCat.FiniteEtale.{u} W.test.carrier) (f : Arrow Q U W)
+      (p : b.alg.obj →+* A.obj), Bands.Pull f.φ.toRingHom b.alg A p := by
+  obtain ⟨f⟩ := b.reach W
+  let := f.φ.toRingHom.toAlgebra
+  let A := CommAlgCat.FiniteEtale.of W.test.carrier (W.test.carrier ⊗[U.test.carrier] b.alg.obj)
+  exact ⟨A, f, Algebra.TensorProduct.includeRight.toRingHom, AlgEquiv.refl, fun _ ↦ rfl⟩
+
+/-- Compare pullbacks along all arrows to W with the one chosen at W.
+Cancellation handles a translate lying on either side of the chosen one. -/
+private theorem compare_at (b : BandModel (Q := Q) U) (a f : Arrow Q U W)
+    {A : CommAlgCat.FiniteEtale.{u} W.test.carrier}
+    (p : b.alg.obj →+* A.obj) (hp : Bands.Pull a.φ.toRingHom b.alg A p) :
+    ∃ q : b.alg.obj →+* A.obj, Bands.Pull f.φ.toRingHom b.alg A q ∧
+      ((∃ e : Arrow Q U U, f.a = e.a * a.a ∧ q = p.comp (b.op e)) ∨
+       (∃ e : Arrow Q U U, a.a = e.a * f.a ∧ p = q.comp (b.op e))) := by
+  rcases b.comparable a f with ⟨e, he⟩ | ⟨e, he⟩
+  · refine ⟨p.comp (b.op e), ?_, .inl ⟨e, he, rfl⟩⟩
+    rw [b.base_comp e a f he]
+    exact model_comp (b.cart e) hp
+  · rw [b.base_comp e f a he] at hp
+    obtain ⟨q, hq, heq⟩ := model_cancel (b.cart e) f.φ.toRingHom hp
+    exact ⟨q, hq, .inr ⟨e, he, heq.symm⟩⟩
+
+/-- Compare all the arrows to one test. Two composites with the same label
+give equal section maps by the multiplication law and cartesian cancellation. -/
+private theorem models (b : BandModel (Q := Q) U) (W : X M Q.base) :
+    ∃ (A : CommAlgCat.FiniteEtale.{u} W.test.carrier)
+      (q : Arrow Q U W → b.alg.obj →+* A.obj),
+      (∀ f, Bands.Pull f.φ.toRingHom b.alg A (q f)) ∧
+      ∀ (e : Arrow Q U U) (f j : Arrow Q U W), j.a = e.a * f.a → q j = (q f).comp (b.op e) := by
+  obtain ⟨A, a, p, hp⟩ := b.model_at W
+  choose q hq hcmp using fun f ↦ b.compare_at a f p hp
+  have cross (f : Arrow Q U W) (e d : Arrow Q U U) (h : e.a * f.a = d.a * a.a) :
+      (q f).comp (b.op e) = p.comp (b.op d) := by
+    rcases hcmp f with ⟨v, hv, hv'⟩ | ⟨v, hv, hv'⟩
+    · have hd : d.a = e.a * v.a := mul_right_cancel
+        (h.symm.trans (by rw [hv, mul_assoc]))
+      rw [hv', b.mul e v d hd, RingHom.comp_assoc]
+    · have he : e.a = d.a * v.a := mul_right_cancel
+        (h.trans (by rw [hv, mul_assoc]))
+      rw [hv', b.mul d v e he, RingHom.comp_assoc]
+  refine ⟨A, q, hq, fun e f j hj ↦ ?_⟩
+  rcases hcmp j with ⟨d, hd, hd'⟩ | ⟨d, hd, hd'⟩
+  · exact hd'.trans (cross f e d (hj.symm.trans hd)).symm
+  · apply model_ext (b.cart d)
+    · intro r
+      have h := model_comp (b.cart e) (hq f)
+      rw [← b.base_comp e f j hj] at h
+      exact (model_base (hq j) r).trans (model_base h r).symm
+    · obtain ⟨i, hi, _⟩ := (arrow_laws (Q := Q) U).1
+      have hc := cross f (follow d e) i (by rw [follow_label, hi, one_mul, mul_assoc, ← hj, ← hd])
+      rw [b.mul d e _ (follow_label d e), b.one i hi, RingHom.comp_id] at hc
+      rw [← hd', RingHom.comp_assoc, hc]
+
+/-- Each target test carries a comparison for every arrow from the chart. -/
+private structure Models (b : BandModel (Q := Q) U) where
+  alg : ∀ W : X M Q.base, CommAlgCat.FiniteEtale.{u} W.test.carrier
+  put : ∀ {W : X M Q.base}, Arrow Q U W → b.alg.obj →+* (alg W).obj
+  cart : ∀ {W} (f : Arrow Q U W), Bands.Pull f.φ.toRingHom b.alg (alg W) (put f)
+  comp : ∀ {W} (e : Arrow Q U U) (f j : Arrow Q U W), j.a = e.a * f.a →
+    put j = (put f).comp (b.op e)
+
+private theorem exists_models (b : BandModel (Q := Q) U) : Nonempty (Models b) := by
+  choose A q hq hc using b.models
+  exact ⟨⟨A, fun {W} ↦ q W, fun {W} ↦ hq W, fun {W} ↦ hc W⟩⟩
+
+namespace Models
+
+/-- Factoring through the chosen base change also gives the right map along
+every other translate. This makes the definition independent of that choice. -/
+private theorem extend {b : BandModel (Q := Q) U} (m : Models b) (h : Arrow Q W V') :
+    ∃ l : (m.alg W).obj →+* (m.alg V').obj, Bands.Pull h.φ.toRingHom (m.alg W) (m.alg V') l ∧
+      ∀ (f : Arrow Q U W) (j : Arrow Q U V'), j.a = f.a * h.a → l.comp (m.put f) = m.put j := by
+  obtain ⟨a⟩ := b.reach W
+  let t := follow a h
+  have ht : t.a = a.a * h.a := follow_label a h
+  have hc := m.cart t
+  rw [b.base_comp a h t ht] at hc
+  obtain ⟨l, hl, he⟩ := model_cancel (m.cart a) h.φ.toRingHom hc
+  refine ⟨l, hl, fun f j hj ↦ ?_⟩
+  rcases b.comparable a f with ⟨e, ha⟩ | ⟨e, ha⟩
+  · have h' : j.a = e.a * t.a := by rw [hj, ha, ht, mul_assoc]
+    rw [m.comp e a f ha, m.comp e t j h', ← RingHom.comp_assoc, he]
+  · have h' : t.a = e.a * j.a := by rw [ht, ha, hj, mul_assoc]
+    apply model_ext (b.cart e)
+    · intro r
+      have hp := model_comp (m.cart f) hl
+      rw [← b.base_comp f h j hj] at hp
+      exact (model_base hp r).trans (model_base (m.cart j) r).symm
+    · rw [RingHom.comp_assoc, ← m.comp e f a ha, he, ← m.comp e j t h']
+
+private def pull {b : BandModel (Q := Q) U} (m : Models b) (h : Arrow Q W V') :
+    (m.alg W).obj →+* (m.alg V').obj := (m.extend h).choose
+
+private theorem cartesian {b : BandModel (Q := Q) U} (m : Models b) (h : Arrow Q W V') :
+    Bands.Pull h.φ.toRingHom (m.alg W) (m.alg V') (m.pull h) :=
+  (m.extend h).choose_spec.1
+
+private theorem natural {b : BandModel (Q := Q) U} (m : Models b)
+    (f : Arrow Q U W) (h : Arrow Q W V') (j : Arrow Q U V') (hj : j.a = f.a * h.a) :
+    (m.pull h).comp (m.put f) = m.put j :=
+  (m.extend h).choose_spec.2 f j hj
+
+private theorem identity {b : BandModel (Q := Q) U} (m : Models b)
+    (h : Arrow Q W W) (ha : h.a = 1) (he : h.φ = 𝟙 W.test) :
+    m.pull h = RingHom.id _ := by
+  obtain ⟨f⟩ := b.reach W
+  apply model_ext (m.cart f)
+  · intro r
+    exact (model_base (m.cartesian h) r).trans (by rw [he]; rfl)
+  · exact m.natural f h f (by rw [ha, mul_one])
+
+private theorem composition {b : BandModel (Q := Q) U} (m : Models b) {T : X M Q.base}
+    (h : Arrow Q W V') (g : Arrow Q V' T) (j : Arrow Q W T)
+    (ha : j.a = h.a * g.a) (he : j.φ = h.φ ≫ g.φ) :
+    m.pull j = (m.pull g).comp (m.pull h) := by
+  obtain ⟨f⟩ := b.reach W
+  apply model_ext (m.cart f)
+  · intro r
+    have hj := model_base (m.cartesian j) r
+    rw [he] at hj
+    exact hj.trans (model_base (model_comp (m.cartesian h) (m.cartesian g)) r).symm
+  · have hh := m.natural f h _ (follow_label f h)
+    have hg := m.natural (follow f h) g (follow f j)
+      (by rw [follow_label, follow_label, ha, mul_assoc])
+    exact (m.natural f j _ (follow_label f j)).trans
+      ((congrArg (m.pull g).comp hh).trans hg).symm
+
+private theorem model_smul {R S : Type u} [CommRing R] [CommRing S]
+    {A : CommAlgCat.FiniteEtale.{u} R} {B : CommAlgCat.FiniteEtale.{u} S}
+    {r : R →+* S} {p : A.obj →+* B.obj} (hp : Bands.Pull r A B p) (a : R) (x : A.obj) :
+    p (a • x) = r a • p x := by
+  rw [Algebra.smul_def, map_mul, model_base hp, Algebra.smul_def]
+
+private theorem put_continuous {b : BandModel (Q := Q) U} (m : Models b) (f : Arrow Q U W) :
+    letI := moduleTopology U.test.carrier b.alg.obj
+    letI := moduleTopology W.test.carrier (m.alg W).obj
+    Continuous (m.put f) := by
+  let := moduleTopology U.test.carrier b.alg.obj
+  let := moduleTopology W.test.carrier (m.alg W).obj
+  have := IsModuleTopology.toContinuousAdd W.test.carrier (m.alg W).obj
+  let l : b.alg.obj →ₛₗ[f.φ.toRingHom] (m.alg W).obj :=
+    ⟨(m.put f).toAddMonoidHom, model_smul (m.cart f)⟩
+  exact IsModuleTopology.continuous_of_linearMapₛₗ f.φ.continuous_toRingHom l
+
+/-- The unit action on a stable test is continuous on sections coming from the band.
+Those sections generate the whole algebra as a module over the test. -/
+private theorem units_continuous {b : BandModel (Q := Q) U} (m : Models b)
+    {L : Type u} [TopologicalSpace L] (h : L → Arrow Q W W)
+    (u : L → D.units) (hu : Continuous u) (ha : ∀ t, (h t).a = (u t).val)
+    (hc : ∀ r, Continuous (fun t ↦ (h t).φ.toRingHom r)) (x : (m.alg W).obj) :
+    letI := moduleTopology W.test.carrier (m.alg W).obj
+    Continuous (fun t ↦ m.pull (h t) x) := by
+  let := moduleTopology U.test.carrier b.alg.obj
+  let := moduleTopology W.test.carrier (m.alg W).obj
+  have := IsModuleTopology.toContinuousAdd W.test.carrier (m.alg W).obj
+  obtain ⟨f⟩ := b.reach W
+  choose e he using b.units
+  refine model_induction (m.cart f) (fun y ↦ Continuous (fun t ↦ m.pull (h t) y)) ?_ ?_ x
+  · intro y z hy hz
+    simp only [map_add]
+    exact hy.add hz
+  · intro r y
+    have ht := (m.put_continuous f).comp ((b.cont e he y).comp hu)
+    refine ((hc r).smul ht).congr fun t ↦ ?_
+    have hs : (follow f (h t)).a = (e (u t)).a * f.a := by
+      rw [follow_label, he, ha, mul_comm]
+    have hv := (m.natural f (h t) _ (follow_label f (h t))).trans (m.comp (e (u t)) f _ hs)
+    rw [model_smul (m.cartesian (h t))]
+    exact congrArg ((h t).φ.toRingHom r • ·) (RingHom.congr_fun hv y).symm
+
+private theorem continuous {b : BandModel (Q := Q) U} (m : Models b)
+    (W : X M Q.base) (S : Stable Q W) (x : (m.alg W).obj) :
+    letI := moduleTopology W.test.carrier (m.alg W).obj
+    Continuous (fun a ↦ m.pull (S.act a) x) := by
+  let := moduleTopology W.test.carrier (m.alg W).obj
+  have ht : Continuous (fun a : S.group ↦ (S.act a).a) := by
+    simp only [S.scalar]
+    exact continuous_subtypeVal.comp continuous_subtypeVal
+  let L := (fun a : S.group ↦ (S.act a).a) ⁻¹' (D.units : Set Eˣ)
+  have hopen : IsOpen L := D.density.2.2.1.preimage ht
+  have h1 : (1 : S.group) ∈ L := by
+    rw [Set.mem_preimage, S.scalar]
+    exact D.units.one_mem
+  have near (y : (m.alg W).obj) :
+      ContinuousAt (fun a ↦ m.pull (S.act a) y) 1 := by
+    refine ContinuousOn.continuousAt (s := L) ?_ (hopen.mem_nhds h1)
+    apply continuousOn_iff_continuous_domRestrict.mpr
+    exact m.units_continuous (fun a : L ↦ S.act a.val)
+      (fun a ↦ ⟨(S.act a.val).a, a.property⟩)
+      ((ht.comp continuous_subtypeVal).subtype_mk _) (fun _ ↦ rfl)
+      (fun r ↦ (S.continuous r).comp continuous_subtypeVal) y
+  apply continuous_iff_continuousAt.mpr
+  intro a
+  have hc : Continuous (fun t : S.group ↦ a⁻¹ * t) :=
+    ((continuous_const (y := a.val.val⁻¹)).mul
+      (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _ |>.subtype_mk _
+  have h := near (m.pull (S.act a) x)
+  rw [← inv_mul_cancel a] at h
+  refine (h.comp (hc.continuousAt (x := a))).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun t ↦ ?_)
+  have he := m.composition (S.act a) (S.act (a⁻¹ * t)) (S.act t)
+    (by
+      simp only [S.scalar]
+      exact congrArg (fun z : S.group ↦ z.val.val) (mul_inv_cancel_left a t).symm)
+    (by
+      have he := S.mul a (a⁻¹ * t)
+      rw [mul_inv_cancel_left] at he
+      exact he)
+  exact RingHom.congr_fun he x
+
+/-- Glue the cartesian model over the nested translates, retaining all its
+specified transition maps and continuity on every stable test. -/
+private def cover {b : BandModel (Q := Q) U} (m : Models b) : Cover M Q where
+  alg := m.alg
+  pull f := m.pull f
+  descent :=
+    { cartesian := fun f ↦ m.cartesian f
+      identity := fun f ↦ m.identity f
+      composition := fun f h j ↦ m.composition f h j
+      continuous := m.continuous }
+
+end Models
+
+private theorem glue (b : BandModel (Q := Q) U) (s : Arrow Q U W) :
+    ∃ (Y : Cover M Q) (p : b.alg.obj →+* (Y.alg W).obj),
+      Bands.Pull s.φ.toRingHom b.alg (Y.alg W) p ∧
+      ∀ (e : Arrow Q U U) (f : Arrow Q W W), e.a = f.a →
+        (Y.pull f).comp p = p.comp (b.op e) := by
+  obtain ⟨m⟩ := b.exists_models
+  refine ⟨m.cover, m.put s, m.cart s, fun e f he ↦ ?_⟩
+  exact (m.natural s f _ (follow_label s f)).trans
+    (m.comp e s _ (by rw [follow_label, he, mul_comm]))
+
+end BandModel
+end
+
+section
+
+variable {Y Y' : Cover M Q} {S : X M Q.base}
+
+/-- On a chart reaching every test, an equivariant algebra isomorphism
+determines an isomorphism of covers, including the inverse on all tests. -/
+private theorem iso_of_chart
+    (reach : ∀ W, Nonempty (Arrow Q S W))
+    (nested : ∀ W (f h : Arrow Q S W),
+      (∃ e : Arrow Q S S, h.a = e.a * f.a ∧ h.φ = e.φ ≫ f.φ) ∨
+      (∃ e : Arrow Q S S, f.a = e.a * h.a ∧ f.φ = e.φ ≫ h.φ))
+    (e : (Y'.alg S).obj ≃ₐ[S.test.carrier] (Y.alg S).obj)
+    (he : ∀ f : Arrow Q S S, CommutesAlong (Y := Y) (Z' := Y') f e.toAlgHom e.toAlgHom) :
+    Nonempty (Y ≅ Y') := by
+  have hi (f : Arrow Q S S) :
+      CommutesAlong (Y := Y') (Z' := Y) f e.symm.toAlgHom e.symm.toAlgHom := by
+    intro x
+    apply e.injective
+    exact (e.apply_symm_apply _).trans ((congrArg (Y.pull f) (e.apply_symm_apply x)).symm.trans
+      (he f (e.symm x)).symm)
+  obtain ⟨l, hl⟩ := glue_chart_map e.toAlgHom he reach nested
+  obtain ⟨r, hr⟩ := glue_chart_map e.symm.toAlgHom hi reach nested
+  refine ⟨⟨l, r, Cover.Hom.ext (funext fun W ↦ ?_), Cover.Hom.ext (funext fun W ↦ ?_)⟩⟩
+  · obtain ⟨f⟩ := reach W
+    refine (transport_map (Y := Y) (Z' := Y) f (AlgHom.id _ _)).unique ?_ (fun _ ↦ rfl)
+    intro x
+    exact (congrArg (l.app W) (hr W f x)).trans
+      ((hl W f _).trans (congrArg (Y.pull f) (e.apply_symm_apply x)))
+  · obtain ⟨f⟩ := reach W
+    refine (transport_map (Y := Y') (Z' := Y') f (AlgHom.id _ _)).unique ?_ (fun _ ↦ rfl)
+    intro x
+    exact (congrArg (r.app W) (hl W f x)).trans
+      ((hr W f _).trans (congrArg (Y'.pull f) (e.symm_apply_apply x)))
+
+end
+
+section
+
+private theorem model_equiv {R L : Type u} [CommRing R] [CommRing L]
+    {A : CommAlgCat.FiniteEtale.{u} R} {B C : CommAlgCat.FiniteEtale.{u} L}
+    {r : R →+* L} {p : A.obj →+* B.obj} {q : A.obj →+* C.obj}
+    (hp : Bands.Pull r A B p) (hq : Bands.Pull r A C q) :
+    ∃ e : B.obj ≃ₐ[L] C.obj, ∀ x, e (p x) = q x := by
+  let := r.toAlgebra
+  obtain ⟨l, hl⟩ := hp
+  obtain ⟨d, hd⟩ := hq
+  refine ⟨l.symm.trans d, fun x ↦ ?_⟩
+  rw [← hl, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, hd]
+
+private theorem model_equivariant {R : Type u} [CommRing R]
+    {S : X M P.base} {Y Z' : Cover M P} {A : CommAlgCat.FiniteEtale.{u} R}
+    {r : R →+* S.test.carrier} {p : A.obj →+* (Z'.alg S).obj} {q : A.obj →+* (Y.alg S).obj}
+    (hp : Bands.Pull r A (Z'.alg S) p)
+    (e : (Z'.alg S).obj ≃ₐ[S.test.carrier] (Y.alg S).obj) (he : ∀ x, e (p x) = q x)
+    (f : Arrow P S S) (d : A.obj →+* A.obj)
+    (hf : (Z'.pull f).comp p = p.comp d) (hg : (Y.pull f).comp q = q.comp d) :
+    CommutesAlong (Y := Y) (Z' := Z') f e.toAlgHom e.toAlgHom := by
+  exact model_induction hp (fun x ↦ e (Z'.pull f x) = Y.pull f (e x))
+    (fun x y hx hy ↦ by rw [map_add, map_add, map_add, map_add, hx, hy])
+    (fun b x ↦ by
+      have h : Z'.pull f (p x) = p (d x) := RingHom.congr_fun hf x
+      have k' : Y.pull f (q x) = q (d x) := RingHom.congr_fun hg x
+      rw [pull_smul, map_smul, map_smul, pull_smul, h, he, he, k'])
+
+private theorem commute_inverse {S : X M P.base} {Y Z' : Cover M P}
+    (unique : ∀ f h : Arrow P S S, f.a = h.a → f.φ = h.φ)
+    {p : (Z'.alg S).obj →ₐ[S.test.carrier] (Y.alg S).obj}
+    (f h : Arrow P S S) (ha : h.a = f.a⁻¹)
+    (hh : CommutesAlong (Y := Y) (Z' := Z') h p p) :
+    CommutesAlong (Y := Y) (Z' := Z') f p p := by
+  obtain ⟨r, hr⟩ := (transport_map (Y := Y) (Z' := Z') f p).exists
+  obtain ⟨j, hj, hj'⟩ := (arrow_laws (Q := P) _).2 h f
+  obtain ⟨l, hl, hl'⟩ := (arrow_laws (Q := P) S).1
+  have h1 : j.a = 1 := by rw [hj, ha, inv_mul_cancel]
+  have hi : j.φ = 𝟙 S.test := (unique j l (h1.trans hl.symm)).trans hl'
+  have hid : CommutesAlong (Y := Y) (Z' := Z') j p p := by
+    intro x
+    rw [Y.descent.identity j h1 hi, Z'.descent.identity j h1 hi]
+    rfl
+  have he : r = p := (transport_map (Y := Y) (Z' := Z') j p).unique
+    (commute_comp hh hr hj hj') hid
+  exact he ▸ hr
+
+/-- An equivariant specialization of the band algebra determines the restriction
+of the glued cover. The missing scalar directions on the closed chart follow by inversion. -/
+private theorem BandModel.realize {B : Base D} (j : Map ⟨B, ⊤⟩ Q)
+    {U : X M Q.base} {S : X M B}
+    (b : BandModel (Q := Q) U) (s : Arrow Q U (j.onTest S))
+    (closed : ∀ W (a : Eˣ), ∃ f : Arrow ⟨B, ⊤⟩ S W, f.a = a)
+    (unique : ∀ W (f h : Arrow ⟨B, ⊤⟩ S W), f.a = h.a → f.φ = h.φ)
+    (Y : Cover M ⟨B, ⊤⟩) (p : b.alg.obj →+* (Y.alg S).obj)
+    (hp : Bands.Pull s.φ.toRingHom b.alg (Y.alg S) p)
+    (hs : ∀ (d : Arrow Q U U) (f : Arrow ⟨B, ⊤⟩ S S), d.a = f.a →
+      (Y.pull f).comp p = p.comp (b.op d)) :
+    ∃ Z' : Cover M Q, Nonempty ((j.restrict M).obj Z' ≅ Y) := by
+  obtain ⟨Z', q, hq, ht⟩ := b.glue s
+  let Z₀ := (j.restrict M).obj Z'
+  have hq' : Bands.Pull s.φ.toRingHom b.alg (Z₀.alg S) q := hq
+  obtain ⟨e, he⟩ := model_equiv hp hq'
+  refine ⟨Z', iso_of_chart (Y := Z₀) (Y' := Y) (S := S) (fun W ↦ ⟨(closed W 1).choose⟩)
+    (nested_of_labels (B := B) unique (fun a ↦ .inl (closed S a))) e ?_⟩
+  have act (d : Arrow Q U U) (f : Arrow ⟨B, ⊤⟩ S S) (hd : d.a = f.a) :
+      CommutesAlong (Y := Z₀) (Z' := Y) f e.toAlgHom e.toAlgHom :=
+    model_equivariant (Y := Z₀) (Z' := Y) hp e he f (b.op d) (hs d f hd)
+      (ht d (j.onArrow f) hd)
+  intro f
+  rcases b.labels f.a with ⟨d, hd⟩ | ⟨d, hd⟩
+  · exact act d f hd
+  · obtain ⟨h, hh⟩ := closed S f.a⁻¹
+    exact commute_inverse (unique S) f h hh (act d h (hd.trans hh.symm))
+
+end
+
+section GraphDescent
+
+open Algebra.FormallyUnramified
+open Algebra.TensorProduct
+
+variable {A A' L : Type u} [CommRing A] [CommRing A'] [Algebra A A']
+  [CommRing L] [Algebra A L]
+
+/-- The rank-one locus is clopen, so detection of idempotents suffices
+to recognize a rank-one algebra after scalar extension. -/
+private theorem rank_one_descent [Module.FinitePresentation A L] [Module.Flat A L]
+    (hr : ∀ x : A, IsIdempotentElem x → algebraMap A A' x = 0 → x = 0)
+    (hb : Function.Bijective (algebraMap A' (A' ⊗[A] L))) :
+    Function.Bijective (algebraMap A L) := by
+  have hc := (Module.isLocallyConstant_rankAtStalk (R := A) (M := L)).isClopen_fiber 1
+  obtain ⟨e, he, hU⟩ := PrimeSpectrum.exists_idempotent_basicOpen_eq_of_isClopen hc.compl
+  have hzero : algebraMap A A' e = 0 := by
+    apply (he.map (algebraMap A A')).eq_zero_of_isNilpotent
+    rw [← mem_nilradical, PrimeSpectrum.nilradical_eq_iInf, Ideal.mem_iInf]
+    intro q
+    have hq := congrFun (Module.algebraMap_bijective_iff_rankAtStalk.mpr hb) q
+    rw [Module.rankAtStalk_baseChange, Pi.one_apply] at hq
+    have hn : q.comap (algebraMap A A') ∉ (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum A)) := by
+      rw [← hU]
+      exact fun h ↦ h hq
+    exact Classical.not_not.mp hn
+  have he' := hr e he hzero
+  apply Module.algebraMap_bijective_iff_rankAtStalk.mp
+  funext q
+  have hn : q ∉ (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum A)) :=
+    fun h ↦ h (he'.symm ▸ q.asIdeal.zero_mem)
+  rw [← hU] at hn
+  exact Classical.not_not.mp hn
+
+end GraphDescent
+
+section
+
+open Algebra.TensorProduct
+
+variable {R S L : Type u} [CommRing R] [CommRing S] [CommRing L]
+  {A : CommAlgCat.FiniteEtale.{u} R} {B : CommAlgCat.FiniteEtale.{u} S}
+  {C : CommAlgCat.FiniteEtale.{u} L} {r : R →+* S} {s : S →+* L}
+  {p : A.obj →+* B.obj} {q : B.obj →+* C.obj}
+
+private theorem pull_id (A : CommAlgCat.FiniteEtale.{u} R) :
+    Bands.Pull (RingHom.id _) A A (RingHom.id _) :=
+  ⟨Algebra.TensorProduct.lid _ _, fun _ ↦
+    (Algebra.TensorProduct.lid_tmul _ _).trans (one_smul _ _)⟩
+
+private theorem pull_exists (A : CommAlgCat.FiniteEtale.{u} R) (r : R →+* S) :
+    ∃ (B : CommAlgCat.FiniteEtale.{u} S) (p : A.obj →+* B.obj), Bands.Pull r A B p := by
+  let := r.toAlgebra
+  exact ⟨CommAlgCat.FiniteEtale.of S (S ⊗[R] A.obj), includeRight.toRingHom,
+    AlgEquiv.refl, fun _ ↦ rfl⟩
+
+private theorem pull_factor (hp : Bands.Pull r A B p) (s : S →+* L)
+    {w : A.obj →+* C.obj} (hw : ∀ x, w (algebraMap R A.obj x) = algebraMap L C.obj (s (r x))) :
+    ∃ q : B.obj →+* C.obj, q.comp p = w ∧
+      ∀ x, q (algebraMap S B.obj x) = algebraMap L C.obj (s x) := by
+  obtain ⟨q, he, hq⟩ := factor_evaluation r ((algebraMap L C.obj).comp s) p w hp hw
+  exact ⟨q, RingHom.ext he, hq⟩
+
+private theorem pull_zero [IsDomain S] [Nontrivial L] (hq : Bands.Pull s B C q)
+    (x : B.obj) (hx : IsIdempotentElem x) (h : q x = 0) : x = 0 := by
+  let := s.toAlgebra
+  obtain ⟨e, he⟩ := hq
+  exact band_idempotent (R := S) (S := L) hx (e.injective
+    ((he x).trans (h.trans (map_zero e).symm)))
+
+/-- Two finite étale models on an integral chart see isomorphisms on any
+nonempty specialization. The relative rank of the map is then one. -/
+private theorem pull_bijective [IsDomain S] [Nontrivial L] (hq : Bands.Pull s B C q)
+    {B' : CommAlgCat.FiniteEtale.{u} S} (f : B'.obj →ₐ[S] B.obj)
+    (hf : Bands.Pull s B' C (q.comp f.toRingHom)) : Function.Bijective f := by
+  let t := q.comp f.toRingHom
+  let := f.toRingHom.toAlgebra
+  let := t.toAlgebra
+  have : IsScalarTower S B'.obj B.obj := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
+  have : Algebra.Etale B'.obj B.obj := .of_restrictScalars S _ _
+  have : Module.Finite B'.obj B.obj := .of_restrictScalars_finite S _ _
+  have : Module.FinitePresentation B'.obj B.obj := .of_finite_of_finitePresentation _ _
+  apply rank_one_descent (A := B'.obj) (A' := C.obj) (L := B.obj) (pull_zero hf)
+  let Z := C.obj ⊗[B'.obj] B.obj
+  let i : C.obj →+* Z := algebraMap C.obj Z
+  let j : B.obj →+* Z := includeRight.toRingHom
+  have h (x : B'.obj) : j (f x) = i (t x) := by
+    exact (algebraMap_apply' (R := B'.obj) (A := C.obj) (B := B.obj) x).symm.trans
+      (IsScalarTower.algebraMap_apply B'.obj C.obj Z x)
+  obtain ⟨a, ha, ha'⟩ := factor_evaluation s (i.comp (algebraMap L C.obj)) q j hq
+    (fun x ↦ (congrArg j (f.commutes x).symm).trans
+      ((h _).trans (congrArg i (model_base hf x))))
+  have hai : a = i := model_ext hf ha' (RingHom.ext fun x ↦ (ha (f x)).trans (h x))
+  let u : B.obj →ₐ[B'.obj] C.obj := { toRingHom := q, commutes' := fun _ ↦ rfl }
+  let v := AlgHom.liftEquiv B'.obj C.obj B.obj C.obj u
+  refine ⟨Function.LeftInverse.injective (g := v) (fun x ↦ v.commutes x), ?_⟩
+  intro z
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
+    exact ⟨x+y, map_add _ _ _⟩
+  | tmul x y =>
+    have hj : i (q y) = 1 ⊗ₜ[B'.obj] y := hai ▸ ha y
+    exact ⟨x * q y, (map_mul i x (q y)).trans (by
+      rw [hj]; exact (tmul_mul_tmul (R := B'.obj) x (1 : C.obj) (1 : B.obj) y).trans (by rw [mul_one, one_mul]))⟩
+
+/-- A semilinear map between models is cartesian if its specialization is.
+Apply rank detection to the induced linear map out of the base change. -/
+private theorem pull_detect [IsDomain S] [Nontrivial L] (hq : Bands.Pull s B C q)
+    (hb : ∀ x, p (algebraMap R A.obj x) = algebraMap S B.obj (r x))
+    (h : Bands.Pull (s.comp r) A C (q.comp p)) : Bands.Pull r A B p := by
+  obtain ⟨B', u, hu⟩ := pull_exists A r
+  obtain ⟨f, he, hf⟩ := pull_factor (C := B) hu (RingHom.id _) (w := p) hb
+  obtain ⟨a, ha, ha'⟩ := model_cancel hu s h
+  have eq : a = q.comp f := by
+    apply model_ext hu
+    · intro x
+      rw [model_base ha, RingHom.comp_apply, hf, model_base hq, RingHom.id_apply]
+    · rw [ha', RingHom.comp_assoc, he]
+  let l : B'.obj →ₐ[S] B.obj := { toRingHom := f, commutes' := hf }
+  let e := AlgEquiv.ofBijective l (pull_bijective hq l (eq ▸ ha))
+  let := r.toAlgebra
+  obtain ⟨d, hd⟩ := hu
+  exact ⟨d.trans e, fun x ↦ (congrArg f (hd x)).trans (RingHom.congr_fun he x)⟩
+
+/-- Two cartesian lifts of the same semilinear map agree. -/
+private theorem pull_unique [IsDomain S] [Nontrivial L] (hq : Bands.Pull s B C q)
+    {v : A.obj →+* B.obj} (hp : Bands.Pull r A B p) (hv : Bands.Pull r A B v)
+    (he : q.comp p = q.comp v) : p = v := by
+  obtain ⟨e, h⟩ := model_equiv hp hv
+  have hc : q.comp e.toRingHom = q := by
+    apply model_ext hp
+    · intro x
+      exact congrArg q (e.commutes x)
+    · rw [RingHom.comp_assoc, RingHom.ext (show ∀ x, (e.toRingHom.comp p) x = v x from h), he]
+  let f := e.toAlgHom
+  let g := AlgHom.id S B.obj
+  let d := Algebra.FormallyUnramified.equalizerIdempotent f g
+  have hz : q (1 - d) = 0 := by
+    let := s.toAlgebra
+    let := Algebra.compHom C.obj s
+    let l : B.obj →ₐ[S] C.obj := { toRingHom := q, commutes' := model_base hq }
+    have hl : l.comp f = l.comp g := AlgHom.ext fun x ↦ RingHom.congr_fun hc x
+    suffices l (1 - d) = 0 from this
+    dsimp only [d]
+    rw [map_sub, map_one, Algebra.FormallyUnramified.map_equalizerIdempotent, hl,
+      Algebra.FormallyUnramified.equalizerIdempotent_self, sub_self]
+  have heq : f = g := Algebra.FormallyUnramified.equalizerIdempotent_eq_one_iff.mp
+    (sub_eq_zero.mp (pull_zero hq _ (Algebra.FormallyUnramified.isIdempotentElem_equalizerIdempotent
+      f g).one_sub hz)).symm
+  exact RingHom.ext fun x ↦ (AlgHom.congr_fun heq (p x)).symm.trans (h x)
+
+end
+
+section
+
+variable {R L : Type u} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  [TopologicalSpace L] {A : CommAlgCat.FiniteEtale.{u} R}
+  {B : CommAlgCat.FiniteEtale.{u} C(L, R)} {p : A.obj →+* B.obj}
+
+/-- Sections over a constant family are exactly continuous families of sections.
+Use a finite projective splitting to give the inverse to evaluation. -/
+private theorem family_sections (hp : Bands.Pull ContinuousMap.C A B p)
+    (v : L → B.obj →+* A.obj)
+    (hv : ∀ t b, v t (algebraMap C(L, R) B.obj b) = algebraMap R A.obj (b t))
+    (he : ∀ t x, v t (p x) = x) :
+    letI := moduleTopology R A.obj
+    (∀ x y, (∀ t, v t x = v t y) → x = y) ∧
+    ∀ f : L → A.obj, Continuous f → ∃ x, ∀ t, v t x = f t := by
+  let := moduleTopology R A.obj
+  have : Module.FinitePresentation R A.obj := .of_finite_of_finitePresentation _ _
+  have : Module.Projective R A.obj := Module.Flat.projective_of_finitePresentation
+  obtain ⟨n, d, j, _, _, hj⟩ := Module.Finite.exists_comp_eq_id_of_projective R A.obj
+  let w (i : Fin n) := d (Pi.single i 1)
+  have decomp (x : A.obj) : ∑ i, j x i • w i = x := by
+    have h : ∑ i, j x i • Pi.single i (1 : R) = j x := by
+      ext t
+      simp [Finset.sum_apply, Pi.single_apply]
+    apply Eq.trans _ (LinearMap.congr_fun hj x)
+    conv_rhs => rw [LinearMap.comp_apply, ← h, map_sum]
+    simp only [map_smul, w]
+  have hs (t : L) (b : C(L, R)) (x) : v t (b • p x) = b t • x := by
+    rw [Algebra.smul_def, map_mul, hv, he, Algebra.smul_def]
+  have rep (x : B.obj) : ∃ b : Fin n → C(L, R),
+      (∀ i t, b i t = j (v t x) i) ∧ ∑ i, b i • p (w i) = x := by
+    refine model_induction hp (fun x ↦ ∃ b : Fin n → C(L, R),
+      (∀ i t, b i t = j (v t x) i) ∧ ∑ i, b i • p (w i) = x) ?_ ?_ x
+    · rintro x y ⟨b, hb, bx⟩ ⟨c, hc, cy⟩
+      exact ⟨fun i ↦ b i + c i, fun i t ↦ by
+        rw [add_apply, hb, hc, map_add, map_add, Pi.add_apply],
+        by simp only [add_smul, Finset.sum_add_distrib, bx, cy]⟩
+    · intro b x
+      refine ⟨fun i ↦ b * ContinuousMap.C (j x i), fun i t ↦ ?_, ?_⟩
+      · rw [hs, map_smul]; rfl
+      · conv_rhs => rw [← decomp x]
+        simp only [map_sum, Finset.smul_sum]
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [mul_smul, Algebra.smul_def (j x i), map_mul, model_base hp, Algebra.smul_def (ContinuousMap.C _)]
+  constructor
+  · intro x y h
+    obtain ⟨b, hb, bx⟩ := rep x
+    obtain ⟨c, hc, cy⟩ := rep y
+    have e : b = c := funext fun i ↦ ContinuousMap.ext fun t ↦ by rw [hb, hc, h]
+    exact bx.symm.trans (e ▸ cy)
+  · intro f hf
+    let b (i : Fin n) : C(L, R) := ⟨fun t ↦ j (f t) i,
+      (continuous_apply i).comp ((IsModuleTopology.continuous_of_linearMap j).comp hf)⟩
+    refine ⟨∑ i, b i • p (w i), fun t ↦ ?_⟩
+    simp only [map_sum, hs]
+    exact decomp _
+
+end
+
+section
+
+variable {R S L : Type u} [CommRing R] [CommRing S] [TopologicalSpace S] [IsTopologicalRing S]
+  [TopologicalSpace L] {A : CommAlgCat.FiniteEtale.{u} R}
+  {B : CommAlgCat.FiniteEtale.{u} S} {C : CommAlgCat.FiniteEtale.{u} C(L, S)}
+  {p : A.obj →+* B.obj} {q : A.obj →+* C.obj} {r : R →+* S}
+
+private theorem family_eval (hp : Bands.Pull r A B p) (hq : Bands.Pull (ContinuousMap.C.comp r) A C q)
+    (ev : L → C(L, S) →+* S) (he : ∀ t b, ev t b = b t) :
+    ∃ v : L → C.obj →+* B.obj, (∀ t, Bands.Pull (ev t) C B (v t)) ∧
+      (∀ t, (v t).comp q = p) ∧
+      ∀ x, letI := moduleTopology S B.obj
+           Continuous (fun t ↦ v t x) := by
+  have hh (t) : Bands.Pull ((ev t).comp (ContinuousMap.C.comp r)) A B p := by
+    rwa [show (ev t).comp (ContinuousMap.C.comp r) = r from RingHom.ext fun x ↦ he t _]
+  choose v hv hv' using fun t ↦ model_cancel hq (ev t) (hh t)
+  refine ⟨v, hv, hv', fun x ↦ ?_⟩
+  let := moduleTopology S B.obj
+  have := IsModuleTopology.toContinuousAdd S B.obj
+  refine model_induction hq (fun x ↦ Continuous (fun t ↦ v t x)) ?_ ?_ x
+  · intro x y hx hy
+    simp only [map_add]
+    exact hx.add hy
+  · intro b y
+    refine (b.continuous.smul (continuous_const (y := p y))).congr fun t ↦ ?_
+    rw [Algebra.smul_def, Algebra.smul_def, map_mul, model_base (hv t), he,
+      show v t (q y) = p y from RingHom.congr_fun (hv' t) y]
+    rfl
+
+private theorem family_map {w : B.obj →+* C.obj} (hw : Bands.Pull ContinuousMap.C B C w)
+    (v : L → C.obj →+* B.obj)
+    (hv : ∀ t b, v t (algebraMap C(L, S) C.obj b) = algebraMap S B.obj (b t))
+    (he : ∀ t x, v t (w x) = x)
+    (a : R →+* C(L, S)) (f : L → A.obj →+* B.obj)
+    (hf : ∀ t x, f t (algebraMap R A.obj x) = algebraMap S B.obj (a x t))
+    (hc : ∀ x, letI := moduleTopology S B.obj
+               Continuous (fun t ↦ f t x)) :
+    ∃ m : A.obj →+* C.obj, (∀ t, (v t).comp m = f t) ∧
+      ∀ x, m (algebraMap R A.obj x) = algebraMap C(L, S) C.obj (a x) := by
+  obtain ⟨ext, sur⟩ := family_sections hw v hv he
+  choose m hm using fun x ↦ sur _ (hc x)
+  let l : A.obj →+* C.obj :=
+    { toFun := m
+      map_one' := ext _ _ fun t ↦ by rw [hm, map_one, map_one]
+      map_zero' := ext _ _ fun t ↦ by rw [hm, map_zero, map_zero]
+      map_add' := fun x y ↦ ext _ _ fun t ↦ by rw [hm, map_add, map_add, hm, hm]
+      map_mul' := fun x y ↦ ext _ _ fun t ↦ by rw [hm, map_mul, map_mul, hm, hm] }
+  exact ⟨l, fun t ↦ RingHom.ext fun x ↦ hm x t, fun x ↦
+    ext _ _ fun t ↦ (hm _ t).trans ((hf t x).trans (hv t _).symm)⟩
+
+end
+
+section
+
+variable {T : TowerParameter D.w M}
+
+private def closedTest (Bds : Bands (D := D) T) : X M (Zs D).base :=
+  closedPuncture Bds.S Bds.zero
+
+/-- Uniqueness of labelled arrows from the closed puncture follows from
+its universal property applied to the translated target. -/
+private theorem closed_unique (Bds : Bands (D := D) T)
+    (W) (f h : Arrow (Zs D) (closedTest Bds) W)
+    (he : f.a = h.a) : f.φ = h.φ := by
+  have hz := (special_iff (D := D) W.toIntegralLocalTest).mp ⟨W, rfl⟩
+  have hf := f.point
+  rw [he] at hf
+  have comm (a : Arrow (Zs D) (closedTest Bds) W) :
+      a.φ.toRingHom.comp Bds.S.toV = W.toV :=
+    (congrArg (fun t ↦ t.comp (special D).ι) a.coeff).trans W.comm
+  let p : IntegralLocalTest.Hom Bds.S (translate D h.a W.toIntegralLocalTest) :=
+    ⟨⟨f.φ, hf⟩, comm f⟩
+  let q : IntegralLocalTest.Hom Bds.S (translate D h.a W.toIntegralLocalTest) :=
+    ⟨⟨h.φ, h.point⟩, comm h⟩
+  have hpq : p = q := (Bds.universal (translate D h.a W.toIntegralLocalTest) hz).unique (by trivial) (by trivial)
+  exact congrArg (fun u ↦ u.hom) hpq
+
+private def shrinkArrow (Bds : Bands (D := D) T) {i j : ℕ} (h : i ≤ j) :
+    Arrow (Z D) (bandTest Bds i) (bandTest Bds j) :=
+  ⟨1, Subgroup.mem_top _, (Bds.transition h).hom, (Bds.transition h).comm_toV,
+    (Bds.transition h).map_pt.trans (point_one (Q := Z D) (bandTest Bds j)).symm⟩
+
+end
+
+section
+
+variable {B₀ B₁ : Base D} {ρ : Map ⟨B₀, ⊤⟩ ⟨B₁, ⊤⟩}
+  {T : TowerParameter D.w M}
+
+local notation "J" => (Fin 1 → D.units)
+
+/-- The geometric input for contraction. Each band and the closed puncture
+represent the indicated tests, also allowing a prescribed scalar label.
+Only ordinary finite étale algebras and maps need to descend. -/
+private structure Charts (ρ : Map ⟨B₀, ⊤⟩ ⟨B₁, ⊤⟩) (T : TowerParameter D.w M) where
+  S : X M B₀
+  U : ℕ → X M B₁
+  nontrivial : Nontrivial S.test.carrier
+  domain : ∀ i, IsDomain (U i).test.carrier
+  closedReach : ∀ W (a : Eˣ), ∃ f : Arrow ⟨B₀, ⊤⟩ S W, f.a = a
+  closedUnique : ∀ W (f h : Arrow ⟨B₀, ⊤⟩ S W), f.a = h.a → f.φ = h.φ
+  self : ∀ i, Band T (i+2) (U i).toIntegralLocalTest
+  chart : ∀ i (W : X M B₁) (a : Eˣ), Band T (i+2) (translate D a W.toIntegralLocalTest) →
+    ∃ f : Arrow ⟨B₁, ⊤⟩ (U i) W, f.a = a
+  unique : ∀ i W (f h : Arrow ⟨B₁, ⊤⟩ (U i) W), f.a = h.a → f.φ = h.φ
+  toClosed : ∀ i, Arrow ⟨B₁, ⊤⟩ (U i) (ρ.onTest S)
+  transition : ∀ {i j}, i ≤ j → Arrow ⟨B₁, ⊤⟩ (U i) (U j)
+  compatible : ∀ {i j} (h : i ≤ j), (toClosed i).a = (transition h).a * (toClosed j).a
+
+private def familyBase {B : Base D} {U W : X M B} (f : Arrow ⟨B, ⊤⟩ U W) :
+    C(J, U.test.carrier) →+* C(J, W.test.carrier) :=
+  RingHom.compLeftContinuous _ f.φ.toRingHom f.φ.continuous_toRingHom
+
+private def Charts.reduction (U : Charts ρ T) (i : ℕ) :
+    (U.U i).test.carrier →+* U.S.test.carrier := (U.toClosed i).φ.toRingHom
+
+private def Charts.familyReduction (U : Charts ρ T) (i : ℕ) :
+    C(J, (U.U i).test.carrier) →+* C(J, U.S.test.carrier) := familyBase (U.toClosed i)
+
+/-- The two limit statements used in the proof. The second descends a
+map between the specializations of two given models, on the product with Γ. -/
+private structure DiagramDescent (ρ : Map ⟨B₀, ⊤⟩ ⟨B₁, ⊤⟩) (T : TowerParameter D.w M)
+    extends Charts ρ T where
+  objects : ∀ C : CommAlgCat.FiniteEtale.{u} S.test.carrier,
+    ∃ (i : ℕ) (A : CommAlgCat.FiniteEtale.{u} (U i).test.carrier) (p : A.obj →+* C.obj),
+      Bands.Pull (toClosed i).φ.toRingHom A C p
+  maps : ∀ (i : ℕ)
+    (Y Z : CommAlgCat.FiniteEtale.{u} C(J, (U i).test.carrier))
+    (Y₀ Z₀ : CommAlgCat.FiniteEtale.{u} C(J, S.test.carrier))
+    (a : Y.obj →+* Y₀.obj) (b : Z.obj →+* Z₀.obj),
+    Bands.Pull (familyBase (toClosed i)) Y Y₀ a →
+    Bands.Pull (familyBase (toClosed i)) Z Z₀ b →
+    ∀ f : Y₀.obj →ₐ[C(J, S.test.carrier)] Z₀.obj,
+    ∃ (j : ℕ) (h : i ≤ j) (Y' Z' : CommAlgCat.FiniteEtale.{u} C(J, (U j).test.carrier))
+      (a' : Y.obj →+* Y'.obj) (b' : Z.obj →+* Z'.obj)
+      (α : Y'.obj →+* Y₀.obj) (β : Z'.obj →+* Z₀.obj)
+      (f' : Y'.obj →ₐ[C(J, (U j).test.carrier)] Z'.obj),
+      Bands.Pull (familyBase (transition h)) Y Y' a' ∧
+      Bands.Pull (familyBase (transition h)) Z Z' b' ∧
+      Bands.Pull (familyBase (toClosed j)) Y' Y₀ α ∧
+      Bands.Pull (familyBase (toClosed j)) Z' Z₀ β ∧
+      α.comp a' = a ∧ β.comp b' = b ∧ β.comp f'.toRingHom = f.toRingHom.comp α
+
+private theorem band_triangle (Bds : DiagramDescent ρ T) {i j : ℕ} (h : i ≤ j) :
+    (Bds.reduction j).comp (Bds.transition h).φ.toRingHom =
+      (Bds.reduction i) := by
+  have he := Bds.unique i _ (Bds.toClosed i) (follow (Bds.transition h) (Bds.toClosed j))
+    ((Bds.compatible h).trans (follow_label _ _).symm)
+  rw [follow_map] at he
+  exact congrArg (fun f ↦ f.toRingHom) he.symm
+
+/-- Descend the semilinear map on a product. Keep the projection model
+cartesian and record the map on the original algebra. -/
+private theorem descend_family (Bds : DiagramDescent ρ T) {i : ℕ} (A A' : CommAlgCat.FiniteEtale.{u} (Bds.U i).test.carrier)
+    (C : CommAlgCat.FiniteEtale.{u} C(J, Bds.S.test.carrier)) (p : A.obj →+* C.obj) (m : A'.obj →+* C.obj)
+    (a : (Bds.U i).test.carrier →+* C(J, (Bds.U i).test.carrier))
+    (hp : Bands.Pull ((Bds.familyReduction i).comp ContinuousMap.C) A C p)
+    (hm : ∀ x, m (algebraMap (Bds.U i).test.carrier A'.obj x) =
+      algebraMap C(J, Bds.S.test.carrier) C.obj (Bds.familyReduction i (a x))) :
+    ∃ (j : ℕ) (h : i ≤ j) (B : CommAlgCat.FiniteEtale.{u} C(J, (Bds.U j).test.carrier))
+      (q : A.obj →+* B.obj) (l : A'.obj →+* B.obj) (b : B.obj →+* C.obj),
+      Bands.Pull (ContinuousMap.C.comp (Bds.transition h).φ.toRingHom) A B q ∧
+      Bands.Pull (Bds.familyReduction j) B C b ∧
+      b.comp q = p ∧ b.comp l = m ∧
+      ∀ x, l (algebraMap (Bds.U i).test.carrier A'.obj x) =
+        algebraMap C(J, (Bds.U j).test.carrier) B.obj (familyBase (Bds.transition h) (a x)) := by
+  obtain ⟨X, u, hu⟩ := pull_exists A' a
+  obtain ⟨Y, v, hv⟩ := pull_exists A (ContinuousMap.C : (Bds.U i).test.carrier →+* C(J, (Bds.U i).test.carrier))
+  obtain ⟨Z', w, hw⟩ := pull_exists X (Bds.familyReduction i)
+  obtain ⟨d, hd, he⟩ := pull_factor (C := C) (model_comp hu hw) (RingHom.id _) (w := m) hm
+  let f : Z'.obj →ₐ[C(J, Bds.S.test.carrier)] C.obj := { toRingHom := d, commutes' := he }
+  obtain ⟨g', hg, hg'⟩ := model_cancel hv _ hp
+  obtain ⟨j, h, _, B, x, y, α, b, F', hx, hy, _, hb, hα, hβ, hf⟩ :=
+    Bds.maps i X Y Z' C w g' hw hg f
+  refine ⟨j, h, B, y.comp v, F'.toRingHom.comp (x.comp u), b, model_comp hv hy, hb,
+    by rw [← RingHom.comp_assoc, hβ, hg'], ?_, fun z ↦ ?_⟩
+  · rw [← RingHom.comp_assoc, hf, RingHom.comp_assoc, ← RingHom.comp_assoc u x α, hα]
+    exact hd
+  · exact (congrArg F' (model_base (model_comp hu hx) z)).trans (F'.commutes _)
+
+/-- Lift a continuous family on the original sections to a common smaller band. -/
+private theorem lift_family (Bds : DiagramDescent ρ T) {i : ℕ}
+    {A A' : CommAlgCat.FiniteEtale.{u} (Bds.U i).test.carrier} {C : CommAlgCat.FiniteEtale.{u} Bds.S.test.carrier}
+    {p : A.obj →+* C.obj} (hp : Bands.Pull (Bds.reduction i) A C p)
+    (a : J → ((Bds.U i).test.carrier →+* (Bds.U i).test.carrier)) (ha : ∀ x, Continuous (fun t ↦ a t x))
+    (f : J → A'.obj →+* C.obj)
+    (hf : ∀ t x, f t (algebraMap (Bds.U i).test.carrier A'.obj x) =
+      algebraMap Bds.S.test.carrier C.obj (Bds.reduction i (a t x)))
+    (hc : ∀ x, letI := moduleTopology Bds.S.test.carrier C.obj
+               Continuous (fun t ↦ f t x)) :
+    ∃ (j : ℕ) (h : i ≤ j) (B : CommAlgCat.FiniteEtale.{u} (Bds.U j).test.carrier) (u : A.obj →+* B.obj)
+      (b : B.obj →+* C.obj) (l : J → A'.obj →+* B.obj),
+      Bands.Pull (Bds.transition h).φ.toRingHom A B u ∧ Bands.Pull (Bds.reduction j) B C b ∧ b.comp u = p ∧
+      (∀ t, b.comp (l t) = f t) ∧
+      (∀ t x, l t (algebraMap (Bds.U i).test.carrier A'.obj x) =
+        algebraMap (Bds.U j).test.carrier B.obj ((Bds.transition h).φ.toRingHom (a t x))) ∧
+      ∀ x, letI := moduleTopology (Bds.U j).test.carrier B.obj
+           Continuous (fun t ↦ l t x) := by
+  let d : (Bds.U i).test.carrier →+* C(J, (Bds.U i).test.carrier) :=
+    { toFun := fun x ↦ ⟨_, ha x⟩
+      map_zero' := ContinuousMap.ext fun t ↦ map_zero (a t)
+      map_one' := ContinuousMap.ext fun t ↦ map_one (a t)
+      map_add' := fun x y ↦ ContinuousMap.ext fun t ↦ map_add (a t) x y
+      map_mul' := fun x y ↦ ContinuousMap.ext fun t ↦ map_mul (a t) x y }
+  obtain ⟨Z', w, hw⟩ := pull_exists C (ContinuousMap.C : Bds.S.test.carrier →+* C(J, Bds.S.test.carrier))
+  obtain ⟨v, hv, he, _⟩ := family_eval (pull_id C) hw (sectionEval Bds.S.test) (fun _ _ ↦ rfl)
+  obtain ⟨m, hm, hm'⟩ := family_map (A := A') hw v (fun t ↦ model_base (hv t))
+    (fun t x ↦ RingHom.congr_fun (he t) x) ((Bds.familyReduction i).comp d) (fun t ↦ f t)
+    hf hc
+  obtain ⟨j, h, Y, q, l, y, hq, hy, ey, el, hl⟩ :=
+    descend_family Bds A A' Z' (w.comp p) m d (model_comp hp hw) hm'
+  obtain ⟨B, u, hu⟩ := pull_exists A (Bds.transition h).φ.toRingHom
+  have hp' : Bands.Pull ((Bds.reduction j).comp (Bds.transition h).φ.toRingHom) A C p := by rwa [band_triangle]
+  obtain ⟨b, hb, eb⟩ := model_cancel hu _ hp'
+  obtain ⟨z, hz, ez, cz⟩ := family_eval hu hq (sectionEval (Bds.U j).test)
+    (fun _ _ ↦ rfl)
+  refine ⟨j, h, B, u, b, fun t ↦ (z t).comp l, hu, hb, eb, fun t ↦ ?_, fun t x ↦ ?_,
+    fun x ↦ cz (l x)⟩
+  · have eq : b.comp (z t) = (v t).comp y := by
+      apply model_ext hq
+      · intro x
+        rw [RingHom.comp_apply, RingHom.comp_apply, model_base (hz t), model_base hb,
+          model_base hy, model_base (hv t)]
+        rfl
+      · rw [RingHom.comp_assoc, ez, eb, RingHom.comp_assoc, ey, ← RingHom.comp_assoc, he,
+          RingHom.id_comp]
+    rw [← RingHom.comp_assoc, eq, RingHom.comp_assoc, el, hm]
+  · exact (congrArg (z t) (hl x)).trans (model_base (hz t) _)
+
+private def closedAction (Bds : DiagramDescent ρ T) (a : Eˣ) :
+    Arrow ⟨B₀, ⊤⟩ Bds.S Bds.S := (Bds.closedReach _ a).choose
+
+private theorem closedLabel (Bds : DiagramDescent ρ T) (a : Eˣ) : (closedAction Bds a).a = a :=
+  (Bds.closedReach _ a).choose_spec
+
+private theorem closed_op (Bds : DiagramDescent ρ T) (Y : Cover M ⟨B₀, ⊤⟩) (a b : Eˣ) :
+    Y.pull (closedAction Bds (a * b)) = (Y.pull (closedAction Bds b)).comp (Y.pull (closedAction Bds a)) := by
+  apply Y.descent.composition
+  · rw [closedLabel, closedLabel, closedLabel]
+  · exact (Bds.closedUnique _ _ (follow (closedAction Bds a) (closedAction Bds b))
+      (by rw [follow_label, closedLabel, closedLabel, closedLabel])).trans
+      (follow_map _ _)
+
+private theorem closed_one (Bds : DiagramDescent ρ T) (Y : Cover M ⟨B₀, ⊤⟩) :
+    Y.pull (closedAction Bds 1) = RingHom.id _ := by
+  obtain ⟨f, hf, he⟩ := (arrow_laws (Q := ⟨B₀, ⊤⟩) Bds.S).1
+  exact Y.descent.identity _ (closedLabel Bds 1)
+    ((Bds.closedUnique _ _ f ((closedLabel Bds 1).trans hf.symm)).trans he)
+
+private theorem band_square (Bds : DiagramDescent ρ T) {i j : ℕ} (h : i ≤ j)
+    (e : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) (d : Arrow ⟨B₁, ⊤⟩ (Bds.U j) (Bds.U j)) (hd : d.a = e.a) :
+    (Bds.transition h).φ.toRingHom.comp e.φ.toRingHom = d.φ.toRingHom.comp (Bds.transition h).φ.toRingHom := by
+  let f := Bds.transition h
+  have hφ := Bds.unique i _ (follow e f) (follow f d) (by rw [follow_label, follow_label,
+    hd, mul_comm])
+  rw [follow_map, follow_map] at hφ
+  exact congrArg (fun x ↦ x.toRingHom) hφ
+
+private theorem sp_square (Bds : DiagramDescent ρ T) {i : ℕ} (e : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) :
+    (Bds.reduction i).comp e.φ.toRingHom = (closedAction Bds e.a).φ.toRingHom.comp (Bds.reduction i) := by
+  let f : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (ρ.onTest Bds.S) := Bds.toClosed i
+  let d := ρ.onArrow (closedAction Bds e.a)
+  have hd : d.a = e.a := closedLabel Bds _
+  have hφ := Bds.unique i _ (follow e f) (follow f d) (by rw [follow_label, follow_label,
+    hd, mul_comm])
+  rw [follow_map, follow_map] at hφ
+  exact congrArg (fun x ↦ x.toRingHom) hφ
+
+private theorem unit_band (Bds : DiagramDescent ρ T) (i : ℕ) (a : D.units) :
+    ∃ e : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i), e.a = a.val :=
+  Bds.chart i _ _ ((units_stable T _ (by omega : 1 < i+2) a a.property _).mpr
+    (Bds.self i))
+
+/-- The universal band represents the unit orbit of its own point. Evaluate
+the resulting homomorphism on the unit group to get continuity on sections. -/
+private theorem band_cont (Bds : DiagramDescent ρ T) (i : ℕ)
+    (e : D.units → Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) (he : ∀ a, (e a).a = a.val)
+    (x : (Bds.U i).test.carrier) : Continuous (fun a ↦ (e a).φ.toRingHom x) := by
+  have : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+  let U := Bds.U i
+  let W := (orbitTest U).toIntegralLocalTest
+  let t := T.root W 0
+  obtain ⟨c, hc⟩ := ((T.punctured W).isUnit.pow (i+2)).exists_right_inv
+  let b := c * W.toV D.w.π
+  have hb : W.toV D.w.π = t ^ (i+2) * b := by
+    dsimp only [b, t]
+    rw [← mul_assoc, hc, one_mul]
+  have hplus : b ∈ W.test.plus := by
+    intro a
+    let f := orbitAt U a
+    obtain ⟨_, d, hd, h⟩ := (units_stable T (i+2) (by omega) a a.property _).mpr
+      (Bds.self i)
+    have h' := congrArg f.hom.toRingHom hb
+    rw [map_mul, map_pow, show f.hom.toRingHom t = _ from root_natural (D := D) T f 0,
+      show f.hom.toRingHom (W.toV D.w.π) = _ from RingHom.congr_fun f.comm_toV D.w.π] at h'
+    have hu := (T.punctured (translate D a.val U.toIntegralLocalTest)).isUnit
+    have hd' := (hu.pow (i+2)).mul_right_inj.mp (h.symm.trans h')
+    exact (congrArg (· ∈ U.test.plus) hd').mp hd
+  have hW : Band T (i+2) W := ⟨by omega, b, hplus, hb⟩
+  have h1 : Band T (i+2) (translate D 1 W) := by
+    rw [band_iff_coord T _ (by omega)]
+    have he : (translate D 1 W).pt.coord 1 = W.pt.coord 1 :=
+      congrArg (fun p ↦ p.coord 1) (point_one (Q := ⟨B₁, ⊤⟩) (orbitTest U))
+    rw [he]
+    exact (band_iff_coord T W (by omega)).mp hW
+  obtain ⟨p, hp⟩ := Bds.chart i (orbitTest U) 1 h1
+  let v (a : D.units) : Arrow ⟨B₁, ⊤⟩ (orbitTest U) U :=
+    ⟨a.val, Subgroup.mem_top _, orbitEval U.test a, rfl, rfl⟩
+  refine (p.φ.toRingHom x : C(D.units, U.test.carrier)).continuous.congr fun a ↦ ?_
+  rw [Bds.unique i _ (e a) (follow p (v a)) (by rw [he, follow_label, hp, one_mul]),
+    follow_map]
+  rfl
+
+private theorem closed_cont (Bds : DiagramDescent ρ T) (Y : Cover M ⟨B₀, ⊤⟩) (x : (Y.alg Bds.S).obj) :
+    letI := moduleTopology Bds.S.test.carrier (Y.alg Bds.S).obj
+    Continuous (fun a : D.units ↦ Y.pull (closedAction Bds a.val) x) := by
+  have : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+  let U := Bds.S
+  have hh : ∃ p : Arrow ⟨B₀, ⊤⟩ U (orbitTest U), p.a = 1 := Bds.closedReach _ 1
+  obtain ⟨p, hp⟩ := hh
+  refine continuous_unit_arrows Y (fun a : D.units ↦ closedAction Bds a.val)
+    (fun a ↦ (closedLabel Bds a.val).symm ▸ a.property)
+    (continuous_subtypeVal.congr fun a ↦ (closedLabel Bds a.val).symm) ?_ x
+  intro b
+  let v (a : D.units) : Arrow ⟨B₀, ⊤⟩ (orbitTest U) U :=
+    ⟨a.val, Subgroup.mem_top _, orbitEval U.test a, rfl, rfl⟩
+  refine (p.φ.toRingHom b : C(D.units, U.test.carrier)).continuous.congr fun a ↦ ?_
+  rw [Bds.closedUnique _ (closedAction Bds a.val) (follow p (v a)) (by rw [closedLabel, follow_label, hp, one_mul]),
+    follow_map]
+  rfl
+
+section
+
+variable {Y : Cover M ⟨B₀, ⊤⟩}
+
+/-- A model of the closed algebra on one band, before lifting the operators. -/
+private structure Seed (Bds : DiagramDescent ρ T) (Y : Cover M ⟨B₀, ⊤⟩) (i : ℕ) where
+  alg : CommAlgCat.FiniteEtale.{u} (Bds.U i).test.carrier
+  red : alg.obj →+* (Y.alg Bds.S).obj
+  cart : Bands.Pull (Bds.reduction i) alg (Y.alg Bds.S) red
+
+namespace Seed
+
+variable {i j : ℕ}
+
+private def Acts {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    (e : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) (u : X.alg.obj →+* X.alg.obj) : Prop :=
+  Bands.Pull e.φ.toRingHom X.alg X.alg u ∧
+    X.red.comp u = (Y.pull (closedAction Bds e.a)).comp X.red
+
+/-- Factor a lifted operator through the restriction to a smaller band. -/
+private theorem through {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    (Z' : Seed Bds Y j) (h : i ≤ j) (u l : X.alg.obj →+* Z'.alg.obj)
+    (hu : Bands.Pull (Bds.transition h).φ.toRingHom X.alg Z'.alg u) (eu : Z'.red.comp u = X.red)
+    (e : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) (d : Arrow ⟨B₁, ⊤⟩ (Bds.U j) (Bds.U j)) (hd : d.a = e.a)
+    (hl : Bands.Pull ((Bds.transition h).φ.toRingHom.comp e.φ.toRingHom) X.alg Z'.alg l)
+    (el : Z'.red.comp l = (Y.pull (closedAction Bds e.a)).comp X.red) :
+    ∃ v : Z'.alg.obj →+* Z'.alg.obj, Z'.Acts d v ∧ v.comp u = l := by
+  rw [band_square Bds h e d hd] at hl
+  obtain ⟨v, hv, ev⟩ := model_cancel hu _ hl
+  refine ⟨v, ⟨hv, model_ext hu ?_ ?_⟩, ev⟩
+  · intro b
+    simp only [RingHom.comp_apply]
+    rw [model_base hv, model_base Z'.cart,
+      model_base Z'.cart, pull_base]
+    exact congrArg (algebraMap Bds.S.test.carrier (Y.alg Bds.S).obj) (RingHom.congr_fun (sp_square Bds d) b)
+  · rw [RingHom.comp_assoc, ev, el, RingHom.comp_assoc, eu, hd]
+
+/-- Lift a continuous family of scalar operators and shrink the model once.
+The output records the base change so that earlier lifts can be transported. -/
+private theorem operators {Bds : DiagramDescent ρ T} (X : Seed Bds Y i) [Nontrivial Bds.S.test.carrier]
+    (e : ∀ i, J → Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i))
+    (he : ∀ i j t, (e j t).a = (e i t).a)
+    (ha : ∀ i (x : (Bds.U i).test.carrier), Continuous (fun t ↦ (e i t).φ.toRingHom x))
+    (hc : ∀ x, letI := moduleTopology Bds.S.test.carrier (Y.alg Bds.S).obj
+               Continuous (fun t ↦ Y.pull (closedAction Bds (e i t).a) x)) :
+    ∃ (j : ℕ) (h : i ≤ j) (Z' : Seed Bds Y j) (u : X.alg.obj →+* Z'.alg.obj)
+        (v : J → Z'.alg.obj →+* Z'.alg.obj),
+      Bands.Pull (Bds.transition h).φ.toRingHom X.alg Z'.alg u ∧ Z'.red.comp u = X.red ∧
+      (∀ t, Z'.Acts (e j t) (v t)) ∧
+      ∀ x, letI := moduleTopology (Bds.U j).test.carrier Z'.alg.obj
+           Continuous (fun t ↦ v t x) := by
+  have hf (t : J) (x : (Bds.U i).test.carrier) :
+      Y.pull (closedAction Bds (e i t).a) (X.red (algebraMap (Bds.U i).test.carrier X.alg.obj x)) =
+        algebraMap Bds.S.test.carrier (Y.alg Bds.S).obj ((Bds.reduction i) ((e i t).φ.toRingHom x)) := by
+    rw [model_base X.cart, pull_base]
+    exact congrArg (algebraMap Bds.S.test.carrier (Y.alg Bds.S).obj) (RingHom.congr_fun (sp_square Bds (e i t)) x).symm
+  obtain ⟨j, h, B, u, b, l, hu, hb, eb, el, hl, cl⟩ := lift_family (A' := X.alg) Bds X.cart
+    (fun t ↦ (e i t).φ.toRingHom) (ha i) (fun t ↦ (Y.pull (closedAction Bds (e i t).a)).comp X.red) hf (fun x ↦ hc (X.red x))
+  let W : Seed Bds Y j := ⟨B, b, hb⟩
+  have : IsDomain (Bds.U j).test.carrier := Bds.domain j
+  have cart (t) : Bands.Pull ((Bds.transition h).φ.toRingHom.comp (e i t).φ.toRingHom) X.alg B (l t) := by
+    refine pull_detect hb (hl t) ?_
+    rw [← RingHom.comp_assoc, band_triangle, sp_square, el]
+    exact model_comp X.cart (Y.descent.cartesian (closedAction Bds (e i t).a))
+  choose v hv ev using fun t ↦ X.through W h u (l t) hu eb (e i t) (e j t) (he i j t) (cart t) (el t)
+  refine ⟨j, h, W, u, v, hu, eb, hv, fun x ↦ ?_⟩
+  let := moduleTopology (Bds.U j).test.carrier W.alg.obj
+  have := IsModuleTopology.toContinuousAdd (Bds.U j).test.carrier W.alg.obj
+  refine model_induction (B := W.alg) hu (fun x ↦ Continuous (fun t ↦ v t x)) ?_ ?_ x
+  · intro x y hx hy
+    simp only [map_add]
+    exact hx.add hy
+  · intro r y
+    have hcont := (ha j r).smul (cl y)
+    refine hcont.congr fun t ↦ ?_
+    rw [Algebra.smul_def r, map_mul, model_base (hv t).1,
+      show v t (u y) = l t y from RingHom.congr_fun (ev t) y]
+    exact Algebra.smul_def (R := (Bds.U j).test.carrier) ((e j t).φ.toRingHom r) (l t y)
+
+end Seed
+end
+
+section
+
+variable {Y : Cover M ⟨B₀, ⊤⟩}
+  {i : ℕ}
+
+namespace Seed
+
+private def Supports {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    (a : Eˣ) : Prop :=
+  ∃ (e : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) (u : X.alg.obj →+* X.alg.obj), e.a = a ∧ X.Acts e u
+
+private theorem same {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    {e d : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)} (hd : d.a = e.a)
+    {u : X.alg.obj →+* X.alg.obj} (hu : X.Acts e u) : X.Acts d u := by
+  exact ⟨by rw [Bds.unique i _ d e hd]; exact hu.1, by rw [hd]; exact hu.2⟩
+
+private theorem idActs {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    (e : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) (he : e.a = 1) : X.Acts e (RingHom.id _) := by
+  obtain ⟨l, hl, hl'⟩ := (arrow_laws (Q := ⟨B₁, ⊤⟩) (Bds.U i)).1
+  constructor
+  · rw [Bds.unique i _ e l (he.trans hl.symm), hl']
+    exact pull_id _
+  · rw [he, closed_one, RingHom.id_comp, RingHom.comp_id]
+
+private theorem compActs {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    {e d : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)} {u v : X.alg.obj →+* X.alg.obj}
+    (hu : X.Acts e u) (hv : X.Acts d v) : X.Acts (follow e d) (v.comp u) := by
+  constructor
+  · rw [follow_map]
+    exact model_comp hu.1 hv.1
+  · rw [← RingHom.comp_assoc, hv.2, RingHom.comp_assoc, hu.2, follow_label, closed_op,
+      RingHom.comp_assoc]
+
+private theorem support_mul {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    {a b : Eˣ} (ha : X.Supports a) (hb : X.Supports b) :
+    X.Supports (a * b) := by
+  obtain ⟨e, u, rfl, hu⟩ := ha
+  obtain ⟨d, v, rfl, hv⟩ := hb
+  exact ⟨follow e d, v.comp u, follow_label e d, X.compActs hu hv⟩
+
+private theorem support_pow {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    {a : Eˣ} (ha : X.Supports a) (n : ℕ) : X.Supports (a^n) := by
+  induction n with
+  | zero =>
+    obtain ⟨e, he, _⟩ := (arrow_laws (Q := ⟨B₁, ⊤⟩) (Bds.U i)).1
+    exact ⟨e, _, he.trans (pow_zero _).symm, X.idActs e he⟩
+  | succ n ih => rw [pow_succ]; exact X.support_mul ih ha
+
+/-- When the inverse label already acts, cancel its cartesian pullback.
+This avoids assuming a converse to stability of the band under contractions. -/
+private theorem invert {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    (d : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) (h : X.Supports d.a⁻¹) : ∃ v, X.Acts d v := by
+  obtain ⟨e, u, he, hu⟩ := h
+  have ha : (follow e d).a = 1 := by rw [follow_label, he, inv_mul_cancel]
+  have cart := (X.idActs _ ha).1
+  rw [follow_map] at cart
+  obtain ⟨v, hv, heq⟩ := model_cancel hu.1 d.φ.toRingHom cart
+  refine ⟨v, hv, model_ext hu.1 ?_ ?_⟩
+  · intro x
+    simp only [RingHom.comp_apply]
+    rw [model_base hv, model_base X.cart,
+      model_base X.cart, pull_base]
+    exact congrArg (algebraMap Bds.S.test.carrier (Y.alg Bds.S).obj) (RingHom.congr_fun (sp_square Bds d) x)
+  · rw [RingHom.comp_assoc, heq, RingHom.comp_id, RingHom.comp_assoc, hu.2, ← RingHom.comp_assoc,
+      ← closed_op, he, inv_mul_cancel, closed_one, RingHom.id_comp]
+
+private theorem all_acts {Bds : DiagramDescent ρ T} (X : Seed Bds Y i)
+    {a : Eˣ} (gen : Function.Surjective
+    (fun z : ℤ × D.units ↦ a ^ z.1 * z.2.val)) (ha : X.Supports a⁻¹)
+    (units : ∀ b : D.units, X.Supports b.val) (e : Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) : ∃ u, X.Acts e u := by
+  obtain ⟨⟨n,b⟩, hn⟩ := gen e.a
+  have hh : a ^ n * b.val = e.a := hn
+  by_cases h : n ≤ 0
+  · have hpow : a⁻¹ ^ (-n).toNat = a ^ n := by
+      rw [← zpow_natCast, Int.toNat_of_nonneg (neg_nonneg.mpr h), zpow_neg, inv_zpow, inv_inv]
+    obtain ⟨d, u, hd, hu⟩ := X.support_mul (X.support_pow ha (-n).toNat) (units b)
+    rw [hpow, hh] at hd
+    exact ⟨u, X.same hd.symm hu⟩
+  · apply X.invert
+    rw [← hh, mul_inv, ← inv_zpow, ← Int.toNat_of_nonneg (le_of_not_ge h), zpow_natCast]
+    exact X.support_mul (X.support_pow ha _) (units b⁻¹)
+
+end Seed
+end
+
+section
+
+variable {Y : Cover M ⟨B₀, ⊤⟩}
+  {i : ℕ}
+
+namespace Seed
+
+private theorem realize {Bds : DiagramDescent ρ T} (X : Seed Bds Y i) [Nontrivial Bds.S.test.carrier]
+    {a : Eˣ} (gen : Function.Surjective (fun z : ℤ × D.units ↦ a ^ z.1 * z.2.val))
+    (ha : X.Supports a⁻¹) (d : D.units → Arrow ⟨B₁, ⊤⟩ (Bds.U i) (Bds.U i)) (hd : ∀ t, (d t).a = t.val)
+    (v : D.units → X.alg.obj →+* X.alg.obj) (hv : ∀ t, X.Acts (d t) (v t))
+    (hc : ∀ x, letI := moduleTopology (Bds.U i).test.carrier X.alg.obj
+               Continuous (fun t ↦ v t x)) :
+    ∃ Z' : Cover M ⟨B₁, ⊤⟩, Nonempty ((ρ.restrict M).obj Z' ≅ Y) := by
+  have : IsDomain (Bds.U i).test.carrier := Bds.domain i
+  let := moduleTopology (Bds.U i).test.carrier X.alg.obj
+  choose op hop using X.all_acts gen ha (fun b ↦ ⟨d b, v b, hd b, hv b⟩)
+  have un (e) (u) (hu : X.Acts e u) : op e = u :=
+    pull_unique X.cart (hop e).1 hu.1 ((hop e).2.trans hu.2.symm)
+  let b : BandModel (Q := ⟨B₁, ⊤⟩) (Bds.U i) :=
+    { alg := X.alg
+      op := op
+      cart := fun e ↦ (hop e).1
+      one := fun e h ↦ un e _ (X.idActs e h)
+      mul := fun e f j h ↦ un j _ (X.same (h.trans (follow_label e f).symm)
+        (X.compActs (hop e) (hop f)))
+      unique := Bds.unique i
+      reach := chart_reach T (i+2) (by omega) (B := B₁) _ (Bds.chart i)
+      labels := chart_labels T (i+2) (by omega) (B := B₁) _ (Bds.self i)
+        (Bds.chart i (Bds.U i))
+      units := unit_band Bds i
+      cont := fun e he x ↦ (hc x).congr fun t ↦ RingHom.congr_fun
+        (un (e t) _ (X.same ((he t).trans (hd t).symm) (hv t))).symm x }
+  refine BandModel.realize (B := B₀) ρ (S := Bds.S) b (Bds.toClosed i)
+    (Bds.closedReach) (Bds.closedUnique) Y X.red X.cart ?_
+  intro e f hf
+  have h : closedAction Bds e.a = f := by
+    have h₁ := (closedLabel Bds e.a).trans hf
+    have h₂ := Bds.closedUnique _ _ f h₁
+    generalize closedAction Bds e.a = z at h₁ h₂ ⊢
+    cases z
+    cases f
+    cases h₁
+    cases h₂
+    rfl
+  exact (congrArg (fun z ↦ (Y.pull z).comp X.red) h.symm).trans (hop e).2.symm
+
+end Seed
+
+/-- First lift the inverse uniformizer as a constant family, then lift the
+unit group. Transport the first lift through the second restriction. -/
+private theorem realize_cover (Bds : DiagramDescent ρ T) [Nontrivial Bds.S.test.carrier]
+    (Y : Cover M ⟨B₀, ⊤⟩) :
+    ∃ Z' : Cover M ⟨B₁, ⊤⟩, Nonempty ((ρ.restrict M).obj Z' ≅ Y) := by
+  let := moduleTopology Bds.S.test.carrier (Y.alg Bds.S).obj
+  obtain ⟨a, _, ha, gen⟩ := D.generator
+  have hav : Valued.v (a : E) ≤ 1 := by rw [ha]; exact WithZero.exp_le_one_iff.mpr (by decide)
+  choose e he using fun i ↦ Bds.chart i (Bds.U i) a⁻¹
+    (inverse_stable T (i+2) (by omega) (Bds.U i) a hav (Bds.self i))
+  obtain ⟨i, A, p, hp⟩ := Bds.objects (Y.alg Bds.S)
+  let X : Seed Bds Y i := ⟨A, p, hp⟩
+  obtain ⟨j, _, W, _, v, _, _, hv, _⟩ := X.operators (fun i _ ↦ e i)
+    (fun i j _ ↦ (he j).trans (he i).symm) (fun _ _ ↦ continuous_const) (fun _ ↦ continuous_const)
+  choose d hd using unit_band Bds
+  have hc := closed_cont Bds Y
+  obtain ⟨k', h, Z', u, w, hu, eu, hw, cw⟩ := W.operators (fun i t ↦ d i (t 0))
+    (fun i j t ↦ (hd j _).trans (hd i _).symm)
+    (fun i x ↦ (band_cont Bds i (d i) (hd i) x).comp (continuous_apply 0))
+    (fun x ↦ by simp only [hd]; exact (hc x).comp (continuous_apply 0))
+  let t : Fin 1 → D.units := fun _ ↦ 1
+  have hl : Z'.red.comp (u.comp (v t)) = (Y.pull (closedAction Bds (e j).a)).comp W.red := by
+    rw [← RingHom.comp_assoc, eu]
+    exact (hv t).2
+  obtain ⟨r, hr, _⟩ := W.through Z' h u _ hu eu (e j) (e k') ((he k').trans (he j).symm)
+    (model_comp (hv t).1 hu) hl
+  let := moduleTopology (Bds.U k').test.carrier Z'.alg.obj
+  exact Z'.realize gen.surjective ⟨e k', r, he k', hr⟩ (d k') (hd k')
+    (fun a ↦ w (fun _ ↦ a)) (fun a ↦ hw (fun _ ↦ a))
+    (fun x ↦ (cw x).comp (continuous_pi fun _ ↦ continuous_id))
+
+end
+
+/-- A closed component lifts by descending a constant family and evaluating it.
+Cartesian cancellation identifies the resulting target with the prescribed one. -/
+private theorem lift_component (Bds : DiagramDescent ρ T) (Y Z' : Cover M ⟨B₁, ⊤⟩)
+    (m : (Z'.alg (ρ.onTest Bds.S)).obj →ₐ[(ρ.onTest Bds.S).test.carrier] (Y.alg (ρ.onTest Bds.S)).obj) :
+    ∃ j p, CommutesAlong (Y := Y) (Z' := Z') (Bds.toClosed j) p m := by
+  let f := Bds.toClosed 0
+  let l := m.toRingHom.comp (Z'.pull f)
+  have hl (x) : l (algebraMap (Bds.U 0).test.carrier (Z'.alg (Bds.U 0)).obj x) =
+      algebraMap (ρ.onTest Bds.S).test.carrier (Y.alg (ρ.onTest Bds.S)).obj (f.φ.toRingHom x) :=
+    (congrArg m (pull_base Z' f x)).trans (m.commutes _)
+  let := moduleTopology (ρ.onTest Bds.S).test.carrier (Y.alg (ρ.onTest Bds.S)).obj
+  have hp : Bands.Pull (Bds.reduction 0) (Y.alg (Bds.U 0)) (Y.alg (ρ.onTest Bds.S)) (Y.pull f) :=
+    Y.descent.cartesian f
+  obtain ⟨j, h, B, u, b, q, hu, hb, eb, eq, hq, _⟩ :=
+    lift_family (A' := Z'.alg (Bds.U 0)) Bds hp (fun _ ↦ RingHom.id _) (fun _ ↦ continuous_const)
+      (fun _ ↦ l) (fun _ ↦ hl) (fun _ ↦ continuous_const)
+  let t : J := fun _ ↦ 1
+  let r := Bds.transition h
+  let s := Bds.toClosed j
+  have comp (W : Cover M ⟨B₁, ⊤⟩) : (W.pull s).comp (W.pull r) = W.pull f :=
+    (W.descent.composition r s f (Bds.compatible h) (UniformTateTest.Hom.ext
+      (band_triangle Bds h).symm)).symm
+  have cart (W : Cover M ⟨B₁, ⊤⟩) : Bands.Pull r.φ.toRingHom (W.alg (Bds.U 0))
+      (W.alg (Bds.U j)) (W.pull r) := W.descent.cartesian r
+  obtain ⟨e, he⟩ := compare_specialization _ _ hu (cart Y) hb
+    (show Bands.Pull (Bds.reduction j) (Y.alg (Bds.U j)) (Y.alg (ρ.onTest Bds.S)) (Y.pull s) from Y.descent.cartesian s)
+    (eb.trans (comp Y).symm)
+  obtain ⟨a, ea, ha⟩ := pull_factor (C := B) (cart Z') (RingHom.id _) (w := q t) (hq t)
+  let p : (Z'.alg (Bds.U j)).obj →ₐ[(Bds.U j).test.carrier] B.obj := { toRingHom := a, commutes' := ha }
+  have hh : b.comp a = m.toRingHom.comp (Z'.pull s) := by
+    apply model_ext (cart Z')
+    · intro x
+      exact ((congrArg b (ha x)).trans (model_base hb x)).trans
+        (((congrArg m (pull_base Z' s x)).trans (m.commutes _)).symm)
+    · rw [RingHom.comp_assoc, ea, eq, RingHom.comp_assoc, comp]
+  exact ⟨j, e.toAlgHom.comp p, fun x ↦ (RingHom.congr_fun hh x).symm.trans (he (a x)).symm⟩
+
+/-- Contraction for either coefficient change. The finite étale equalizer
+detects the action laws after specialization, so one profinite factor suffices. -/
+private theorem germs_of_diagrams (Bds : DiagramDescent ρ T) : (ρ.restrict M).IsEquivalence := by
+  have := Bds.nontrivial
+  have bij (Y Z' : Cover M ⟨B₁, ⊤⟩) : Function.Bijective ((ρ.restrict M).map (X := Y) (Y := Z')) := by
+    apply (Function.bijective_iff_existsUnique _).mpr
+    intro m
+    obtain ⟨i, p, hp⟩ := lift_component Bds Y Z' (m.app Bds.S)
+    have := Bds.domain i
+    have reach := chart_reach T (i+2) (by omega) (Bds.U i) (Bds.chart i)
+    have labels := chart_labels T (i+2) (by omega) (Bds.U i) (Bds.self i) (Bds.chart i (Bds.U i))
+    exact ((extends_iff_on_chart ρ (Bds.toClosed i) reach
+      (nested_of_labels (Bds.unique i) labels) (fun W ↦ ⟨(Bds.closedReach W 1).choose⟩)
+      (closed_square ρ (Bds.toClosed i) (Bds.unique i) (Bds.closedReach Bds.S)) m).mpr ⟨p, hp⟩)
+  exact { faithful := ⟨fun {Y Z'} ↦ (bij Y Z').injective⟩
+          full := ⟨fun {Y Z'} ↦ (bij Y Z').surjective⟩
+          essSurj := ⟨realize_cover Bds⟩ }
+
+end
+
+section
+
+variable {T : TowerParameter D.w M}
+
+private theorem descend_single (Bds : Bands (D := D) T)
+    (C : CommAlgCat.FiniteEtale.{u} Bds.S.test.carrier) :
+    ∃ (i : ℕ) (A : CommAlgCat.FiniteEtale.{u} (Bds.U i).point.testOverV.test.carrier)
+      (p : A.obj →+* C.obj), Bands.Pull (Bds.toClosed i).hom.toRingHom A C p := by
+  let J₀ := Fin 0 → D.units
+  let t : J₀ := fun _ ↦ 1
+  obtain ⟨C', w, hw⟩ := pull_exists C (ContinuousMap.C : Bds.S.test.carrier →+* C(J₀, Bds.S.test.carrier))
+  obtain ⟨i, A, p, hp⟩ := Bds.descend_object 0 (by decide) C'
+  obtain ⟨B, q, hq⟩ := pull_exists A (sectionEval (Bds.U i).point.testOverV.test t)
+  have hid : Bands.Pull ((sectionEval Bds.S.test t).comp ContinuousMap.C) C C (RingHom.id _) :=
+    pull_id C
+  obtain ⟨v, hv, _⟩ := model_cancel hw _ hid
+  have ht := model_comp hp hv
+  obtain ⟨b, hb, _⟩ := model_cancel hq (Bds.toClosed i).hom.toRingHom ht
+  exact ⟨i, B, b, hb⟩
+
+private def arithmeticDiagrams (Bds : Bands (D := D) T) [Nontrivial Bds.S.test.carrier] :
+    DiagramDescent (sToV D) T where
+  S := closedTest Bds
+  U := bandTest Bds
+  nontrivial := inferInstanceAs (Nontrivial Bds.S.test.carrier)
+  domain i := (Bds.U i).charts.integral.domain
+  closedReach := closed_reach Bds
+  closedUnique := closed_unique Bds
+  self := band_self Bds
+  chart := band_arrow Bds
+  unique := band_unique Bds
+  toClosed := bandClosed Bds
+  transition := shrinkArrow Bds
+  compatible _ := (one_mul _).symm
+  objects := descend_single Bds
+  maps := Bds.descend_map 1 (by decide)
+
+end
+
 /-- Paper: Complete (IV.1.6.3.5) (iv:germs), pp. 392–393. Restriction
 to the characteristic p puncture is an equivalence with continuous descent.
 For the descent of finite diagrams use [Dia, Proposition 11.23(i) and Lemma 15.6]
 on the bands and their products with Γ and Γ². -/
 theorem germs (D : Place g) (M : IntegralModel c) :
-    ((sToV D).restrict M).IsEquivalence := by sorry
+    ((sToV D).restrict M).IsEquivalence := by
+  obtain ⟨T⟩ := towerParameter_nonempty D.w M
+  obtain ⟨Bds, hS, _⟩ := Bands.joint (D := D) T
+  exact germs_of_diagrams (arithmeticDiagrams Bds)
 
 section
 
@@ -1488,8 +4081,75 @@ private theorem geometric_closed_iff (T : TowerParameter D.w M) (U : X M (geomet
 
 end
 
+section
+
+variable {T : TowerParameter D.w M} {A : ClosureData D}
+
+private theorem geometric_unique {B : Base D} {N : ℕ} {U : X M B}
+    (hU : GeometricBand.Represents T N U) (W : X M B)
+    (f h : Arrow ⟨B, ⊤⟩ U W) (he : f.a = h.a) : f.φ = h.φ := by
+  have comm (a : Arrow ⟨B, ⊤⟩ U W) : a.φ.toRingHom.comp U.toV = W.toV := by
+    rw [← U.comm, ← RingHom.comp_assoc, a.coeff, W.comm]
+  have hf := f.point
+  rw [he] at hf
+  let p : IntegralLocalTest.Hom U.toIntegralLocalTest (translate D h.a W.toIntegralLocalTest) :=
+    ⟨⟨f.φ, hf⟩, comm f⟩
+  let q : IntegralLocalTest.Hom U.toIntegralLocalTest (translate D h.a W.toIntegralLocalTest) :=
+    ⟨⟨h.φ, h.point⟩, comm h⟩
+  exact hU.unique _ p q (f.coeff.trans h.coeff.symm)
+
+private theorem geometric_reach {B : Base D} {N : ℕ} {U : X M B}
+    (hU : GeometricBand.Represents T N U) (hb : ∀ b, b ∈ B.plus) (W : X M B) (a : Eˣ)
+    (h : Band T N (translate D a W.toIntegralLocalTest)) :
+    ∃ f : Arrow ⟨B, ⊤⟩ U W, f.a = a := by
+  obtain ⟨φ, hφ⟩ := hU.reach (translate D a W.toIntegralLocalTest) W.coeff
+    (fun b ↦ W.bounded b (hb b)) W.comm h
+  exact ⟨⟨a, Subgroup.mem_top _, φ.hom, hφ, φ.map_pt⟩, rfl⟩
+
+private theorem geometric_objects (b : GeometricBand.Atlas A T)
+    (C : CommAlgCat.FiniteEtale.{u} b.S.test.carrier) :
+    ∃ (i : ℕ) (Y : CommAlgCat.FiniteEtale.{u} (b.U i).test.carrier)
+      (p : Y.obj →+* C.obj), Bands.Pull (b.sp i).hom.toRingHom Y C p := by
+  let J₀ := Fin 0 → D.units
+  let t : J₀ := fun _ ↦ 1
+  obtain ⟨C', w, hw⟩ := pull_exists C (ContinuousMap.C : b.S.test.carrier →+* C(J₀, b.S.test.carrier))
+  obtain ⟨i, Y, p, hp⟩ := b.neighbourhoods.descend_object 0 C'
+  obtain ⟨B, q, hq⟩ := pull_exists Y (sectionEval (b.U i).test t)
+  have hid : Bands.Pull ((sectionEval b.S.test t).comp ContinuousMap.C) C C (RingHom.id _) :=
+    pull_id C
+  obtain ⟨v, hv, _⟩ := model_cancel hw _ hid
+  have ht := model_comp hp hv
+  obtain ⟨u, hu, _⟩ := model_cancel hq (b.sp i).hom.toRingHom ht
+  exact ⟨i, B, u, hu⟩
+
+private def geometricDiagrams (b : GeometricBand.Atlas A T) :
+    DiagramDescent (barToOC A) T where
+  S := b.S
+  U := b.U
+  nontrivial := b.special.domain.toNontrivial
+  domain i := (b.band i).domain
+  closedReach W a := geometric_reach b.special (fun _ ↦ trivial) W a
+    ((geometric_closed_iff A T ((barToOC A).onTest (translatedTest W a))).mp
+      ⟨translatedTest W a, rfl⟩ 2 (by decide))
+  closedUnique := geometric_unique b.special
+  self i := (b.band i).self
+  chart i := geometric_reach (b.band i) (fun _ ↦ trivial)
+  unique i := geometric_unique (b.band i)
+  toClosed i := ⟨1, Subgroup.mem_top _, (b.sp i).hom, b.sp_coeff i,
+    (b.sp i).map_pt.trans (point_one (Q := ZOC A) ((barToOC A).onTest b.S)).symm⟩
+  transition {i j} h := ⟨1, Subgroup.mem_top _, (b.res h).hom, b.res_coeff h,
+    (b.res h).map_pt.trans (point_one (Q := ZOC A) (b.U j)).symm⟩
+  compatible _ := (one_mul _).symm
+  objects := geometric_objects b
+  maps := b.neighbourhoods.descend_map 1
+
+end
+
 /-- Paper: Complete IV.1.6.4, pp. 393–394. The same contraction over 𝓞_C. -/
 theorem geometric_germs (A : ClosureData D) (M : IntegralModel c) :
-    ((barToOC A).restrict M).IsEquivalence := by sorry
+    ((barToOC A).restrict M).IsEquivalence := by
+  obtain ⟨T⟩ := towerParameter_nonempty D.w M
+  obtain ⟨b⟩ := GeometricBand.atlas_exists A T
+  exact germs_of_diagrams (geometricDiagrams b)
 
 end Masullo.PartIV.Chapter1.LocalCompletion

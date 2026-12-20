@@ -10,6 +10,7 @@
 :root{
   --done:#4fae6c; --partial:#a8dcb5; --open:#f3d98b; --none:#ffffff;
   --ink:#1c2430; --muted:#5d6878; --line:#d8dde5; --bg:#f6f7f9; --card:#fff;
+  --r-proved:#3f9d5d; --r-lit:#7cc493; --r-model:#8db7df; --r-wait:#cbd97f; --r-own:#f3d98b; --r-mopen:#cfdcec; --r-partly:#f1e3cf; --r-await:#d6c3ee;
   --uses:#2563eb; --usedby:#d9480f; --accent:#1f6f43;
 }
 *{box-sizing:border-box}
@@ -99,6 +100,12 @@ tr.ch{cursor:pointer} tr.ch:hover td{background:#f7faf8}
 .tag.warn{background:#fff1f0;color:#a8071a;border:1px solid #ffccc7}
 .tag.scope{background:#eef3fe;color:#1d4ed8;border:1px solid #c7d7fb}
 .small{font-size:12px;color:var(--muted)}
+table.seven td.n b{font-weight:650} table.seven .p{color:var(--muted);font-size:12px;margin-left:4px}
+table.seven tr.set td{border-top:2px solid var(--line);font-weight:650}
+.heads{display:flex;flex-wrap:wrap;gap:12px 34px;margin-bottom:10px}
+.heads .lbl{font-size:13px;color:var(--muted);max-width:52ch}
+.cap{font-size:12.5px;color:var(--muted);margin:8px 2px 0}
+.tw{overflow-x:auto}
 ul.meth{padding-left:20px} ul.meth li{margin:4px 0}
 code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f3f6;padding:0 4px;border-radius:4px}
 .katex{font-size:1em}
@@ -113,7 +120,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f3f6;pa
   <div class="hero" id="hero"></div>
   <div class="cards" id="cards"></div>
 
-  <h2>Section map <span class="hint">Boxes are sections of the book; green fill is the share of numbered results formalized. Arrows run from a section to the sections whose statements or proofs cite it. Hover to trace, click for details.</span></h2>
+  <h2>Section map <span class="hint">Boxes are sections of the book, filled by their clauses in the seven rows. Arrows run from a section to the sections whose statements or proofs cite it. Hover to trace, click for details.</span></h2>
   <div class="controls">
     <input type="search" id="q" placeholder="Search results (e.g. II.3.7.1.2, Kronecker, crystal)…">
     <label><input type="checkbox" id="showAll" checked> show all arrows</label>
@@ -123,8 +130,8 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f3f6;pa
   </div>
   <div id="mapwrap"><div class="legend" style="padding:4px 14px 6px" id="maplegend"></div><div id="map"></div></div>
 
-  <h2>Progress by chapter <span class="hint">Numbered results only (theorems, propositions, lemmas, corollaries)</span></h2>
-  <table id="chtable"></table>
+  <h2>Progress by chapter <span class="hint">Clauses of the numbered results (theorems, propositions, lemmas, corollaries) in the seven rows</span></h2>
+  <div class="tw"><table id="chtable"></table></div>
 
   <h2>The Lean library</h2>
   <div class="cards" id="leancards"></div>
@@ -152,6 +159,29 @@ const ST = {
   none:   {label:'No Lean counterpart', short:'Not formalized', color:'var(--none)'},
 };
 const ORDER = ['done','partial','open','none'];
+const LG = D.ledger;
+if (LG) Object.assign(ST, {
+  done:   {label:'Every clause proved', short:'Every clause proved', color:'var(--r-proved)'},
+  partial:{label:'Some clauses proved', short:'Some proved', color:'var(--r-lit)'},
+  open:   {label:'Something stated in Lean, no clause proved', short:'Stated, none proved', color:'var(--r-own)'},
+  none:   {label:'Nothing stated in Lean', short:'Nothing stated', color:'var(--none)'},
+});
+const SEV = [
+  ['proved', 'Proved as printed', 'As printed', 'var(--r-proved)'],
+  ['proved_literature', 'Proved given cited theorems', 'Given cited theorems', 'var(--r-lit)'],
+  ['proved_model', 'Proved for a stand-in', 'For a stand-in', 'var(--r-model)'],
+  ['stated_waiting', 'Stated as printed, proof written, waiting on an upstream theorem', 'Proof written, waiting upstream', 'var(--r-wait)'],
+  ['stated_own', 'Stated as printed, own proof missing', 'Own proof missing', 'var(--r-own)'],
+  ['stated_model_open', 'Stated for a stand-in, proof open', 'Stand-in, proof open', 'var(--r-mopen)'],
+  ['partly_or_unstated', 'Partly stated or unstated', 'Partly or unstated', 'var(--r-partly)'],
+  ['awaiting_review', 'Awaiting re-review', 'Awaiting re-review', 'var(--r-await)'],
+];
+const sevShown = (objs) => SEV.filter(([k]) => k !== 'awaiting_review' || objs.some(o => (o[k]||0) > 0));
+function sevenBar(r, total, cls=''){
+  return `<div class="bar ${cls}">` + SEV.map(([k, lab, , col]) => r[k] ? `<span style="width:${100*r[k]/total}%;background:${col}" title="${lab}: ${r[k]}"></span>` : '').join('') + '</div>';
+}
+const sevenText = r => SEV.filter(([k]) => r[k]).map(([k, , sh]) => `${r[k]} ${sh.toLowerCase()}`).join(', ');
+const settledOf = r => (r.proved||0) + (r.proved_literature||0);
 const DST = {'No gap found':['c','gap-free'], 'Open here':['o','open here'], 'Depends on a gap':['d','depends on a gap'], 'Literature assumption':['l','literature assumption'], 'Uses literature assumption':['l','uses literature assumption']};
 const BR = D.git.branch && D.git.branch !== 'HEAD' ? D.git.branch : 'main';
 const gh = (path, l1, l2) => `${D.repo}/blob/${BR}/${path}` + (l1 ? `#L${l1}` + (l2 && l2 !== l1 ? `-L${l2}` : '') : '');
@@ -182,6 +212,26 @@ function stackBar(c, total, cls=''){
 // ------- header & hero -------
 $('#sub').innerHTML = `Manuscript by Alessandro Maria Masullo (revised 13 December 2026) · repository <a href="${D.repo}">${D.repo.replace('https://github.com/','')}</a> · Lean source <a href="${gh('SOURCE_REVISION')}"><code style="background:#24412f;color:#d6efe0">${esc(D.git.source_revision)}</code></a> · generated ${esc(D.generated.replace('T',' '))} · <a href="${gh('paper/Arithmetic-Deformations-Complete.pdf')}">PDF</a> · <a href="${gh('docs/Complete/README.md')}">reader’s guide</a>`;
 const fin = (S.done||0), part = (S.partial||0);
+if (LG) {
+  const B = LG.blocks, W = B.all;
+  const cols = [['all','Whole book'],['main','Parts I to IV'],['appA','Appendix A'],['appB','Appendix B']];
+  const shown = sevShown(cols.map(([b]) => B[b]));
+  const cell = (v, n) => `<td class="n"><b>${fmt(v)}</b><span class="p">${pct(v, n)}%</span></td>`;
+  $('#hero').innerHTML = `
+  <div class="heads">
+    <div><div class="top"><span class="big">${fmt(LG.settled)} / ${fmt(W.clauses)}</span></div>
+      <div class="lbl"><b>clauses settled</b>: proved in Lean as printed (${fmt(W.proved)}) or given cited theorems (${fmt(W.proved_literature)}). Beside it, not added in: <b>${fmt(W.proved_model)}</b> proved for a stand-in of the printed object.</div></div>
+    <div><div class="top"><span class="big" style="color:var(--ink)">${fmt(LG.open_waited_on)}</span></div>
+      <div class="lbl"><b>open Lean theorems that stated clauses wait on</b>; <b>${fmt(W.stated_waiting)}</b> clauses have their own proof written and wait on one of them.</div></div>
+    <div><div class="top"><span class="big" style="color:var(--ink)">${fin} / ${S.results}</span></div>
+      <div class="lbl"><b>numbered results with every clause proved</b>; ${part} have some clauses proved.</div></div>
+  </div>
+  <div class="tw"><table class="seven"><tr><th></th>${cols.map(([b, l]) => `<th class="n">${l}<div class="small" style="font-weight:400">${fmt(B[b].clauses)} clauses</div>${sevenBar(B[b], B[b].clauses)}</th>`).join('')}</tr>
+  ${shown.map(([k, lab, , col]) => `<tr><td><span class="sw" style="background:${col}"></span>${lab}</td>${cols.map(([b]) => cell(B[b][k], B[b].clauses)).join('')}</tr>`).join('')}
+  <tr class="set"><td>Settled: proved as printed or given cited theorems</td>${cols.map(([b]) => cell(settledOf(B[b]), B[b].clauses)).join('')}</tr></table></div>
+  <div class="cap"><b>Appendix A</b> is the author’s first solution to the problem Part I solves, kept beside the new one. The main text cites eight of its results and otherwise does not depend on it.</div>
+  <div class="note" style="margin-bottom:0">Each theorem, proposition, lemma and corollary is split into the separate claims its printed statement makes, and each claim was read against the Lean that states it (graded at <code>${esc(LG.graded_commit)}</code>, ${esc(LG.graded_date)}; proof state at the released source). A row says how much of the print the Lean covers, not whether the print is right. A proof written and waiting upstream is never counted as proved. Only the <b>${S.audited}</b> comparator statements <span class="star">★</span> have a kernel and axiom audit.</div>`;
+} else {
 $('#hero').innerHTML = `
   <div class="top"><span class="big">${fin} / ${S.results}</span>
   <span>numbered results formalized with no gaps found, plus <b>${part}</b> partially formalized and <b>${S.open||0}</b> stated in Lean with incomplete proofs.
@@ -190,8 +240,12 @@ $('#hero').innerHTML = `
   <div class="legend">${ORDER.map(k=>`<span><span class="sw" style="background:${ST[k].color}"></span>${ST[k].label} <b>${S[k]||0}</b> (${pct(S[k]||0,S.results)}%)</span>`).join('')}</div>
   <div class="note" style="margin-bottom:0">“Formalized” is measured on the Lean statements, most of which were written against the <i>earlier papers</i> (ADI–ADIV, GB) and later mapped onto the book.
   A gap-free proof may cover only part of the printed result, so read the <span class="tag scope">scope</span> notes. Only the <b>${S.audited}</b> comparator statements <span class="star">★</span> have a kernel and axiom audit, and those cover a precise slice of each result too.</div>`;
+}
 
-$('#maplegend').innerHTML = ORDER.map(k=>`<span><span class="sw" style="background:${ST[k].color}"></span>${ST[k].short}</span>`).join('') +
+$('#maplegend').innerHTML = LG
+  ? SEV.filter(([k]) => k !== 'awaiting_review').map(([k, lab, sh, col]) => `<span title="${lab}"><span class="sw" style="background:${col}"></span>${sh}</span>`).join('') +
+    `<span>Box label <b>s/n</b>: s settled out of n clauses</span><span><span class="star">★</span> audited comparator statement</span><span>dashed: no numbered results</span>`
+  : ORDER.map(k=>`<span><span class="sw" style="background:${ST[k].color}"></span>${ST[k].short}</span>`).join('') +
   `<span>Box label <b>a+b/n</b>: a formalized and b partial out of n numbered results</span><span><span class="star">★</span> audited comparator statement</span><span>dashed: no numbered results</span>`;
 const L = D.lean, LT = L.totals, K = L.kinds, DS = D.decl_status;
 $('#cards').innerHTML = [
@@ -235,13 +289,25 @@ D.sections.forEach(s => {
   const p = pos[s.id]; if (!p) return;
   const n = s.n_results;
   let fill = '#fff';
-  if (n) {
-    const a = 100*s.done/n, b = a + 100*s.partial/n, c = b + 100*s.open/n;
-    fill = `linear-gradient(to right, var(--done) 0 ${a}%, var(--partial) ${a}% ${b}%, var(--open) ${b}% ${c}%, #fff ${c}% 100%)`;
-  }
   const stars = s.audited ? `<span class="star" title="${s.audited} audited comparator statement(s)">${'★'.repeat(s.audited)}</span> ` : '';
-  const cnt = n ? `${stars}${s.done}${s.partial?'+'+s.partial:''}/${n}` : (s.n_items ? `${s.n_items} items` : '');
-  const tip = n ? `${s.id} ${s.title}\n${n} numbered results: ${s.done} formalized, ${s.partial} partial, ${s.open} stated only, ${s.none} not formalized` : `${s.id} ${s.title}\nNo numbered results`;
+  let cnt, tip;
+  if (LG) {
+    const nc = s.n_clauses;
+    if (nc) {
+      const stops = []; let at = 0;
+      SEV.forEach(([k, , , col]) => { const v = s.rows[k]; if (!v) return; const to = at + 100*v/nc; stops.push(`${col} ${at}% ${to}%`); at = to; });
+      fill = `linear-gradient(to right, ${stops.join(', ')})`;
+    }
+    cnt = nc ? `${stars}${settledOf(s.rows)}/${nc}` : (s.n_items ? `${s.n_items} items` : '');
+    tip = n ? `${s.id} ${s.title}\n${nc} clauses of ${n} numbered results: ${sevenText(s.rows)}\n${s.done} results with every clause proved` : `${s.id} ${s.title}\nNo numbered results`;
+  } else {
+    if (n) {
+      const a = 100*s.done/n, b = a + 100*s.partial/n, c = b + 100*s.open/n;
+      fill = `linear-gradient(to right, var(--done) 0 ${a}%, var(--partial) ${a}% ${b}%, var(--open) ${b}% ${c}%, #fff ${c}% 100%)`;
+    }
+    cnt = n ? `${stars}${s.done}${s.partial?'+'+s.partial:''}/${n}` : (s.n_items ? `${s.n_items} items` : '');
+    tip = n ? `${s.id} ${s.title}\n${n} numbered results: ${s.done} formalized, ${s.partial} partial, ${s.open} stated only, ${s.none} not formalized` : `${s.id} ${s.title}\nNo numbered results`;
+  }
   html += `<div class="box ${n||s.n_items?'':'empty'}" data-sec="${s.id}" title="${esc(tip)}" style="left:${p.x}px;top:${p.y}px;width:${BOXW}px;height:${BOXH}px">
     <div class="fill" style="background:${fill}"></div>
     <div class="in"><div class="row1"><span class="id">${s.id}</span><span class="cnt">${cnt}</span></div><div class="t">${tex(s.title)}</div></div></div>`;
@@ -310,7 +376,7 @@ drawEdges();
 
 // ------- drawer -------
 function itemRow(i){
-  const st = i.result ? i.status : (i.n_decls ? i.status : null);
+  const st = i.result ? i.status : (i.n_decls && i.status ? i.status : null);
   const dot = st ? `<span class="dot" style="background:${ST[st].color}" title="${ST[st].label}"></span>` : `<span class="dot" style="background:#f4f5f7;border-style:dashed" title="not a numbered result"></span>`;
   const tags = (i.audited ? `<span class="tag aud" title="${esc(i.audited)}">★ audited</span>` : '') +
                (i.claim_open ? `<span class="tag warn" title="${esc(i.claim_open)}">main claim open</span>` : '') +
@@ -318,7 +384,8 @@ function itemRow(i){
   const meta = [];
   if (i.page) meta.push(`p. ${i.page}`);
   if (i.earlier.length) meta.push('earlier: ' + i.earlier.map(esc).join(', '));
-  if (i.n_decls) meta.push(`Lean: ${i.n_clear}/${i.n_decls} declarations gap-free`);
+  if (LG && i.result) { const nc = Object.values(i.rows).reduce((a,b)=>a+b,0); meta.push(nc ? `${nc} clauses: ${sevenText(i.rows)}` : 'no clauses graded'); }
+  if (i.n_decls) meta.push(`Lean: ${i.n_clear}/${i.n_decls} citing declarations gap-free`);
   let det = '';
   if (i.audited) det += `<div class="blk"><span class="lab">Comparator target</span> <code>${esc(i.audited)}</code> in <a href="${gh('Main.lean')}">Main.lean</a> (statement in <a href="${gh('Statements.lean')}">Statements.lean</a>)</div>`;
   if (i.claim_open) det += `<div class="blk"><span class="lab">Why partial:</span> ${esc(i.claim_open)}</div>`;
@@ -328,8 +395,9 @@ function itemRow(i){
   if (i.tex) det += `<div class="blk"><a href="${gh('paper/Arithmetic-Deformations-Complete.tex', i.tex[0], i.tex[1])}">TeX source</a> · <a href="${gh('docs/Complete/'+i.chapter+'.md')}">chapter guide</a></div>`;
   if (i.decls.length) det += `<div class="blk"><span class="lab">Linked Lean declarations (${i.decls.length})</span><div class="decls">` +
      i.decls.map(d => { const s = DST[d[3]] || ['o', d[3]]; return `<div><a href="${gh(D.files[d[1]], d[2])}" title="via ${esc(d[4].join(', '))}">${esc(d[0])}</a><span class="st st-${s[0]}">${s[1]}</span></div>`; }).join('') + `</div></div>`;
+  const cbar = LG && i.result && Object.keys(i.rows).length ? `<div style="margin:3px 0 0 19px;max-width:260px">${sevenBar(i.rows, Object.values(i.rows).reduce((a,b)=>a+b,0), '')}</div>` : '';
   return `<div class="item ${i.result?'':'nr'}" id="it-${esc(i.number||'')}"><div class="ih">${dot}<span class="num">${esc(i.number||'—')}</span><span class="kind">${esc(i.kind)}</span><span>${tex(i.title)} ${tags}</span></div>
-    <div class="meta">${meta.join(' · ')}</div>${det ? `<div class="det">${det}</div>` : ''}</div>`;
+    <div class="meta">${meta.join(' · ')}</div>${cbar}${det ? `<div class="det">${det}</div>` : ''}</div>`;
 }
 function wireDrawer(){
   document.querySelectorAll('#db .ih').forEach(h => h.addEventListener('click', () => h.parentElement.classList.toggle('x')));
@@ -344,7 +412,9 @@ function openSection(id, scrollTo){
   const uses = (usesOf[id]||[]).sort((x,y)=>y[1]-x[1]), by = (usedBy[id]||[]).sort((x,y)=>y[1]-x[1]);
   $('#dh').innerHTML = `<button class="close">close ✕</button><h3>${id} · ${tex(s.title)}</h3>
     <div class="small">${PARTS[id.split('.')[0]]} · chapter ${s.chapter} · ${tex(chTitle[s.chapter]||'')}</div>
-    ${s.n_results ? `<div style="margin:8px 0 4px">${stackBar(s, s.n_results)}</div><div class="small">${s.n_results} numbered results: <b>${s.done}</b> formalized · <b>${s.partial}</b> partial · <b>${s.open}</b> stated only · <b>${s.none}</b> not formalized · ${s.n_items} items in all</div>` : `<div class="small">No numbered results in this section.</div>`}
+    ${!s.n_results ? `<div class="small">No numbered results in this section.</div>` : LG
+      ? `<div style="margin:8px 0 4px">${sevenBar(s.rows, s.n_clauses || 1)}</div><div class="small">${s.n_clauses} clauses of ${s.n_results} numbered results: ${sevenText(s.rows)} · <b>${s.done}</b> results with every clause proved · ${s.n_items} items in all</div>`
+      : `<div style="margin:8px 0 4px">${stackBar(s, s.n_results)}</div><div class="small">${s.n_results} numbered results: <b>${s.done}</b> formalized · <b>${s.partial}</b> partial · <b>${s.open}</b> stated only · <b>${s.none}</b> not formalized · ${s.n_items} items in all</div>`}
     ${uses.length ? `<div class="chips"><span class="small">uses:</span>${uses.map(([a,w]) => `<span class="chip u" data-sec="${a}" title="${w} citation(s)">${a}</span>`).join('')}</div>` : ''}
     ${by.length ? `<div class="chips"><span class="small">used by:</span>${by.map(([b,w]) => `<span class="chip b" data-sec="${b}" title="${w} citation(s)">${b}</span>`).join('')}</div>` : ''}
     <div class="small"><a href="${gh('paper/Arithmetic-Deformations-Complete.tex', s.tex_line)}">TeX</a> · click an item for its Lean declarations</div>`;
@@ -373,7 +443,33 @@ $('#q').addEventListener('input', () => {
 });
 
 // ------- chapter table -------
-let t = `<tr><th>Chapter</th><th class="n">Pages</th><th class="n">Results</th><th style="width:34%">Progress</th><th class="n">Formalized</th><th class="n">Partial</th><th class="n">Stated only</th><th class="n">Not formalized</th><th class="n">Lean decls</th></tr>`;
+let t = '';
+if (LG) {
+  const zero = () => Object.fromEntries(SEV.map(([k]) => [k, 0]));
+  const chAgg = {}, partAgg = {};
+  D.chapters.forEach(c => {
+    const secs = D.sections.filter(s => s.chapter === c.id);
+    const a = {r: zero(), nc: 0, n: 0, done: 0};
+    secs.forEach(s => { SEV.forEach(([k]) => a.r[k] += s.rows[k]); a.nc += s.n_clauses; a.n += s.n_results; a.done += s.done; });
+    chAgg[c.id] = a;
+    const pk = PARTS[c.part] === 'Appendices' ? 'Appendix ' + c.id : PARTS[c.part];
+    const p = partAgg[pk] ||= {r: zero(), nc: 0, n: 0, done: 0};
+    SEV.forEach(([k]) => p.r[k] += a.r[k]); p.nc += a.nc; p.n += a.n; p.done += a.done;
+  });
+  const shown = sevShown(Object.values(chAgg).map(a => a.r));
+  const cells = (a, bold) => `<td style="min-width:120px">${a.nc ? sevenBar(a.r, a.nc) : ''}</td><td class="n">${bold?'<b>':''}${fmt(a.nc)}${bold?'</b>':''}</td>` +
+    shown.map(([k]) => `<td class="n">${bold?'<b>':''}${fmt(a.r[k])}${bold?'</b>':''}</td>`).join('') + `<td class="n">${a.done} / ${a.n}</td>`;
+  t = `<tr><th>Chapter</th><th></th><th class="n">Clauses</th>${shown.map(([, lab, sh]) => `<th class="n" title="${lab}">${sh}</th>`).join('')}<th class="n">Results, every clause proved</th></tr>`;
+  let lastPart = null;
+  D.chapters.forEach(c => {
+    const pk = PARTS[c.part] === 'Appendices' ? 'Appendix ' + c.id : PARTS[c.part];
+    if (pk !== lastPart) { lastPart = pk; t += `<tr class="part"><td>${esc(pk)}</td>${cells(partAgg[pk], true)}</tr>`; }
+    if (pk.startsWith('Appendix')) return;
+    const secs = D.sections.filter(s => s.chapter === c.id);
+    t += `<tr class="ch" data-first="${secs.find(s=>s.n_results)?.id || secs[0]?.id}"><td><b>${c.id}</b> · ${tex(c.title)}</td>${cells(chAgg[c.id], false)}</tr>`;
+  });
+} else {
+t = `<tr><th>Chapter</th><th class="n">Pages</th><th class="n">Results</th><th style="width:34%">Progress</th><th class="n">Formalized</th><th class="n">Partial</th><th class="n">Stated only</th><th class="n">Not formalized</th><th class="n">Lean decls</th></tr>`;
 let lastPart = null;
 const tot = {done:0,partial:0,open:0,none:0,n:0,d:0};
 D.chapters.forEach(c => {
@@ -388,6 +484,7 @@ D.chapters.forEach(c => {
     <td>${agg.n ? stackBar(agg, agg.n) : ''}</td><td class="n">${agg.done}</td><td class="n">${agg.partial}</td><td class="n">${agg.open}</td><td class="n">${agg.none}</td><td class="n">${fmt(agg.d)}</td></tr>`;
 });
 t += `<tr class="part"><td>Total</td><td></td><td class="n">${tot.n}</td><td>${stackBar(tot, tot.n)}</td><td class="n">${tot.done}</td><td class="n">${tot.partial}</td><td class="n">${tot.open}</td><td class="n">${tot.none}</td><td class="n"></td></tr>`;
+}
 $('#chtable').innerHTML = t;
 document.querySelectorAll('tr.ch').forEach(r => r.addEventListener('click', () => { openSection(r.dataset.first); document.querySelector(`.box[data-sec="${r.dataset.first}"]`)?.scrollIntoView({block:'center', behavior:'smooth'}); }));
 
@@ -411,8 +508,10 @@ const ov = Object.entries(D.overrides).map(([k,v]) => `<li><b>${k}</b> — ${esc
 $('#method').innerHTML = `<ul class="meth">
 <li><b>Book items.</b> The ${S.items} items and ${S.results} numbered results (theorems, propositions, lemmas, corollaries) come from the reader’s guide <a href="${gh('docs/Complete/README.md')}">docs/Complete</a> and <a href="${gh('docs/Concordance/complete.tsv')}">complete.tsv</a>. The builder recomputes the numbering from the TeX source and gets ${D.tex_check.n_mismatch} mismatches against the guide.</li>
 <li><b>Lean declarations linked to a result.</b> These are the declarations that cite the result’s book number directly, the declarations that cite the matching earlier-paper result (ADI–ADIV, GB) in the concordance, and the main statements listed in <a href="${gh('docs/Complete/PRIORITIES.md')}">PRIORITIES.md</a>.</li>
-<li><b>Gap status</b> comes from the dependency scan recorded in the guides at source revision <code>${esc(D.git.source_revision)}</code>. ${D.git.hash_bad === 0 ? `All ${fmt(D.git.hash_ok)} source files still match <code>LEAN_SOURCE_SHA256</code>, so the scan describes the current code.` : `<b>${D.git.hash_bad} files have changed since the scan</b> (${D.git.hash_ok} unchanged), so the statuses may be stale.`} A <code>sorry</code> or a cited literature assumption counts as a gap.</li>
-<li><b>Status of a result.</b> <i>Formalized</i>: at least one linked declaration, and every linked declaration is gap-free. <i>Partial</i>: some linked declarations are gap-free and some are not. <i>Stated only</i>: linked declarations exist but none is gap-free. <i>Not formalized</i>: no linked declaration. The guides say the main assertion of these results is still open even though their cited declarations are gap-free, so they are capped at <i>partial</i>:<ul>${ov}</ul></li>
+<li><b>Gap status of the citing declarations</b> (listed in each result's details) comes from the dependency scan recorded in the guides at source revision <code>${esc(D.git.source_revision)}</code>. ${D.git.hash_bad === 0 ? `All ${fmt(D.git.hash_ok)} source files still match <code>LEAN_SOURCE_SHA256</code>, so the scan describes the current code.` : `<b>${D.git.hash_bad} files have changed since the scan</b> (${D.git.hash_ok} unchanged), so the statuses may be stale.`} A <code>sorry</code> or a cited literature assumption counts as a gap.</li>
+${LG ? `<li><b>Clauses.</b> Each numbered result is split into the separate claims its printed statement makes (${fmt(LG.clauses)} in all). A reviewer read the print and the Lean side by side and recorded, for each clause, which declarations state it and whether they state it as printed, for a stand-in of the printed object, or only in part. The clause's row is then computed from those links and the proof state of the released source, never typed in.</li>
+<li><b>The seven rows.</b> <i>Proved as printed</i>: a declaration states the clause as printed and nothing open lies beneath it. <i>Proved given cited theorems</i>: the same, resting on theorems from the literature declared as such. <i>Proved for a stand-in</i>: proved for a model of the printed object. A clause stated as printed with its proof open is <i>proof written, waiting on an upstream theorem</i> when its own proof is written and rests on an open theorem elsewhere, and otherwise <i>own proof missing</i>. <i>Stated for a stand-in, proof open</i>. <i>Partly stated or unstated</i>. <i>Settled</i> is the first two rows. A proof written and waiting upstream is never counted as proved.</li>
+<li><b>Status of a result.</b> <i>Every clause proved</i>, <i>some clauses proved</i>, <i>something stated, no clause proved</i>, or <i>nothing stated</i>, from its clauses.</li>` : `<li><b>Status of a result.</b> <i>Formalized</i>: at least one linked declaration, and every linked declaration is gap-free. <i>Partial</i>: some linked declarations are gap-free and some are not. <i>Stated only</i>: linked declarations exist but none is gap-free. <i>Not formalized</i>: no linked declaration. The guides say the main assertion of these results is still open even though their cited declarations are gap-free, so they are capped at <i>partial</i>:<ul>${ov}</ul></li>`}
 <li><b>Audited ★.</b> The four comparator targets in <a href="${gh('Statements.lean')}">Statements.lean</a> / <a href="${gh('Main.lean')}">Main.lean</a> are checked by <code>scripts/check-targets.py</code>, which allows only the standard axioms. Nothing else has had a kernel audit.</li>
 <li><b>Arrows.</b> There is an arrow from section X to section Y when a statement or proof in Y uses <code>\\ref</code>/<code>\\eqref</code> on a label defined in X. Text outside theorem-like environments and proofs is ignored. That gives ${D.edges.length} arrows from ${fmt(D.tex_check.n_refs)} references. A citation is evidence of a dependency, not a proof of one.</li>
 <li><b>Lean statistics</b> come from a static scan of the source with no build. Comments and strings are stripped before counting. <code>lemma</code> is counted as <code>theorem</code>, and the placeholders in <code>Challenge.lean</code> are excluded.</li>

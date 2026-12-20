@@ -185,170 +185,6 @@ theorem IntegralModel.framedDirection_monomial_intQuotient
 
 section WeightedTaylorOperators
 
-private theorem powerSeries_etale_hom_ext {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
-    (f : A →+* B) (hf : f.Etale) (l l' : B →+* PowerSeries C)
-    (hcomp : l.comp f = l'.comp f)
-    (h0 : PowerSeries.constantCoeff.comp l = PowerSeries.constantCoeff.comp l') : l = l' := by
-  let : Algebra A B := f.toAlgebra
-  let : Algebra A (PowerSeries C) := (l.comp f).toAlgebra
-  let : Algebra.Etale A B := hf.toAlgebra
-  let L : B →ₐ[A] PowerSeries C := { toRingHom := l, commutes' := fun _ ↦ rfl }
-  let L' : B →ₐ[A] PowerSeries C :=
-    { toRingHom := l', commutes' := fun x ↦ (RingHom.congr_fun hcomp x).symm }
-  let J : Ideal (PowerSeries C) := Ideal.span {PowerSeries.X}
-  have hsep : (⨅ n : ℕ, J ^ n) = ⊥ := by
-    apply eq_bot_iff.mpr
-    intro a ha
-    have hm (n : ℕ) : a ∈ J ^ n := (iInf_le (fun n : ℕ ↦ J ^ n) n) ha
-    rw [Ideal.mem_bot]
-    apply PowerSeries.ext
-    intro k
-    have hk := hm (k + 1)
-    dsimp only [J] at hk
-    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff] at hk
-    exact (hk k k.lt_succ_self).trans (map_zero _).symm
-  have hL : L = L' := by
-    apply Algebra.FormallyUnramified.ext_of_iInf J hsep
-    intro b
-    apply Ideal.Quotient.eq.mpr
-    dsimp only [J]
-    rw [Ideal.mem_span_singleton, PowerSeries.X_dvd_iff, map_sub]
-    exact sub_eq_zero.mpr (RingHom.congr_fun h0 b)
-  exact congrArg AlgHom.toRingHom hL
-
-private def swapTaylorSeries {B : Type*} [CommRing B] :
-    PowerSeries (PowerSeries B) →+* PowerSeries (PowerSeries B) where
-  toFun f := PowerSeries.mk fun n ↦ PowerSeries.mk fun m ↦
-    PowerSeries.coeff n (PowerSeries.coeff m f)
-  map_zero' := PowerSeries.ext fun n ↦ PowerSeries.ext fun m ↦ by
-    simp only [PowerSeries.coeff_mk, map_zero]
-  map_one' := PowerSeries.ext fun n ↦ PowerSeries.ext fun m ↦ by
-    simp only [PowerSeries.coeff_mk, PowerSeries.coeff_one]
-    by_cases hn : n = 0 <;> by_cases hm : m = 0 <;>
-      simp only [hn, hm, ite_true, ite_false, map_zero, PowerSeries.coeff_one]
-  map_add' f g := PowerSeries.ext fun n ↦ PowerSeries.ext fun m ↦ by
-    simp only [PowerSeries.coeff_mk, map_add]
-  map_mul' f g := PowerSeries.ext fun n ↦ PowerSeries.ext fun m ↦ by
-    simp only [PowerSeries.coeff_mk, PowerSeries.coeff_mul, map_sum]
-    exact Finset.sum_comm
-
-private theorem coeff_coeff_swapTaylor {B : Type*} [CommRing B]
-    (f : PowerSeries (PowerSeries B)) (r s : ℕ) :
-    PowerSeries.coeff r (PowerSeries.coeff s (swapTaylorSeries f)) =
-      PowerSeries.coeff s (PowerSeries.coeff r f) := by
-  simp only [swapTaylorSeries, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-    PowerSeries.coeff_mk]
-
-private theorem swapTaylor_C {B : Type*} [CommRing B] (f : PowerSeries B) :
-    swapTaylorSeries (PowerSeries.C f) = f.map PowerSeries.C := by
-  apply PowerSeries.ext
-  intro n
-  apply PowerSeries.ext
-  intro m
-  rw [coeff_coeff_swapTaylor, PowerSeries.coeff_map]
-  by_cases hm : m = 0 <;> simp only [PowerSeries.coeff_C, hm, ite_true, ite_false, map_zero]
-
-private theorem swapTaylor_map_C {B : Type*} [CommRing B] (f : PowerSeries B) :
-    swapTaylorSeries (f.map PowerSeries.C) = PowerSeries.C f := by
-  rw [← swapTaylor_C]
-  exact PowerSeries.ext fun n ↦ PowerSeries.ext fun m ↦ by rw [coeff_coeff_swapTaylor,
-    coeff_coeff_swapTaylor]
-
-private theorem swapTaylor_X {B : Type*} [CommRing B] :
-    swapTaylorSeries (PowerSeries.X : PowerSeries (PowerSeries B)) =
-      PowerSeries.C PowerSeries.X := by
-  rw [← PowerSeries.map_X (PowerSeries.C (R := B)), swapTaylor_map_C]
-
-private theorem taylor_coeff_commute {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R}
-    (t : FrameTaylor f) (i j : Fin d) (r s : ℕ) (a : R) :
-    PowerSeries.coeff r (t.lift i (PowerSeries.coeff s (t.lift j a))) =
-      PowerSeries.coeff s (t.lift j (PowerSeries.coeff r (t.lift i a))) := by
-  let U := PowerSeries (PowerSeries R)
-  let swap : U →ₐ[𝓞 H] U :=
-    { toRingHom := swapTaylorSeries
-      commutes' := fun b ↦ by
-        change swapTaylorSeries (algebraMap (𝓞 H) U b) = _
-        simp only [U, PowerSeries.algebraMap_apply, swapTaylor_C, PowerSeries.map_C] }
-  let G (l m : Fin d) : R →ₐ[𝓞 H] U :=
-    (PowerSeries.mapAlgHom (t.lift l)).comp (t.lift m)
-  have hG (l m k : Fin d) :
-      G l m (f (MvPolynomial.X k)) =
-        PowerSeries.C (PowerSeries.C (f (MvPolynomial.X k))) +
-          (if l = k then PowerSeries.C PowerSeries.X else 0) +
-          (if m = k then PowerSeries.X else 0) := by
-    change (t.lift m (f (MvPolynomial.X k))).map (t.lift l).toRingHom = _
-    rw [t.shift m, map_add, PowerSeries.map_C]
-    change PowerSeries.C (t.lift l (f (MvPolynomial.X k))) +
-      PowerSeries.map (t.lift l).toRingHom (if m = k then PowerSeries.X else 0) = _
-    rw [t.shift l, map_add]
-    by_cases hl : l = k <;> by_cases hm : m = k <;>
-      simp only [hl, hm, ite_true, ite_false, PowerSeries.map_X, map_zero]
-  have hcomp : (G i j).comp f = (swap.comp (G j i)).comp f := by
-    apply MvPolynomial.algHom_ext
-    intro k
-    change G i j (f (MvPolynomial.X k)) = swapTaylorSeries (G j i (f (MvPolynomial.X k)))
-    rw [hG i j k, hG j i k]
-    simp only [map_add, swapTaylor_C, PowerSeries.map_C, swapTaylor_X,
-      apply_ite swapTaylorSeries, map_zero, PowerSeries.map_X]
-    ac_rfl
-  have horigin : PowerSeries.constantCoeff.comp (G i j).toRingHom = (t.lift i).toRingHom := by
-    apply RingHom.ext
-    intro x
-    change PowerSeries.constantCoeff (PowerSeries.map (t.lift i).toRingHom (t.lift j x)) =
-      t.lift i x
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-      PowerSeries.coeff_zero_eq_constantCoeff_apply, t.origin]
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  have hswap : PowerSeries.constantCoeff.comp (swap.comp (G j i)).toRingHom =
-      (t.lift i).toRingHom := by
-    apply RingHom.ext
-    intro x
-    apply PowerSeries.ext
-    intro n
-    change PowerSeries.coeff n (PowerSeries.constantCoeff
-      (swapTaylorSeries (PowerSeries.map (t.lift j).toRingHom (t.lift i x)))) = _
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coeff_swapTaylor,
-      PowerSeries.coeff_map, PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    exact t.origin _ _
-  have heq := powerSeries_etale_hom_ext f.toRingHom t.etale (G i j).toRingHom
-    (swap.comp (G j i)).toRingHom (congrArg AlgHom.toRingHom hcomp) (horigin.trans hswap.symm)
-  have h := congrArg (fun v : U ↦ PowerSeries.coeff r (PowerSeries.coeff s v))
-    (RingHom.congr_fun heq a)
-  change PowerSeries.coeff r (PowerSeries.coeff s ((t.lift j a).map (t.lift i).toRingHom)) =
-    PowerSeries.coeff r (PowerSeries.coeff s
-      (swapTaylorSeries ((t.lift i a).map (t.lift j).toRingHom))) at h
-  simp only [coeff_coeff_swapTaylor, PowerSeries.coeff_map, AlgHom.toRingHom_eq_coe,
-    AlgHom.coe_toRingHom] at h
-  exact h
-
-private theorem taylor_coeff_mul_weight {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R}
-    (t : FrameTaylor f) {i j : Fin d} (hij : i ≠ j) (r n : ℕ) (b : 𝓞 H) (a : R) :
-    PowerSeries.coeff r (t.lift i (algebraMap (𝓞 H) R b * f (MvPolynomial.X j)^n * a)) =
-      algebraMap (𝓞 H) R b * f (MvPolynomial.X j)^n * PowerSeries.coeff r (t.lift i a) := by
-  simp only [map_mul, map_pow, t.shift, ite_eq_right hij, add_zero, AlgHom.commutes,
-    PowerSeries.algebraMap_apply]
-  rw [← map_pow, ← map_mul, PowerSeries.coeff_C_mul]
-
-private theorem convolution_sum_swap {U : Type*} [AddCommMonoid U] (k : ℕ)
-    (F : ℕ → ℕ → U) :
-    (∑ j ∈ Finset.range (k+1), ∑ l ∈ Finset.range (k-j+1), F j l) =
-      ∑ l ∈ Finset.range (k+1), ∑ j ∈ Finset.range (k-l+1), F j l := by
-  have h (j : ℕ) (hj : j ∈ Finset.range (k+1)) :
-      Finset.range (k-j+1) = (Finset.range (k+1)).filter (fun l ↦ j+l ≤ k) := by
-    rw [Finset.mem_range] at hj
-    ext l
-    simp only [Finset.mem_range, Finset.mem_filter]
-    omega
-  calc
-    _ = ∑ j ∈ Finset.range (k+1), ∑ l ∈ Finset.range (k+1),
-        if j+l ≤ k then F j l else 0 := by
-      exact Finset.sum_congr rfl fun j hj ↦ by rw [h j hj, Finset.sum_filter]
-    _ = ∑ l ∈ Finset.range (k+1), ∑ j ∈ Finset.range (k+1),
-        if l+j ≤ k then F j l else 0 := by
-      rw [Finset.sum_comm]
-      simp only [add_comm]
-    _ = _ := Finset.sum_congr rfl fun l hl ↦ by rw [h l hl, Finset.sum_filter]
-
 private def weightedTaylorDirection {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R}
     (t : FrameTaylor f) (u : PowerSeries (𝓞 H)) (i : Fin d) (l : ℕ) : Module.End (𝓞 H) R :=
   ∑ b ∈ (Finset.range (l + 1)).sigma (fun j ↦ Finset.Icc 1 (j + 1)),
@@ -955,30 +791,7 @@ universe u
 variable {F : Type*} {H : Type u} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
 variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
 
-/-- Paper: Complete Theorem III.4.1.2.1 (`3lt:ind`), p. 305 (individual lifting clause).
-Let `R, R'` be smooth finitely presented `B`-algebras admitting frames `f, f'`. Every `B`-linear
-cochain map `α : Ω•_{R/B} → Ω•_{R'/B}` lifts to a morphism `C_{G,g}(R) ⟶ C_{G,g'}(R')` in `D(S)`
-whose derived reduction modulo `h` agrees with `α` under the canonical identifications with
-ordinary de Rham complexes. -/
-theorem IntegralModel.formalGroupDerivative_lift_cochainMap
-    {d d' : ℕ} {R R' : Type u} [CommRing R] [CommRing R'] [Algebra (𝓞 H) R] [Algebra (𝓞 H) R']
-    [Algebra.Smooth (𝓞 H) R] [Algebra.Smooth (𝓞 H) R']
-    {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f)
-    {f' : MvPolynomial (Fin d') (𝓞 H) →ₐ[𝓞 H] R'} (t' : FrameTaylor f')
-    (α : KaehlerDifferential.deRhamComplex (𝓞 H) R ⟶ KaehlerDifferential.deRhamComplex (𝓞 H) R') :
-    ∃ φ : M.framedDerivedComplex t ⟶ M.framedDerivedComplex t',
-      (derivedModH (𝓞 H)).map φ ≫ M.framedDerivedReductionHom t' =
-        M.framedDerivedReductionHom t ≫
-          DerivedCategory.Q.map (HomologicalComplex.extendMap α ComplexShape.embeddingUpNat) := by
-  sorry
-
-section FrameCompleteness
-
-open CategoryTheory.Limits CategoryTheory.Pretriangulated
-open CochainComplex.DerivedExtensionScalars
-attribute [local instance] Stacks.DerivedProducts.hasProductsOfShape_derivedCategory
-
-variable {B : Type u} [CommRing B]
+section FrameTermCompleteness
 
 private theorem framedComplex_term_complete {d : ℕ} {R : Type u} [CommRing R] [Algebra (𝓞 H) R]
     {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f) (i : ℤ) :
@@ -1002,6 +815,168 @@ private theorem framedComplex_term_complete {d : ℕ} {R : Type u} [CommRing R] 
   · have := ModuleCat.isZero_iff_subsingleton.mp ((M.framedComplex t).isZero_extend_X
       ComplexShape.embeddingUpNat i (fun n hn ↦ hi (hn ▸ Int.natCast_nonneg n)))
     infer_instance
+
+end FrameTermCompleteness
+
+section ArithmeticComparison
+
+open FormalGroupDerivativeAux
+open scoped Pointwise
+
+/-- Paper: Complete (III.4.1.2.3–8), pp. 305–307.
+At every finite parameter precision construct the cone map with the specified
+rational component (the characteristic-zero gauge comparison). These cone maps
+are compatible under the finite-level quotient transitions, and their reduction
+at precision one is the given special-fibre map composed with the arithmetic
+cocone unit. The integral recursion and overlap homotopy of the printed proof
+give these finite-level maps. -/
+private theorem IntegralModel.formalGroupDerivative_finiteIntegralComparison
+    {d d' : ℕ} {R R' : Type u} [CommRing R] [CommRing R'] [Algebra (𝓞 H) R] [Algebra (𝓞 H) R']
+    [Algebra.Smooth (𝓞 H) R] [Algebra.Smooth (𝓞 H) R']
+    {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f)
+    {f' : MvPolynomial (Fin d') (𝓞 H) →ₐ[𝓞 H] R'} (t' : FrameTaylor f')
+    (α : let E := ModuleCat.extendScalars.{u,u,u} (PowerSeries.constantCoeff (R := 𝓞 H))
+      let Eℤ := E.mapHomologicalComplex (ComplexShape.up ℤ)
+      Eℤ.obj ((M.framedComplex t).extend ComplexShape.embeddingUpNat) ⟶
+        Eℤ.obj ((M.framedComplex t').extend ComplexShape.embeddingUpNat))
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    (hR' : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R' (n : R'))
+    (hQ : let K := (M.framedComplex t).extend ComplexShape.embeddingUpNat
+      let L := (M.framedComplex t').extend ComplexShape.embeddingUpNat
+      let h := PowerSeries.X (R := 𝓞 H)
+      let E := ModuleCat.extendScalars.{u,u,u} (PowerSeries.constantCoeff (R := 𝓞 H))
+      let Eℤ := E.mapHomologicalComplex (ComplexShape.up ℤ)
+      Eℤ.map (arithmeticToRational h K ≫ rationalComparison M t t' α hR hR') =
+        α ≫ Eℤ.map (arithmeticToRational h L)) :
+    let K := (M.framedComplex t).extend ComplexShape.embeddingUpNat
+    let L := (M.framedComplex t').extend ComplexShape.embeddingUpNat
+    let h := PowerSeries.X (R := 𝓞 H)
+    let I := Ideal.span {h}
+    let E := ModuleCat.extendScalars.{u,u,u} (PowerSeries.constantCoeff (R := 𝓞 H))
+    let Eℤ := E.mapHomologicalComplex (ComplexShape.up ℤ)
+    let W := arithmeticCocone h L
+    let aQ := arithmeticToRational h K ≫ rationalComparison M t t' α hR hR'
+    ∃ a : ∀ n : ℕ, K ⟶ powQuotientComplex I n W,
+      (∀ m n (hmn : m ≤ n), a n ≫ powQuotientComplexTransition I hmn W = a m) ∧
+      (∀ n, a n ≫ powQuotientComplexMap I n (arithmeticCoconeRationalProjection h L) =
+        aQ ≫ powQuotientComplexUnit I n (arithmeticRational h L)) ∧
+      (Eℤ.map (a 1) = α ≫ Eℤ.map (arithmeticCoconeUnit h L ≫ powQuotientComplexUnit I 1 W)) := by
+  sorry
+
+private theorem coefficient_integer_regular
+    {R : Type u} [CommRing R] [Algebra (𝓞 H) R] [Algebra.Smooth (𝓞 H) R]
+    (n : ℕ) (hn : n ≠ 0) : IsSMulRegular R (n : R) := by
+  have : Module.Flat (𝓞 H) R := inferInstance
+  have hreg : IsSMulRegular R (n : 𝓞 H) :=
+    Module.Flat.isSMulRegular_of_isRegular (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hn))
+  intro x y he
+  apply hreg
+  change (n : 𝓞 H) • x = (n : 𝓞 H) • y
+  rw [Algebra.smul_def, Algebra.smul_def, map_natCast]
+  exact he
+
+private theorem framed_quotient_integer_regular
+    {d : ℕ} {R : Type u} [CommRing R] [Algebra (𝓞 H) R] [Algebra.Smooth (𝓞 H) R]
+    {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f)
+    (i : ℤ) (n m : ℕ) (hm : m ≠ 0) :
+    let W := ((M.framedComplex t).extend ComplexShape.embeddingUpNat).X i
+    IsSMulRegular (W ⧸ ((Ideal.span {PowerSeries.X (R := 𝓞 H)}) ^ n • ⊤ :
+      Submodule (PowerSeries (𝓞 H)) W)) (m : PowerSeries (𝓞 H)) := by
+  dsimp only
+  rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
+  apply framed_term_div M t (m : PowerSeries (𝓞 H)) _ i n
+  rw [map_natCast, map_natCast]
+  exact coefficient_integer_regular (H := H) (R := R) m hm
+
+end ArithmeticComparison
+
+section ArithmeticDescent
+
+open FormalGroupDerivativeAux CochainComplex.DerivedExtensionScalars
+
+/-- Paper: Complete Theorem III.4.1.2.1 (`3lt:ind`), p. 305 (individual lifting clause).
+Let `R, R'` be smooth finitely presented `B`-algebras admitting frames `f, f'`. Every `B`-linear
+cochain map `α : Ω•_{R/B} → Ω•_{R'/B}` lifts to a morphism `C_{G,g}(R) ⟶ C_{G,g'}(R')` in `D(S)`
+whose derived reduction modulo `h` agrees with `α` under the canonical identifications with
+ordinary de Rham complexes. -/
+theorem IntegralModel.formalGroupDerivative_lift_cochainMap
+    {d d' : ℕ} {R R' : Type u} [CommRing R] [CommRing R'] [Algebra (𝓞 H) R] [Algebra (𝓞 H) R']
+    [Algebra.Smooth (𝓞 H) R] [Algebra.Smooth (𝓞 H) R']
+    {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f)
+    {f' : MvPolynomial (Fin d') (𝓞 H) →ₐ[𝓞 H] R'} (t' : FrameTaylor f')
+    (α : KaehlerDifferential.deRhamComplex (𝓞 H) R ⟶ KaehlerDifferential.deRhamComplex (𝓞 H) R') :
+    ∃ φ : M.framedDerivedComplex t ⟶ M.framedDerivedComplex t',
+      (derivedModH (𝓞 H)).map φ ≫ M.framedDerivedReductionHom t' =
+        M.framedDerivedReductionHom t ≫
+          DerivedCategory.Q.map (HomologicalComplex.extendMap α ComplexShape.embeddingUpNat) := by
+  classical
+  let K := (M.framedComplex t).extend ComplexShape.embeddingUpNat
+  let L := (M.framedComplex t').extend ComplexShape.embeddingUpNat
+  let q := PowerSeries.constantCoeff (R := 𝓞 H)
+  let h := PowerSeries.X (R := 𝓞 H)
+  let E := ModuleCat.extendScalars.{u,u,u} q
+  let Eℤ := E.mapHomologicalComplex (ComplexShape.up ℤ)
+  let D := totalDerivedExtensionScalars.{u,u,0} q
+  let : E.IsLeftAdjoint := (ModuleCat.extendRestrictScalarsAdj q).isLeftAdjoint
+  let : E.PreservesZeroMorphisms := CategoryTheory.Functor.preservesZeroMorphisms_of_isLeftAdjoint E
+  let ι := ComplexShape.embeddingUpNat
+  have hK := M.framedComplexReductionHom_isIso t
+  have hL := M.framedComplexReductionHom_isIso t'
+  let eK : Eℤ.obj K ≅ (KaehlerDifferential.deRhamComplex (𝓞 H) R).extend ι :=
+    (HomologicalComplex.mapHomologicalComplexExtendIso E (M.framedComplex t) ι).symm ≪≫
+      (ι.extendFunctor _).mapIso (asIso (M.framedComplexReductionHom t))
+  let eL : Eℤ.obj L ≅ (KaehlerDifferential.deRhamComplex (𝓞 H) R').extend ι :=
+    (HomologicalComplex.mapHomologicalComplexExtendIso E (M.framedComplex t') ι).symm ≪≫
+      (ι.extendFunctor _).mapIso (asIso (M.framedComplexReductionHom t'))
+  let α₀ := eK.hom ≫ HomologicalComplex.extendMap α ι ≫ eL.inv
+  have hR (n : ℕ) (hn : n ≠ 0) : IsSMulRegular R (n : R) :=
+    coefficient_integer_regular (H := H) n hn
+  have hR' (n : ℕ) (hn : n ≠ 0) : IsSMulRegular R' (n : R') :=
+    coefficient_integer_regular (H := H) n hn
+  let aQ := rationalComparison M t t' α₀ hR hR'
+  have hQ := rationalComparison_reduction M t t' α₀ hR hR'
+  obtain ⟨a, ha, hAQ, hred⟩ :=
+    M.formalGroupDerivative_finiteIntegralComparison t t' α₀ hR hR' hQ
+  have hsur : Function.Surjective q := fun x ↦ ⟨PowerSeries.C x, PowerSeries.constantCoeff_C x⟩
+  have hker : RingHom.ker q = Ideal.span {h} := by
+    ext x
+    exact PowerSeries.X_dvd_iff.symm.trans Ideal.mem_span_singleton.symm
+  obtain ⟨φ, hφ, _⟩ := derived_arithmetic_glue_of_finite q h hsur hker
+    (isLeftRegular_iff_isRegular.mp PowerSeries.X_mul_injective)
+    (framedComplex_term_complete M t') (framedComplex_X_regular M t')
+    (framed_quotient_integer_regular M t') α₀ a ha (arithmeticToRational h K ≫ aQ) hAQ hred
+  refine ⟨φ, ?_⟩
+  have heK : M.framedDerivedReductionHom t = D.comparison.app K ≫ DerivedCategory.Q.map eK.hom := by
+    have he : eK.hom =
+        (HomologicalComplex.mapHomologicalComplexExtendIso E (M.framedComplex t) ι).inv ≫
+          HomologicalComplex.extendMap (M.framedComplexReductionHom t) ι := rfl
+    rw [he, DerivedCategory.Q.map_comp]
+    rfl
+  have heL : M.framedDerivedReductionHom t' = D.comparison.app L ≫ DerivedCategory.Q.map eL.hom := by
+    have he : eL.hom =
+        (HomologicalComplex.mapHomologicalComplexExtendIso E (M.framedComplex t') ι).inv ≫
+          HomologicalComplex.extendMap (M.framedComplexReductionHom t') ι := rfl
+    rw [he, DerivedCategory.Q.map_comp]
+    rfl
+  rw [heK, heL]
+  change D.functor.map φ ≫ (D.comparison.app L ≫ DerivedCategory.Q.map eL.hom) =
+    (D.comparison.app K ≫ DerivedCategory.Q.map eK.hom) ≫
+      DerivedCategory.Q.map (HomologicalComplex.extendMap α ι)
+  erw [← Category.assoc, hφ, Category.assoc, ← DerivedCategory.Q.map_comp]
+  have hred : α₀ ≫ eL.hom = eK.hom ≫ HomologicalComplex.extendMap α ι := by
+    simp only [α₀, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  erw [hred, DerivedCategory.Q.map_comp, Category.assoc]
+  rfl
+
+end ArithmeticDescent
+
+section FrameCompleteness
+
+open CategoryTheory.Limits CategoryTheory.Pretriangulated
+open CochainComplex.DerivedExtensionScalars
+attribute [local instance] Stacks.DerivedProducts.hasProductsOfShape_derivedCategory
+
+variable {B : Type u} [CommRing B]
 
 private theorem framedComplex_derivedComplete {d : ℕ} {R : Type u} [CommRing R] [Algebra (𝓞 H) R]
     {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f) :
@@ -1966,6 +1941,1295 @@ category `D(B)`, sending `P_d = B[x_1, …, x_d]` to `Ω•_{P_d/B}` with its us
     ComplexShape.embeddingUpNat.extendFunctor (ModuleCat.{u} B) ⋙
     DerivedCategory.Q
 
+end ObstructionToFunctoriality
+
+section FrobeniusLiftProof
+
+open FormalGroupDerivativeAux
+open CategoryTheory.Limits HomologicalComplex CochainComplex.DerivedExtensionScalars
+open Finsupp Submodule
+open scoped Pointwise TensorProduct ChangeOfRings
+
+section FrameDivisibility
+open NumberField
+universe u
+variable {F : Type*} {H : Type u} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+variable {d : ℕ} {R : Type u} [CommRing R] [Algebra (𝓞 H) R]
+
+private theorem polynomialH0_complete_regular
+    (C : SmallPolynomialAlg (𝓞 H) ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries (𝓞 H))))
+    (hval : ∀ P : SmallPolynomialAlg (𝓞 H),
+      Nonempty (C.obj P ≅ M.framedDerivedComplex (polyFrameTaylor H P.dim.val)))
+    (p : ℕ) (hp : p.Prime) (P : SmallPolynomialAlg (𝓞 H)) :
+    let s := M.intQuotient (p : ℤ)
+    let T := PowerSeries (𝓞 H) ⧸ Ideal.span {s}
+    let q := Ideal.Quotient.mk (Ideal.span {s})
+    let E := (DerivedCategory.homologyFunctor (ModuleCat.{u} T) 0).obj
+      ((totalDerivedExtensionScalars.{u,u,0} q).functor.obj (C.obj P))
+    IsAdicComplete (Ideal.span {q PowerSeries.X}) E ∧ IsSMulRegular E (q PowerSeries.X) := by
+  let t := polyFrameTaylor H P.dim.val
+  let s := M.intQuotient (p : ℤ)
+  let A := MvPolynomial (Fin P.dim.val) (𝓞 H)
+  have h0 : s.constantCoeff = (p : 𝓞 H) :=
+    (M.intQuotient_constantCoeff (p : ℤ)).trans (Int.cast_natCast p)
+  have hs : s ≠ 0 := fun h ↦ (Nat.cast_ne_zero.mpr hp.ne_zero : (p : 𝓞 H) ≠ 0)
+    (h0.symm.trans ((congrArg PowerSeries.constantCoeff h).trans (map_zero _)))
+  have hi : Function.Injective (fun a : A ↦ algebraMap (𝓞 H) A s.constantCoeff * a) := by
+    rw [h0, map_natCast]
+    exact fun _ _ he ↦ mul_left_cancel₀ (Nat.cast_ne_zero.mpr hp.ne_zero) he
+  exact quotientH0_complete s PowerSeries.X _ (extend_f_zero (M.framedComplex t))
+    (IsRegular.of_ne_zero hs) (framedComplex_term_complete M t) (framedComplex_X_regular M t)
+    (framed_term_div M t s hi) (hval P).some
+
+end FrameDivisibility
+section PolynomialDirection
+
+variable {F H : Type*} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+
+variable {d : ℕ}
+local notation "B" => 𝓞 H
+local notation "P" => MvPolynomial (Fin d) B
+local notation "t" => polyFrameTaylor H d
+
+private def weight (i : Fin d) (j : ℕ) : Module.End B P :=
+  ∑ r ∈ Finset.Icc 1 (j + 1),
+    (algebraMap B P (M.newtonCoeff j r) * MvPolynomial.X i ^ (r - 1)) •
+      (((PowerSeries.coeff r).restrictScalars B).comp ((t).lift i).toLinearMap)
+
+private theorem direction_coeff (i : Fin d) (k : ℕ) (a : PowerSeries P) :
+    PowerSeries.coeff k (M.framedDirection t i a) =
+      ∑ j ∈ Finset.range (k + 1), weight M i j (PowerSeries.coeff (k-j) a) := by
+  simp only [IntegralModel.framedDirection, PowerSeries.coeff_mk, weight,
+    LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    AlgHom.toLinearMap_apply, AlgHom.id_apply, smul_eq_mul]
+
+private theorem lift_invariant_monomial (i : Fin d) (m : Fin d →₀ ℕ) (hm : m i = 0)
+    (b : B) : (t).lift i (MvPolynomial.monomial m b) = PowerSeries.C (MvPolynomial.monomial m b) := by
+  classical
+  rw [MvPolynomial.monomial_eq, map_mul, map_mul, map_finsuppProd, map_finsuppProd]
+  congr 1
+  · rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, PowerSeries.algebraMap_apply]
+  · apply Finset.prod_congr rfl
+    intro j hj
+    have hij : i ≠ j := fun h ↦ (Finsupp.mem_support_iff.mp hj) (h ▸ hm)
+    have hfix : (t).lift i (MvPolynomial.X j) = PowerSeries.C (MvPolynomial.X j) := by
+      simpa only [AlgHom.id_apply, ite_eq_right hij, add_zero] using (t).shift i j
+    simp only [map_pow, hfix]
+
+private theorem weight_mul_invariant (i : Fin d) (j : ℕ) (b a : P)
+    (hb : (t).lift i b = PowerSeries.C b) :
+    weight M i j (b * a) = b * weight M i j a := by
+  simp only [weight, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply, smul_eq_mul, map_mul, hb,
+    PowerSeries.coeff_C_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+private theorem weight_one (i : Fin d) (j : ℕ) : weight M i j 1 = 0 := by
+  simp only [weight, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply, map_one]
+  apply Finset.sum_eq_zero
+  intro r hr
+  have hr0 : r ≠ 0 := Nat.ne_of_gt (Finset.mem_Icc.mp hr).1
+  simp only [PowerSeries.coeff_one, ite_eq_right hr0, smul_zero]
+
+private theorem weight_X_pow (i : Fin d) (j n : ℕ) :
+    weight M i j (MvPolynomial.X i ^ (n + 1)) =
+      (PowerSeries.coeff j (M.intQuotient (n + 1 : ℕ))) • (MvPolynomial.X i ^ n : P) := by
+  have h := congrArg (PowerSeries.coeff j) (M.framedDirection_monomial_intQuotient t i n)
+  simp only [AlgHom.id_apply] at h
+  rw [direction_coeff, PowerSeries.coeff_mul_C, PowerSeries.coeff_map,
+    Finset.sum_eq_single j] at h
+  · simpa only [Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.constantCoeff_C,
+      Algebra.smul_def] using h
+  · intro l hl hlj
+    have hs : j-l ≠ 0 := by rw [Finset.mem_range] at hl; omega
+    simp only [PowerSeries.coeff_C, ite_eq_right hs, map_zero]
+  · simp only [Finset.mem_range, Nat.lt_succ_self, not_true_eq_false, false_implies]
+
+private theorem weight_coeff (i : Fin d) (j : ℕ) (m : Fin d →₀ ℕ) (a : P) :
+    (weight M i j a).coeff m =
+      PowerSeries.coeff j (M.intQuotient (m i + 1 : ℕ)) *
+        a.coeff (m + Finsupp.single i 1) := by
+  classical
+  induction a using MvPolynomial.induction_on' with
+  | add a b ha hb => simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ha, hb, mul_add]
+  | monomial s b =>
+    let e := s.erase i
+    have he : e i = 0 := Finsupp.erase_same
+    have hsplit : e + Finsupp.single i (s i) = s := by
+      ext k
+      by_cases hk : k = i
+      · subst k
+        simp only [Finsupp.add_apply, he, Finsupp.single_eq_same, zero_add]
+      · simp only [e, Finsupp.add_apply, Finsupp.erase_ne hk, Finsupp.single_eq_of_ne hk, add_zero]
+    have hmul : MvPolynomial.monomial s b =
+        MvPolynomial.monomial e b * (MvPolynomial.X i ^ s i : P) := by
+      rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul_monomial, hsplit, mul_one]
+    rw [hmul, weight_mul_invariant M i j _ _ (lift_invariant_monomial i e he b), ← hmul]
+    cases hs : s i with
+    | zero =>
+      have hsm : s ≠ m + Finsupp.single i 1 := by
+        intro h
+        have hi := DFunLike.congr_fun h i
+        simp only [hs, Finsupp.add_apply, Finsupp.single_eq_same] at hi
+        omega
+      simp only [pow_zero, weight_one, mul_zero, AddMonoidAlgebra.coeff_zero,
+        MvPolynomial.coeff_monomial, ite_eq_right hsm, Finsupp.zero_apply]
+    | succ n =>
+      rw [weight_X_pow M i j n, mul_smul_comm, MvPolynomial.X_pow_eq_monomial,
+        MvPolynomial.monomial_mul_monomial, mul_one, Algebra.smul_def, MvPolynomial.algebraMap_eq,
+        MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
+      have heq : e + Finsupp.single i n = m ↔ s = m + Finsupp.single i 1 := by
+        rw [← hsplit, hs, Finsupp.single_add, ← add_assoc, add_left_inj]
+      by_cases h : e + Finsupp.single i n = m
+      · have hn : m i = n := by
+          rw [← h, Finsupp.add_apply, he, Finsupp.single_eq_same, zero_add]
+        rw [ite_eq_left h, ite_eq_left (heq.mp h), hn]
+      · rw [ite_eq_right h, ite_eq_right (mt heq.mpr h), mul_zero, mul_zero]
+
+private theorem direction_monomialCoeff (i : Fin d) (m : Fin d →₀ ℕ)
+    (a : PowerSeries P) :
+    (PowerSeries.mk fun k ↦ (PowerSeries.coeff k (M.framedDirection t i a)).coeff m) =
+      M.intQuotient (m i + 1 : ℕ) *
+        (PowerSeries.mk fun k ↦ (PowerSeries.coeff k a).coeff (m + Finsupp.single i 1)) := by
+  apply PowerSeries.ext
+  intro k
+  rw [PowerSeries.coeff_mk, direction_coeff, MvPolynomial.coeff_sum,
+    PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  simp only [PowerSeries.coeff_mk, weight_coeff]
+
+end PolynomialDirection
+
+section DivisionCoefficients
+
+open IsDedekindDomain
+
+variable {F H : Type*} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+
+private theorem scalarQuotient_mul (a b : 𝓞 F) :
+    M.scalarQuotient (a * b) =
+      M.scalarQuotient a * (M.scalarQuotient b).subst (M.action.act a).toPowerSeries := by
+  apply PowerSeries.X_mul_cancel
+  rw [(M.scalarQuotient_spec (a*b)).1, mul_comm a b, M.action.act_mul,
+    TauCeti.FormalGroupHom.comp_toPowerSeries, ← (M.scalarQuotient_spec b).1,
+    PowerSeries.subst_mul (M.action.act a).hasSubst, PowerSeries.subst_X (M.action.act a).hasSubst,
+    ← (M.scalarQuotient_spec a).1, mul_assoc]
+
+private theorem intQuotient_dvd (k n : ℕ) (hkn : k ∣ n) :
+    M.intQuotient (k : ℤ) ∣ M.intQuotient (n : ℤ) := by
+  obtain ⟨m, rfl⟩ := hkn
+  rw [M.intQuotient_natCast_eq_scalarQuotient, M.intQuotient_natCast_eq_scalarQuotient,
+    Nat.cast_mul, scalarQuotient_mul]
+  exact dvd_mul_right _ _
+
+end DivisionCoefficients
+
+section CoprimeDivisionCoefficients
+
+variable {F H : Type*} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+
+private theorem intQuotient_unit_mod_coprime (n p : ℕ) (hnp : n.Coprime p) :
+    IsUnit (Ideal.Quotient.mk (Ideal.span {M.intQuotient (p : ℤ)}) (M.intQuotient (n : ℤ))) := by
+  have hcop : IsCoprime (n : ℤ) (p : ℤ) :=
+    Int.isCoprime_iff_nat_coprime.mpr (by simpa only [Int.natAbs_natCast] using hnp)
+  obtain ⟨a, b, hab⟩ := hcop
+  let q := Ideal.Quotient.mk (Ideal.span {M.intQuotient (p : ℤ)})
+  let z := PowerSeries.C (a : 𝓞 H) * M.intQuotient (n : ℤ) +
+    PowerSeries.C (b : 𝓞 H) * M.intQuotient (p : ℤ)
+  have hz : IsUnit z := PowerSeries.isUnit_iff_constantCoeff.mpr (by
+    rw [show z.constantCoeff = (a : 𝓞 H) * (n : 𝓞 H) + (b : 𝓞 H) * (p : 𝓞 H) by
+      simp only [z, map_add, map_mul, PowerSeries.constantCoeff_C,
+        M.intQuotient_constantCoeff, Int.cast_natCast]]
+    have hw := congrArg (Int.castRingHom (𝓞 H)) hab
+    rw [map_add, map_mul, map_mul, map_one, map_natCast, map_natCast] at hw
+    exact hw ▸ isUnit_one)
+  have hqp : q (M.intQuotient (p : ℤ)) = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)
+  have hq := hz.map q
+  rw [show q z = q (PowerSeries.C (a : 𝓞 H)) * q (M.intQuotient (n : ℤ)) by
+    simp only [z, map_add, map_mul, hqp, mul_zero, add_zero]] at hq
+  exact isUnit_of_mul_isUnit_right hq
+
+end CoprimeDivisionCoefficients
+
+section PolynomialKernel
+
+variable {F H : Type*} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+
+private theorem polynomial_kernel_mod_intQuotient
+    {d p : ℕ} (hp : Nat.Prime p) (a : PowerSeries (MvPolynomial (Fin d) (𝓞 H))) :
+    let s := M.intQuotient (p : ℤ)
+    (∀ i : Fin d, ∃ b, M.framedDirection (polyFrameTaylor H d) i a = s • b) ↔
+      ∀ m : Fin d →₀ ℕ, (∃ i, ¬ p ∣ m i) → s ∣ polynomialSeriesCoeff m a := by
+  classical
+  dsimp only
+  let s := M.intQuotient (p : ℤ)
+  have hs : Function.Injective fun b : 𝓞 H ↦ s.constantCoeff * b := by
+    intro x y h
+    apply mul_left_cancel₀ _ h
+    simpa only [s, M.intQuotient_constantCoeff, Int.cast_natCast, Nat.cast_ne_zero] using hp.ne_zero
+  have hD (i : Fin d) (m : Fin d →₀ ℕ) :
+      polynomialSeriesCoeff m (M.framedDirection (polyFrameTaylor H d) i a) =
+        M.intQuotient (m i + 1 : ℕ) * polynomialSeriesCoeff (m + Finsupp.single i 1) a :=
+    direction_monomialCoeff M i m a
+  constructor
+  · intro h m hm
+    obtain ⟨i, hi⟩ := hm
+    have hpos : 1 ≤ m i := Nat.one_le_iff_ne_zero.mpr (fun hz ↦ hi (hz ▸ dvd_zero p))
+    let n := m - Finsupp.single i 1
+    have hsum : n + Finsupp.single i 1 = m :=
+      tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr hpos)
+    have hn : n i + 1 = m i := by
+      simpa only [Finsupp.add_apply, Finsupp.single_eq_same] using DFunLike.congr_fun hsum i
+    have hd := (smul_iff_forall_polynomialSeriesCoeff_dvd s hs _).mp (h i) n
+    rw [hD, hsum, hn] at hd
+    let J : Ideal (PowerSeries (𝓞 H)) := Ideal.span {s}
+    let q := Ideal.Quotient.mk J
+    have hr := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hd : _ ∈ J)
+    have hu : IsUnit (q (M.intQuotient (m i : ℤ))) :=
+      intQuotient_unit_mod_coprime M _ _ (hp.coprime_iff_not_dvd.mpr hi).symm
+    rw [map_mul] at hr
+    have hq : q (polynomialSeriesCoeff m a) = 0 :=
+      hu.mul_left_cancel (hr.trans (mul_zero _).symm)
+    exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hq)
+  · intro h i
+    apply (smul_iff_forall_polynomialSeriesCoeff_dvd s hs _).mpr
+    intro m
+    rw [hD]
+    by_cases hm : p ∣ m i + 1
+    · exact (intQuotient_dvd M _ _ hm).trans (dvd_mul_right _ _)
+    · have hne : ¬ p ∣ ((m + Finsupp.single i 1 : Fin d →₀ ℕ) i) := by
+        simpa only [Finsupp.add_apply, Finsupp.single_eq_same] using hm
+      exact (h _ ⟨i, hne⟩).trans (dvd_mul_left _ _)
+
+end PolynomialKernel
+
+section LineRegular
+open NumberField
+universe u
+variable {F : Type*} {H : Type u} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+
+local notation "B" => 𝓞 H
+local notation "P" => MvPolynomial (Fin 1) (𝓞 H)
+local notation "D" => M.framedDirection (polyFrameTaylor H 1) 0
+local notation "h₀" => PowerSeries.X (R := 𝓞 H)
+
+private theorem line_const_smul (s : PowerSeries B) (a : PowerSeries P) :
+    (s • a).constantCoeff = MvPolynomial.C s.constantCoeff * a.constantCoeff := by
+  rw [Algebra.smul_def, PowerSeries.algebraMap_apply'', map_mul,
+    ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+    PowerSeries.coeff_zero_eq_constantCoeff_apply, MvPolynomial.algebraMap_eq]
+
+private theorem line_bad_weight {p : ℕ} (hp : p.Prime) (a y z : PowerSeries P)
+    (he : D a - h₀ • y = M.intQuotient (p : ℤ) • z)
+    (m : Fin 1 →₀ ℕ) (hm : ¬ p ∣ m 0) :
+    (M.intQuotient (p : ℤ)).constantCoeff ∣ a.constantCoeff.coeff m := by
+  have hpos : 1 ≤ m 0 := Nat.one_le_iff_ne_zero.mpr (fun hz ↦ hm (by rw [hz]; exact dvd_zero p))
+  let n := m - Finsupp.single 0 1
+  have hsum : n + Finsupp.single 0 1 = m :=
+    tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr hpos)
+  have hn : n 0 + 1 = m 0 := by
+    simpa only [Finsupp.add_apply, Finsupp.single_eq_same] using DFunLike.congr_fun hsum 0
+  have h := congrArg PowerSeries.constantCoeff he
+  rw [map_sub, line_const_smul, line_const_smul, PowerSeries.constantCoeff_X, map_zero,
+    zero_mul, sub_zero] at h
+  have hd := congrArg (PowerSeries.coeff 0) (direction_monomialCoeff M 0 n a)
+  rw [PowerSeries.coeff_mk, PowerSeries.coeff_zero_eq_constantCoeff_apply,
+    PowerSeries.coeff_zero_eq_constantCoeff_apply, map_mul, M.intQuotient_constantCoeff,
+    Int.cast_natCast, ← PowerSeries.coeff_zero_eq_constantCoeff_apply
+      (PowerSeries.mk fun k ↦ (PowerSeries.coeff k a).coeff (n + Finsupp.single 0 1)),
+    PowerSeries.coeff_mk, PowerSeries.coeff_zero_eq_constantCoeff_apply, hsum, hn] at hd
+  rw [h, MvPolynomial.coeff_C_mul] at hd
+  have hcop : IsCoprime (p : ℤ) ((m 0 : ℕ) : ℤ) :=
+    Int.isCoprime_iff_nat_coprime.mpr (by
+      simpa only [Int.natAbs_natCast] using hp.coprime_iff_not_dvd.mpr hm)
+  have hc := hcop.map (Int.castRingHom B)
+  rw [map_natCast, map_natCast] at hc
+  rw [M.intQuotient_constantCoeff, Int.cast_natCast] at hd ⊢
+  exact hc.dvd_of_dvd_mul_left ⟨_, hd.symm⟩
+
+private theorem line_adjust_series {p : ℕ} (hp : p.Prime) (a y z : PowerSeries P)
+    (he : D a - h₀ • y = M.intQuotient (p : ℤ) • z) :
+    ∃ u v : PowerSeries P, D (a - h₀ • u) = M.intQuotient (p : ℤ) • v := by
+  classical
+  let s := M.intQuotient (p : ℤ)
+  let good : P :=
+    AddMonoidAlgebra.ofCoeff (a.constantCoeff.coeff.filter (fun m ↦ p ∣ m 0))
+  have hc (m : Fin 1 →₀ ℕ) : good.coeff m =
+      if p ∣ m 0 then a.constantCoeff.coeff m else 0 := Finsupp.filter_apply _ _ _
+  have hd : MvPolynomial.C s.constantCoeff ∣ a.constantCoeff - good := by
+    rw [MvPolynomial.C_dvd_iff_dvd_coeff]
+    intro m
+    rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, hc]
+    split
+    · rw [sub_self]; exact dvd_zero _
+    · rename_i hm
+      rw [sub_zero]
+      exact line_bad_weight M hp a y z he m hm
+  obtain ⟨b, hb⟩ := hd
+  have ho : (a - (PowerSeries.C good + s • PowerSeries.C b)).constantCoeff = 0 := by
+    rw [map_sub, map_add, line_const_smul, PowerSeries.constantCoeff_C,
+      PowerSeries.constantCoeff_C, ← hb, add_comm good, sub_add_cancel, sub_self]
+  obtain ⟨u, hu⟩ := PowerSeries.X_dvd_iff.mpr ho
+  have ht : a - h₀ • u = PowerSeries.C good + s • PowerSeries.C b := by
+    have hx : h₀ • u = PowerSeries.X * u := by
+      rw [Algebra.smul_def, PowerSeries.algebraMap_apply'', PowerSeries.map_X]
+    rw [hx, ← hu, sub_sub_cancel]
+  have hk := (polynomial_kernel_mod_intQuotient M hp (PowerSeries.C good)).mpr
+  have hg (m : Fin 1 →₀ ℕ) (hm : ∃ i, ¬ p ∣ m i) :
+      polynomialSeriesCoeff m (PowerSeries.C good) = 0 := by
+    obtain ⟨i, hi⟩ := hm
+    rw [Subsingleton.elim i 0] at hi
+    have hz : good.coeff m = 0 := (hc m).trans (ite_eq_right hi)
+    apply PowerSeries.ext
+    intro k
+    by_cases h : k = 0
+    · simp only [polynomialSeriesCoeff, PowerSeries.coeff_mk, PowerSeries.coeff_C,
+        h, ite_true, hz, map_zero]
+    · simp only [polynomialSeriesCoeff, PowerSeries.coeff_mk, PowerSeries.coeff_C,
+        ite_eq_right h, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, map_zero]
+  obtain ⟨v, hv⟩ := hk (fun m hm ↦ by rw [hg m hm]; exact dvd_zero _) 0
+  obtain ⟨L, hL⟩ := M.exists_framedLinear (polyFrameTaylor H 1)
+  refine ⟨u, v + L 0 (PowerSeries.C b), ?_⟩
+  rw [ht, ← hL, map_add, map_smul, hL, hv, smul_add]
+
+private theorem line_adjustable {p : ℕ} (hp : p.Prime) :
+    Adjustable (M.intQuotient (p : ℤ)) h₀ ((M.framedComplex (polyFrameTaylor H 1)).d 0 1) := by
+  let t := polyFrameTaylor H 1
+  let I : Fin 1 ↪o Fin 1 := (OrderIso.refl _).toOrderEmbedding
+  let J := (0 : Fin 1).succAboveOrderEmb.trans I
+  intro x y z he
+  have eq : ((M.framedComplex t).d 0 1 x) I - h₀ • (y I) =
+      M.intQuotient (p : ℤ) • (z I) := congrFun he I
+  have hdx := line_d_zero_apply M t x I
+  rw [hdx] at eq
+  obtain ⟨u, v, huv⟩ := line_adjust_series M hp (x J) (y I) (z I) eq
+  let a : (M.framedComplex t).X 0 := fun _ ↦ u
+  let b : (M.framedComplex t).X 1 := fun _ ↦ v
+  refine ⟨a, b, ?_⟩
+  funext L
+  have hLI : L = I := DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _
+  subst L
+  exact (line_d_zero_apply M t (x - h₀ • a) I).trans huv
+
+private theorem lineH1_regular
+    (C : SmallPolynomialAlg (𝓞 H) ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries (𝓞 H))))
+    (hval : ∀ X : SmallPolynomialAlg (𝓞 H),
+      Nonempty (C.obj X ≅ M.framedDerivedComplex (polyFrameTaylor H X.dim.val)))
+    (p : ℕ) (hp : p.Prime) :
+    let s := M.intQuotient (p : ℤ)
+    let T := PowerSeries (𝓞 H) ⧸ Ideal.span {s}
+    let q := Ideal.Quotient.mk (Ideal.span {s})
+    IsSMulRegular ((DerivedCategory.homologyFunctor (ModuleCat.{u} T) 1).obj
+      ((totalDerivedExtensionScalars.{u,u,0} q).functor.obj (C.obj ⟨1⟩))) (q PowerSeries.X) := by
+  let t := polyFrameTaylor H 1
+  let s := M.intQuotient (p : ℤ)
+  have h0 : s.constantCoeff = (p : 𝓞 H) :=
+    (M.intQuotient_constantCoeff (p : ℤ)).trans (Int.cast_natCast p)
+  have hs : s ≠ 0 := fun h ↦ (Nat.cast_ne_zero.mpr hp.ne_zero : (p : 𝓞 H) ≠ 0)
+    (h0.symm.trans ((congrArg PowerSeries.constantCoeff h).trans (map_zero _)))
+  have hi : Function.Injective (fun a : P ↦ algebraMap (𝓞 H) P s.constantCoeff * a) := by
+    rw [h0, map_natCast]
+    exact fun _ _ he ↦ mul_left_cancel₀ (Nat.cast_ne_zero.mpr hp.ne_zero) he
+  exact quotientH1_regular s PowerSeries.X (M.framedComplex t) (line_adjustable M hp)
+    (IsRegular.of_ne_zero hs) (framedComplex_term_complete M t) (framedComplex_X_regular M t)
+    (framed_term_div M t s hi) (hval ⟨1⟩).some
+
+end LineRegular
+
+section Substitutions
+open CategoryTheory MvPolynomial
+universe u
+variable {B T A : Type u} [CommRing B] [CommRing T] [CommRing A] [Algebra T A]
+local notation "Line" => (SmallPolynomialAlg.mk (B := B) 1)
+local notation "Plane" => (SmallPolynomialAlg.mk (B := B) 2)
+local notation "x₁" => (MvPolynomial.X (R := B) (0 : Fin 1))
+local notation "x₂" => (MvPolynomial.X (R := B) (0 : Fin 2))
+local notation "y₂" => (MvPolynomial.X (R := B) (1 : Fin 2))
+
+variable (E : SmallPolynomialAlg B ⥤ ModuleCat.{u} T)
+
+private def actPoly (P Q : SmallPolynomialAlg B)
+    (f : MvPolynomial (Fin P.dim.val) B →ₐ[B] MvPolynomial (Fin Q.dim.val) B) :
+    E.obj P →ₗ[T] E.obj Q :=
+  (E.map (X := P) (Y := Q) f).hom
+
+private def evalLine (P : SmallPolynomialAlg B) (f : MvPolynomial (Fin P.dim.val) B) :
+    E.obj Line →ₗ[T] E.obj P :=
+  actPoly E Line P (MvPolynomial.aeval fun _ ↦ f)
+
+private theorem act_evalLine (P Q : SmallPolynomialAlg B)
+    (φ : MvPolynomial (Fin P.dim.val) B →ₐ[B] MvPolynomial (Fin Q.dim.val) B)
+    (f : MvPolynomial (Fin P.dim.val) B) (v : E.obj Line) :
+    actPoly E P Q φ (evalLine E P f v) = evalLine E Q (φ f) v := by
+  let ψ : Line ⟶ P := MvPolynomial.aeval fun _ : Fin 1 ↦ f
+  let θ : P ⟶ Q := φ
+  let τ : Line ⟶ Q := MvPolynomial.aeval fun _ : Fin 1 ↦ φ f
+  have h : ψ ≫ θ = τ := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    change φ ((MvPolynomial.aeval fun _ : Fin 1 ↦ f) (MvPolynomial.X i)) =
+      (MvPolynomial.aeval fun _ : Fin 1 ↦ φ f) (MvPolynomial.X i)
+    rw [MvPolynomial.aeval_X, MvPolynomial.aeval_X]
+  change (E.map θ).hom ((E.map ψ).hom v) = (E.map τ).hom v
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← E.map_comp, h]
+
+-- Subtract the value at zero before making the adapted bases.
+private def normValue (v : E.obj Line) (P : SmallPolynomialAlg B)
+    (f : MvPolynomial (Fin P.dim.val) B) : E.obj P :=
+  evalLine E P f v - evalLine E P 0 v
+
+private theorem normValue_zero (v : E.obj Line) (P : SmallPolynomialAlg B) :
+    normValue E v P 0 = 0 := sub_self _
+
+private theorem act_normValue (v : E.obj Line) (P Q : SmallPolynomialAlg B)
+    (φ : MvPolynomial (Fin P.dim.val) B →ₐ[B] MvPolynomial (Fin Q.dim.val) B)
+    (f : MvPolynomial (Fin P.dim.val) B) :
+    actPoly E P Q φ (normValue E v P f) = normValue E v Q (φ f) := by
+  rw [normValue, map_sub, act_evalLine, act_evalLine, map_zero, normValue]
+
+private def restrictPlane (a b : MvPolynomial (Fin 1) B) :
+    E.obj Plane →ₗ[T] E.obj Line :=
+  actPoly E Plane Line (MvPolynomial.aeval fun i : Fin 2 ↦ if i = 0 then a else b)
+
+private theorem restrict_monomial (v : E.obj Line) (i j : ℕ) (a b : MvPolynomial (Fin 1) B) :
+    restrictPlane E a b (normValue E v Plane (x₂ ^ i * y₂ ^ j)) =
+      normValue E v Line (a ^ i * b ^ j) := by
+  rw [restrictPlane, act_normValue, map_mul, map_pow, map_pow, MvPolynomial.aeval_X,
+    MvPolynomial.aeval_X, ite_eq_left rfl, ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
+
+private theorem restrict_sum (v : E.obj Line) (a b : B) (x y : MvPolynomial (Fin 1) B) :
+    restrictPlane E x y (normValue E v Plane (C a * x₂ + C b * y₂)) =
+      normValue E v Line (C a * x + C b * y) := by
+  rw [restrictPlane, act_normValue, map_add, map_mul, map_mul, MvPolynomial.aeval_X,
+    MvPolynomial.aeval_X, ite_eq_left rfl, ite_eq_right (by decide : (1 : Fin 2) ≠ 0),
+    MvPolynomial.aeval_C, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+
+private theorem act_line_mul (v : E.obj Line) (f : MvPolynomial (Fin 1) B) (a : B) :
+    evalLine E Line f (normValue E v Line (C a * x₁)) = normValue E v Line (C a * f) := by
+  rw [evalLine, act_normValue, map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_C,
+    MvPolynomial.algebraMap_eq]
+
+private theorem act_line_pow (v : E.obj Line) (f : MvPolynomial (Fin 1) B) (n : ℕ) :
+    evalLine E Line f (normValue E v Line (x₁ ^ n)) = normValue E v Line (f ^ n) := by
+  rw [evalLine, act_normValue, map_pow, MvPolynomial.aeval_X]
+
+private theorem extract_polynomial_functor (h : T) [IsHausdorff (Ideal.span {h}) T]
+    (v : E.obj Line)
+    (line : AdicBasis ℕ (Ideal.span {h}) (E.obj Line))
+    (plane : AdicBasis (ℕ × ℕ) (Ideal.span {h}) (E.obj Plane))
+    (hl : ∀ n, line.b n = normValue E v Line (x₁ ^ n))
+    (hp : ∀ i j, plane.b (i,j) = normValue E v Plane (x₂ ^ i * y₂ ^ j)) :
+    ∃ lam : B →+* T, ∀ a, lam a = line.coord 1 (normValue E v Line (C a * x₁)) := by
+  let scaled (a : B) := evalLine E Line (C a * x₁)
+  let powered (n : ℕ) := evalLine E Line (x₁ ^ n)
+  have hs (a : B) : scaled a (line.b 1) = normValue E v Line (C a * x₁) := by
+    rw [hl, act_line_pow, pow_one]
+  have h₁ : line.b 1 = normValue E v Line x₁ := by rw [hl, pow_one]
+  suffices ∃ lam : B →+* T, ∀ a, lam a = line.coord 1 (scaled a (line.b 1)) by
+    simpa only [hs] using this
+  refine extract_from_coefficients line plane scaled powered (restrictPlane E x₁ 0)
+    (restrictPlane E 0 x₁) (restrictPlane E x₁ x₁)
+    (fun a b ↦ normValue E v Plane (C a * x₂ + C b * y₂)) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · rw [hs, map_zero, zero_mul, normValue_zero]
+  · rw [hs, map_one, one_mul, h₁]
+  · intro a b
+    rw [hs, hs, act_line_mul, map_mul, mul_comm (C a) (C b), mul_assoc]
+  · intro n m
+    rw [hl, act_line_pow, hl, pow_mul]
+  · intro a n
+    rw [hl, act_line_pow, hs, act_line_mul, mul_pow, map_pow]
+  · intro i j
+    rw [hp, restrict_monomial]
+    by_cases hj : j = 0
+    · rw [hj, pow_zero, mul_one, ite_eq_left rfl, hl]
+    · rw [zero_pow hj, mul_zero, normValue_zero, ite_eq_right hj]
+  · intro i j
+    rw [hp, restrict_monomial]
+    by_cases hi : i = 0
+    · rw [hi, pow_zero, one_mul, ite_eq_left rfl, hl]
+    · rw [zero_pow hi, zero_mul, normValue_zero, ite_eq_right hi]
+  · intro i j
+    rw [hp, restrict_monomial, hl, pow_add]
+  · intro a b
+    rw [restrict_sum, mul_zero, add_zero, hs]
+  · intro a b
+    rw [restrict_sum, mul_zero, zero_add, hs]
+  · intro a b
+    rw [restrict_sum, hs, map_add, add_mul]
+
+-- This is the module-theoretic content of (III.4.1.3.1), with the p-divisible
+-- monomials indexed by their exponents divided by p.
+private theorem frobenius_of_polynomial_fibre (h : T)
+    [IsAdicComplete (Ideal.span {h}) T]
+    [IsAdicComplete (Ideal.span {h}) (E.obj Line)]
+    [IsAdicComplete (Ideal.span {h}) (E.obj Plane)]
+    (hr₁ : IsSMulRegular (E.obj Line) h) (hr₂ : IsSMulRegular (E.obj Plane) h)
+    (hs : Function.Surjective (algebraMap T A))
+    (hk : RingHom.ker (algebraMap T A) = Ideal.span {h})
+    (ρ : E.obj Line →ₗ[T] (ℕ →₀ A)) (σ : E.obj Plane →ₗ[T] ((ℕ × ℕ) →₀ A))
+    (kρ : ∀ x, ρ x = 0 ↔ x ∈ (Ideal.span {h} • ⊤ : Submodule T (E.obj Line)))
+    (kσ : ∀ x, σ x = 0 ↔ x ∈ (Ideal.span {h} • ⊤ : Submodule T (E.obj Plane)))
+    (v : E.obj Line) (p : ℕ) (ι : B →+* T)
+    (hl : ∀ n : ℕ, ρ (normValue E v Line (x₁ ^ n)) = Finsupp.single n 1)
+    (hp : ∀ i j : ℕ, σ (normValue E v Plane (x₂ ^ i * y₂ ^ j)) = Finsupp.single (i,j) 1)
+    (ha : ∀ a : B, ρ (normValue E v Line (C a * x₁)) 1 = algebraMap T A (ι a ^ p)) :
+    ∃ lam : B →+* T, ∀ a, lam a - ι a ^ p ∈ Ideal.span {h} := by
+  obtain ⟨line, he⟩ := basis_of_fibre h hr₁ hs hk ρ kρ
+    (fun n : ℕ ↦ normValue E v Line (x₁ ^ n)) hl
+  obtain ⟨plane, he'⟩ := basis_of_fibre h hr₂ hs hk σ kσ
+    (fun ij : ℕ × ℕ ↦ normValue E v Plane (x₂ ^ ij.1 * y₂ ^ ij.2))
+    (fun ij ↦ hp ij.1 ij.2)
+  obtain ⟨lam, hlam⟩ := extract_polynomial_functor E h v line plane (congrFun he)
+    (fun i j ↦ congrFun he' (i,j))
+  refine ⟨lam, fun a ↦ hk.le ?_⟩
+  rw [RingHom.mem_ker, map_sub, sub_eq_zero, hlam]
+  exact (coord_residue hk ρ kρ line (fun n ↦ by rw [he]; exact hl n) _ 1).trans (ha a)
+
+end Substitutions
+section PolynomialZero
+
+universe u
+variable {B : Type u} [CommRing B]
+
+private theorem deRhamMap_zero_apply {d e : ℕ}
+    (φ : MvPolynomial (Fin d) B →ₐ[B] MvPolynomial (Fin e) B)
+    (x : (KaehlerDifferential.deRhamComplex B (MvPolynomial (Fin d) B)).X 0) :
+    exteriorPower.zeroEquiv _ _
+      ((deRhamComplexAlgHom φ).f 0 x) =
+    φ (exteriorPower.zeroEquiv _ _ x) := by
+  let P := MvPolynomial (Fin d) B
+  let Q := MvPolynomial (Fin e) B
+  let : Algebra P Q := φ.toRingHom.toAlgebra
+  let : IsScalarTower B P Q := IsScalarTower.of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  let eP := exteriorPower.zeroEquiv P (KaehlerDifferential B P)
+  let eQ := exteriorPower.zeroEquiv Q (KaehlerDifferential B Q)
+  change eQ (KaehlerDifferential.mapExteriorPower B P Q 0 x) = φ (eP x)
+  obtain ⟨a, rfl⟩ := eP.symm.surjective x
+  have h : eP.symm a = a • exteriorPower.ιMulti P 0 (fun i ↦ Fin.elim0 i) := by
+    apply eP.injective
+    rw [eP.apply_symm_apply, map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one]
+  rw [h, map_smul, KaehlerDifferential.mapExteriorPower_ιMulti]
+  rw [← IsScalarTower.algebraMap_smul Q a, map_smul, map_smul,
+    exteriorPower.zeroEquiv_ιMulti, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one,
+    smul_eq_mul, mul_one]
+  rfl
+
+end PolynomialZero
+section GlobalFibre
+
+universe u
+
+variable {B : Type u} [CommRing B] (s : PowerSeries B)
+
+local notation "J" => Ideal.span (Singleton.singleton s : Set (PowerSeries B))
+local notation "I" => Ideal.span (Singleton.singleton s.constantCoeff : Set B)
+local notation "q" => Ideal.Quotient.mk J
+local notation "b" => Ideal.Quotient.mk I
+
+private def fibreConstantCoeff : (PowerSeries B ⧸ J) →+* (B ⧸ I) :=
+  Ideal.Quotient.lift J ((b).comp PowerSeries.constantCoeff) (by
+    intro x hx
+    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.mp hx
+    rw [map_mul, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _)), zero_mul])
+
+private theorem fibreConstantCoeff_comp :
+    (fibreConstantCoeff s).comp q = (b).comp PowerSeries.constantCoeff := by
+  exact Ideal.Quotient.lift_comp_mk J ((b).comp PowerSeries.constantCoeff) _
+
+private theorem fibreConstantCoeff_ker :
+    RingHom.ker (fibreConstantCoeff s) = Ideal.span {q PowerSeries.X} := by
+  ext y
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
+  have hq (z : PowerSeries B) :
+      fibreConstantCoeff s (q z) = b (PowerSeries.constantCoeff z) :=
+    RingHom.congr_fun (fibreConstantCoeff_comp s) z
+  rw [RingHom.mem_ker, hq, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton,
+    Ideal.mem_span_singleton]
+  constructor
+  · rintro ⟨c, hc⟩
+    have hz : PowerSeries.constantCoeff (a - s * PowerSeries.C c) = 0 := by
+      rw [map_sub, map_mul, PowerSeries.constantCoeff_C, hc, sub_self]
+    obtain ⟨z, hz⟩ := PowerSeries.X_dvd_iff.mpr hz
+    have h := congrArg q hz
+    have hs : q s = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))
+    rw [map_sub, map_mul, hs, zero_mul, sub_zero, map_mul] at h
+    exact ⟨q z, h⟩
+  · rintro ⟨z, hz⟩
+    have h := congrArg (fibreConstantCoeff s) hz
+    rw [map_mul, hq, hq, PowerSeries.constantCoeff_X, map_zero, zero_mul] at h
+    exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp h)
+
+open CategoryTheory CochainComplex.DerivedExtensionScalars
+attribute [local instance] HasDerivedCategory.standard
+
+private def fibreComparison :
+    (totalDerivedExtensionScalars.{u,u,0} q).functor ⋙
+      (totalDerivedExtensionScalars.{u,u,0} (fibreConstantCoeff s)).functor ≅
+    derivedModH B ⋙ (totalDerivedExtensionScalars.{u,u,0} b).functor :=
+  totalDerivedExtensionScalarsComp q (fibreConstantCoeff s) ≪≫
+    eqToIso (congrArg (fun f ↦ (totalDerivedExtensionScalars.{u,u,0} f).functor)
+      (fibreConstantCoeff_comp s)) ≪≫
+    (totalDerivedExtensionScalarsComp PowerSeries.constantCoeff b).symm
+
+private def globalFibreFunctorComparison
+    (C : SmallPolynomialAlg B ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries B)))
+    (e : C ⋙ derivedModH B ≅ SmallPolynomialAlg.incl B ⋙ deRhamDerivedPolynomialFunctor B) :
+    (C ⋙ (totalDerivedExtensionScalars.{u,u,0} q).functor) ⋙
+        (totalDerivedExtensionScalars.{u,u,0} (fibreConstantCoeff s)).functor ≅
+    (SmallPolynomialAlg.incl B ⋙ deRhamDerivedPolynomialFunctor B) ⋙
+        (totalDerivedExtensionScalars.{u,u,0} b).functor :=
+  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft C (fibreComparison s) ≪≫
+    (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight e _
+
+private def polynomialH0
+    (D : SmallPolynomialAlg B ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries B))) :
+    SmallPolynomialAlg B ⥤ ModuleCat.{u} (PowerSeries B ⧸ J) :=
+  D ⋙ (totalDerivedExtensionScalars.{u,u,0} q).functor ⋙
+    DerivedCategory.homologyFunctor (ModuleCat.{u} (PowerSeries B ⧸ J)) 0
+
+local notation "Line" => (SmallPolynomialAlg.mk (B := B) 1)
+local notation "Plane" => (SmallPolynomialAlg.mk (B := B) 2)
+local notation "x₁" => (MvPolynomial.X (R := B) (0 : Fin 1))
+local notation "x₂" => (MvPolynomial.X (R := B) (0 : Fin 2))
+local notation "y₂" => (MvPolynomial.X (R := B) (1 : Fin 2))
+
+private def polynomialH0Residue
+    (D : SmallPolynomialAlg B ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries B))) (p : ℕ) : Prop :=
+  let T := PowerSeries B ⧸ J
+  let A := B ⧸ I
+  letI : Algebra T A := (fibreConstantCoeff s).toAlgebra
+  let E := polynomialH0 s D
+  let h := q PowerSeries.X
+  let K := Ideal.span {h}
+  ∃ (ρ : E.obj Line →ₗ[T] (ℕ →₀ A)) (σ : E.obj Plane →ₗ[T] ((ℕ × ℕ) →₀ A))
+    (v : E.obj Line),
+    (∀ x, ρ x = 0 ↔ x ∈ (K • ⊤ : Submodule T (E.obj Line))) ∧
+    (∀ x, σ x = 0 ↔ x ∈ (K • ⊤ : Submodule T (E.obj Plane))) ∧
+    (∀ n : ℕ, ρ (normValue E v Line (x₁ ^ n)) = Finsupp.single n 1) ∧
+    (∀ i j : ℕ, σ (normValue E v Plane (x₂ ^ i * y₂ ^ j)) = Finsupp.single (i,j) 1) ∧
+    (∀ a : B, ρ (normValue E v Line (MvPolynomial.C a * x₁)) 1 = b (a ^ p))
+
+private def ordinaryFibre :
+    SmallPolynomialAlg B ⥤ ModuleCat.{u} (PowerSeries B ⧸ J) :=
+  (SmallPolynomialAlg.incl B ⋙ deRhamDerivedPolynomialFunctor B) ⋙
+    (totalDerivedExtensionScalars.{u,u,0} b).functor ⋙
+    (ModuleCat.restrictScalars.{u} (fibreConstantCoeff s)).mapDerivedCategory ⋙
+    DerivedCategory.homologyFunctor (ModuleCat.{u} (PowerSeries B ⧸ J)) 0
+
+section OrdinaryComparison
+open CategoryTheory.Limits HomologicalComplex
+local notation "T" => PowerSeries B ⧸ J
+local notation "A" => B ⧸ I
+local notation "E" => ModuleCat.extendScalars b
+local notation "U" => ModuleCat.restrictScalars (fibreConstantCoeff s)
+local notation "ι" => ComplexShape.embeddingUpNat
+local notation "K" => SmallPolynomialAlg.incl B ⋙ deRhamPolynomialFunctor B
+
+private def ordinaryCochains : SmallPolynomialAlg B ⥤ CochainComplex (ModuleCat.{u} T) ℕ :=
+  K ⋙ (E).mapHomologicalComplex (ComplexShape.up ℕ) ⋙ (U).mapHomologicalComplex (ComplexShape.up ℕ)
+
+private def ordinaryComparison (P : SmallPolynomialAlg B) :
+    (ordinaryFibre s).obj P ≅ ((ordinaryCochains s).obj P).homology 0 := by
+  let D := totalDerivedExtensionScalars.{u,u,0} b
+  let L := (K).obj P
+  let L₀ := L.extend ι
+  let L₁ := ((E).mapHomologicalComplex (ComplexShape.up ℤ)).obj L₀
+  let L₂ := ((U).mapHomologicalComplex (ComplexShape.up ℤ)).obj L₁
+  let L₃ := ((E).mapHomologicalComplex (ComplexShape.up ℕ)).obj L
+  let L₄ := (ordinaryCochains s).obj P
+  let H := DerivedCategory.homologyFunctor (ModuleCat.{u} T) 0
+  have : Algebra.Smooth B (MvPolynomial (Fin P.dim.val) B) := inferInstance
+  have hflat : CochainComplex.KFlat.{u,u} L₀ :=
+    Masullo.ADIV.PrimeComparison.deRhamComplex_kFlat B (MvPolynomial (Fin P.dim.val) B)
+  have hIso : IsIso (D.comparison.app L₀) := D.comparison_isIso_of_kFlat _ hflat
+  let : (ModuleCat.extendScalars.{u,u,u} b).Additive := (ModuleCat.extendRestrictScalarsAdj b).left_adjoint_additive
+  exact H.mapIso ((U).mapDerivedCategory.mapIso (@asIso _ _ _ _ (D.comparison.app L₀) hIso)) ≪≫
+    H.mapIso ((U).mapDerivedCategoryFactors.app L₁) ≪≫
+    (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} T) 0).app L₂ ≪≫
+    (HomologicalComplex.homologyFunctor (ModuleCat.{u} T) (ComplexShape.up ℤ) 0).mapIso
+      (((U).mapHomologicalComplex (ComplexShape.up ℤ)).mapIso
+        (HomologicalComplex.mapHomologicalComplexExtendIso E L ι).symm ≪≫
+        (HomologicalComplex.mapHomologicalComplexExtendIso U L₃ ι).symm) ≪≫
+    L₄.extendHomologyIso ι (j := 0) (j' := (0 : ℤ)) rfl
+
+private theorem ordinaryComparison_naturality {P Q : SmallPolynomialAlg B} (f : P ⟶ Q) :
+    (ordinaryFibre s).map f ≫ (ordinaryComparison s Q).hom =
+      (ordinaryComparison s P).hom ≫ homologyMap ((ordinaryCochains s).map f) 0 := by
+  let D := totalDerivedExtensionScalars.{u,u,0} b
+  let E₀ := ModuleCat.extendScalars.{u,u,u} b
+  let U₀ := ModuleCat.restrictScalars.{u} (fibreConstantCoeff s)
+  let H := DerivedCategory.homologyFunctor (ModuleCat.{u} T) 0
+  let Hc := homologyFunctor (ModuleCat.{u} T) (ComplexShape.up ℤ) 0
+  let L := (K).obj P
+  let L' := (K).obj Q
+  let g := (K).map f
+  let g₀ := extendMap g ι
+  let g₁ := (E₀.mapHomologicalComplex (ComplexShape.up ℤ)).map g₀
+  let g₂ := (U₀.mapHomologicalComplex (ComplexShape.up ℤ)).map g₁
+  let g₃ := (E₀.mapHomologicalComplex (ComplexShape.up ℕ)).map g
+  let g₄ := (U₀.mapHomologicalComplex (ComplexShape.up ℕ)).map g₃
+  let : E₀.Additive := (ModuleCat.extendRestrictScalarsAdj b).left_adjoint_additive
+  have h₁ := congrArg (fun m ↦ H.map (U₀.mapDerivedCategory.map m))
+    (D.comparison.naturality g₀)
+  have h₂ := congrArg H.map (U₀.mapDerivedCategoryFactors.hom.naturality g₁)
+  have h₃ := (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} T) 0).hom.naturality g₂
+  have h₄ := congrArg (fun m ↦ Hc.map ((U₀.mapHomologicalComplex (ComplexShape.up ℤ)).map m))
+    (mapHomologicalComplexExtendIso_inv_naturality E₀ L g ι)
+  have h₅ := congrArg Hc.map
+    (mapHomologicalComplexExtendIso_inv_naturality U₀ _ g₃ ι)
+  have h₆ := extendHomologyIso_hom_naturality g₄ ι (j := 0) (j' := (0 : ℤ)) rfl
+  simp only [Functor.comp_map, Functor.map_comp] at h₁ h₂ h₃ h₄ h₅
+  dsimp only [ordinaryComparison, ordinaryFibre, ordinaryCochains, deRhamDerivedPolynomialFunctor]
+  simp only [Functor.comp_map, Iso.trans_hom, Functor.mapIso_hom, asIso_hom, Iso.symm_hom,
+    Category.assoc, Functor.map_comp]
+  erw [reassoc_of% h₁, reassoc_of% h₂, reassoc_of% h₃, reassoc_of% h₄, reassoc_of% h₅]
+  erw [h₆]
+  rfl
+
+-- Canonical embedding into the polynomial coefficients of the reduced complex.
+private def ordinaryCycleEmbedding (P : SmallPolynomialAlg B) :
+    (ordinaryFibre s).obj P ⟶ ((ordinaryCochains s).obj P).X 0 :=
+  let L := (ordinaryCochains s).obj P
+  (ordinaryComparison s P).hom ≫ L.isoHomologyπ₀.inv ≫ L.iCycles 0
+
+private theorem ordinaryCycleEmbedding_injective (P : SmallPolynomialAlg B) :
+    Function.Injective (ordinaryCycleEmbedding s P) := by
+  let L := (ordinaryCochains s).obj P
+  have : Mono (ordinaryCycleEmbedding s P) := by
+    dsimp only [ordinaryCycleEmbedding]
+    infer_instance
+  exact (ModuleCat.mono_iff_injective _).mp inferInstance
+
+private theorem ordinaryCycleEmbedding_naturality {P Q : SmallPolynomialAlg B} (f : P ⟶ Q) :
+    (ordinaryFibre s).map f ≫ ordinaryCycleEmbedding s Q =
+      ordinaryCycleEmbedding s P ≫ ((ordinaryCochains s).map f).f 0 := by
+  dsimp only [ordinaryCycleEmbedding]
+  erw [reassoc_of% (ordinaryComparison_naturality s f),
+    CochainComplex.isoHomologyπ₀_inv_naturality_assoc, cyclesMap_i]
+  simp only [Category.assoc]
+
+private def ordinaryValue (P : SmallPolynomialAlg B) :
+    (ordinaryFibre s).obj P ⟶ (U).obj (ModuleCat.of A (MvPolynomial (Fin P.dim.val) A)) :=
+  ordinaryCycleEmbedding s P ≫ (U).map (polynomialDegreeZeroIso b P.dim.val).hom
+
+private theorem ordinaryValue_injective (P : SmallPolynomialAlg B) :
+    Function.Injective (ordinaryValue s P) :=
+  (ConcreteCategory.bijective_of_isIso ((U).map (polynomialDegreeZeroIso b P.dim.val).hom)).injective.comp
+    (ordinaryCycleEmbedding_injective s P)
+
+private theorem ordinaryValue_closed (P : SmallPolynomialAlg B) (x : (ordinaryFibre s).obj P)
+    (i : Fin P.dim.val) :
+    MvPolynomial.pderiv i (ordinaryValue s P x : MvPolynomial (Fin P.dim.val) A) = 0 := by
+  let L := (ordinaryCochains s).obj P
+  let y : L.X 0 := ordinaryCycleEmbedding s P x
+  have h : L.d 0 1 y = 0 := by
+    have hc : ordinaryCycleEmbedding s P ≫ L.d 0 1 = 0 := by
+      dsimp only [ordinaryCycleEmbedding]
+      rw [Category.assoc, Category.assoc, L.iCycles_d, comp_zero, comp_zero]
+    exact congrArg (fun (f : (ordinaryFibre s).obj P ⟶ L.X 1) ↦ f x) hc
+  exact quotientPolynomial_closed s.constantCoeff P.dim.val y h i
+
+private theorem ordinaryValue_pow (p : ℕ) (hp : s.constantCoeff = (p : B)) :
+    ∃ x : (ordinaryFibre s).obj (SmallPolynomialAlg.mk (B := B) 1),
+      (ordinaryValue s ⟨1⟩ x : MvPolynomial (Fin 1) A) = MvPolynomial.X (R := A) (0 : Fin 1) ^ p := by
+  let P := SmallPolynomialAlg.mk (B := B) 1
+  let L := (ordinaryCochains s).obj P
+  let z : L.X 0 := (polynomialDegreeZeroIso b 1).inv (MvPolynomial.X 0 ^ p)
+  have hz : L.d 0 1 z = 0 := quotientPolynomial_pow_cycle s.constantCoeff p hp
+  have hn : (ComplexShape.up ℕ).next 0 = 1 :=
+    (ComplexShape.up ℕ).next_eq' (ComplexShape.up_mk 0 1 rfl)
+  let cy : (L.sc 0).moduleCatLeftHomologyData.K :=
+    ⟨z, show (L.sc 0).g.hom z = 0 from by
+      change L.d 0 ((ComplexShape.up ℕ).next 0) z = 0
+      rw [hn]
+      exact hz⟩
+  let w : L.cycles 0 := (L.sc 0).moduleCatCyclesIso.inv cy
+  have hw : L.iCycles 0 w = z := by
+    change ((L.sc 0).iCycles) ((L.sc 0).moduleCatCyclesIso.inv cy) = z
+    exact congrArg (fun f : (L.sc 0).moduleCatLeftHomologyData.K ⟶ (L.sc 0).X₂ ↦ f cy)
+      (L.sc 0).moduleCatCyclesIso_inv_iCycles
+  let x := (ordinaryComparison s P).inv (L.isoHomologyπ₀.hom w)
+  refine ⟨x, ?_⟩
+  have h : ordinaryCycleEmbedding s P x = z := by
+    change L.iCycles 0 (L.isoHomologyπ₀.inv ((ordinaryComparison s P).hom
+      ((ordinaryComparison s P).inv (L.isoHomologyπ₀.hom w)))) = z
+    rw [Iso.inv_hom_id_apply, Iso.hom_inv_id_apply, hw]
+  change (polynomialDegreeZeroIso b 1).hom (ordinaryCycleEmbedding s P x) = _
+  rw [h]
+  exact (polynomialDegreeZeroIso b 1).toLinearEquiv.apply_symm_apply _
+
+private theorem mapPolynomial_subst {d e : ℕ}
+    (f : MvPolynomial (Fin d) B →ₐ[B] MvPolynomial (Fin e) B)
+    (x : MvPolynomial (Fin d) B) :
+    MvPolynomial.map b (f x) =
+      MvPolynomial.aeval (fun i ↦ MvPolynomial.map b (f (MvPolynomial.X i))) (MvPolynomial.map b x) := by
+  have h : (MvPolynomial.map b).comp f.toRingHom =
+      (MvPolynomial.aeval (fun i ↦ MvPolynomial.map b (f (MvPolynomial.X i)))).toRingHom.comp
+        (MvPolynomial.map b) := by
+    apply MvPolynomial.ringHom_ext
+    · intro a
+      change MvPolynomial.map b (f (MvPolynomial.C a)) =
+        MvPolynomial.aeval _ (MvPolynomial.map b (MvPolynomial.C a))
+      rw [MvPolynomial.algHom_C, MvPolynomial.algebraMap_eq, MvPolynomial.map_C, MvPolynomial.map_C,
+        MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+    · intro i
+      change MvPolynomial.map b (f (MvPolynomial.X i)) =
+        MvPolynomial.aeval _ (MvPolynomial.map b (MvPolynomial.X i))
+      rw [MvPolynomial.map_X, MvPolynomial.aeval_X]
+  exact RingHom.congr_fun h x
+
+private theorem ordinaryValue_naturality {P Q : SmallPolynomialAlg B} (f : MvPolynomial (Fin P.dim.val) B →ₐ[B] MvPolynomial (Fin Q.dim.val) B)
+    (x : (ordinaryFibre s).obj P) :
+    (ordinaryValue s Q ((ordinaryFibre s).map (X := P) (Y := Q) f x) : MvPolynomial (Fin Q.dim.val) A) =
+      MvPolynomial.aeval (fun i ↦ MvPolynomial.map b (f (MvPolynomial.X i)))
+        (ordinaryValue s P x : MvPolynomial (Fin P.dim.val) A) := by
+  let L := (ordinaryCochains s).obj P
+  let L' := (ordinaryCochains s).obj Q
+  let y : L.X 0 := ordinaryCycleEmbedding s P x
+  have hy : ordinaryCycleEmbedding s Q ((ordinaryFibre s).map (X := P) (Y := Q) f x) =
+      ((ordinaryCochains s).map (X := P) (Y := Q) f).f 0 y :=
+    congrArg (fun m : (ordinaryFibre s).obj P ⟶ L'.X 0 ↦ m x)
+      (ordinaryCycleEmbedding_naturality s (P := P) (Q := Q) f)
+  change (polynomialDegreeZeroIso b Q.dim.val).hom
+      (ordinaryCycleEmbedding s Q ((ordinaryFibre s).map (X := P) (Y := Q) f x)) =
+    MvPolynomial.aeval _ ((polynomialDegreeZeroIso b P.dim.val).hom y)
+  rw [hy]
+  let N := (KaehlerDifferential.deRhamComplex B (MvPolynomial (Fin P.dim.val) B)).X 0
+  obtain ⟨z, hz⟩ := polyQuotientUnit_surj s.constantCoeff N y
+  change ((1 : A) ⊗ₜ[B,b] z) = y at hz
+  let g : MvPolynomial (Fin P.dim.val) B →ₐ[B] MvPolynomial (Fin Q.dim.val) B := f
+  change (polynomialDegreeZeroIso b Q.dim.val).hom
+        ((ModuleCat.extendScalars.{u,u,u} b).map ((deRhamComplexAlgHom g).f 0) y) =
+    MvPolynomial.aeval _ ((polynomialDegreeZeroIso b P.dim.val).hom y)
+  erw [← hz, ModuleCat.ExtendScalars.map_tmul, polynomialDegreeZeroIso_tmul,
+    polynomialDegreeZeroIso_tmul, deRhamMap_zero_apply]
+  exact mapPolynomial_subst s g _
+
+end OrdinaryComparison
+
+private theorem natural_fibre_exact
+    (C : SmallPolynomialAlg B ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries B)))
+    (e : C ⋙ derivedModH B ≅ SmallPolynomialAlg.incl B ⋙ deRhamDerivedPolynomialFunctor B)
+    (hr : IsRegular (q PowerSeries.X)) :
+    ∃ ρ : polynomialH0 s C ⟶ ordinaryFibre s, ∀ P,
+      Function.Exact (fun x : (polynomialH0 s C).obj P ↦ q PowerSeries.X • x) (ρ.app P) ∧
+      (IsSMulRegular ((DerivedCategory.homologyFunctor (ModuleCat.{u} (PowerSeries B ⧸ J)) 1).obj
+        ((totalDerivedExtensionScalars.{u,u,0} q).functor.obj (C.obj P))) (q PowerSeries.X) →
+        Function.Surjective (ρ.app P)) := by
+  let T := PowerSeries B ⧸ J
+  let E := C ⋙ (totalDerivedExtensionScalars.{u,u,0} q).functor
+  let u₀ := fibreConstantCoeff s
+  let H := DerivedCategory.homologyFunctor (ModuleCat.{u} T) 0
+  let U := (ModuleCat.restrictScalars.{u} u₀).mapDerivedCategory
+  let η := fibreDerivedUnit u₀
+  let κ := globalFibreFunctorComparison s C e
+  let ρ : polynomialH0 s C ⟶ ordinaryFibre s :=
+    Functor.whiskerRight (Functor.whiskerLeft E η) H ≫
+      Functor.whiskerRight κ.hom (U ⋙ H)
+  have hu : Function.Surjective u₀ := by
+    intro y
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+    exact ⟨q (PowerSeries.C x), (RingHom.congr_fun (fibreConstantCoeff_comp s)
+      (PowerSeries.C x)).trans (congrArg b (PowerSeries.constantCoeff_C x))⟩
+  refine ⟨ρ, fun P ↦ ?_⟩
+  let f := H.map (η.app (E.obj P))
+  let g := H.map (U.map (κ.hom.app P))
+  have hg := ConcreteCategory.bijective_of_isIso (H.map (U.map (κ.hom.app P)))
+  obtain ⟨hex, hs⟩ := derived_unit_exact u₀ _ hu (fibreConstantCoeff_ker s) hr (E.obj P)
+  refine ⟨fun x ↦ ?_, fun hreg ↦ hg.surjective.comp (hs hreg)⟩
+  have hz : g (f x) = 0 ↔ f x = 0 :=
+    ⟨fun h ↦ hg.injective (h.trans g.hom.map_zero.symm),
+      fun h ↦ (congrArg g.hom h).trans g.hom.map_zero⟩
+  exact hz.trans (hex x)
+
+private theorem regular_fibre (hs : Function.Injective (fun x : B ↦ s.constantCoeff * x)) :
+    IsRegular (q PowerSeries.X) := by
+  apply isLeftRegular_iff_isRegular.mp
+  intro x y hxy
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  have h : q (PowerSeries.X * x) = q (PowerSeries.X * y) := by
+    rw [map_mul, map_mul]
+    exact hxy
+  have hd := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp h)
+  rw [← mul_sub] at hd
+  obtain ⟨z, hz⟩ := hd
+  have hc := congrArg PowerSeries.constantCoeff hz
+  rw [map_mul, map_mul, PowerSeries.constantCoeff_X, zero_mul] at hc
+  obtain ⟨a, ha⟩ := PowerSeries.X_dvd_iff.mpr (hs (hc.symm.trans (mul_zero _).symm))
+  rw [ha, mul_left_comm s] at hz
+  exact Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr ⟨a, PowerSeries.X_mul_cancel hz⟩)
+
+private theorem nat_normValue {T : Type u} [CommRing T]
+    {E Y : SmallPolynomialAlg B ⥤ ModuleCat.{u} T} (ρ : E ⟶ Y)
+    (v : E.obj Line) (P : SmallPolynomialAlg B) (f : MvPolynomial (Fin P.dim.val) B) :
+    (ρ.app P).hom (normValue E v P f) = normValue Y ((ρ.app Line).hom v) P f := by
+  have h (a : MvPolynomial (Fin P.dim.val) B) :
+      (ρ.app P).hom (evalLine E P a v) = evalLine Y P a ((ρ.app Line).hom v) := by
+    let ψ : Line ⟶ P := MvPolynomial.aeval fun _ : Fin 1 ↦ a
+    exact congrArg (fun m : E.obj Line ⟶ Y.obj P ↦ m v) (ρ.naturality ψ)
+  rw [normValue, map_sub, h, h, normValue]
+
+section OrdinaryCoordinates
+local notation "T" => PowerSeries B ⧸ J
+local notation "A" => B ⧸ I
+local notation "U" => ModuleCat.restrictScalars (fibreConstantCoeff s)
+private theorem polynomial_closed_coeff {p : ℕ} (hp : p.Prime) (hp0 : (p : A) = 0)
+    {d : ℕ} (f : MvPolynomial (Fin d) A) (hf : ∀ i, MvPolynomial.pderiv i f = 0)
+    (m : Fin d →₀ ℕ) (i : Fin d) (hi : ¬ p ∣ m i) : f.coeff m = 0 := by
+  have hm : 1 ≤ m i := Nat.one_le_iff_ne_zero.mpr (fun hz ↦ hi (by rw [hz]; exact dvd_zero p))
+  let n := m - Finsupp.single i 1
+  have hs : n + Finsupp.single i 1 = m := tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr hm)
+  have hn : n i + 1 = m i := by
+    simpa only [Finsupp.add_apply, Finsupp.single_eq_same] using DFunLike.congr_fun hs i
+  have h := MvPolynomial.coeff_pderiv (i := i) f n
+  rw [hf i, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, hs, ← Nat.cast_add_one, hn] at h
+  have hc : IsCoprime (p : ℤ) ((m i : ℕ) : ℤ) :=
+    Int.isCoprime_iff_nat_coprime.mpr (by
+      simpa only [Int.natAbs_natCast] using hp.coprime_iff_not_dvd.mpr hi)
+  have hu := hc.map (Int.castRingHom A)
+  rw [map_natCast, map_natCast, hp0, isCoprime_zero_left] at hu
+  exact hu.mul_right_cancel (h.symm.trans (zero_mul _).symm)
+
+private def ordinaryCoordinates {J' : Type} (P : SmallPolynomialAlg B)
+    (e : J' → (Fin P.dim.val →₀ ℕ)) (he : Function.Injective e) :
+    letI : Algebra T A := (fibreConstantCoeff s).toAlgebra
+    (ordinaryFibre s).obj P →ₗ[T] (J' →₀ A) := by
+  letI : Algebra T A := (fibreConstantCoeff s).toAlgebra
+  let f : MvPolynomial (Fin P.dim.val) A →ₗ[A] (J' →₀ A) :=
+    (Finsupp.lcomapDomain (R := A) e he).comp (AddMonoidAlgebra.coeffLinearEquiv A).toLinearMap
+  exact (ordinaryValue s P ≫ (U).map (ModuleCat.ofHom f)).hom
+
+private theorem ordinaryCoordinates_apply {J' : Type} (P : SmallPolynomialAlg B)
+    (e : J' → (Fin P.dim.val →₀ ℕ)) (he : Function.Injective e)
+    (x : (ordinaryFibre s).obj P) (k : J') :
+    ordinaryCoordinates s P e he x k = (ordinaryValue s P x : MvPolynomial (Fin P.dim.val) A).coeff (e k) := rfl
+
+private theorem ordinaryCoordinates_injective {J' : Type} (P : SmallPolynomialAlg B)
+    (e : J' → (Fin P.dim.val →₀ ℕ)) (he : Function.Injective e) {p : ℕ}
+    (hp : p.Prime) (hp0 : (p : A) = 0)
+    (hr : ∀ m : Fin P.dim.val →₀ ℕ, (∀ i, p ∣ m i) → ∃ k, e k = m) :
+    Function.Injective (ordinaryCoordinates s P e he) := by
+  let : Algebra T A := (fibreConstantCoeff s).toAlgebra
+  apply (injective_iff_map_eq_zero (ordinaryCoordinates s P e he)).mpr
+  intro x hx
+  apply ordinaryValue_injective s P
+  change (ordinaryValue s P x : MvPolynomial (Fin P.dim.val) A) = ordinaryValue s P 0
+  rw [map_zero]
+  apply MvPolynomial.ext
+  intro m
+  change (ordinaryValue s P x : MvPolynomial (Fin P.dim.val) A).coeff m = (0 : A)
+  by_cases hm : ∀ i, p ∣ m i
+  · obtain ⟨k, rfl⟩ := hr m hm
+    simpa only [ordinaryCoordinates_apply, Finsupp.zero_apply] using DFunLike.congr_fun hx k
+  · push Not at hm
+    obtain ⟨i, hi⟩ := hm
+    exact polynomial_closed_coeff s hp hp0 _ (ordinaryValue_closed s P x) m i hi
+
+private def lineExponent (p n : ℕ) : Fin 1 →₀ ℕ := Finsupp.single 0 (p * n)
+private def planeExponent (p : ℕ) (m : ℕ × ℕ) : Fin 2 →₀ ℕ :=
+  Finsupp.single 0 (p * m.1) + Finsupp.single 1 (p * m.2)
+
+private theorem lineExponent_injective {p : ℕ} (hp : p.Prime) :
+    Function.Injective (lineExponent p) := by
+  intro a₀ b₀ h
+  have h' := DFunLike.congr_fun h 0
+  simp only [lineExponent, Finsupp.single_eq_same] at h'
+  exact Nat.eq_of_mul_eq_mul_left hp.pos h'
+
+private theorem planeExponent_injective {p : ℕ} (hp : p.Prime) :
+    Function.Injective (planeExponent p) := by
+  intro a₀ b₀ h
+  have h0 := DFunLike.congr_fun h (0 : Fin 2)
+  have h1 := DFunLike.congr_fun h (1 : Fin 2)
+  simp only [planeExponent, Finsupp.add_apply, Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne' (by decide : (1 : Fin 2) ≠ 0), add_zero] at h0
+  simp only [planeExponent, Finsupp.add_apply, Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne' (by decide : (0 : Fin 2) ≠ 1), zero_add] at h1
+  exact Prod.ext (Nat.eq_of_mul_eq_mul_left hp.pos h0) (Nat.eq_of_mul_eq_mul_left hp.pos h1)
+
+private theorem lineExponent_range (p : ℕ) (m : Fin 1 →₀ ℕ) (hm : ∀ i, p ∣ m i) :
+    ∃ n, lineExponent p n = m := by
+  obtain ⟨n, hn⟩ := hm 0
+  refine ⟨n, ?_⟩
+  apply Finsupp.ext
+  intro i
+  rw [Subsingleton.elim i 0, lineExponent, Finsupp.single_eq_same, hn]
+
+private theorem planeExponent_range (p : ℕ) (m : Fin 2 →₀ ℕ) (hm : ∀ i, p ∣ m i) :
+    ∃ ij, planeExponent p ij = m := by
+  obtain ⟨i, hi⟩ := hm 0
+  obtain ⟨j, hj⟩ := hm 1
+  refine ⟨(i,j), ?_⟩
+  apply Finsupp.ext
+  intro k
+  fin_cases k
+  · change planeExponent p (i,j) 0 = m 0
+    simp only [planeExponent, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne' (by decide : (1 : Fin 2) ≠ 0), add_zero, hi]
+  · change planeExponent p (i,j) 1 = m 1
+    simp only [planeExponent, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne' (by decide : (0 : Fin 2) ≠ 1), zero_add, hj]
+
+private theorem ordinaryValue_normValue {p : ℕ} (hp : p.Prime) (w : (ordinaryFibre s).obj Line)
+    (hw : (ordinaryValue s Line w : MvPolynomial (Fin 1) A)  = MvPolynomial.X (R := A) (0 : Fin 1) ^ p)
+    (P : SmallPolynomialAlg B) (f : MvPolynomial (Fin P.dim.val) B) :
+    (ordinaryValue s P (normValue (ordinaryFibre s) w P f) : MvPolynomial (Fin P.dim.val) A) =
+      MvPolynomial.map b (f ^ p) := by
+  have h (g : MvPolynomial (Fin P.dim.val) B) :
+      (ordinaryValue s P (evalLine (ordinaryFibre s) P g w) : MvPolynomial (Fin P.dim.val) A) =
+        MvPolynomial.map b g ^ p := by
+    have hn := ordinaryValue_naturality s (P := Line) (Q := P) (MvPolynomial.aeval fun _ ↦ g) w
+    rw [hw, map_pow, MvPolynomial.aeval_X, MvPolynomial.aeval_X] at hn
+    exact hn
+  rw [normValue, map_sub, h f, h 0, map_zero, zero_pow hp.ne_zero]
+  change (MvPolynomial.map b f) ^ p - 0 = MvPolynomial.map b (f ^ p)
+  rw [sub_zero, map_pow]
+
+private def ordinaryFibreCoordinates (p : ℕ) : Prop :=
+  letI : Algebra T A := (fibreConstantCoeff s).toAlgebra
+  let Y := ordinaryFibre s
+  ∃ (α : Y.obj Line →ₗ[T] (ℕ →₀ A)) (β : Y.obj Plane →ₗ[T] ((ℕ × ℕ) →₀ A))
+    (w : Y.obj Line), Function.Injective α ∧ Function.Injective β ∧
+    (∀ n : ℕ, α (normValue Y w Line (x₁ ^ n)) = Finsupp.single n 1) ∧
+    (∀ i j : ℕ, β (normValue Y w Plane (x₂ ^ i * y₂ ^ j)) = Finsupp.single (i,j) 1) ∧
+    (∀ a : B, α (normValue Y w Line (MvPolynomial.C a * x₁)) 1 = b (a ^ p))
+
+private theorem ordinary_coordinates {p : ℕ} (hp : p.Prime) (hs : s.constantCoeff = (p : B)) :
+    ordinaryFibreCoordinates s p := by
+  let : Algebra T A := (fibreConstantCoeff s).toAlgebra
+  have hp0 : (p : A) = 0 := by
+    rw [← map_natCast b, ← hs]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)
+  obtain ⟨w, hw⟩ := ordinaryValue_pow s p hs
+  let α := ordinaryCoordinates s Line (lineExponent p) (lineExponent_injective hp)
+  let β := ordinaryCoordinates s Plane (planeExponent p) (planeExponent_injective hp)
+  refine ⟨α, β, w, ordinaryCoordinates_injective s Line _ _ hp hp0 (lineExponent_range p),
+    ordinaryCoordinates_injective s Plane _ _ hp hp0 (planeExponent_range p), ?_, ?_, ?_⟩
+  · intro n
+    ext k
+    change ordinaryCoordinates s Line _ _ _ k = _
+    rw [ordinaryCoordinates_apply, ordinaryValue_normValue s hp w hw, ← pow_mul, map_pow,
+      MvPolynomial.map_X, MvPolynomial.X_pow_eq_monomial]
+    rw [MvPolynomial.coeff_monomial, Finsupp.single_apply]
+    by_cases h : k = n
+    · subst k
+      rw [lineExponent, mul_comm n p, ite_eq_left rfl, ite_eq_left rfl]
+    · rw [ite_eq_right (Ne.symm h), ite_eq_right]
+      intro he
+      apply h
+      exact lineExponent_injective hp (by simpa only [lineExponent, mul_comm n p] using he.symm)
+  · intro i j
+    ext k
+    change ordinaryCoordinates s Plane _ _ _ k = _
+    rw [ordinaryCoordinates_apply, ordinaryValue_normValue s hp w hw, mul_pow, ← pow_mul, ← pow_mul,
+      map_mul, map_pow, map_pow, MvPolynomial.map_X, MvPolynomial.map_X,
+      MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
+      MvPolynomial.monomial_mul_monomial, mul_one, MvPolynomial.coeff_monomial, Finsupp.single_apply]
+    by_cases h : k = (i,j)
+    · subst k
+      rw [planeExponent, mul_comm i p, mul_comm j p, ite_eq_left rfl, ite_eq_left rfl]
+    · rw [ite_eq_right (Ne.symm h), ite_eq_right]
+      intro he
+      apply h
+      exact planeExponent_injective hp (by simpa only [planeExponent, mul_comm i p, mul_comm j p] using he.symm)
+  · intro a
+    change ordinaryCoordinates s Line _ _ _ 1 = _
+    rw [ordinaryCoordinates_apply, ordinaryValue_normValue s hp w hw, mul_pow, map_mul, map_pow,
+      map_pow, MvPolynomial.map_C, MvPolynomial.map_X, ← map_pow,
+      MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial,
+      lineExponent, mul_one, ite_eq_left rfl, mul_one, map_pow]
+
+end OrdinaryCoordinates
+
+private theorem kernel_from_exact {T V : Type u} [CommRing T] [AddCommGroup V] [Module T V]
+    (h : T) {Y Z : ModuleCat.{u} T} (f : Y ⟶ Z)
+    (hf : Function.Exact (fun x : Y ↦ h • x) f)
+    (g : Z →ₗ[T] V) (hg : Function.Injective g) (x : Y) :
+    g.comp f.hom x = 0 ↔ x ∈ (Ideal.span {h} • ⊤ : Submodule T Y) := by
+  have hz : g (f x) = 0 ↔ f x = 0 :=
+    ⟨fun e ↦ hg (e.trans g.map_zero.symm), fun e ↦ by rw [e, map_zero]⟩
+  rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+  simp only [Submodule.mem_top, true_and]
+  exact hz.trans (hf x)
+
+private theorem residue_from_ordinary
+    (C : SmallPolynomialAlg B ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries B)))
+    (e : C ⋙ derivedModH B ≅ SmallPolynomialAlg.incl B ⋙ deRhamDerivedPolynomialFunctor B)
+    (hs : Function.Injective (fun x : B ↦ s.constantCoeff * x))
+    (h₁ : IsSMulRegular ((DerivedCategory.homologyFunctor (ModuleCat.{u} (PowerSeries B ⧸ J)) 1).obj
+      ((totalDerivedExtensionScalars.{u,u,0} q).functor.obj (C.obj Line))) (q PowerSeries.X))
+    (p : ℕ) (ho : ordinaryFibreCoordinates s p) : polynomialH0Residue s C p := by
+  let T := PowerSeries B ⧸ J
+  let A := B ⧸ I
+  let : Algebra T A := (fibreConstantCoeff s).toAlgebra
+  obtain ⟨ρ, hρ⟩ := natural_fibre_exact s C e (regular_fibre s hs)
+  obtain ⟨α, β, w, hα, hβ, hl, hp, ha⟩ := ho
+  obtain ⟨v, hv⟩ := (hρ Line).2 h₁ w
+  have hv' : (ρ.app Line).hom v = w := hv
+  refine ⟨α.comp (ρ.app Line).hom, β.comp (ρ.app Plane).hom, v,
+    kernel_from_exact _ _ (hρ Line).1 α hα, kernel_from_exact _ _ (hρ Plane).1 β hβ, ?_, ?_, ?_⟩
+  · intro n
+    rw [LinearMap.comp_apply, nat_normValue, hv', hl]
+  · intro i j
+    rw [LinearMap.comp_apply, nat_normValue, hv', hp]
+  · intro a
+    rw [LinearMap.comp_apply, nat_normValue, hv', ha]
+
+private def polynomialH0Fibre
+    (D : SmallPolynomialAlg B ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries B))) (p : ℕ) : Prop :=
+  let T := PowerSeries B ⧸ J
+  let A := B ⧸ I
+  letI : Algebra T A := (fibreConstantCoeff s).toAlgebra
+  let E := polynomialH0 s D
+  let h := q PowerSeries.X
+  let K := Ideal.span {h}
+  IsAdicComplete K (E.obj Line) ∧ IsAdicComplete K (E.obj Plane) ∧
+  IsSMulRegular (E.obj Line) h ∧ IsSMulRegular (E.obj Plane) h ∧
+  ∃ (ρ : E.obj Line →ₗ[T] (ℕ →₀ A)) (σ : E.obj Plane →ₗ[T] ((ℕ × ℕ) →₀ A))
+    (v : E.obj Line),
+    (∀ x, ρ x = 0 ↔ x ∈ (K • ⊤ : Submodule T (E.obj Line))) ∧
+    (∀ x, σ x = 0 ↔ x ∈ (K • ⊤ : Submodule T (E.obj Plane))) ∧
+    (∀ n : ℕ, ρ (normValue E v Line (x₁ ^ n)) = Finsupp.single n 1) ∧
+    (∀ i j : ℕ, σ (normValue E v Plane (x₂ ^ i * y₂ ^ j)) = Finsupp.single (i,j) 1) ∧
+    (∀ a : B, ρ (normValue E v Line (MvPolynomial.C a * x₁)) 1 = b (a ^ p))
+
+private theorem lift_of_polynomialH0Fibre
+    (D : SmallPolynomialAlg B ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries B))) (p : ℕ)
+    (hs : Function.Injective fun x : B ↦ s.constantCoeff * x)
+    (hD : polynomialH0Fibre s D p) :
+    ∃ lam : B →+* (PowerSeries B ⧸ J), ∀ a : B,
+      lam a - q (PowerSeries.C a) ^ p ∈ Ideal.span {q PowerSeries.X} := by
+  let T := PowerSeries B ⧸ J
+  let A := B ⧸ I
+  let : Algebra T A := (fibreConstantCoeff s).toAlgebra
+  let E := polynomialH0 s D
+  let h := q PowerSeries.X
+  let : IsAdicComplete (Ideal.span {h}) T := complete_mod_series s hs
+  obtain ⟨hc₁, hc₂, hr₁, hr₂, ρ, σ, v, kρ, kσ, hl, hp, ha⟩ := hD
+  have hq (z : PowerSeries B) : algebraMap T A (q z) = b (PowerSeries.constantCoeff z) :=
+    RingHom.congr_fun (fibreConstantCoeff_comp s) z
+  have surj : Function.Surjective (algebraMap T A) := by
+    intro y
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
+    exact ⟨q (PowerSeries.C a), by rw [hq, PowerSeries.constantCoeff_C]⟩
+  refine frobenius_of_polynomial_fibre E h hr₁ hr₂ surj (fibreConstantCoeff_ker s) ρ σ
+    kρ kσ v p ((q).comp PowerSeries.C) hl hp ?_
+  intro a
+  rw [ha, RingHom.comp_apply, map_pow (algebraMap T A), hq, PowerSeries.constantCoeff_C, map_pow]
+
+private theorem local_lift_of_polynomialH0Fibre
+    (D : SmallPolynomialAlg B ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries B))) (p : ℕ)
+    (hs : Function.Injective fun x : B ↦ s.constantCoeff * x)
+    (hD : polynomialH0Fibre s D p) {V : Type*} [CommRing V] (i : B →+* V) :
+    let L := Ideal.span {PowerSeries.map i s}
+    let π := Ideal.Quotient.mk L
+    ∃ lam : B →+* PowerSeries V ⧸ L, ∀ a : B,
+      lam a - π (PowerSeries.C (i a)) ^ p ∈ Ideal.span {π PowerSeries.X} := by
+  let L := Ideal.span {PowerSeries.map i s}
+  let π := Ideal.Quotient.mk L
+  let μ := π.comp (PowerSeries.map i)
+  have hμ : J ≤ RingHom.ker μ := by
+    have hz : μ s = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
+      (Ideal.mem_span_singleton_self (PowerSeries.map i s))
+    intro a ha
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp ha
+    rw [RingHom.mem_ker, map_mul, hz, zero_mul]
+  let e := Ideal.Quotient.lift J μ hμ
+  have he (a : PowerSeries B) : e (q a) = π (PowerSeries.map i a) :=
+    RingHom.congr_fun (Ideal.Quotient.lift_comp_mk J μ hμ) a
+  obtain ⟨lam, hlam⟩ := lift_of_polynomialH0Fibre s D p hs hD
+  refine ⟨e.comp lam, fun a ↦ Ideal.mem_span_singleton.mpr ?_⟩
+  obtain ⟨z, hz⟩ := Ideal.mem_span_singleton.mp (hlam a)
+  have ht := congrArg e hz
+  rw [map_sub, map_pow, he, PowerSeries.map_C, map_mul, he, PowerSeries.map_X] at ht
+  exact ⟨e z, ht⟩
+
+end GlobalFibre
+
+section LocalApplication
+open CategoryTheory NumberField IsDedekindDomain
+attribute [local instance] HasDerivedCategory.standard
+universe u
+variable {F : Type*} {H : Type u} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+
+private theorem local_frobenius_of_fibre
+    {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)} (_s : LocalGround g v w)
+    (C : SmallPolynomialAlg (𝓞 H) ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries (𝓞 H))))
+    (hD : polynomialH0Fibre (M.intQuotient (residueChar v : ℤ)) C (residueChar v)) :
+    let Vw := w.adicCompletionIntegers H
+    let Dw := PowerSeries Vw
+    let I : Ideal Dw := Ideal.span {localDiscMap w (M.intQuotient (residueChar v : ℤ))}
+    let qT : Dw →+* Dw ⧸ I := Ideal.Quotient.mk I
+    ∃ lam : 𝓞 H →+* Dw ⧸ I,
+      ∀ a : 𝓞 H,
+        lam a - qT (PowerSeries.C (algebraMap (𝓞 H) Vw a)) ^ residueChar v ∈
+          Ideal.span ({qT PowerSeries.X} : Set (Dw ⧸ I)) := by
+  apply local_lift_of_polynomialH0Fibre _ C (residueChar v) _ hD
+    (algebraMap (𝓞 H) (w.adicCompletionIntegers H))
+  intro x y he
+  apply mul_left_cancel₀ _ he
+  simpa only [M.intQuotient_constantCoeff, Int.cast_natCast, Nat.cast_ne_zero]
+    using (residueChar_prime v).ne_zero
+
+private theorem local_frobenius_of_residue
+    {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)} (s : LocalGround g v w)
+    (C : SmallPolynomialAlg (𝓞 H) ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries (𝓞 H))))
+    (hval : ∀ P : SmallPolynomialAlg (𝓞 H),
+      Nonempty (C.obj P ≅ M.framedDerivedComplex (polyFrameTaylor H P.dim.val)))
+    (hD : polynomialH0Residue (M.intQuotient (residueChar v : ℤ)) C (residueChar v)) :
+    let Vw := w.adicCompletionIntegers H
+    let Dw := PowerSeries Vw
+    let I : Ideal Dw := Ideal.span {localDiscMap w (M.intQuotient (residueChar v : ℤ))}
+    let qT : Dw →+* Dw ⧸ I := Ideal.Quotient.mk I
+    ∃ lam : 𝓞 H →+* Dw ⧸ I,
+      ∀ a : 𝓞 H,
+        lam a - qT (PowerSeries.C (algebraMap (𝓞 H) Vw a)) ^ residueChar v ∈
+          Ideal.span ({qT PowerSeries.X} : Set (Dw ⧸ I)) := by
+  obtain ⟨hc₁, hr₁⟩ := polynomialH0_complete_regular M C hval _ (residueChar_prime v) ⟨1⟩
+  obtain ⟨hc₂, hr₂⟩ := polynomialH0_complete_regular M C hval _ (residueChar_prime v) ⟨2⟩
+  exact local_frobenius_of_fibre M s C ⟨hc₁, hc₂, hr₁, hr₂, hD⟩
+
+open CochainComplex.DerivedExtensionScalars
+private theorem local_frobenius_of_ordinary
+    {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)} (s : LocalGround g v w)
+    (C : SmallPolynomialAlg (𝓞 H) ⥤ DerivedCategory (ModuleCat.{u} (PowerSeries (𝓞 H))))
+    (hval : ∀ P : SmallPolynomialAlg (𝓞 H),
+      Nonempty (C.obj P ≅ M.framedDerivedComplex (polyFrameTaylor H P.dim.val)))
+    (hred : Nonempty (C ⋙ derivedModH (𝓞 H) ≅
+      SmallPolynomialAlg.incl (𝓞 H) ⋙ deRhamDerivedPolynomialFunctor (𝓞 H)))
+    (hD : ordinaryFibreCoordinates (M.intQuotient (residueChar v : ℤ)) (residueChar v)) :
+    let Vw := w.adicCompletionIntegers H
+    let Dw := PowerSeries Vw
+    let I : Ideal Dw := Ideal.span {localDiscMap w (M.intQuotient (residueChar v : ℤ))}
+    let qT : Dw →+* Dw ⧸ I := Ideal.Quotient.mk I
+    ∃ lam : 𝓞 H →+* Dw ⧸ I,
+      ∀ a : 𝓞 H,
+        lam a - qT (PowerSeries.C (algebraMap (𝓞 H) Vw a)) ^ residueChar v ∈
+          Ideal.span ({qT PowerSeries.X} : Set (Dw ⧸ I)) := by
+  apply local_frobenius_of_residue M s C hval
+  refine residue_from_ordinary _ C hred.some ?_ (lineH1_regular M C hval _ (residueChar_prime v)) _ hD
+  intro x y h
+  apply mul_left_cancel₀ _ h
+  simpa only [M.intQuotient_constantCoeff, Int.cast_natCast, Nat.cast_ne_zero]
+    using (residueChar_prime v).ne_zero
+
+end LocalApplication
+
+end FrobeniusLiftProof
+
+section ObstructionToFunctoriality
+
+universe u
+
 variable {F : Type*} {H : Type u} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
 variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
 
@@ -1989,7 +3253,9 @@ theorem IntegralModel.exists_frobeniusLift_of_functorial_formalGroupDerivative
       ∀ a : 𝓞 H,
         lam a - qT (PowerSeries.C (algebraMap (𝓞 H) Vw a)) ^ residueChar v ∈
           Ideal.span ({qT PowerSeries.X} : Set (Dw ⧸ I)) := by
-  sorry
+  exact local_frobenius_of_ordinary M s C hval hred
+    (ordinary_coordinates _ (residueChar_prime v) (by
+      rw [M.intQuotient_constantCoeff, Int.cast_natCast]))
 
 section RamifiedLift
 

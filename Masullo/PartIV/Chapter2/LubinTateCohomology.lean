@@ -400,6 +400,80 @@ theorem adic_implies_punctures {M : DerivedCategory (ModuleCat.{0} S)}
   rw [← adicMap_puncture]
   exact baseChangeComp_isIso _ _ _ hu
 
+section Restriction
+
+open CochainComplex.DerivedExtensionScalars StacksDraft.DerivedExtensionScalarsComp
+
+variable {A B C D : Type} [CommRing A] [CommRing B] [CommRing C] [CommRing D]
+
+-- Both composition isomorphisms lift the same comparison on cochain complexes.
+private theorem ltc296_comp_eq (f : A →+* B) (g : B →+* C) :
+    baseChangeComp f g = totalDerivedExtensionScalarsComp.{0, 0} f g := by
+  rw [baseChangeComp_def]
+  apply Iso.ext
+  refine Functor.leftDerived_ext (totalDerivedExtensionScalars.{0, 0, 0} (g.comp f)).functor
+    (totalDerivedExtensionScalars.{0, 0, 0} (g.comp f)).comparison
+    (HomologicalComplex.quasiIso (ModuleCat.{0} A) (ComplexShape.up ℤ)) _ _ _ ?_
+  apply NatTrans.ext
+  funext P
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app]
+  exact (derivedExtensionScalarsCompIso_hom_app_comp_comparison f g P).trans
+    (totalDerivedExtensionScalarsComp_comparison.{0, 0} f g P)
+
+private theorem ltc296_assoc (f : A →+* B) (g : B →+* C) (h : C →+* D)
+    (M : DerivedCategory (ModuleCat.{0} A)) :
+    (bc h).map ((baseChangeComp f g).hom.app M) ≫ (baseChangeComp (g.comp f) h).hom.app M =
+      (baseChangeComp g h).hom.app ((bc f).obj M) ≫ (baseChangeComp f (h.comp g)).hom.app M := by
+  simp only [ltc296_comp_eq]
+  exact totalDerivedExtensionScalarsComp_assoc.{0, 0} f g h M
+
+-- Restrict a map between two scalar extensions, allowing the composite ring map
+-- to be given by a separate presentation.
+private theorem ltc296_restrict (a b : A →+* B) (g : B →+* C) (h : C →+* D)
+    (k : B →+* D) (e : h.comp g = k) (M : DerivedCategory (ModuleCat.{0} A))
+    (u : (bc a).obj M ⟶ (bc b).obj M) :
+    (bc h).map ((baseChangeComp a g).inv.app M ≫ (bc g).map u ≫
+        (baseChangeComp b g).hom.app M) ≫
+        (baseChangeComp (g.comp b) h).hom.app M ≫
+        eqToHom (congrArg (fun ρ => (bc (ρ.comp b)).obj M) e) =
+      (baseChangeComp (g.comp a) h).hom.app M ≫
+        eqToHom (congrArg (fun ρ => (bc (ρ.comp a)).obj M) e) ≫
+        (baseChangeComp a k).inv.app M ≫ (bc k).map u ≫ (baseChangeComp b k).hom.app M := by
+  subst k
+  simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
+  have hn := (baseChangeComp g h).hom.naturality u
+  rw [Functor.comp_map] at hn
+  apply (cancel_epi ((bc h).map ((baseChangeComp a g).hom.app M))).mp
+  rw [← Functor.map_comp_assoc, Iso.hom_inv_id_app_assoc, Functor.map_comp,
+    Category.assoc, ltc296_assoc b g h, ← Category.assoc, hn, Category.assoc,
+    ← Category.assoc _ ((baseChangeComp (g.comp a) h).hom.app M),
+    ltc296_assoc a g h, Category.assoc, Iso.hom_inv_id_app_assoc]
+
+end Restriction
+
+/-- Paper: Complete Proposition IV.2.5.2.1, p. 424. Base change of the adic restricted
+linearization (over `U`, through `adicMap`) along the restriction `U → P_{j+1}` is the restricted
+linearization over the `j`-th puncture (through `punctureMap`). The two sides live over
+`(bc (r.comp (adicMap.comp _))).obj M` and `(bc ((punctureMap).comp _)).obj M` respectively; they are
+related by the `baseChangeComp` isomorphisms and the `eqToHom` transport along
+`adicMap_puncture`. -/
+theorem restrictedLinearization_adic_restrict {M : DerivedCategory (ModuleCat.{0} S)}
+    (hM : StacksDraft.Perfect.IsPerfect M) {x : PlaceIndex F H} (L : LocalComparison G x M)
+    (j : ℕ) :
+    let i := localDiscMap x.w
+    let r := adicToPuncturedDisc G (𝓞 F) x.liesOver j
+    (bc r).map (restrictedLinearization G hM L (adicMap G x)) ≫
+        (baseChangeComp ((adicMap G x).comp i) r).hom.app M ≫
+        eqToHom (congrArg (fun ρ => (bc (ρ.comp i)).obj M) (adicMap_puncture G x j)) =
+      (baseChangeComp ((adicMap G x).comp (φ[x].comp i)) r).hom.app M ≫
+        eqToHom (congrArg (fun ρ => (bc (ρ.comp (φ[x].comp i))).obj M)
+          (adicMap_puncture G x j)) ≫
+        restrictedLinearization G hM L (punctureMap G x j) := by
+  intro i r
+  exact ltc296_restrict (φ[x].comp i) i (adicMap G x) r (punctureMap G x j)
+    (adicMap_puncture G x j) M
+    ((baseChangeComp i φ[x]).inv.app M ≫ integralLinearization G hM L)
+
 /-- Paper: Complete Proposition IV.2.5.2.1, p. 424. Functoriality for maps
 respecting local data, simultaneously for U and every puncture. -/
 theorem crystal_criterion_functorial {M N : DerivedCategory (ModuleCat.{0} S)}

@@ -785,6 +785,222 @@ theorem precisionWitness :
     rw [h0] at h1
     exact sec5g_c_tmul_ne_zero h1.symm
 
+section
+
+open scoped Pointwise
+
+private theorem pd346_generator_zero {A R : Type} [CommRing A] [Algebra S A]
+    [CommRing R] [Algebra S R] (U : SitePresentation A R) :
+    (U.generator (fun _ ↦ 0) : Localization (scalarDenoms A)) = 1 := by
+  show (∏ i, U.power 0 (U.equation i)) = 1
+  exact Finset.prod_eq_one fun i _ ↦ (U.power_spec (U.equation i)).1
+
+private theorem pd346_power_one {A R : Type} [CommRing A] [Algebra S A]
+    [CommRing R] [Algebra S R] (U : SitePresentation A R) (v : A) :
+    U.power 1 v = algebraMap A _ v := by
+  have hq : qInt 1 = 1 := by
+    rw [Masullo.ADII.qInt_eq_sum, Finset.sum_range_one, pow_zero]
+  have hv := (U.power_spec v).2 1 Nat.one_pos
+  rwa [Finset.Icc_self, Finset.sum_singleton, hq, map_one, map_one, one_mul,
+    Nat.sub_self, pow_zero, one_mul, U.lambda.lambda_one, (U.power_spec v).1, mul_one] at hv
+
+private def pd346_class {A R : Type} [CommRing A] [Algebra S A]
+    [CommRing R] [Algebra S R] (U : SitePresentation A R) (a : A) :
+    structureModule U 1 1 :=
+  structureMk U 1 1 (a • U.generator (fun _ ↦ 0))
+
+private theorem pd346_class_eq_zero {A R : Type} [CommRing A] [Algebra S A]
+    [CommRing R] [Algebra S R] (U : SitePresentation A R) (i : Fin U.arity) :
+    pd346_class U (U.equation i) = 0 := by
+  classical
+  let ν : Fin U.arity → ℕ := fun j ↦ if j = i then 1 else 0
+  have hν : ∑ j, ν j = 1 := by
+    rw [Finset.sum_eq_single i]
+    · exact ite_eq_left rfl
+    · exact fun j _ hj ↦ ite_eq_right hj
+    · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
+  have hgen : U.equation i • U.generator (fun _ ↦ 0) = U.generator ν := by
+    apply Subtype.ext
+    rw [Submodule.coe_smul, pd346_generator_zero, Algebra.smul_def, mul_one]
+    change _ = ∏ j, U.power (ν j) (U.equation j)
+    rw [Finset.prod_eq_single i]
+    · rw [show ν i = 1 from ite_eq_left rfl, pd346_power_one]
+    · intro j _ hj
+      rw [show ν j = 0 from ite_eq_right hj, (U.power_spec (U.equation j)).1]
+    · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
+  have ht : U.generator ν ∈ U.tail 1 :=
+    Submodule.subset_span ⟨ν, hν.ge, rfl⟩
+  apply (Submodule.Quotient.mk_eq_zero (U.level 1 1)).2
+  rw [hgen, level_one, Nat.factorial_one, Nat.cast_one, one_smul]
+  exact Submodule.mem_sup_right ht
+
+private theorem pd346_class_map {A A' R : Type} [CommRing A] [Algebra S A]
+    [CommRing A'] [Algebra S A'] [CommRing R] [Algebra S R]
+    {U : SitePresentation A R} {V : SitePresentation A' R} {ρ : A →ₐ[S] A'}
+    (hρ : IsAdmissible U V ρ) (a : A) :
+    hρ.inducedMapS 1 1 (pd346_class U a) = pd346_class V (ρ a) := by
+  have hOver : IsAdmissibleOver U V (AlgHom.id S R) ρ := hρ
+  have hgen : hOver.dMap (U.generator (fun _ ↦ 0)) = V.generator (fun _ ↦ 0) := by
+    apply Subtype.ext
+    change locMap ρ (U.generator (fun _ ↦ 0) : Localization (scalarDenoms A)) =
+      (V.generator (fun _ ↦ 0) : Localization (scalarDenoms A'))
+    rw [pd346_generator_zero, pd346_generator_zero, map_one]
+  change hOver.inducedMap 1 1 (pd346_class U a) = _
+  rw [pd346_class, hOver.inducedMap_mk, map_smulₛₗ, hgen]
+  rfl
+
+private theorem pd346_class_kernel {A R : Type} [CommRing A] [Algebra S A]
+    [CommRing R] [Algebra S R] (U : SitePresentation A R) (harity : U.arity = 0)
+    (ev : A →+* ℤ) (hev : ∀ s : S, ev (algebraMap S A s) = s.eval 1)
+    {a : A} (ha : pd346_class U a = 0) : ev a = 0 := by
+  have hemp : IsEmpty (Fin U.arity) := by rw [harity]; infer_instance
+  have htail : U.tail 1 = ⊥ := by
+    have he : {μ : Fin U.arity → ℕ | 1 ≤ ∑ i, μ i} = ∅ := by
+      ext μ
+      change (1 ≤ ∑ i, μ i) ↔ False
+      rw [Finset.univ_eq_empty, Finset.sum_empty]
+      exact iff_false_intro (Nat.not_succ_le_zero 0)
+    rw [SitePresentation.tail, he, Set.image_empty, Submodule.span_empty]
+  have ha' := (Submodule.Quotient.mk_eq_zero (U.level 1 1)).1 ha
+  rw [SitePresentation.level, htail, Submodule.smul_bot', sup_bot_eq, pow_one] at ha'
+  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 ha'
+  have hy' := congrArg Subtype.val hy
+  change (algebraMap S A h • (y : Localization (scalarDenoms A))) =
+    a • (U.generator (fun _ ↦ 0) : Localization (scalarDenoms A)) at hy'
+  have hy1 : (y : Localization (scalarDenoms A)) ∈
+      Submodule.span A {(1 : Localization (scalarDenoms A))} := by
+    refine Submodule.span_mono ?_ y.2
+    rintro _ ⟨μ, rfl⟩
+    exact Set.mem_singleton_iff.mpr (Finset.prod_eq_one fun i _ ↦ isEmptyElim i)
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hy1
+  rw [← hc, pd346_generator_zero, smul_smul, Algebra.smul_def, Algebra.smul_def,
+    mul_one, mul_one] at hy'
+  obtain ⟨s, hs⟩ := (IsLocalization.eq_iff_exists (scalarDenoms A)
+    (Localization (scalarDenoms A))).mp hy'
+  have hh : ev (algebraMap S A h) = 0 := by
+    rw [hev, Masullo.ADII.h, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_one, sub_self]
+  have hs' := congrArg ev hs
+  simp only [map_mul, hh, zero_mul, mul_zero] at hs'
+  exact (mul_eq_zero.mp hs'.symm).resolve_left (sec5g_c_denoms_ne_zero ev hev s.2)
+
+private def pd346_alt := altComplex (diagDiagram 1 ⋙ structureFunctor P[1] 1 1)
+
+private def pd346_value (a : diagRing 1 0) : pd346_alt.X 0 :=
+  fun _ ↦ pd346_class (diagPres 1 0) a
+
+private theorem pd346_value_cycle (a : diagRing 1 0)
+    (ha : a = 1 ∨ a = MvPolynomial.X (0, 0)) :
+    (pd346_alt.d 0 1).hom (pd346_value a) = 0 := by
+  let F : Word Unit ⥤ ModuleCat.{0} S := diagDiagram 1 ⋙ structureFunctor P[1] 1 1
+  have hd : pd346_alt.d 0 1 = altD F 0 := CochainComplex.of_d (altTerm F) (altD F) 0
+  rw [hd]
+  funext w
+  let e (i : Fin 2) := faceHom w i
+  have he (i : Fin 2) :
+      (F.map (e i)).hom
+          (pd346_value a (w ∘ i.succAbove)) =
+        pd346_class (diagPres 1 1) ((MvPolynomial.rename (Prod.map (e i).emb id)) a) :=
+    pd346_class_map (diagMap_admissible 1 (e i)) a
+  change (∑ i : Fin 2, (-1 : ℤ) ^ (i : ℕ) • (F.map (e i)).hom
+    (pd346_value a (w ∘ i.succAbove))) = (0 : structureModule (diagPres 1 1) 1 1)
+  simp only [he, Fin.sum_univ_two, Fin.val_zero, Fin.val_one, pow_zero, pow_one]
+  change (1 : ℤ) • pd346_class (diagPres 1 1) _ +
+    (-1 : ℤ) • pd346_class (diagPres 1 1) _ = (0 : structureModule (diagPres 1 1) 1 1)
+  rw [one_smul, neg_one_smul, ← sub_eq_add_neg, sub_eq_zero]
+  rcases ha with rfl | rfl
+  · have hrename (i : Fin 2) :
+        (MvPolynomial.rename (R := S) (Prod.map (e i).emb id)) (1 : diagRing 1 0) =
+          (1 : diagRing 1 1) := map_one _
+    rw [hrename 0, hrename 1]
+  · rw [MvPolynomial.rename_X, MvPolynomial.rename_X]
+    let x₁ : diagRing 1 1 := MvPolynomial.X (1, 0)
+    let x₀ : diagRing 1 1 := MvPolynomial.X (0, 0)
+    change pd346_class (diagPres 1 1) x₁ = pd346_class (diagPres 1 1) x₀
+    have hm : x₁ - x₀ ∈ diagList 1 1 := by
+      apply List.mem_flatMap.mpr
+      exact ⟨0, List.mem_finRange 0, List.mem_ofFn.mpr ⟨0, rfl⟩⟩
+    rw [← (diagPres_spec 1 1).1, List.mem_ofFn] at hm
+    obtain ⟨i, hi⟩ := hm
+    have hz := pd346_class_eq_zero (diagPres 1 1) i
+    rw [hi, pd346_class, sub_smul, map_sub] at hz
+    exact sub_eq_zero.mp hz
+
+private def pd346_kernel_iso :
+    pd346_alt.homology 0 ≅ ModuleCat.of S (LinearMap.ker (pd346_alt.d 0 1).hom) :=
+  (pd346_alt.isoHomologyπ 0 0
+    ((ComplexShape.up ℕ).prev_eq_self' 0 (fun n ↦ Nat.succ_ne_zero n))
+    (pd346_alt.shape 0 0 (by decide))).symm ≪≫
+    (limit.isoLimitCone ⟨_, pd346_alt.cyclesIsKernel 0 1
+      (ComplexShape.up ℕ |>.next_eq' (show (ComplexShape.up ℕ).Rel 0 1 from rfl))⟩).symm ≪≫
+    ModuleCat.kernelIsoKer _
+
+open scoped ChangeOfRings in
+private theorem pd346_jackson_quotient (I : Ideal S) (hI : I = hIdeal S ^ (0 + 1)) :
+    let π := Ideal.Quotient.mk I
+    let g := Graph.identityChart 1
+    let E := ModuleCat.extendScalars.{0,0,0} π
+    let R := ModuleCat.restrictScalars.{0,0,0} π
+    Nonempty ((((R.mapHomologicalComplex (.up ℕ)).obj
+      ((E.mapHomologicalComplex (.up ℕ)).obj g.complex)).homology 0) ≃ₗ[S] (S ⧸ I)) := by
+  subst I
+  let I := hIdeal S ^ (0 + 1)
+  let π := Ideal.Quotient.mk I
+  let g := Graph.identityChart 1
+  let emb := ComplexShape.embeddingUpNat
+  let K := g.complex.extend emb
+  let E := ModuleCat.extendScalars.{0,0,0} π
+  let R := ModuleCat.restrictScalars.{0,0,0} π
+  let L := (E.mapHomologicalComplex (.up ℕ)).obj g.complex
+  let M := (R.mapHomologicalComplex (.up ℕ)).obj L
+  let L' := (E.mapHomologicalComplex (.up ℤ)).obj K
+  let M' := (R.mapHomologicalComplex (.up ℤ)).obj L'
+  let H := AdicCompletion (hIdeal P[1]) P[1]
+  let : IsNoetherianRing P[1] := Algebra.FiniteType.isNoetherianRing S _
+  let : Module.Flat S H := Module.Flat.trans S P[1] H
+  let (r : ℕ) : Finite (Fin r ↪o Fin 1) :=
+    Finite.of_injective (fun J ↦ (J : Fin r → Fin 1))
+      (fun _ _ hJ ↦ RelEmbedding.ext (congrFun hJ))
+  have hflat (r : ℕ) : Module.Flat S (g.complex.X r) :=
+    Module.Flat.trans S H ((Fin r ↪o Fin 1) → H)
+  let (i : ℤ) : Module.Flat S (K.X i) := by
+    by_cases hi : 0 ≤ i
+    · obtain ⟨r, rfl⟩ := Int.eq_ofNat_of_zero_le hi
+      let := hflat r
+      exact Module.Flat.of_linearEquiv (g.complex.extendXIso emb (i := r) rfl).toLinearEquiv
+    · have := ModuleCat.isZero_iff_subsingleton.mp (g.complex.isZero_extend_X emb i
+        (fun r hr ↦ hi (hr ▸ Int.natCast_nonneg r)))
+      infer_instance
+  let : CochainComplex.IsStrictlyLE K 1 := (CochainComplex.isStrictlyLE_iff K 1).2 (fun i hi ↦ by
+    obtain ⟨r, rfl⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ i by omega)
+    have : IsEmpty (Fin r ↪o Fin 1) := ⟨fun J ↦ by
+      have hcard := Fintype.card_le_of_injective J J.injective
+      simp only [Fintype.card_fin] at hcard
+      omega⟩
+    exact (ModuleCat.isZero_of_subsingleton (ModuleCat.of S ((Fin r ↪o Fin 1) → H))).of_iso
+      (g.complex.extendXIso emb (i := r) rfl))
+  let D := CochainComplex.DerivedExtensionScalars.totalDerivedExtensionScalars.{0,0,0} π
+  have := D.comparison_isIso_of_kFlat K (CochainComplex.KFlat.kFlat_of_flat K 1)
+  obtain ⟨s⟩ := Derived.stage_iso_derivedTensor K 0
+  obtain ⟨e⟩ := Line.finite_H0 g (Graph.identityChart_map 1) 0
+  let a : M.extend emb ≅ M' :=
+    HomologicalComplex.mapHomologicalComplexExtendIso R L emb ≪≫
+      (R.mapHomologicalComplex (.up ℤ)).mapIso (HomologicalComplex.mapHomologicalComplexExtendIso E g.complex emb)
+  let b : DerivedCategory.Q.obj (Derived.stage K 0) ≅ DerivedCategory.Q.obj M' :=
+    s ≪≫ R.mapDerivedCategory.mapIso (asIso (D.comparison.app K)) ≪≫ R.mapDerivedCategoryFactors.app L'
+  let c := HomologicalComplex.homologyFunctor (ModuleCat.{0} S) (.up ℤ) 0
+  let q := DerivedCategory.homologyFunctor (ModuleCat.{0} S) 0
+  let f := DerivedCategory.homologyFunctorFactors (ModuleCat.{0} S) 0
+  exact ⟨((M.extendHomologyIso emb (j := 0) (j' := 0) rfl).symm ≪≫ c.mapIso a ≪≫
+    (f.app M').symm ≪≫ q.mapIso b.symm ≪≫ f.app (Derived.stage K 0)).toLinearEquiv.trans e⟩
+
+open scoped ChangeOfRings in
+private theorem pd346_jackson_homology :
+    Nonempty (((polyJacksonMod 1 1).homology 0) ≃ₗ[S] Sm 1) := by
+  apply pd346_jackson_quotient (Ideal.span {h ^ 1})
+  rw [hIdeal, Algebra.algebraMap_self_apply, Ideal.span_singleton_pow]
+
+end
+
 /-- Paper: Complete Proposition A.5.4.6, proof, last paragraph, p. 537 (excluded precision). For
 `d = m = N = 1` the comparison fails: the coefficient diagram is constant with value `ℤ[x₀]`, so the
 alternating complex has `H⁰ = ℤ[x₀]`, whereas the polynomial de Rham complex has `H⁰ = ℤ`. Thus the
@@ -792,7 +1008,59 @@ condition `N > d` cannot simply be dropped. -/
 theorem finitePoly_excluded :
     ¬ Nonempty ((altComplex (diagDiagram 1 ⋙ structureFunctor P[1] 1 1)).homology 0 ≅
       (polyJacksonMod 1 1).homology 0) := by
-  sorry
+  rintro ⟨i⟩
+  obtain ⟨j⟩ := pd346_jackson_homology
+  let e := (pd346_kernel_iso.symm ≪≫ i).toLinearEquiv.trans j
+  let v : diagRing 1 0 := MvPolynomial.X (0, 0)
+  let x : LinearMap.ker (pd346_alt.d 0 1).hom :=
+    ⟨pd346_value 1, pd346_value_cycle 1 (Or.inl rfl)⟩
+  let y : LinearMap.ker (pd346_alt.d 0 1).hom :=
+    ⟨pd346_value v, pd346_value_cycle _ (Or.inr rfl)⟩
+  let evTerm : pd346_alt.X 0 →ₗ[S] structureModule (diagPres 1 0) 1 1 :=
+    LinearMap.proj (φ := fun _ : Fin 1 → Unit ↦ structureModule (diagPres 1 0) 1 1) (fun _ ↦ ())
+  let evCycle := evTerm.comp (LinearMap.ker (pd346_alt.d 0 1).hom).subtype
+  have hex : evCycle x = pd346_class (diagPres 1 0) 1 := by rfl
+  have hey : evCycle y = pd346_class (diagPres 1 0) v := by rfl
+  obtain ⟨a, ha⟩ := algebraMap_Sm_surjective 1 (e x)
+  obtain ⟨b, hb⟩ := algebraMap_Sm_surjective 1 (e y)
+  have hrel : b • x = a • y := by
+    apply e.injective
+    rw [map_smul, map_smul, ← ha, ← hb, Algebra.smul_def, Algebra.smul_def, mul_comm]
+  have hz := congrArg evCycle hrel
+  rw [map_smul, map_smul, hex, hey] at hz
+  have hc : pd346_class (diagPres 1 0)
+      (algebraMap S (diagRing 1 0) b -
+        algebraMap S (diagRing 1 0) a * v) = 0 := by
+    let U := diagPres 1 0
+    let f : diagRing 1 0 →ₗ[S] structureModule U 1 1 :=
+      ((structureMk U 1 1).comp (LinearMap.toSpanSingleton _ _ (U.generator fun _ ↦ 0))).restrictScalars S
+    have hfb : f 1 = pd346_class U 1 := by rfl
+    have hfa : f v = pd346_class U v := by rfl
+    have hb' : algebraMap S (diagRing 1 0) b = b • (1 : diagRing 1 0) := by
+      rw [Algebra.smul_def, mul_one]
+    change f (algebraMap S (diagRing 1 0) b - algebraMap S (diagRing 1 0) a * v) = 0
+    rw [hb', ← Algebra.smul_def, map_sub, map_smul, map_smul, hfb, hfa, sub_eq_zero]
+    exact hz
+  let ev (v : ℤ) : diagRing 1 0 →+* ℤ :=
+    MvPolynomial.eval₂Hom (Polynomial.evalRingHom 1) (fun _ ↦ v)
+  have hev (v : ℤ) (s : S) : ev v (algebraMap S (diagRing 1 0) s) = s.eval 1 :=
+    MvPolynomial.eval₂_C _ _ _
+  have h0 := pd346_class_kernel (diagPres 1 0) sec5g_c_arity (ev 0) (hev 0) hc
+  have h1 := pd346_class_kernel (diagPres 1 0) sec5g_c_arity (ev 1) (hev 1) hc
+  have hx (n : ℤ) : ev n v = n :=
+    MvPolynomial.eval₂_X _ _ _
+  simp only [map_sub, map_mul, hev, hx, mul_zero, sub_zero] at h0
+  simp only [map_sub, map_mul, hev, hx, mul_one, h0, zero_sub, neg_eq_zero] at h1
+  have hadvd : h ∣ a := by
+    rw [Masullo.ADII.h, ← Polynomial.C_1, Polynomial.dvd_iff_isRoot]
+    exact h1
+  have ha0 : algebraMap S (Sm 1) a = 0 :=
+    RingHom.mem_ker.mp (by rw [ker_algebraMap_Sm, pow_one, Ideal.mem_span_singleton]; exact hadvd)
+  have he0 : e x = 0 := ha.symm.trans ha0
+  have hx0 := congrArg evCycle (e.map_eq_zero_iff.mp he0)
+  rw [hex, map_zero] at hx0
+  exact sec5g_c_class_ne_zero Nat.one_pos Nat.one_pos (by
+    simpa only [pd346_class, one_smul] using hx0)
 
 end FinitePoly
 

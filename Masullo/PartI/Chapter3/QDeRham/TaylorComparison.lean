@@ -934,11 +934,10 @@ complex of `ℋ`-modules through the Taylor homomorphism. -/
 -- TODO(later): ADII p. 33 (paragraph after Proposition 10.1.1, TeX lines 2523–2527)
 -- asserts that for a smooth scheme `Y`, étale hypersheafification of the affine functor
 -- `C_ℋ` followed by derived global sections recovers `RΓ(Y_ét, 𝒦_Y)` after Taylor
--- completion. This global comparison is not stated here: `C_ℋ(A)` is recorded only by
--- the predicate `IsCyclotomicCompletion` on an object of `D(ℋ)`, not as a presheaf of
--- complexes on smooth affines, so it cannot yet be fed to the étale sections of §7.3
--- (`Sec7h`). Stating it needs a functorial choice of `C_ℋ` (or a model-level derived
--- cyclotomic completion).
+-- completion. The functorial affine input now exists:
+-- `Masullo.ADII.Hab.habiroCohomology : SmoothZ ⥤ D(ℋ)`
+-- (`TaylorComparison/Functorial.lean`). Only the global étale comparison itself (feeding
+-- this functor to the étale sections of §7.3, `Sec7h`) remains open and is not stated here.
 
 /-- Paper: Complete Proposition I.3.2.1.3, p. 84. The left side is derived `h`-complete. -/
 theorem taylorCompletion_complete {K T : DerivedCategory (ModuleCat.{0} Habiro)}

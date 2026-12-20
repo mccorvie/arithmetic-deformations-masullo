@@ -27,8 +27,12 @@ Conventions and deviations (whole file).
 * Naturality (Theorem 6.1.7(i)) is stated jointly for one sheaf pullback `D : Action` of `𝒦`
   (Definition 5.9.1) and, for every prime, one selected `q`-crystalline system (`QSystem`,
   `Selected`) with its pullbacks, in `qcomp_natural`.
-* The ordinary and localized naturality squares (`OrdinarySquares`, `Sec5u`, and `AwaySquares`)
-  use chosen chart identifications, not the components of the sheaf comparisons; see `REPORT`. -/
+* The ordinary naturality squares (`OrdinarySquares`, `Sec5u`) use chosen chart identifications, not
+  the components of the sheaf comparison. The localized squares (`AwaySquares`) are pinned to the
+  sheaf comparison `awaySheaf` of (6.1.6): their chart identifications are the components of its
+  data (`awayPinned`). The pullbacks `v` of the prismatic complexes are pinned on affines by the
+  graph comparison, as the pullbacks `u` of the `q`-crystalline complexes are (`PrismSelected`,
+  part of `prismSquares`). -/
 
 public section
 noncomputable section
@@ -90,21 +94,163 @@ complexes of `S_m`-modules (such as the de Rham complex `D_m(R) = Ω^•_{R_m/S_
     (ModuleCat.restrictScalars ((algebraMap (Sm m) (SmLoc m)).comp (shToSm m))).mapHomologicalComplex
       (.up ℤ)
 
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8). Restriction of scalars of
+`ℤ`-indexed complexes of `S_m[1/m!]`-modules to `Ŝ`, through `Ŝ → S_m → S_m[1/m!]`. -/
+@[expose] def awayRes (m : ℕ+) :
+    CochainComplex (ModuleCat.{0} (SmLoc m)) ℤ ⥤ CochainComplex (ModuleCat.{0} Sh) ℤ :=
+  (ModuleCat.restrictScalars ((algebraMap (Sm m) (SmLoc m)).comp (shToSm m))).mapHomologicalComplex
+    (.up ℤ)
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8). The termwise reduction
+`L ↦ S_m[1/m!] ⊗_Ŝ L`, regarded again over `Ŝ` (it computes `(L ⊗^L_Ŝ S_m)[1/m!]` when `L` is termwise
+`h`-torsion-free). -/
+@[expose] def awayRed (m : ℕ+) :
+    CochainComplex (ModuleCat.{0} Sh) ℤ ⥤ CochainComplex (ModuleCat.{0} Sh) ℤ :=
+  extShZ m ⋙ (ModuleCat.extendScalars.{0, 0, 0} (algebraMap (Sm m) (SmLoc m))).mapHomologicalComplex
+      (.up ℤ) ⋙ awayRes m
+
+private def rf4_unitNat (m : ℕ+) :
+    𝟭 (ModuleCat.{0} Sh) ⟶ ModuleCat.extendScalars.{0, 0, 0} (shToSm m) ⋙
+      ModuleCat.extendScalars.{0, 0, 0} (algebraMap (Sm m) (SmLoc m)) ⋙
+      ModuleCat.restrictScalars ((algebraMap (Sm m) (SmLoc m)).comp (shToSm m)) :=
+  { app := fun M ↦
+      (ModuleCat.extendRestrictScalarsAdj (shToSm m)).unit.app M ≫
+        (ModuleCat.restrictScalars (shToSm m)).map
+          ((ModuleCat.extendRestrictScalarsAdj (algebraMap (Sm m) (SmLoc m))).unit.app
+            ((ModuleCat.extendScalars (shToSm m)).obj M)) ≫
+        (ModuleCat.restrictScalarsComp'App (shToSm m) (algebraMap (Sm m) (SmLoc m))
+          ((algebraMap (Sm m) (SmLoc m)).comp (shToSm m)) rfl _).inv
+    naturality := by
+      intro M N f
+      ext x
+      rfl }
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8). The unit `L → S_m[1/m!] ⊗_Ŝ L`,
+`x ↦ 1 ⊗ x`, termwise. -/
+def awayUnit (m : ℕ+) (L : CochainComplex (ModuleCat.{0} Sh) ℤ) : L ⟶ (awayRed m).obj L :=
+  (NatTrans.mapHomologicalComplex (rf4_unitNat m) (.up ℤ)).app L
+
+private theorem rf4_shToSm_hpow (m : ℕ+) : shToSm m (hSh ^ (m : ℕ)) = 0 := by
+  rw [hSh, ← map_pow, shToSm_algebraMap]
+  exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span rfl)
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8). Multiplication by `hᵐ` is killed by
+the unit `L → S_m[1/m!] ⊗_Ŝ L`, since `hᵐ = 0` in `S_m`. -/
+theorem awayUnit_zero (m : ℕ+) (L : CochainComplex (ModuleCat.{0} Sh) ℤ) :
+    ((hSh ^ (m : ℕ)) • 𝟙 L) ≫ awayUnit m L = 0 := by
+  ext n x
+  rw [HomologicalComplex.comp_f, HomologicalComplex.zero_f_apply]
+  change (awayUnit m L).f n (hSh ^ (m : ℕ) • x) = 0
+  rw [map_smul]
+  have key : ∀ y : ((awayRed m).obj L).X n, hSh ^ (m : ℕ) • y = 0 := fun y ↦ by
+    erw [ModuleCat.restrictScalars.smul_def]
+    rw [RingHom.comp_apply, rf4_shToSm_hpow, map_zero, zero_smul]
+    rfl
+  exact key _
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8). The comparison from the derived
+reduction (the cone of `hᵐ`, `derivedRed`) to the termwise reduction `S_m[1/m!] ⊗_Ŝ L`: the map
+`cone(hᵐ) → S_m[1/m!] ⊗_Ŝ L` that is the unit on the second summand and zero on the shifted one. It
+is a quasi-isomorphism for termwise `h`-torsion-free `L`. -/
+@[expose] def awayRedMap (m : ℕ+) (L : CochainComplex (ModuleCat.{0} Sh) ℤ) :
+    derivedRed m L ⟶ (awayRed m).obj L :=
+  CochainComplex.mappingCone.desc _ 0 (awayUnit m L) (by rw [awayUnit_zero]; simp)
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8). On the second summand
+`inr : L → cone(hᵐ)` the comparison `awayRedMap` is the unit. -/
+theorem inr_awayRedMap (m : ℕ+) (L : CochainComplex (ModuleCat.{0} Sh) ℤ) :
+    CochainComplex.mappingCone.inr ((hSh ^ (m : ℕ)) • 𝟙 L) ≫ awayRedMap m L = awayUnit m L := by
+  exact CochainComplex.mappingCone.inr_desc _ _ _ _
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8). The unit `L → L[1/m!]` of the
+functor `locSh` (extension of scalars along `Ŝ → Ŝ[1/m!]` followed by restriction). -/
+@[expose] def locShUnit (m : ℕ+) (L : CochainComplex (ModuleCat.{0} Sh) ℤ) : L ⟶ (locSh m).obj L :=
+  (NatTrans.mapHomologicalComplex
+    (ModuleCat.extendRestrictScalarsAdj
+      (algebraMap Sh (Localization.Away (((m : ℕ).factorial : ℕ) : Sh)))).unit (.up ℤ)).app L
+
 end Away
 
 section NaturalitySquares
 
+variable {X : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)}
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8), with the proof, p. 82 ("ordinary
+evaluation on the polynomial graphs identified `𝒬_m[1/m!]` with the ordinary relative de Rham
+complex `D_m(R)[1/m!]` compatibly with the affine diagram. By sheafifying, we obtain (6.1.6)").
+The chart identifications `e` of `(RΓ(U₀, 𝒦_X)/hᵐ)[1/m!]` with `Ω^•_{R/S}/hᵐ [1/m!]` are the components
+of the sheaf comparison of `awaySheaf` (with its data made explicit): the data of `awaySheaf` (a
+termwise `h`-torsion-free strict presheaf `T`, complexes `Ω` and `J` of sheaves of
+`S_m[1/m!]`-modules with `Ω` having the localized relative de Rham complexes `α` as values on the
+basis of charts, and `ι : Ω → J` a quasi-isomorphism into a K-injective complex) together with a strict
+roof `T ← Z₁ → RΓ(−, 𝒦_X)` over `Ŝ` and a strict roof `T ⊗_Ŝ S_m[1/m!] ← Z₂ → RΓ(−, J)` over
+`S_m[1/m!]`, such that for every chart `c` the identification `e c` closes the diagram: the derived
+reduction of `Z₁(c)` maps to the termwise reduction of `T(c)` (`awayRedMap`) and, through `Z₂(c)`, to
+`RΓ(c, J)`, and this composite equals the one through `RΓ(c, 𝒦_X)`, `e c`, `α_c⁻¹` and `ι_c`
+(all arrows stated without inverses of quasi-isomorphisms, by the existence of the mediating map `s`
+into `Z₂(c)`; the unit `locShUnit` of the localization `[1/m!]` accounts for the target of `e c`
+being `Ŝ[1/m!]`-linear). -/
+@[expose] def awayPinned (M : GlobalModel f) (m : ℕ+)
+    (e : ∀ c : EtaleChartOver f,
+      DerivedCategory.Q.obj ((locSh m).obj (derivedRed m (sectionsCx M.I c.fibreObj))) ≅
+        DerivedCategory.Q.obj ((awayForms m).obj (dComplex m c.R))) : Prop :=
+  let Z := EtaleSite.thickening f 0
+  let E := (ModuleCat.extendScalars.{0, 0, 0}
+      (algebraMap (Sm m) (SmLoc m))).mapHomologicalComplex (.up ℤ)
+  ∃ (T Z₁ : Z.Etaleᵒᵖ ⥤ CochainComplex (ModuleCat.{0} Sh) ℤ)
+    (l₁ : Z₁ ⟶ T) (r₁ : Z₁ ⟶ secFunctor Sh M.I)
+    (Ω J : CochainComplex (Sheaf Z.smallEtaleTopology (ModuleCat.{0} (SmLoc m))) ℤ) (ι : Ω ⟶ J)
+    (α : (basisFibre f).op ⋙ secFunctor (SmLoc m) Ω ≅ basisAff f ⋙ dFunctor m ⋙ extZ m ⋙ E)
+    (Z₂ : Z.Etaleᵒᵖ ⥤ CochainComplex (ModuleCat.{0} (SmLoc m)) ℤ)
+    (l₂ : Z₂ ⟶ T ⋙ extShZ m ⋙ E) (r₂ : Z₂ ⟶ secFunctor (SmLoc m) J),
+    (∀ V, QuasiIso (l₁.app V) ∧ QuasiIso (r₁.app V)) ∧
+    (∀ V, QuasiIso (l₂.app V) ∧ QuasiIso (r₂.app V)) ∧
+    (∀ c n, Function.Injective (fun x : (T.obj c).X n ↦ hSh • x)) ∧
+    QuasiIso ι ∧ J.IsKInjective ∧
+    ∀ c : EtaleChartOver f,
+      ∃ s : DerivedCategory.Q.obj (derivedRed m (Z₁.obj (op c.fibreObj))) ⟶
+          DerivedCategory.Q.obj ((awayRes m).obj (Z₂.obj (op c.fibreObj))),
+        s ≫ DerivedCategory.Q.map ((awayRes m).map (l₂.app (op c.fibreObj))) =
+          DerivedCategory.Q.map (derivedRedMap m (l₁.app (op c.fibreObj))) ≫
+            DerivedCategory.Q.map (awayRedMap m (T.obj (op c.fibreObj))) ∧
+        s ≫ DerivedCategory.Q.map ((awayRes m).map (r₂.app (op c.fibreObj))) =
+          DerivedCategory.Q.map (derivedRedMap m (r₁.app (op c.fibreObj))) ≫
+            DerivedCategory.Q.map (locShUnit m (derivedRed m (sectionsCx M.I c.fibreObj))) ≫
+            (e c).hom ≫
+            DerivedCategory.Q.map ((awayRes m).map
+              (α.inv.app (op c) ≫ (secMap (SmLoc m) ι).app (op c.fibreObj)))
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8). The pinned chart identifications
+exhibit the sheaf comparison of `awaySheaf`: the data of `awayPinned` contain that of `awaySheaf`. -/
+theorem awayPinned.awaySheaf {M : GlobalModel f} {m : ℕ+}
+    {e : ∀ c : EtaleChartOver f,
+      DerivedCategory.Q.obj ((locSh m).obj (derivedRed m (sectionsCx M.I c.fibreObj))) ≅
+        DerivedCategory.Q.obj ((awayForms m).obj (dComplex m c.R))}
+    (H : awayPinned M m e) : awaySheaf M m := by
+  obtain ⟨T, Z₁, l₁, r₁, Ω, J, ι, α, Z₂, l₂, r₂, h₁, h₂, hT, hι, hJ, -⟩ := H
+  exact ⟨T, Ω, J, ι, ⟨Z₁, l₁, r₁, h₁⟩, hT, ⟨α⟩, hι, hJ, ⟨Z₂, l₂, r₂, h₂⟩⟩
+
+/-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8), proof p. 82 ("By sheafifying, we
+obtain (6.1.6)"). Non-vacuity of `awayPinned`: every model `M` of `𝒦_X` and every `m ≥ 1` admit chart
+identifications pinned to the sheaf comparison of `awaySheaf`. -/
+theorem awayPinned_nonempty (M : GlobalModel f) (m : ℕ+) :
+    ∃ e, awayPinned M m e := by
+  sorry
+
 /-- Paper: Complete Theorem A.6.1.7(i), p. 565 ("natural for `S`-morphisms of smooth schemes"), for (A.6.1.8).
 The pullbacks `θ_a` of an `Action` reduce modulo `hᵐ`, after inverting `m!`, to the de Rham pullbacks
 `D_m(φ)` of maps of charts: there are chart identifications
-`(RΓ(U₀, 𝒦_X)/hᵐ)[1/m!] ≃ Ω^•_{R/S}/hᵐ [1/m!]` under which `θ_a` along every map of charts `φ`
-lying over `a` is `D_m(φ)[1/m!]` (`dMap`). The analogue of `OrdinarySquares` at precision `hᵐ`.
-Deviation: the squares are stated on charts after restriction of scalars to `Ŝ`, with chosen chart
-identifications; the sheaf-level comparison over `S_m[1/m!]` is `awaySheaf`. -/
+`(RΓ(U₀, 𝒦_X)/hᵐ)[1/m!] ≃ Ω^•_{R/S}/hᵐ [1/m!]` which are the components of the sheaf comparison
+of `awaySheaf` (`awayPinned`), under which `θ_a` along every map of charts `φ` lying over `a` is
+`D_m(φ)[1/m!]` (`dMap`). The analogue of `OrdinarySquares` at precision `hᵐ`.
+Deviation: the squares are stated on charts after restriction of scalars to `Ŝ`; the sheaf-level
+comparison over `S_m[1/m!]` is `awaySheaf`, whose data pin the chart identifications (`awayPinned`). -/
 @[expose] def AwaySquares (D : Action) (m : ℕ+) : Prop :=
   ∃ e : ∀ {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S)) (hf : Smooth f) (c : EtaleChartOver f),
       DerivedCategory.Q.obj ((locSh m).obj (derivedRed m (sectionsCx (D.M f hf).I c.fibreObj))) ≅
         DerivedCategory.Q.obj ((awayForms m).obj (dComplex m c.R)),
+    (∀ {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S)) (hf : Smooth f),
+      awayPinned (D.M f hf) m (e f hf)) ∧
     ∀ {X Y : Scheme.{0}} {f : X ⟶ Spec (CommRingCat.of S)} {g : Y ⟶ Spec (CommRingCat.of S)}
       (a : X ⟶ Y) (ha : a ≫ g = f) (hf : Smooth f) (hg : Smooth g)
       (c : EtaleChartOver g) (d : EtaleChartOver f) (φ : c.R →ₐ[S] d.R),
@@ -116,16 +262,220 @@ identifications; the sheaf-level comparison over `S_m[1/m!]` is `awaySheaf`. -/
 
 end NaturalitySquares
 
+section SpecialFibreHelpers
+
+open CochainComplex CochainComplex.mappingCone
+open Masullo.ADII.Descent (reductionProjection parameter_reduction_zero reduction_shortExact)
+open scoped TensorProduct ChangeOfRings
+
+local notation "U₀" => (ModuleCat.restrictScalars (Int.castRingHom Sh))
+local notation "E₀" => (ModuleCat.extendScalars Masullo.ADII.completedBaseAug)
+local notation "Ind" => (ModuleCat.extendScalars (Int.castRingHom Sh))
+
+/-- The coefficient shift gives an additive left inverse to multiplication by the parameter. -/
+private theorem sw341_01_parameter_retract :
+    ∃ retract : Sh →+ Sh, ∀ x, retract (hSh * x) = x := by
+  obtain ⟨e₀, he₀⟩ := completion_base
+  let e : Sh ≃+* PowerSeries ℤ := e₀
+  have he : e hSh = PowerSeries.X := he₀
+  let shift : PowerSeries ℤ →+ PowerSeries ℤ :=
+    { toFun := fun x ↦ PowerSeries.mk fun n ↦ PowerSeries.coeff (n + 1) x
+      map_zero' := by
+        ext n
+        simp only [PowerSeries.coeff_mk, map_zero]
+      map_add' := by
+        intro x y
+        ext n
+        simp only [PowerSeries.coeff_mk, map_add] }
+  refine ⟨e.symm.toAddMonoidHom.comp (shift.comp e.toAddMonoidHom), fun x ↦ e.injective ?_⟩
+  change e (e.symm (shift (e (hSh * x)))) = e x
+  rw [RingEquiv.apply_symm_apply, map_mul, he]
+  ext n
+  change PowerSeries.coeff n
+    (PowerSeries.mk fun k ↦ PowerSeries.coeff (k + 1) (PowerSeries.X * e x)) = _
+  rw [PowerSeries.coeff_mk, PowerSeries.coeff_succ_X_mul]
+
+/-- Multiplication by the parameter on an induced module has a left inverse over ℤ. -/
+private theorem sw341_01_induced_regular (M : ModuleCat.{0} ℤ) :
+    IsSMulRegular ((Ind).obj M) hSh := by
+  obtain ⟨retract, hRetract⟩ := sw341_01_parameter_retract
+  let A := (U₀).obj (ModuleCat.of Sh Sh)
+  let retractLinear : A →ₗ[ℤ] A :=
+    { toFun := fun x ↦ retract x
+      map_add' := retract.map_add
+      map_smul' := fun n x => by
+        let x₀ : Sh := x
+        change retract ((n : Sh) * x₀) = (n : Sh) * retract x₀
+        simpa only [zsmul_eq_mul] using map_zsmul retract n x₀ }
+  let mulParam : A →ₗ[ℤ] A :=
+    { toFun := fun x ↦ hSh * (show Sh from x)
+      map_add' := fun x y ↦ mul_add hSh (show Sh from x) (show Sh from y)
+      map_smul' := fun n x => by
+        let x₀ : Sh := x
+        change hSh * ((n : Sh) * x₀) = (n : Sh) * (hSh * x₀)
+        exact mul_left_comm _ _ _ }
+  have hleft (z : A ⊗[ℤ] M) : retractLinear.rTensor M (mulParam.rTensor M z) = z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul x y =>
+      rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul]
+      exact congrArg (fun z : A ↦ z ⊗ₜ[ℤ] y) (hRetract x)
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+  have hb (z : A ⊗[ℤ] M) : mulParam.rTensor M z = hSh • (show (Ind).obj M from z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul x y => rfl
+    | add x y hx hy =>
+      let x' : (Ind).obj M := x
+      let y' : (Ind).obj M := y
+      change mulParam.rTensor M (x + y) = hSh • (x' + y')
+      rw [map_add, smul_add, hx, hy]
+      rfl
+  intro x y hxy
+  have key : mulParam.rTensor M x = mulParam.rTensor M y := (hb x).trans (hxy.trans (hb y).symm)
+  exact (hleft x).symm.trans ((congrArg (retractLinear.rTensor M) key).trans (hleft y))
+
+section
+
+variable {B : Type*} [Category* B]
+
+local notation "Msh" => (ModuleCat Sh : Type 1)
+local notation "Mz" => (ModuleCat ℤ : Type 1)
+
+private def sw341_01_underlyingCx (B : Type*) [Category* B] :=
+  ((Functor.whiskeringRight B Msh Mz).obj U₀).mapHomologicalComplex (.up ℤ)
+
+private def sw341_01_extendCx (B : Type*) [Category* B] :=
+  ((Functor.whiskeringRight B Msh Mz).obj E₀).mapHomologicalComplex (.up ℤ)
+
+/-- Resolve a complex by the cone of the kernel of the scalar extension counit. -/
+private theorem sw341_01_resolve (K : CochainComplex (B ⥤ Msh) ℤ) :
+    ∃ (T : CochainComplex (B ⥤ Msh) ℤ) (q : T ⟶ K), QuasiIso q ∧
+      ∀ b n, IsSMulRegular ((T.X n).obj b) hSh := by
+  let counit := (ModuleCat.extendRestrictScalarsAdj (Int.castRingHom Sh)).counit
+  let ε := NatTrans.mapHomologicalComplex
+    ((Functor.whiskeringRight B Msh Msh).map counit) (.up ℤ)
+  let a := ε.app K
+  let F : CochainComplex (B ⥤ Msh) ℤ :=
+    (((Functor.whiskeringRight B Msh Msh).obj (U₀ ⋙ Ind)).mapHomologicalComplex (.up ℤ)).obj K
+  have hF (n : ℤ) (b : B) : IsSMulRegular ((F.X n).obj b) hSh := sw341_01_induced_regular _
+  have hepi : Epi a := by
+    apply HomologicalComplex.epi_of_epi_f
+    intro n
+    apply (NatTrans.epi_iff_epi_app _).2
+    intro b
+    apply (ModuleCat.epi_iff_surjective _).2
+    intro x
+    exact ⟨(1 : Sh) ⊗ₜ[ℤ,Int.castRingHom Sh] x,
+      ModuleCat.extendRestrictScalarsAdj_counit_app_apply_one_tmul _ _ x⟩
+  let seq := ShortComplex.mk (kernel.ι a) a (kernel.condition a)
+  have hs : seq.ShortExact :=
+    { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel a)
+      mono_f := inferInstance
+      epi_g := hepi }
+  refine ⟨mappingCone (kernel.ι a), descShortComplex seq, quasiIso_descShortComplex hs, ?_⟩
+  have hker (n : ℤ) (b : B) : IsSMulRegular (((kernel a).X n).obj b) hSh := by
+    let j := ((kernel.ι a).f n).app b
+    have hmono : Mono j :=
+      inferInstanceAs (Mono (((HomologicalComplex.eval _ _ n ⋙ (evaluation B Msh).obj b)).map (kernel.ι a)))
+    have hj := (ModuleCat.mono_iff_injective j).1 hmono
+    intro x y hxy
+    apply hj
+    apply hF n b
+    simpa only [map_smul] using congrArg (fun z ↦ j z) hxy
+  intro b n x y hxy
+  let φ := kernel.ι a
+  let u := ((fst φ).val.v n (n + 1) rfl).app b
+  let v := ((snd φ).v n n (add_zero n)).app b
+  have hu : u x = u y := hker _ _ (by simpa only [map_smul] using congrArg (fun z ↦ u z) hxy)
+  have hv : v x = v y := hF _ _ (by simpa only [map_smul] using congrArg (fun z ↦ v z) hxy)
+  have h1 := congrArg (fun g ↦ g.app b)
+    (show (fst φ).val.v n (n + 1) rfl ≫ (inl φ).v (n + 1) n (by omega) +
+        (snd φ).v n n (add_zero n) ≫ (inr φ).f n = 𝟙 _ from by
+      apply ext_to φ n (n + 1) rfl <;> simp)
+  have he (z : ((mappingCone φ).X n).obj b) :
+      ((inl φ).v (n + 1) n (by omega)).app b (u z) + ((inr φ).f n).app b (v z) = z :=
+    ConcreteCategory.congr_hom h1 z
+  rw [← he x, ← he y, hu, hv]
+
+/-- Compare the parameter cone with the termwise quotient on regular terms. -/
+private theorem sw341_01_termwiseReduction (T : CochainComplex (B ⥤ Msh) ℤ)
+    (hT : ∀ b n, IsSMulRegular ((T.X n).obj b) hSh) :
+    ∃ (r : mappingCone ((sw341_01_underlyingCx B).map (hSh • 𝟙 T)) ⟶
+      (sw341_01_extendCx B).obj T), QuasiIso r := by
+  let r := (NatTrans.mapHomologicalComplex
+    ((Functor.whiskeringRight B Msh Mz).map reductionProjection) (.up ℤ)).app T
+  have hzero : (sw341_01_underlyingCx B).map (hSh • 𝟙 T) ≫ r = 0 := by
+    ext n b x
+    exact ConcreteCategory.congr_hom (parameter_reduction_zero ((T.X n).obj b)) x
+  let seq := ShortComplex.mk ((sw341_01_underlyingCx B).map (hSh • 𝟙 T)) r hzero
+  have hseq : seq.ShortExact := by
+    apply HomologicalComplex.shortExact_of_degreewise_shortExact
+    intro n
+    let degreeSeq := seq.map (HomologicalComplex.eval _ _ n)
+    have h (b : B) : (degreeSeq.map ((evaluation _ _).obj b)).ShortExact :=
+      reduction_shortExact ((T.X n).obj b) (hT b n)
+    exact ShortComplex.shortExact_of_app degreeSeq h
+  exact ⟨descShortComplex seq, quasiIso_descShortComplex hseq⟩
+
+end
+
+end SpecialFibreHelpers
+
 section Comparisons
 
 variable {X : Scheme.{0}} (f : X ⟶ Spec (CommRingCat.of S))
 
+open CochainComplex CochainComplex.mappingCone in
 /-- Paper: Complete Theorem A.6.1.7(i), p. 565, `thm:qcomparisonisomorphisms`, display (ADI 6.1.5)
 (`eq:qcompspecial`), TeX 5761–5773; proof p. 82 ("`m = 1` gives (6.1.5)"). For `X` smooth over `S`
 and every model `M` of `𝒦_X`, `𝒦_X ⊗^L_Ŝ ℤ ≃ Ω^•_{X₀/ℤ}` as complexes of sheaves of abelian groups
 on `(X₀)_ét` (`integralSpecial`: on presheaves of sections, over `ℤ`). -/
 theorem qcomp_special (_hf : Smooth f) (M : GlobalModel f) : integralSpecial M := by
-  sorry
+  let Z := Masullo.ADI.EtaleSite.thickening f 0
+  let B := Z.Etaleᵒᵖ
+  let P := sheafToPresheaf Z.smallEtaleTopology (ModuleCat.{0} Sh)
+  let PC := P.mapHomologicalComplex (.up ℤ)
+  let U := (Functor.whiskeringRight B (ModuleCat.{0} Sh) (ModuleCat.{0} ℤ)).obj
+    (ModuleCat.restrictScalars (Int.castRingHom Sh))
+  let UC := U.mapHomologicalComplex (.up ℤ)
+  let K := PC.obj M.I
+  obtain ⟨Ω, t, ht, ⟨i⟩⟩ := M.fibre
+  let J := mappingCone t
+  have hki : M.I.IsKInjective := M.global.1
+  have hJ : J.IsKInjective :=
+    (isKInjective_two_out_of_three_of_distTriang (K := M.I) (L := M.I) (M := J)
+      _ _ _ (HomotopyCategory.mappingCone_triangleh_distinguished t)).2.2 hki hki
+  obtain ⟨j, hj, -⟩ := CochainComplex.exists_quasiIso_of_isKInjective_of_iso
+    (Ω.complex.extend ComplexShape.embeddingUpNat) J i.symm
+  obtain ⟨T, q, hq, hT⟩ := sw341_01_resolve K
+  obtain ⟨l, hl⟩ := sw341_01_termwiseReduction T hT
+  have ht' : PC.map t = hSh • 𝟙 K := by
+    ext n b x
+    exact ht n b.unop x
+  have hq' : (hSh • 𝟙 T) ≫ q = q ≫ PC.map t := by
+    rw [ht', Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
+  let v₁ := mappingCone.map (hSh • 𝟙 T) (PC.map t) q q hq'
+  have hv₁ : QuasiIso v₁ := by
+    let := hq
+    rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
+    exact CategoryTheory.Pretriangulated.isIso₃_of_isIso₁₂
+      (DerivedCategory.Q.mapTriangle.map (mappingCone.triangleMap _ _ q q hq'))
+      (DerivedCategory.mappingCone_triangle_distinguished _) (DerivedCategory.mappingCone_triangle_distinguished _)
+      (inferInstanceAs (IsIso (DerivedCategory.Q.map q))) (inferInstanceAs (IsIso (DerivedCategory.Q.map q)))
+  let r := (mapHomologicalComplexIso _ U).inv ≫
+    UC.map (v₁ ≫ (mapHomologicalComplexIso t P).inv)
+  have hr : QuasiIso r := by
+    let := hv₁
+    have hU : U.PreservesHomology := by infer_instance
+    dsimp only [r]
+    infer_instance
+  have hhq := (HomologicalComplex.quasiIso_iff_evaluation q).1 hq
+  have hhl := (HomologicalComplex.quasiIso_iff_evaluation l).1 hl
+  have hhr := (HomologicalComplex.quasiIso_iff_evaluation r).1 hr
+  exact ⟨Ω, J, j, T.asFunctor, hj, hJ,
+    ⟨T.asFunctor, 𝟙 _, HomologicalComplex.complexOfFunctorsToFunctorToComplex.map q,
+      fun b ↦ ⟨inferInstance, hhq b⟩⟩, hT,
+    ⟨_, HomologicalComplex.complexOfFunctorsToFunctorToComplex.map l,
+      HomologicalComplex.complexOfFunctorsToFunctorToComplex.map r, fun b ↦ ⟨hhl b, hhr b⟩⟩⟩
 
 /-- Paper: Complete Theorem A.6.1.7(i), p. 565, display (A.6.1.8) (`eq:qcompaway`); proof p. 82 ("ordinary
 evaluation on the polynomial graphs identified `𝒬_m[1/m!]` with `D_m(R)[1/m!]` compatibly with
@@ -133,7 +483,8 @@ the affine diagram. By sheafifying, we obtain (6.1.6)"). For `X` smooth over `S`
 `𝒦_X` and `m ≥ 1`, `(𝒦_X ⊗^L_Ŝ S_m)[1/m!] ≃ Ω^•_{X^{(m)}/S_m}[1/m!]` as complexes of sheaves of
 `S_m[1/m!]`-modules (`awaySheaf`). -/
 theorem qcomp_away (_hf : Smooth f) (M : GlobalModel f) (m : ℕ+) : awaySheaf M m := by
-  sorry
+  obtain ⟨_, h⟩ := awayPinned_nonempty M m
+  exact h.awaySheaf
 
 variable (p : Nat.Primes)
 
@@ -163,12 +514,14 @@ section Naturality
 for all three formulas, with the proof, pp. 82–83. There is one sheaf pullback `D : Action` of `𝒦`
 (Definition 5.9.1) such that
 * its reductions modulo `h` are the ordinary de Rham pullbacks (`OrdinarySquares`) and its
-  localized reductions modulo `hᵐ` are the relative de Rham pullbacks (`AwaySquares`);
+  localized reductions modulo `hᵐ` are the relative de Rham pullbacks, under chart identifications
+  that are the components of the sheaf comparison (6.1.6) (`AwaySquares`, pinned by `awayPinned`);
 * (6.1.5) and (6.1.6) hold for its models (`integralSpecial`, `awaySheaf`);
 * for every prime `p`, with the `D_p`-linear completion `L`, there is a selected `q`-crystalline
   system (`Selected`, Lemma 6.1.6) for which the first comparison of (6.1.7) carries the completed
   pullbacks of `𝒦` to the pullbacks of the system (`primeNat`), the second carries the pullbacks
-  of the `q`-crystalline complexes to those of the prismatic complexes (`prismSquares`), and for
+  of the `q`-crystalline complexes to those of the prismatic complexes, whose pullbacks are pinned
+  on affines by the graph comparison (`prismSquares`, including `PrismSelected`), and for
   every smooth `X` the comparison is pinned on charts (`pinned`), the two complexes are isomorphic
   as sheaf complexes, and the global comparisons of (6.1.9) hold (`globalPrime`). -/
 theorem qcomp_natural :
@@ -1565,6 +1918,11 @@ private theorem sec6_isIso_comparison (p : Nat.Primes) (L : DPCompletion p)
   exact IsIso.of_isIso_comp_left ((DerivedCategory.Q ⋙ D.functor).map q) _
 
 end Sec6PerfectHelpers
+
+/-- Flatness of the completion map `Ŝ → D_p` for any `p`-completion datum. -/
+theorem shToDp_flat_of_dpCompletion (L : DPCompletion p) :
+    (shToDp p).Flat :=
+  sec6_shToDp_flat_via_L p L
 
 /-- Paper: Complete Lemma A.6.1.9, p. 567, `lem:i46-perfect-p-completion`, display (A.6.1.14), TeX 5912–5923. For a
 perfect complex `C` over `Ŝ` (quasi-isomorphic to a bounded complex `P` of finite projective

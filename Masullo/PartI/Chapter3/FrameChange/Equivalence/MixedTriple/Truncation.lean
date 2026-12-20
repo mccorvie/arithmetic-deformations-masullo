@@ -151,7 +151,7 @@ private theorem diag_coeff (p m : ℕ) (R : Type) [CommRing R] :
     have he := AdicCompletion.liftOfComplete_algebraMap u h x
     exact ⟨(congrArg b h₁).trans he, (congrArg b h₂).trans he, (congrArg b h₃).trans he⟩
 
-/-- Paper: Complete (I.3.5.7.3), p. 112. Every neighbourhood evaluation
+/-- Paper: Complete Lemma I.3.5.7.1, (I.3.5.7.3), p. 112. Every neighbourhood evaluation
 specializes to the diagonal used for the arithmetic overlap, by ordinary
 multiplication of coefficients and the canonical image of h. -/
 public theorem jet_diagonal (E : MixedTriple F G H p) (s m : ℕ) :

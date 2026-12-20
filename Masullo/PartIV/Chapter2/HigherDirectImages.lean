@@ -324,18 +324,81 @@ theorem structure_boundedBelow (hX : IsProper X.obj.hom) :
   exact (ShortComplex.exact_map_iff_of_faithful (K.sc a) (moduleCatLift S)).mp
     (CochainComplex.exactAt_of_isGE L (-1) a ha)
 
-/-- Paper: Complete (IV.2.5.3.2), p. 425. K_w is obtained by completion.
+/-- Paper: Complete Theorem IV.2.5.3.1, (IV.2.5.3.2), p. 425. K_w is obtained by completion.
 The map D ⊗ Mⁱ → Hⁱ(K_w) is the natural one. -/
 theorem directImage_local (hX : IsProper X.obj.hom) (hf : finiteThrough (A := S) KX i) :
     Function.Bijective (localScalarMap (g := g) x KX i) :=
   localScalar_bijective (g := g) x KX i (structure_boundedBelow G X hX) hf i (Or.inr rfl)
+
+section GeometricExtension
+
+private theorem cohomologyUnit_apply {A B : Type} [CommRing A] [CommRing B] (f : A →+* B)
+    {K : DerivedCategory (ModuleCat.{0} A)} {J : DerivedCategory (ModuleCat.{0} B)}
+    (m : (bc f).obj K ⟶ J) (a : ℤ) (z : coh K a) :
+    let adj := (CochainComplex.DerivedExtensionScalars.derivedExtensionScalarsGeneral.{0,0,0} f).adjunction
+    cohomologyUnit f m a z =
+      ((DerivedCategory.homologyFunctor (ModuleCat.{0} A) a).map (adj.homEquiv K J m) ≫
+        ((ModuleCat.restrictScalars f).mapDerivedCategoryHomologyIso a).hom.app J).hom z := by
+  rw [cohomologyUnit_eq]
+  rfl
+
+private theorem cohomologyUnit_naturality {A B : Type} [CommRing A] [CommRing B] (f : A →+* B)
+    {K K' : DerivedCategory (ModuleCat.{0} A)} {J J' : DerivedCategory (ModuleCat.{0} B)}
+    (l : K ⟶ K') (m : (bc f).obj K' ⟶ J') (e : J ≅ J') (a : ℤ) (z : coh K a) :
+    (DerivedCategory.homologyFunctor _ a).map e.hom
+      (cohomologyUnit f ((bc f).map l ≫ m ≫ e.inv) a z) =
+      cohomologyUnit f m a ((DerivedCategory.homologyFunctor _ a).map l z) := by
+  let adj : bc f ⊣ (ModuleCat.restrictScalars f).mapDerivedCategory :=
+    (CochainComplex.DerivedExtensionScalars.derivedExtensionScalarsGeneral.{0,0,0} f).adjunction
+  let H := DerivedCategory.homologyFunctor (ModuleCat.{0} A) a
+  let U := ModuleCat.restrictScalars.{0} f
+  let d := (U.mapDerivedCategoryHomologyIso a).hom
+  have eq : H.map (adj.homEquiv K J ((bc f).map l ≫ m ≫ e.inv)) ≫ d.app J ≫
+      U.map ((DerivedCategory.homologyFunctor _ a).map e.hom) =
+      H.map l ≫ H.map (adj.homEquiv K' J' m) ≫ d.app J' := by
+    rw [← Functor.comp_map, ← d.naturality, Functor.comp_map, ← Category.assoc,
+      ← Functor.map_comp, ← adj.homEquiv_naturality_right, Category.assoc, Category.assoc,
+      e.inv_hom_id, Category.comp_id, adj.homEquiv_naturality_left, Functor.map_comp, Category.assoc]
+  erw [cohomologyUnit_apply, cohomologyUnit_apply]
+  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom eq) z
+
+private theorem geometric_extension_eq (h : IsProper X.obj.hom)
+    (hf : finiteThrough (A := S) KX i) (a : ℤ) (ha : a = (i : ℤ) - 1 ∨ a = i) :
+    let T := P.period X h x
+    linearizeCoh (T.extend G a) =
+      (wittScalar_bijective G x T.A KX i (structure_boundedBelow G X h) hf a ha).choose.toLinearMap := by
+  intro T
+  let f := T.A.inc.comp T.A.u
+  let l := LinearEquiv.ofBijective (localScalarMap (g := g) x KX a)
+    (localScalar_bijective (g := g) x KX i (structure_boundedBelow G X h) hf a ha)
+  let w := wittScalar_bijective G x T.A KX i (structure_boundedBelow G X h) hf a ha
+  let d := PullbackModule.mapEquiv f l
+  -- After local scalar extension it suffices to compare the two maps on global classes.
+  suffices eq : (linearizeCoh (T.extend G a)).comp d.toLinearMap =
+      w.choose.toLinearMap.comp d.toLinearMap from LinearMap.ext fun y => by
+    obtain ⟨z, rfl⟩ := d.surjective y
+    exact DFunLike.congr_fun eq z
+  apply pullback_ext₂
+  intro m
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, d, PullbackModule.mapEquiv_tmul,
+    l, LinearEquiv.ofBijective_apply]
+  refine Eq.trans ?_ (w.choose_spec m).symm
+  erw [linearizeCoh_one]
+  let E := (DerivedCategory.homologyFunctor _ a).mapIso T.realization.compare
+  apply E.toLinearEquiv.injective
+  exact (cohomologyUnit_naturality (T.A.inc.comp T.A.u) _ _ T.realization.compare a _).trans
+    (T.realization.fromGlobal a m).symm
+
+end GeometricExtension
 
 /-- Paper: Complete (IV.2.5.3.5), p. 426. The natural extension to the
 geometric realization is invertible in both required degrees. -/
 theorem directImage_geometric (h : IsProper X.obj.hom)
     (hf : finiteThrough (A := S) KX i)
     (a : ℤ) (ha : a = (i : ℤ) - 1 ∨ a = i) :
-    Function.Bijective (linearizeCoh ((P.period X h x).extend G a)) := by sorry
+    Function.Bijective (linearizeCoh ((P.period X h x).extend G a)) := by
+  rw [geometric_extension_eq G P X i x h hf a ha]
+  exact LinearEquiv.bijective _
 
 /-- Paper: Complete (IV.2.5.3.5), p. 426. Extension to the actual geometric
 realization intertwines the two prescribed actions, in both required degrees. -/
@@ -348,7 +411,14 @@ theorem directImage_geometric_equivariant (h : IsProper X.obj.hom)
     let ψ := cohomologyUnit φ[x] ((P.prism X h x).linear G) a
     ∀ (r : T.A.W) (z : coh (A := D[x]) (localCompletion (g := g) x KX) a),
       T.action a (e (PullbackModule.tmul f r z)) =
-        e (PullbackModule.tmul f (T.A.varphi r) (ψ z)) := by sorry
+        e (PullbackModule.tmul f (T.A.varphi r) (ψ z)) := by
+  intro T f e ψ r z
+  have eq : e = (wittScalar_bijective G x T.A KX i
+      (structure_boundedBelow G X h) hf a ha).choose.toLinearMap :=
+    geometric_extension_eq G P X i x h hf a ha
+  rw [eq]
+  exact wittScalar_equivariant G x T.A KX i (structure_boundedBelow G X h) hf a ha
+    (P.prism X h x) (T.action a) ⟨T.realization, T.induced a⟩ r z
 
 /-- Paper: Complete (IV.2.5.3.3), p. 425. Semilinear operator transported
 from the local prismatic comparison to D ⊗ Mⁱ. -/
@@ -495,6 +565,35 @@ theorem rankLower (h : IsProper X.obj.hom)
     (reducedRank_le W (B.action i)).trans ?_⟩
   exact ((Module.finrank_eq_card_basis d).trans (Fintype.card_fin _)).le
 
+section ResidualBaseChange
+
+private theorem residual_image_rank {D W k N J : Type} [CommRing D] [CommRing W] [Field k]
+    [AddCommGroup N] [Module D N] [AddCommGroup J] [Module W J]
+    {n : ℕ} (b : Module.Basis (Fin n) D N) (f : D →+* W) (r : W →+* k)
+    {φ : D →+* D} {σ : W →+* W} (ψ : N →ₛₗ[φ] N) (Φ : J →ₛₗ[σ] J)
+    (e : PullbackModule f N ≃ₗ[W] J)
+    (he : ∀ z, Φ (e (PullbackModule.tmul f 1 z)) = e (PullbackModule.tmul f 1 (ψ z))) :
+    Module.finrank k (LinearMap.range (PullbackModule.map r (linearizeCoh Φ))) =
+      Module.finrank k (LinearMap.range (PullbackModule.map r (PullbackModule.map f (linearizeCoh ψ)))) := by
+  let s := pullbackBasis f (pullbackBasis φ b)
+  let t := pullbackBasis σ ((pullbackBasis f b).map e)
+  let d := s.equiv t (Equiv.refl _)
+  have eq : (linearizeCoh Φ).comp d.toLinearMap =
+      e.toLinearMap.comp (PullbackModule.map f (linearizeCoh ψ)) := by
+    apply s.ext
+    intro j
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply,
+      Equiv.refl_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    simp only [s, t, pullbackBasis_apply, Module.Basis.map_apply, linearizeCoh_one, he,
+      PullbackModule.map_tmul]
+  have h := congrArg (PullbackModule.map r) eq
+  rw [PullbackModule.map_comp, PullbackModule.map_comp, ← PullbackModule.mapEquiv_toLinearMap,
+    ← PullbackModule.mapEquiv_toLinearMap] at h
+  rw [← LinearEquiv.range_comp (PullbackModule.mapEquiv r d) (PullbackModule.map r (linearizeCoh Φ)),
+    h, LinearMap.range_comp, LinearEquiv.finrank_map_eq]
+
+end ResidualBaseChange
+
 /-- Paper: Complete (IV.2.5.3.8), p. 427. The residual rank in the
 fixed-vector bound is that of F_w extended first to W and then to k. -/
 theorem rankLower_extension (h : IsProper X.obj.hom)
@@ -504,7 +603,201 @@ theorem rankLower_extension (h : IsProper X.obj.hom)
     let Fw := linearizeCoh (directImagePsi G P X i x h hf)
     let r := IsLocalRing.residue B.A.W
     reducedRank B.A.toWittDVR (B.action i) = Module.finrank (IsLocalRing.ResidueField B.A.W)
-      (LinearMap.range (PullbackModule.map r (PullbackModule.map f Fw))) := by sorry
+      (LinearMap.range (PullbackModule.map r (PullbackModule.map f Fw))) := by
+  intro B f Fw r
+  have := hf i (by omega)
+  obtain ⟨b⟩ := local_basis (M := Mi) x.w
+  let l := LinearEquiv.ofBijective (localScalarMap (g := g) x KX i)
+    (directImage_local G X i x h hf)
+  let w := LinearEquiv.ofBijective _ (directImage_geometric G P X i x h hf i (Or.inr rfl))
+  let e := (PullbackModule.mapEquiv f l).trans w
+  refine residual_image_rank b f r (directImagePsi G P X i x h hf) (B.action i) e ?_
+  intro z
+  have hl : l (directImagePsi G P X i x h hf z) =
+      cohomologyUnit φ[x] ((P.prism X h x).linear G) i (l z) := l.apply_symm_apply _
+  simp only [e, LinearEquiv.trans_apply, PullbackModule.mapEquiv_tmul, hl]
+  have he := directImage_geometric_equivariant G P X i x h hf i (Or.inr rfl) 1 (l z)
+  rw [map_one] at he
+  exact he
+
+section PrincipalReduction
+
+open DerivedCategory
+
+private theorem ordinary_unit_exact {R V : Type} [CommRing R] [CommRing V] (f : R →+* V)
+    (hf : Function.Surjective f) (t : R) (ht : RingHom.ker f = Ideal.span {t})
+    (M : ModuleCat.{0} R) :
+    Function.Exact (fun z : M => t • z) ((ModuleCat.extendRestrictScalarsAdj f).unit.app M).hom := by
+  let : Algebra R V := f.toAlgebra
+  intro z
+  change TensorProduct.mk R V M 1 z = 0 ↔ ∃ y : M, t • y = z
+  rw [← LinearMap.mem_ker, MilnorPatching.ker_tensorProductMk_of_surjective f hf, ht,
+    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+  simp only [Submodule.mem_top, true_and]
+
+private theorem reduction_shortExact {R V : Type} [CommRing R] [IsDomain R] [CommRing V]
+    (f : R →+* V) (hf : Function.Surjective f) (t : R) (ht : RingHom.ker f = Ideal.span {t})
+    (hne : t ≠ 0) (P : CochainComplex (ModuleCat.{0} R) ℤ) (hp : ∀ j, Module.Flat R (P.X j)) :
+    let u := ((ModuleCat.extendRestrictScalarsAdj f).mapHomologicalComplex (.up ℤ)).unit.app P
+    ∃ h : (t • 𝟙 P) ≫ u = 0, (ShortComplex.mk (t • 𝟙 P) u h).ShortExact := by
+  intro u
+  have eq : (t • 𝟙 P) ≫ u = 0 := by
+    apply HomologicalComplex.hom_ext
+    intro j
+    apply ModuleCat.hom_ext
+    exact LinearMap.ext fun z => (ordinary_unit_exact f hf t ht (P.X j)).apply_apply_eq_zero z
+  refine ⟨eq, (HomologicalComplex.shortExact_iff_degreewise_shortExact _).mpr fun j => ?_⟩
+  let : Algebra R V := f.toAlgebra
+  have := hp j
+  exact ModuleCat.shortComplex_shortExact _ (ordinary_unit_exact f hf t ht (P.X j))
+    (smul_right_injective (P.X j) hne) (TensorProduct.mk_surjective R (P.X j) V hf)
+
+private theorem reduction_kernel_on_complex {R : Type} [CommRing R]
+    {P L : CochainComplex (ModuleCat.{0} R) ℤ} (t : R) (u : P ⟶ L)
+    (hz : (t • 𝟙 P) ≫ u = 0) (hs : (ShortComplex.mk (t • 𝟙 P) u hz).ShortExact)
+    (i : ℤ) (z : coh (Q.obj P) i)
+    (h : (homologyFunctor (ModuleCat.{0} R) i).map (Q.map u) z = 0) :
+    ∃ y : coh (Q.obj P) i, t • y = z := by
+  let H := homologyFunctor (ModuleCat.{0} R) i
+  have : Functor.Linear R (HomologicalComplex.homologyFunctor (ModuleCat.{0} R) (.up ℤ) i) := by
+    refine ⟨fun g r => ?_⟩
+    change HomologicalComplex.homologyMap (r • g) i = r • HomologicalComplex.homologyMap g i
+    rw [HomologicalComplex.homologyMap, HomologicalComplex.homologyMap,
+      show (HomologicalComplex.shortComplexFunctor _ (.up ℤ) i).map (r • g) =
+        r • (HomologicalComplex.shortComplexFunctor _ (.up ℤ) i).map g by rfl]
+    exact ShortComplex.homologyMap_smul _ _
+  have : H.Linear R :=
+    (Localization.functor_linear_iff Q (HomologicalComplex.quasiIso _ (.up ℤ)) R
+      (Q ⋙ H) H).mp (Functor.linear_of_iso R (homologyFunctorFactors _ i).symm)
+  have he : Function.Exact (H.map (Q.map (t • 𝟙 P))).hom (H.map (Q.map u)).hom :=
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
+      ((homologyFunctor (ModuleCat.{0} R) 0).homologySequence_exact₂ _ (triangleOfSES_distinguished hs) i)
+  rw [Functor.map_smul, Functor.map_smul, Q.map_id, H.map_id] at he
+  exact (he z).mp h
+
+-- Every map to a restricted complex factors through the derived adjunction unit.
+private theorem derived_unit_vanishes {R V : Type} [CommRing R] [CommRing V]
+    (f : R →+* V) (K : DerivedCategory (ModuleCat.{0} R)) (i : ℤ) (z : coh K i)
+    (hz : cohomologyUnit f (K := K) (𝟙 ((bc f).obj K)) i z = 0)
+    {Y : DerivedCategory (ModuleCat.{0} V)}
+    (v : K ⟶ (ModuleCat.restrictScalars f).mapDerivedCategory.obj Y) :
+    (homologyFunctor (ModuleCat.{0} R) i).map v z = 0 := by
+  let U := ModuleCat.restrictScalars.{0} f
+  let H := homologyFunctor (ModuleCat.{0} R) i
+  let adj : bc f ⊣ U.mapDerivedCategory :=
+    (CochainComplex.DerivedExtensionScalars.derivedExtensionScalarsGeneral.{0,0,0} f).adjunction
+  let e := (U.mapDerivedCategoryHomologyIso i).app ((bc f).obj K)
+  have ha : H.map (adj.homEquiv K _ (𝟙 ((bc f).obj K))) z = 0 := by
+    apply e.toLinearEquiv.injective
+    rw [map_zero]
+    erw [cohomologyUnit_apply] at hz
+    exact hz
+  have eq : v = adj.homEquiv K _ (𝟙 ((bc f).obj K)) ≫
+      U.mapDerivedCategory.map ((adj.homEquiv K Y).symm v) := by
+    rw [← adj.homEquiv_naturality_right, Category.id_comp, Equiv.apply_symm_apply]
+  rw [eq, Functor.map_comp]
+  exact (congrArg (H.map (U.mapDerivedCategory.map ((adj.homEquiv K Y).symm v))).hom ha).trans
+    (map_zero _)
+
+private theorem principal_unit_kernel {R V : Type} [CommRing R] [IsDomain R] [CommRing V]
+    (f : R →+* V) (hf : Function.Surjective f) (t : R) (ht : RingHom.ker f = Ideal.span {t})
+    (hne : t ≠ 0) (K : DerivedCategory (ModuleCat.{0} R)) (i : ℤ) (z : coh K i)
+    (hz : cohomologyUnit f (K := K) (𝟙 ((bc f).obj K)) i z = 0) :
+    ∃ y : coh K i, z = t • y := by
+  obtain ⟨P, l, _, hp, hl, _⟩ := CochainComplex.KFlat.exists_kFlat_resolution.{0,0} (Q.objPreimage K)
+  have : IsIso (Q.map l) := (isIso_Q_map_iff_quasiIso _ l).mpr hl
+  let e := asIso (Q.map l) ≪≫ Q.objObjPreimageIso K
+  let B := ((ModuleCat.extendScalars f).mapHomologicalComplex (.up ℤ)).obj P
+  let d := (ModuleCat.restrictScalars f).mapDerivedCategoryFactors.app B
+  let u := ((ModuleCat.extendRestrictScalarsAdj f).mapHomologicalComplex (.up ℤ)).unit.app P
+  let H := homologyFunctor (ModuleCat.{0} R) i
+  let E := H.mapIso e
+  have hv : H.map (Q.map u) (E.inv z) = 0 := by
+    have hw := derived_unit_vanishes f K i z hz (Y := Q.obj B) (e.inv ≫ Q.map u ≫ d.inv)
+    apply (H.mapIso d).symm.toLinearEquiv.injective
+    rw [map_zero]
+    rw [Functor.map_comp, Functor.map_comp] at hw
+    exact hw
+  obtain ⟨h₀, hs⟩ := reduction_shortExact f hf t ht hne P hp
+  obtain ⟨y, hy⟩ := reduction_kernel_on_complex t u h₀ hs i (E.inv z) hv
+  exact ⟨E.hom y, ((Iso.inv_hom_id_apply E z).symm.trans (congrArg E.hom hy.symm)).trans
+    (E.hom.hom.map_smul _ _)⟩
+
+private theorem principal_reduction_injective {R V : Type} [CommRing R] [IsDomain R] [CommRing V]
+    (f : R →+* V) (hf : Function.Surjective f) (t : R) (ht : RingHom.ker f = Ideal.span {t})
+    (hne : t ≠ 0) (K : DerivedCategory (ModuleCat.{0} R)) (i : ℤ) :
+    Function.Injective (linearizeCoh (cohomologyUnit f (K := K) (𝟙 ((bc f).obj K)) i)) := by
+  let : Algebra R V := f.toAlgebra
+  have hs : Function.Surjective (fun m : coh K i => PullbackModule.tmul f 1 m) :=
+    TensorProduct.mk_surjective R (coh K i) V hf
+  apply (injective_iff_map_eq_zero _).mpr
+  intro y hy
+  obtain ⟨m, rfl⟩ := hs y
+  rw [linearizeCoh_one] at hy
+  obtain ⟨n, rfl⟩ := principal_unit_kernel f hf t ht hne K i m hy
+  have hz : f t = 0 := RingHom.mem_ker.mp (ht.symm ▸ Ideal.subset_span (Set.mem_singleton t))
+  dsimp only
+  rw [← PullbackModule.toBase_apply, map_smulₛₗ, hz, zero_smul]
+
+end PrincipalReduction
+
+section OriginFibre
+
+private theorem rank_le_residue {R M : Type} [CommRing R] [IsLocalRing R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] :
+    Module.finrank R M ≤ Module.finrank (IsLocalRing.ResidueField R)
+      (PullbackModule (IsLocalRing.residue R) M) := by
+  let k := IsLocalRing.ResidueField R
+  let e := LinearEquiv.baseChange R k _ M Submodule.topEquiv
+  refine le_trans ?_ e.finrank_eq.le
+  rw [Module.finrank_eq_spanFinrank_of_free (R := k),
+    TensorProduct.spanFinrank_top_eq_of_residueField _ Module.Finite.fg_top]
+  exact Cardinal.toNat_le_toNat Submodule.rank_le_spanRank
+    (Submodule.spanRank_finite_iff_fg.mpr Module.Finite.fg_top)
+
+private theorem rank_le_field_fibre {R K M : Type} [CommRing R] [IsDomain R] [Field K]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] (f : R →+* K) :
+    Module.finrank R M ≤ Module.finrank K (PullbackModule f M) := by
+  let p := RingHom.ker f
+  have : p.IsPrime := RingHom.ker_isPrime f
+  let L := Localization.AtPrime p
+  let a := algebraMap R L
+  let r := IsLocalRing.residue L
+  have hu : p.primeCompl ≤ Submonoid.comap f (IsUnit.submonoid K) :=
+    fun _ hz => isUnit_iff_ne_zero.mpr fun h => hz (RingHom.mem_ker.mpr h)
+  let b := Ideal.ResidueField.lift p f le_rfl hu
+  have he : b.comp (r.comp a) = f :=
+    RingHom.ext fun z => Ideal.ResidueField.lift_algebraMap p f le_rfl hu z
+  have := finite_pullback (M := M) a
+  have rank_eq {A B N : Type} [CommRing A] [CommRing B] [IsDomain B]
+      [AddCommGroup N] [Module A N] (u : A →+* B) (hu : Function.Injective u) :
+      Module.finrank B (PullbackModule u N) = Module.finrank A N := by
+    let : Algebra A B := u.toAlgebra
+    have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).mpr hu
+    exact (TensorProduct.isBaseChange A N B).finrank_eq
+  have ha : Function.Injective a := IsLocalization.injective L p.primeCompl_le_nonZeroDivisors
+  rw [← (PullbackModule.congr he M).finrank_eq, ← (PullbackModule.compEquiv (r.comp a) b M).finrank_eq,
+    rank_eq b b.injective, ← (PullbackModule.compEquiv a r M).finrank_eq,
+    ← rank_eq (N := M) a ha]
+  exact rank_le_residue
+
+private theorem pullback_field_injective {R K M N : Type} [CommRing R] [IsDomain R]
+    [Field K] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (p : R →+* K) (hp : Function.Injective p) (u : M →ₗ[R] N) (hu : Function.Injective u) :
+    Function.Injective (PullbackModule.map p u) := by
+  let : Algebra R K := p.toAlgebra
+  have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).mpr hp
+  let : Algebra (FractionRing R) K := FractionRing.liftAlgebra R K
+  have : Module.Flat R K := Module.Flat.trans R (FractionRing R) K
+  have he : PullbackModule.map p u = u.baseChange K := by
+    apply PullbackModule.semilinear_ext
+    intro m
+    rw [PullbackModule.map_tmul]
+    exact (LinearMap.baseChange_tmul u (1 : K) m).symm
+  rw [he]
+  exact Module.Flat.lTensor_preserves_injective_linearMap (M := K) u hu
+
+end OriginFibre
 
 /-- Paper: Complete (IV.2.5.3.9), p. 427. Inject the ordinary origin fibre
 into cohomology of the derived origin fibre after inverting π. Its dimension
@@ -520,7 +813,29 @@ theorem rankUpper_injection (hX : IsProper X.obj.hom) (hf : finiteThrough (A := 
       (reduction.comp (PullbackModule.map o (localScalarMap (g := g) x KX i)))
     Function.Injective f ∧
       Module.finrank S Mi ≤ Module.finrank E U ∧
-      (Module.Projective S Mi → Module.finrank E U = Module.finrank S Mi) := by sorry
+      (Module.Projective S Mi → Module.finrank E U = Module.finrank S Mi) := by
+  intro V E o U K reduction f
+  let p := (x.w.adicCompletionIntegers H).subtype
+  let l := LinearEquiv.ofBijective (localScalarMap (g := g) x KX i)
+    (directImage_local G X i x hX hf)
+  have := hf i (by omega)
+  have hr : Module.finrank E U =
+      Module.finrank E (PullbackModule ((p.comp o).comp (localDiscMap x.w)) Mi) :=
+    (PullbackModule.compEquiv o p Ni).finrank_eq.trans
+      (PullbackModule.compEquiv (localDiscMap x.w) (p.comp o) Mi).finrank_eq
+  refine ⟨pullback_field_injective p Subtype.val_injective _ ?_, (rank_le_field_fibre _).trans hr.ge, ?_⟩
+  · have hinj : Function.Injective reduction := by
+      refine principal_reduction_injective o PowerSeries.constantCoeff_surj PowerSeries.X
+        ?_ PowerSeries.X_ne_zero K i
+      ext z
+      rw [RingHom.mem_ker, Ideal.mem_span_singleton, PowerSeries.X_dvd_iff]
+    have hmap := (PullbackModule.mapEquiv o l).injective
+    rw [← LinearEquiv.coe_toLinearMap, PullbackModule.mapEquiv_toLinearMap] at hmap
+    exact hinj.comp hmap
+  · intro hp
+    obtain ⟨b⟩ := local_basis (M := Mi) x.w
+    exact (Module.finrank_eq_card_basis (pullbackBasis p (pullbackBasis o b))).trans
+      (Fintype.card_fin _)
 
 /-- Paper: Complete IV.2.5.3, p. 427. The completed de Rham comparison after
 sheaf décalage and the proper p-adic Hodge comparison give dimension b_i. -/
@@ -1294,13 +1609,6 @@ theorem hull_projective (hf : finiteThrough (A := S) KX i) :
   have := dual_finite_of_noetherian (A := S) (N := Mi)
   exact ⟨dual_finite_of_noetherian, finiteDual_projective (Module.Dual S Mi)⟩
 
-/-- Paper: Complete Corollary IV.2.5.3.4, p. 428. Double-dualized
-linearization on the punctured discs. -/
-theorem hull_edge (h : IsProper X.obj.hom) (hf : finiteThrough (A := S) KX i)
-    (x : PlaceIndex F H) (j : ℕ) :
-    let Fw := linearizeCoh (directImagePsi G P X i x h hf)
-    Function.Bijective (PullbackModule.map (punctureMap G x j) Fw.dualMap.dualMap) := by sorry
-
 section GenericHull
 
 private theorem pullback_eval_bijective {A K M : Type} [CommRing A] [IsDomain A]
@@ -1349,7 +1657,42 @@ private theorem flat_pullback_finrank {R T M : Type} [CommRing R] [IsDomain R]
   have : Module.Flat R T := hf
   exact pullback_rank_of_injective f (FaithfulSMul.algebraMap_injective R T)
 
+private theorem pullback_doubleDual_bijective {A K M N : Type} [CommRing A] [IsDomain A]
+    [IsNoetherianRing A] [Field K] [AddCommGroup M] [Module A M] [Module.Finite A M]
+    [AddCommGroup N] [Module A N] [Module.Finite A N] (p : A →+* K) (hp : Function.Injective p)
+    (u : M →ₗ[A] N) (hu : Function.Bijective (PullbackModule.map p u)) :
+    Function.Bijective (PullbackModule.map p u.dualMap.dualMap) := by
+  have eq := congrArg (PullbackModule.map p) (Module.Dual.eval_naturality u)
+  rw [PullbackModule.map_comp, PullbackModule.map_comp] at eq
+  apply (Function.Bijective.of_comp_iff _ (pullback_eval_bijective (M := M) p hp)).mp
+  rw [← LinearMap.coe_comp, eq]
+  exact (pullback_eval_bijective (M := N) p hp).comp hu
+
 end GenericHull
+
+/-- Paper: Complete Corollary IV.2.5.3.4, p. 428. Double-dualized
+linearization on the punctured discs. -/
+theorem hull_edge (h : IsProper X.obj.hom) (hf : finiteThrough (A := S) KX i)
+    (x : PlaceIndex F H) (j : ℕ) :
+    let Fw := linearizeCoh (directImagePsi G P X i x h hf)
+    Function.Bijective (PullbackModule.map (punctureMap G x j) Fw.dualMap.dualMap) := by
+  intro Fw
+  let N := PullbackModule (localDiscMap x.w) Mi
+  have := hf i (by omega)
+  have := finite_pullback (M := Mi) (localDiscMap x.w)
+  have := finite_pullback (M := N) φ[x]
+  let : Field (PuncturedDivisionDisc G x.v x.w (𝓞 F) (j+1)) :=
+    puncturedDivisionDiscField G x.liesOver (j+1)
+  apply pullback_doubleDual_bijective _ (punctureMap_injective G x j)
+  have eq : Fw = PullbackModule.liftSemi φ[x] (RingHom.id D[x])
+      (directImagePsi G P X i x h hf) := by
+    apply PullbackModule.semilinear_ext
+    intro z
+    rw [PullbackModule.liftSemi_tmul, map_one, one_smul]
+    exact linearizeCoh_one _ _
+  rw [eq]
+  exact generic_edge G P X i x h hf
+    (flat_pullback_finrank φ[x] (localFrobenius_finite_flat G x).2) j
 
 /-- Paper: Complete Corollary IV.2.5.3.4, p. 428. The edges on the hull
 agree with Frobenius through the evaluation map, which determines them

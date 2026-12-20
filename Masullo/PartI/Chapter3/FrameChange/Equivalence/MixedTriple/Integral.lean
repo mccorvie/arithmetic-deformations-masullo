@@ -216,7 +216,7 @@ local notation "Am(" R "," m ")" => Ah(R) ⧸ (hIdeal(Ah(R))) ^ m
 local notation "L(" R "," m "," p ")" => pc(p, Am(R, m))
 local notation "C(" R "," m "," p ")" => Localization.Away (p : L(R, m, p))
 
-/-- Paper: ADII Lemma 9.5.1, p. 30, Complete I.3.5.7.1, p. 113.
+/-- Paper: Complete Lemma I.3.5.7.1, p. 113 (ADII Lemma 9.5.1, p. 30).
 The canonical evaluation on the completed triple has integral image
 for m < p, in particular when p > m + 1 or m = 1. -/
 public theorem diagonal_integral (E : MixedTriple F G H p) {m : ℕ} (hm : m < p)

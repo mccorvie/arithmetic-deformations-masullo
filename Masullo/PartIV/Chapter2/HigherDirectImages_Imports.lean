@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 public import StacksFrontier.RingTheory.Different.PairingBaseChange
 public import StacksFrontier.RingTheory.GlobalDimension.Defs
+public import StacksFrontier.RingTheory.MilnorPatching.ModuleCategory
 public import StacksFrontier.RingTheory.PowerSeries.RegularRing
 public import TauCeti.RingTheory.AdicCompletion.Pi
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion

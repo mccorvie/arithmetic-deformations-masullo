@@ -28,6 +28,673 @@ All standing hypotheses (`g : Ground F H`, `c : CoherentGenerators g`, `M : Inte
 `hw : w.asIdeal.LiesOver v.asIdeal`, `hϖ : Irreducible ϖ`, the localized Taylor frame, etc.) are passed
 explicitly rather than via proposition-typed `variable` binders. -/
 
+/- Homogeneous comparison of free resolutions and their restricted duals,
+followed by the normalized bar resolution used in Proposition III.4.2.3.3. -/
+noncomputable section
+namespace Masullo.ADIII
+open CategoryTheory
+section WeightedComparison
+
+universe u₃
+variable {U : Type} [CommRing U]
+
+-- A splitting by weight, with no U-linearity required of the projections.
+private structure slc303_Res (U : Type) [CommRing U] where
+  I : ℕ → Type
+  wt : ∀ k, I k → ℕ
+  piece : ∀ k, ℕ → AddSubgroup (I k →₀ U)
+  basic : ∀ k i, Finsupp.single i 1 ∈ piece k (wt k i)
+  d : ∀ k, (I (k + 1) →₀ U) →ₗ[U] (I k →₀ U)
+  graded : ∀ k n x, x ∈ piece (k + 1) n → d k x ∈ piece k n
+  sq : ∀ k x, d k (d (k + 1) x) = 0
+  exact : ∀ k x, d k x = 0 → x ∈ LinearMap.range (d (k + 1))
+  proj : ∀ k, ℕ → (I k →₀ U) → (I k →₀ U)
+  mem : ∀ k n x, proj k n x ∈ piece k n
+  fix : ∀ k n x, x ∈ piece k n → proj k n x = x
+  comm : ∀ k n x, d k (proj (k + 1) n x) = proj k n (d k x)
+
+variable {P Q : slc303_Res U}
+local notation "Ch" P:max k:max => (slc303_Res.I P k →₀ U)
+
+private def slc303_G (P Q : slc303_Res U) (i j : ℕ) (f : Ch P i →ₗ[U] Ch Q j) : Prop :=
+  ∀ n x, x ∈ P.piece i n → f x ∈ Q.piece j n
+
+-- To check homogeneity of a U-linear map, check its values on the basis.
+private def slc303_Ext (P Q : slc303_Res U) : Prop :=
+  ∀ i j (f : P.I i → Ch Q j), (∀ a, f a ∈ Q.piece j (P.wt i a)) →
+    slc303_G P Q i j (Finsupp.linearCombination U f)
+
+private theorem slc303_lift (ext : slc303_Ext P Q) {i j : ℕ} (f : Ch P i →ₗ[U] Ch Q j)
+    (hf : slc303_G P Q i j f) (hr : ∀ x, f x ∈ LinearMap.range (Q.d j)) :
+    ∃ g : Ch P i →ₗ[U] Ch Q (j + 1), slc303_G P Q i (j + 1) g ∧ ∀ x, Q.d j (g x) = f x := by
+  choose y hy using fun a ↦ LinearMap.mem_range.mp (hr (Finsupp.single a 1))
+  let z (a : P.I i) := Q.proj (j + 1) (P.wt i a) (y a)
+  refine ⟨Finsupp.linearCombination U z, ext _ _ _ (fun a ↦ Q.mem _ _ _), ?_⟩
+  have h : (Q.d j).comp (Finsupp.linearCombination U z) = f := by
+    apply Finsupp.lhom_ext
+    intro a b
+    rw [LinearMap.comp_apply, Finsupp.linearCombination_single, map_smul]
+    dsimp only [z]
+    rw [Q.comm, hy, Q.fix _ _ _ (hf _ _ (P.basic i a)), ← map_smul,
+      Finsupp.smul_single, smul_eq_mul, mul_one]
+  exact LinearMap.congr_fun h
+
+private structure slc303_Map (P Q : slc303_Res U) where
+  f : ∀ k, Ch P k →ₗ[U] Ch Q k
+  gr : ∀ k, slc303_G P Q k k (f k)
+  comm : ∀ k x, Q.d k (f (k + 1) x) = f k (P.d k x)
+
+private theorem slc303_compare (ext : slc303_Ext P Q) (a : Ch P 0 →ₗ[U] Ch Q 0)
+    (ha : slc303_G P Q 0 0 a) (h0 : ∀ x, a (P.d 0 x) ∈ LinearMap.range (Q.d 0)) :
+    ∃ F : slc303_Map P Q, F.f 0 = a := by
+  let S (k : ℕ) := {f : Ch P k →ₗ[U] Ch Q k // slc303_G P Q k k f ∧
+    ∀ x, f (P.d k x) ∈ LinearMap.range (Q.d k)}
+  have step (k : ℕ) (f : S k) : ∃ g : S (k + 1), ∀ x, Q.d k (g.val x) = f.val (P.d k x) := by
+    obtain ⟨g, hg, he⟩ := slc303_lift ext (f.val.comp (P.d k))
+      (fun n x hx ↦ f.property.1 n _ (P.graded k n x hx)) f.property.2
+    refine ⟨⟨g, hg, fun x ↦ Q.exact k _ ?_⟩, he⟩
+    rw [he, LinearMap.comp_apply, P.sq, map_zero]
+  let F : ∀ k, S k := Nat.rec (motive := S) ⟨a, ha, h0⟩ (fun k f ↦ (step k f).choose)
+  exact ⟨⟨fun k ↦ (F k).val, fun k ↦ (F k).property.1,
+    fun k ↦ (step k (F k)).choose_spec⟩, rfl⟩
+
+private theorem slc303_homotopy (ext : slc303_Ext P P) (F : slc303_Map P Q)
+    (G : slc303_Map Q P) (h0 : ∀ x, G.f 0 (F.f 0 x) = x) :
+    ∃ h : ∀ k, Ch P k →ₗ[U] Ch P (k + 1), (∀ k, slc303_G P P k (k + 1) (h k)) ∧
+      (∀ x, P.d 0 (h 0 x) = G.f 0 (F.f 0 x) - x) ∧
+      ∀ k x, P.d (k + 1) (h (k + 1) x) + h k (P.d k x) = G.f (k + 1) (F.f (k + 1) x) - x := by
+  let D (k : ℕ) := (G.f k).comp (F.f k) - LinearMap.id
+  have hd (k x) : P.d k (D (k + 1) x) = D k (P.d k x) := by
+    simp only [D, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.id_apply, map_sub,
+      G.comm, F.comm]
+  let S (k : ℕ) := {h : Ch P k →ₗ[U] Ch P (k + 1) // slc303_G P P k (k + 1) h ∧
+    ∀ x, P.d k (h (P.d k x)) = D k (P.d k x)}
+  have hz (x) : D 0 x = 0 := sub_eq_zero.mpr (h0 x)
+  let z : S 0 := ⟨0, fun _ _ _ ↦ (P.piece _ _).zero_mem,
+    fun x ↦ by rw [hz, LinearMap.zero_apply, map_zero]⟩
+  have step (k : ℕ) (h : S k) : ∃ g : S (k + 1),
+      ∀ x, P.d (k + 1) (g.val x) + h.val (P.d k x) = D (k + 1) x := by
+    let d := D (k + 1) - h.val.comp (P.d k)
+    have hg : slc303_G P P (k + 1) (k + 1) d := by
+      intro n x hx
+      exact (P.piece _ _).sub_mem ((P.piece _ _).sub_mem
+        (G.gr _ _ _ (F.gr _ _ _ hx)) hx) (h.property.1 _ _ (P.graded _ _ _ hx))
+    have hr (x) : d x ∈ LinearMap.range (P.d (k + 1)) := by
+      apply P.exact
+      rw [LinearMap.sub_apply, LinearMap.comp_apply, map_sub, hd, h.property.2, sub_self]
+    obtain ⟨g, hgr, he⟩ := slc303_lift ext d hg hr
+    refine ⟨⟨g, hgr, fun x ↦ ?_⟩, fun x ↦ ?_⟩
+    · rw [he, LinearMap.sub_apply, LinearMap.comp_apply, P.sq, map_zero, sub_zero]
+    · exact (eq_sub_iff_add_eq.mp (he x))
+  let H : ∀ k, S k := Nat.rec (motive := S) z (fun k h ↦ (step k h).choose)
+  refine ⟨fun k ↦ (H k).val, fun k ↦ (H k).property.1, ?_, fun k ↦ (step k (H k)).choose_spec⟩
+  intro x
+  exact (map_zero (P.d 0)).trans (hz x).symm
+
+variable {A : Type} [CommRing A] {N : Type u₃} [AddCommGroup N]
+  [Module A N] [Module U N] [SMulCommClass U A N] [SMulCommClass A U N]
+  {B : ℕ → Set N} {C D : CochainComplex (ModuleCat.{u₃} A) ℕ}
+
+-- Decay on an entire weight space simultaneously makes precomposition automatic.
+private def slc303_Decay (P : slc303_Res U) (B : ℕ → Set N) (k : ℕ) (f : Ch P k →ₗ[U] N) :=
+  ∀ r, ∃ W : ℕ, ∀ n, W ≤ n → ∀ x, x ∈ P.piece k n → f x ∈ B r
+
+private structure slc303_Dual (P : slc303_Res U) (B : ℕ → Set N)
+    (C : CochainComplex (ModuleCat.{u₃} A) ℕ) where
+  ev : ∀ k, C.X k →ₗ[A] (Ch P k →ₗ[U] N)
+  inj : ∀ k, Function.Injective (ev k)
+  image : ∀ k f, f ∈ LinearMap.range (ev k) ↔ slc303_Decay P B k f
+  delta : ∀ k x y, ev (k + 1) (C.d k (k + 1) x) y = ev k x (P.d k y)
+
+private theorem slc303_pull (E : slc303_Dual P B C) (L : slc303_Dual Q B D)
+    {i j : ℕ} (f : Ch P i →ₗ[U] Ch Q j) (hf : slc303_G P Q i j f) :
+    ∃ t : D.X j ⟶ C.X i, ∀ x y, E.ev i (t x) y = L.ev j x (f y) := by
+  have hex (x : D.X j) : ∃ z, E.ev i z = (L.ev j x).comp f := by
+    apply LinearMap.mem_range.mp
+    apply (E.image _ _).mpr
+    intro r
+    obtain ⟨W, hW⟩ := (L.image j _).mp (LinearMap.mem_range_self (L.ev j) x) r
+    exact ⟨W, fun n hn y hy ↦ hW n hn _ (hf n y hy)⟩
+  choose t ht using hex
+  let g : D.X j →ₗ[A] C.X i :=
+    { toFun := t
+      map_add' := fun x y ↦ E.inj _ (by
+        rw [map_add, ht, ht, ht, map_add]
+        rfl)
+      map_smul' := fun a x ↦ E.inj _ (by
+        rw [RingHom.id_apply, map_smul, ht, ht, map_smul]
+        rfl) }
+  exact ⟨ModuleCat.ofHom g, fun x ↦ LinearMap.congr_fun (ht x)⟩
+
+private theorem slc303_pullMap (E : slc303_Dual P B C) (L : slc303_Dual Q B D)
+    (F : slc303_Map P Q) :
+    ∃ t : D ⟶ C, ∀ k x y, E.ev k (t.f k x) y = L.ev k x (F.f k y) := by
+  choose t ht using fun k ↦ slc303_pull E L (F.f k) (F.gr k)
+  refine ⟨⟨t, ?_⟩, ht⟩
+  intro i j h
+  have he : i + 1 = j := h
+  subst j
+  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ E.inj _ (LinearMap.ext fun y ↦ ?_))
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, E.delta, ht, ht, L.delta, F.comm]
+
+private theorem slc303_pullHomotopy (E : slc303_Dual P B C)
+    (ext : slc303_Ext P P) (F : slc303_Map P Q) (G : slc303_Map Q P)
+    (h0 : ∀ x, G.f 0 (F.f 0 x) = x)
+    (T : C ⟶ C) (ht : ∀ k x y, E.ev k (T.f k x) y = E.ev k x (G.f k (F.f k y))) :
+    Nonempty (Homotopy T (𝟙 C)) := by
+  obtain ⟨h, hg, hz, hs⟩ := slc303_homotopy ext F G h0
+  choose t he using fun k ↦ slc303_pull E E (h k) (hg k)
+  let H (i j : ℕ) (hij : (ComplexShape.up ℕ).Rel j i) : C.X i ⟶ C.X j := by
+    have e : j + 1 = i := hij
+    subst i
+    exact t j
+  let K := Homotopy.nullHomotopicMap' (C := C) (D := C) H
+  have eq : T - 𝟙 C = K := by
+    apply HomologicalComplex.hom_ext
+    intro k
+    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ E.inj _ (LinearMap.ext fun y ↦ ?_))
+    have lhs : (T - 𝟙 C).f k x = T.f k x - x := rfl
+    rw [lhs, map_sub, LinearMap.sub_apply, ht, ← map_sub]
+    cases k with
+    | zero =>
+      have e : K.f 0 = C.d 0 1 ≫ t 0 :=
+        Homotopy.nullHomotopicMap'_f_of_not_rel_right (C := C) (D := C)
+          (k₁ := 0) (k₀ := 1) rfl (fun i ↦ Nat.succ_ne_zero i) H
+      rw [e, ModuleCat.comp_apply, he, E.delta, hz]
+    | succ k =>
+      have e : K.f (k + 1) x =
+          t (k + 1) (C.d (k + 1) (k + 2) x) + C.d k (k + 1) (t k x) := by
+        rw [show K.f (k + 1) = _ from Homotopy.nullHomotopicMap'_f
+          (C := C) (D := C) (k₂ := k) (k₁ := k + 1) (k₀ := k + 2) rfl rfl H]
+        rfl
+      rw [e, map_add, LinearMap.add_apply, he, E.delta, E.delta, he, ← map_add, hs]
+  refine ⟨Homotopy.equivSubZero.invFun ?_⟩
+  rw [eq]
+  exact Homotopy.nullHomotopy' H
+
+private theorem slc303_equiv (E : slc303_Dual P B C) (L : slc303_Dual Q B D)
+    (pp : slc303_Ext P P) (pq : slc303_Ext P Q) (qp : slc303_Ext Q P) (qq : slc303_Ext Q Q)
+    (e : Ch P 0 ≃ₗ[U] Ch Q 0)
+    (he : slc303_G P Q 0 0 e.toLinearMap) (hi : slc303_G Q P 0 0 e.symm.toLinearMap)
+    (hr : ∀ x, e x ∈ LinearMap.range (Q.d 0) ↔ x ∈ LinearMap.range (P.d 0)) :
+    Nonempty (HomotopyEquiv C D) := by
+  obtain ⟨F, hf⟩ := slc303_compare pq e.toLinearMap he
+    (fun x ↦ (hr _).mpr (LinearMap.mem_range_self _ x))
+  obtain ⟨G, hg⟩ := slc303_compare qp e.symm.toLinearMap hi (fun x ↦
+    (hr _).mp (by rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+                  exact LinearMap.mem_range_self _ x))
+  obtain ⟨t, ht⟩ := slc303_pullMap E L F
+  obtain ⟨s, hs⟩ := slc303_pullMap L E G
+  have hc := slc303_pullHomotopy E pp F G (fun x ↦ by rw [hf, hg]; exact e.symm_apply_apply x)
+    (s ≫ t) (fun k x y ↦ (ht k (s.f k x) y).trans (hs k x _))
+  have hd := slc303_pullHomotopy L qq G F (fun x ↦ by rw [hf, hg]; exact e.apply_symm_apply x)
+    (t ≫ s) (fun k x y ↦ (hs k (t.f k x) y).trans (ht k x _))
+  exact ⟨s, t, hc.some, hd.some⟩
+
+section Weights
+
+variable {V J I K : Type} [CommRing V] [Algebra V U]
+
+private structure slc303_Table (V U J : Type) [CommRing V] [CommRing U] [Algebra V U] where
+  b : Module.Basis J V U
+  deg : J → ℕ
+  unit : ∃ j, deg j = 0 ∧ b j = 1
+  mul : ∀ i j, ∃ k a, deg k = deg i + deg j ∧ b i * b j = (a : V) • b k
+
+variable (T : slc303_Table V U J)
+
+private def slc303_piece (w : I → ℕ) (n : ℕ) : Submodule V (I →₀ U) :=
+  Submodule.span V {x | ∃ i j, w i + T.deg j = n ∧ x = Finsupp.single i (T.b j)}
+
+private theorem slc303_one (w : I → ℕ) (i : I) :
+    Finsupp.single i 1 ∈ slc303_piece T w (w i) := by
+  obtain ⟨j, hj, he⟩ := T.unit
+  exact Submodule.subset_span ⟨i, j, by rw [hj, add_zero], by rw [he]⟩
+
+private theorem slc303_mul (w : I → ℕ) (j : J) {n : ℕ} {x : I →₀ U}
+    (hx : x ∈ slc303_piece T w n) :
+    T.b j • x ∈ slc303_piece T w (n + T.deg j) := by
+  induction hx using Submodule.span_induction with
+  | mem x h =>
+    obtain ⟨i, k, hk, rfl⟩ := h
+    obtain ⟨l, a, hl, ha⟩ := T.mul j k
+    rw [Finsupp.smul_single, smul_eq_mul, ha, ← Finsupp.smul_single]
+    exact Submodule.smul_mem _ a (Submodule.subset_span ⟨i, l, by omega, rfl⟩)
+  | zero => rw [smul_zero]; exact Submodule.zero_mem _
+  | add x y _ _ h g => rw [smul_add]; exact Submodule.add_mem _ h g
+  | smul a x _ h => rw [smul_comm]; exact Submodule.smul_mem _ a h
+
+private theorem slc303_graded (w : I → ℕ) (v : K → ℕ) (f : (I →₀ U) →ₗ[U] (K →₀ U))
+    (hf : ∀ i, f (Finsupp.single i 1) ∈ slc303_piece T v (w i))
+    (n : ℕ) (x : I →₀ U) (hx : x ∈ slc303_piece T w n) :
+    f x ∈ slc303_piece T v n := by
+  induction hx using Submodule.span_induction with
+  | mem x h =>
+    obtain ⟨i, j, rfl, rfl⟩ := h
+    have h := slc303_mul T v j (hf i)
+    rw [← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one] at h
+    exact h
+  | zero => rw [map_zero]; exact Submodule.zero_mem _
+  | add x y _ _ h g => rw [map_add]; exact Submodule.add_mem _ h g
+  | smul a x _ h =>
+    rw [← IsScalarTower.algebraMap_smul U a x, map_smul, IsScalarTower.algebraMap_smul]
+    exact Submodule.smul_mem _ a h
+
+private def slc303_proj (w : I → ℕ) (n : ℕ) : (I →₀ U) →ₗ[V] (I →₀ U) :=
+  (Finsupp.basis (fun _ : I ↦ T.b)).constr V fun a ↦
+    if w a.1 + T.deg a.2 = n then Finsupp.single a.1 (T.b a.2) else 0
+
+private theorem slc303_proj_single (w : I → ℕ) (n : ℕ) (i : I) (j : J) :
+    slc303_proj T w n (Finsupp.single i (T.b j)) =
+      if w i + T.deg j = n then Finsupp.single i (T.b j) else 0 := by
+  let b := Finsupp.basis (fun _ : I ↦ T.b)
+  have e : b ⟨i, j⟩ = Finsupp.single i (T.b j) := by simp only [b, Finsupp.coe_basis]
+  rw [slc303_proj, ← e, Module.Basis.constr_basis]
+  simp only [e]
+
+private theorem slc303_proj_piece (w : I → ℕ) (m n : ℕ) (x : I →₀ U)
+    (hx : x ∈ slc303_piece T w m) :
+    slc303_proj T w n x = if m = n then x else 0 := by
+  induction hx using Submodule.span_induction with
+  | mem x h =>
+    obtain ⟨i, j, rfl, rfl⟩ := h
+    exact slc303_proj_single T w n i j
+  | zero => rw [map_zero, ite_self]
+  | add x y _ _ h g => rw [map_add, h, g]; split <;> simp only [add_zero]
+  | smul a x _ h => rw [map_smul, h]; split <;> simp only [smul_zero]
+
+private theorem slc303_proj_mem (w : I → ℕ) (n : ℕ) (x : I →₀ U) :
+    slc303_proj T w n x ∈ slc303_piece T w n := by
+  let b := Finsupp.basis (fun _ : I ↦ T.b)
+  have hx : x ∈ Submodule.span V (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
+  induction hx using Submodule.span_induction with
+  | mem x h =>
+    obtain ⟨⟨i, j⟩, rfl⟩ := h
+    simp only [b, Finsupp.coe_basis, slc303_proj_single]
+    split
+    · rename_i h
+      exact Submodule.subset_span ⟨i, j, h, rfl⟩
+    · exact Submodule.zero_mem _
+  | zero => rw [map_zero]; exact Submodule.zero_mem _
+  | add x y _ _ h g => rw [map_add]; exact Submodule.add_mem _ h g
+  | smul a x _ h => rw [map_smul]; exact Submodule.smul_mem _ a h
+
+private theorem slc303_comm (w : I → ℕ) (v : K → ℕ) (f : (I →₀ U) →ₗ[U] (K →₀ U))
+    (hf : ∀ i, f (Finsupp.single i 1) ∈ slc303_piece T v (w i)) (n : ℕ) (x : I →₀ U) :
+    f (slc303_proj T w n x) = slc303_proj T v n (f x) := by
+  suffices (f.restrictScalars V).comp (slc303_proj T w n) =
+      (slc303_proj T v n).comp (f.restrictScalars V) from LinearMap.congr_fun this x
+  apply (Finsupp.basis (fun _ : I ↦ T.b)).ext
+  rintro ⟨i, j⟩
+  have h : Finsupp.single i (T.b j) ∈ slc303_piece T w (w i + T.deg j) :=
+    Submodule.subset_span ⟨i, j, rfl, rfl⟩
+  simp only [Finsupp.coe_basis, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    slc303_proj_single, slc303_proj_piece T v _ n _ (slc303_graded T w v f hf _ _ h)]
+  split <;> simp only [map_zero]
+
+private structure slc303_Data (T : slc303_Table V U J) where
+  idx : ℕ → Type
+  w : ∀ k, idx k → ℕ
+  finite : ∀ k W, {i | w k i < W}.Finite
+  d : ∀ k, (idx (k + 1) →₀ U) →ₗ[U] (idx k →₀ U)
+  grade : ∀ k i, d k (Finsupp.single i 1) ∈ slc303_piece T (w k) (w (k + 1) i)
+  sq : ∀ k x, d k (d (k + 1) x) = 0
+  exact : ∀ k x, d k x = 0 → x ∈ LinearMap.range (d (k + 1))
+
+variable {T}
+
+private def slc303_res (p : slc303_Data T) : slc303_Res U where
+  I := p.idx
+  wt := p.w
+  piece k n := (slc303_piece T (p.w k) n).toAddSubgroup
+  basic k := slc303_one T (p.w k)
+  d := p.d
+  graded k := slc303_graded T _ _ _ (p.grade k)
+  sq := p.sq
+  exact := p.exact
+  proj k n := slc303_proj T (p.w k) n
+  mem k := slc303_proj_mem T (p.w k)
+  fix k n x hx := (slc303_proj_piece T (p.w k) n n x hx).trans (ite_eq_left rfl)
+  comm k := slc303_comm T _ _ _ (p.grade k)
+
+private theorem slc303_ext (p q : slc303_Data T) : slc303_Ext (slc303_res p) (slc303_res q) := by
+  dsimp only [slc303_Ext, slc303_G, slc303_res]
+  intro i j f hf
+  apply slc303_graded T (p.w i) (q.w j)
+  intro a
+  rw [Finsupp.linearCombination_single, one_smul]
+  exact hf a
+
+variable [Module V N] [IsScalarTower V U N]
+
+private theorem slc303_decay_iff (p : slc303_Data T) (S : ℕ → Submodule U N)
+    (hn : ∀ y : N, ∀ r, ∃ W, ∀ j, W ≤ T.deg j → T.b j • y ∈ S r)
+    (k : ℕ) (f : (p.idx k →₀ U) →ₗ[U] N) :
+    slc303_Decay (slc303_res p) (fun r ↦ (S r : Set N)) k f ↔
+      ∀ r, ∃ W, ∀ i, W ≤ p.w k i → f (Finsupp.single i 1) ∈ S r := by
+  dsimp only [slc303_Decay, slc303_res]
+  constructor
+  · intro hf r
+    obtain ⟨W, hW⟩ := hf r
+    exact ⟨W, fun i hi ↦ hW _ hi _ (slc303_one T (p.w k) i)⟩
+  intro hf r
+  obtain ⟨W, hW⟩ := hf r
+  choose t ht using fun i ↦ hn (f (Finsupp.single i 1)) r
+  obtain ⟨L, hL⟩ := ((p.finite k W).image t).bddAbove
+  refine ⟨W + L, fun n hn x hx ↦ ?_⟩
+  have hx' : x ∈ slc303_piece T (p.w k) n := hx
+  clear hx
+  induction hx' using Submodule.span_induction with
+  | mem x h =>
+    obtain ⟨i, j, he, rfl⟩ := h
+    have h : T.b j • f (Finsupp.single i 1) ∈ S r := by
+      by_cases hi : W ≤ p.w k i
+      · exact (S r).smul_mem _ (hW i hi)
+      have hle : t i ≤ L := hL ⟨i, lt_of_not_ge hi, rfl⟩
+      exact ht i j (by omega)
+    rw [← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one] at h
+    exact h
+  | zero => rw [map_zero]; exact (S r).zero_mem
+  | add x y _ _ h g => rw [map_add]; exact (S r).add_mem h g
+  | smul a x _ h =>
+    rw [← IsScalarTower.algebraMap_smul U a, map_smul]
+    exact (S r).smul_mem _ h
+
+private theorem slc303_by_single {f g : (I →₀ U) →ₗ[U] N}
+    (h : ∀ i, f (Finsupp.single i 1) = g (Finsupp.single i 1)) : f = g := by
+  apply Finsupp.lhom_ext
+  intro i b
+  have e := congrArg (b • ·) (h i)
+  rw [← map_smul, ← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one] at e
+  exact e
+
+private def slc303_eval (p : slc303_Data T) (k : ℕ) (c : C.X k →ₗ[A] (p.idx k → N)) :
+    C.X k →ₗ[A] ((p.idx k →₀ U) →ₗ[U] N) where
+  toFun x := Finsupp.linearCombination U (c x)
+  map_add' x y := by
+    apply slc303_by_single
+    intro i
+    simp only [map_add, Finsupp.linearCombination_single, one_smul, LinearMap.add_apply, Pi.add_apply]
+  map_smul' a x := by
+    apply slc303_by_single
+    intro i
+    simp only [RingHom.id_apply, map_smul, Finsupp.linearCombination_single, one_smul,
+      LinearMap.smul_apply, Pi.smul_apply]
+
+private structure slc303_Coeff (p : slc303_Data T) (S : ℕ → Submodule U N)
+    (C : CochainComplex (ModuleCat.{u₃} A) ℕ) where
+  c : ∀ k, C.X k →ₗ[A] (p.idx k → N)
+  inj : ∀ k, Function.Injective (c k)
+  image : ∀ k f, f ∈ LinearMap.range (c k) ↔
+    ∀ r, ∃ W, ∀ i, W ≤ p.w k i → f i ∈ S r
+  diff : ∀ k x i, c (k + 1) (C.d k (k + 1) x) i =
+    Finsupp.linearCombination U (c k x) (p.d k (Finsupp.single i 1))
+
+variable {S : ℕ → Submodule U N} {p q : slc303_Data T}
+
+private def slc303_dual (hn : ∀ y : N, ∀ r, ∃ W, ∀ j, W ≤ T.deg j → T.b j • y ∈ S r)
+    (E : slc303_Coeff p S C) :
+    slc303_Dual (slc303_res p) (fun r ↦ (S r : Set N)) C where
+  ev k := slc303_eval (C := C) p k (E.c k)
+  inj k := by
+    intro x y h
+    apply E.inj k
+    funext i
+    have e : Finsupp.linearCombination U (E.c k x) = Finsupp.linearCombination U (E.c k y) := h
+    simpa only [Finsupp.linearCombination_single, one_smul] using
+      LinearMap.congr_fun e (Finsupp.single i 1)
+  image k := by
+    let ev := slc303_eval (C := C) p k (E.c k)
+    have hs (x) (i) : ev x (Finsupp.single i 1) = E.c k x i :=
+      (Finsupp.linearCombination_single U 1 i).trans (one_smul U _)
+    suffices ∀ f : (p.idx k →₀ U) →ₗ[U] N, f ∈ LinearMap.range ev ↔
+        slc303_Decay (slc303_res p) (fun r ↦ (S r : Set N)) k f from this
+    intro f
+    rw [slc303_decay_iff p S hn k f, ← E.image k (fun i ↦ f (Finsupp.single i 1))]
+    constructor
+    · rintro ⟨x, rfl⟩
+      exact ⟨x, funext fun i ↦ (hs x i).symm⟩
+    · rintro ⟨x, hx⟩
+      exact ⟨x, slc303_by_single fun i ↦ (hs x i).trans (congrFun hx i)⟩
+  delta k x := by
+    have e : Finsupp.linearCombination U (E.c (k + 1) (C.d k (k + 1) x)) =
+        (Finsupp.linearCombination U (E.c k x)).comp (p.d k) := by
+      apply slc303_by_single
+      intro i
+      rw [Finsupp.linearCombination_single, one_smul, E.diff, LinearMap.comp_apply]
+    exact LinearMap.congr_fun e
+
+private theorem slc303_main (hn : ∀ y : N, ∀ r, ∃ W, ∀ j, W ≤ T.deg j → T.b j • y ∈ S r)
+    (E : slc303_Coeff p S C) (L : slc303_Coeff q S D)
+    (e : (p.idx 0 →₀ U) ≃ₗ[U] (q.idx 0 →₀ U))
+    (he : ∀ i, e (Finsupp.single i 1) ∈ slc303_piece T (q.w 0) (p.w 0 i))
+    (hi : ∀ i, e.symm (Finsupp.single i 1) ∈ slc303_piece T (p.w 0) (q.w 0 i))
+    (hr : ∀ x, e x ∈ LinearMap.range (q.d 0) ↔ x ∈ LinearMap.range (p.d 0)) :
+    Nonempty (HomotopyEquiv C D) :=
+  slc303_equiv (slc303_dual hn E) (slc303_dual hn L)
+    (slc303_ext p p) (slc303_ext p q) (slc303_ext q p) (slc303_ext q q)
+    e (slc303_graded T _ _ e.toLinearMap he) (slc303_graded T _ _ e.symm.toLinearMap hi) hr
+
+end Weights
+end WeightedComparison
+
+section NormalizedBar
+
+variable {V U : Type} [CommRing V] [CommRing U] [Algebra V U] {l k : ℕ}
+local notation "Bar" l:max k:max => (Fin k → NonzeroMultiIndex l)
+
+private structure slc303_Basis (V U : Type) [CommRing V] [CommRing U] [Algebra V U] (l : ℕ) where
+  b : Module.Basis (Fin l → ℕ) V U
+  c : (Fin l → ℕ) → (Fin l → ℕ) → V
+  one : b 0 = 1
+  mul : ∀ i j, b i * b j = c i j • b (i + j)
+
+variable (B : slc303_Basis V U l)
+
+private def slc303_table : slc303_Table V U (Fin l → ℕ) where
+  b := B.b
+  deg ν := ∑ i, ν i
+  unit := ⟨0, by simp, B.one⟩
+  mul i j := ⟨i + j, B.c i j, by simp only [Pi.add_apply, Finset.sum_add_distrib], B.mul i j⟩
+
+private def slc303_wt (xs : Bar l k) := ∑ j, ∑ i, (xs j).1 i
+
+private theorem slc303_finite (l k W : ℕ) : {xs : Bar l k | slc303_wt xs < W}.Finite := by
+  let S := {ν : Fin l → ℕ | ∀ i, ν i ∈ {n | n < W}}
+  have hS : S.Finite := Set.Finite.pi' (fun _ ↦ Set.finite_lt_nat W)
+  refine (Set.Finite.pi' (fun _ : Fin k ↦ hS.preimage Subtype.val_injective.injOn)).subset ?_
+  intro xs hx j i
+  have hi := Finset.single_le_sum (f := fun i ↦ (xs j).1 i) (fun _ _ ↦ Nat.zero_le _)
+    (Finset.mem_univ i)
+  have hj := Finset.single_le_sum (f := fun j ↦ ∑ i, (xs j).1 i) (fun _ _ ↦ Nat.zero_le _)
+    (Finset.mem_univ j)
+  exact lt_of_le_of_lt (hi.trans hj) hx
+
+private def slc303_merge (j : Fin k) (xs : Bar l (k + 1)) : Bar l k :=
+  fun i ↦ if _ : i.val < j.val then xs i.castSucc
+    else if _ : i.val = j.val then
+      ⟨(xs j.castSucc).1 + (xs j.succ).1, fun h ↦
+        (xs j.castSucc).2 (funext fun i ↦ (Nat.add_eq_zero_iff.mp (congrFun h i)).1)⟩
+    else xs i.succ
+
+private def slc303_cons (a : NonzeroMultiIndex l) (xs : Bar l k) : Bar l (k + 1) :=
+  Fin.cons a xs
+
+private def slc303_plus (a b : NonzeroMultiIndex l) : NonzeroMultiIndex l :=
+  ⟨a.1 + b.1, fun h ↦ a.2 (funext fun i ↦ (Nat.add_eq_zero_iff.mp (congrFun h i)).1)⟩
+
+private theorem slc303_merge_zero (a : NonzeroMultiIndex l) (xs : Bar l (k + 1)) :
+    slc303_merge 0 (slc303_cons a xs) =
+      slc303_cons (slc303_plus a (xs 0)) (fun i ↦ xs i.succ) := by
+  funext i
+  cases i using Fin.cases with
+  | zero => rfl
+  | succ i =>
+    simp only [slc303_merge, slc303_cons, Fin.val_zero, Fin.val_succ, Nat.not_lt_zero,
+      dite_false, Fin.cons_succ]
+    exact dite_eq_right (by omega : ¬ i.val + 1 = 0)
+
+private theorem slc303_merge_succ (a : NonzeroMultiIndex l) (xs : Bar l (k + 1)) (j : Fin k) :
+    slc303_merge j.succ (slc303_cons a xs) = slc303_cons a (slc303_merge j xs) := by
+  funext i
+  cases i using Fin.cases with
+  | zero =>
+    simp only [slc303_merge, slc303_cons, Fin.val_zero, Fin.val_succ, Nat.succ_pos,
+      dite_true, Fin.castSucc_zero, Fin.cons_zero]
+  | succ i =>
+    simp only [slc303_merge, slc303_cons, Fin.val_succ, Nat.succ_lt_succ_iff,
+      Fin.cons_succ, Fin.castSucc_succ]
+    by_cases h : i.val < j.val
+    · erw [dite_eq_left h, dite_eq_left h]
+    erw [dite_eq_right h, dite_eq_right h]
+    by_cases e : i.val = j.val
+    · erw [dite_eq_left (congrArg (· + 1) e), dite_eq_left e]
+    · erw [dite_eq_right (by omega : ¬ i.val + 1 = j.val + 1), dite_eq_right e]
+
+private theorem slc303_cons_wt (a : NonzeroMultiIndex l) (xs : Bar l k) :
+    slc303_wt (slc303_cons a xs) = (∑ i, a.1 i) + slc303_wt xs := by
+  rw [slc303_wt, Fin.sum_univ_succ]
+  simp only [slc303_cons, Fin.cons_zero, Fin.cons_succ, slc303_wt]
+
+private theorem slc303_merge_wt (xs : Bar l (k + 1)) (j : Fin k) :
+    slc303_wt (slc303_merge j xs) = slc303_wt xs := by
+  induction k with
+  | zero => exact Fin.elim0 j
+  | succ k ih =>
+    obtain ⟨a, ys, rfl⟩ : ∃ a ys, slc303_cons a ys = xs := ⟨_, _, Fin.cons_self_tail xs⟩
+    cases j using Fin.cases with
+    | zero =>
+      rw [slc303_merge_zero, slc303_cons_wt, slc303_cons_wt]
+      simp only [slc303_plus, Pi.add_apply, Finset.sum_add_distrib, add_assoc]
+      exact congrArg (_ + ·) (Fin.sum_univ_succ (fun j ↦ ∑ i, (ys j).1 i)).symm
+    | succ j => rw [slc303_merge_succ, slc303_cons_wt, slc303_cons_wt, ih]
+
+local notation "BC" k:max => (Bar l k →₀ U)
+
+private def slc303_barRow (xs : Bar l (k + 1)) : BC k :=
+  Finsupp.single (fun i ↦ xs i.succ) (B.b (xs 0).1) +
+    ∑ j : Fin k, ((-1 : ℤ) ^ (j.val + 1)) •
+      B.c (xs j.castSucc).1 (xs j.succ).1 • Finsupp.single (slc303_merge j xs) 1
+
+private def slc303_d (k : ℕ) : BC (k + 1) →ₗ[U] BC k :=
+  Finsupp.linearCombination U (slc303_barRow B)
+
+private theorem slc303_d_single (xs : Bar l (k + 1)) (u : U) :
+    slc303_d B k (Finsupp.single xs u) = u • slc303_barRow B xs :=
+  Finsupp.linearCombination_single _ _ _
+
+private theorem slc303_grade (xs : Bar l (k + 1)) :
+    slc303_d B k (Finsupp.single xs 1) ∈
+      slc303_piece (slc303_table B) slc303_wt (slc303_wt xs) := by
+  rw [slc303_d_single, one_smul, slc303_barRow]
+  refine Submodule.add_mem _ (Submodule.subset_span ⟨_, (xs 0).1, ?_, rfl⟩)
+    (Submodule.sum_mem _ fun j _ ↦ ?_)
+  · dsimp only [slc303_table, slc303_wt]
+    rw [add_comm, Fin.sum_univ_succ (fun j ↦ ∑ i, (xs j).1 i)]
+  · refine (slc303_piece (slc303_table B) slc303_wt (slc303_wt xs)).toAddSubgroup.zsmul_mem ?_ _
+    apply Submodule.smul_mem
+    rw [← slc303_merge_wt xs j]
+    exact slc303_one _ _ _
+
+-- The extra degeneracy moves the positive part of the coefficient into the tuple.
+private def slc303_s (k : ℕ) : BC k →ₗ[V] BC (k + 1) := by
+  classical
+  exact (Finsupp.basis (fun _ : Bar l k ↦ B.b)).constr V fun p ↦
+    if h : p.2 = 0 then 0 else Finsupp.single (slc303_cons ⟨p.2, h⟩ p.1) 1
+
+private theorem slc303_s_single (xs : Bar l k) (a : NonzeroMultiIndex l) :
+    slc303_s B k (Finsupp.single xs (B.b a.1)) = Finsupp.single (slc303_cons a xs) 1 := by
+  let b := Finsupp.basis (fun _ : Bar l k ↦ B.b)
+  have e : b ⟨xs, a.1⟩ = Finsupp.single xs (B.b a.1) := by simp only [b, Finsupp.coe_basis]
+  rw [slc303_s, ← e, Module.Basis.constr_basis, dite_eq_right a.2]
+  rfl
+
+private theorem slc303_s_one (xs : Bar l k) :
+    slc303_s B k (Finsupp.single xs 1) = 0 := by
+  let b := Finsupp.basis (fun _ : Bar l k ↦ B.b)
+  have e : b ⟨xs, 0⟩ = Finsupp.single xs 1 := by simp only [b, Finsupp.coe_basis, B.one]
+  rw [slc303_s, ← e, Module.Basis.constr_basis, dite_eq_left rfl]
+
+private theorem slc303_contract_pos (xs : Bar l (k + 1)) (a : NonzeroMultiIndex l) :
+    slc303_d B (k + 1) (Finsupp.single (slc303_cons a xs) 1) =
+      Finsupp.single xs (B.b a.1) - slc303_s B k (B.b a.1 • slc303_barRow B xs) := by
+  rw [slc303_d_single, one_smul, slc303_barRow, slc303_barRow,
+    Fin.sum_univ_succ, slc303_merge_zero, smul_add, Finset.smul_sum, map_add, map_sum,
+    Finsupp.smul_single (B.b a.1), smul_eq_mul, B.mul, ← Finsupp.smul_single, map_smul]
+  have ep : B.b (a.1 + (xs 0).1) = B.b (slc303_plus a (xs 0)).1 := rfl
+  rw [ep, slc303_s_single, sub_eq_add_neg, neg_add, ← Finset.sum_neg_distrib]
+  simp only [slc303_merge_succ]
+  simp only [slc303_cons, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero, Fin.val_zero,
+    zero_add, pow_one, neg_one_smul, Fin.castSucc_succ, Fin.val_succ]
+  congr 2
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [smul_comm (B.b _), smul_comm (B.b _), Finsupp.smul_single (B.b a.1), smul_eq_mul, mul_one,
+    map_zsmul, map_smul, slc303_s_single, pow_succ, mul_neg_one, neg_smul]
+  rfl
+
+private theorem slc303_contract_unit (xs : Bar l (k + 1)) :
+    slc303_s B k (slc303_barRow B xs) = Finsupp.single xs 1 := by
+  rw [slc303_barRow, map_add, map_sum, slc303_s_single]
+  simp only [map_zsmul, map_smul, slc303_s_one, smul_zero, Finset.sum_const_zero, add_zero]
+  exact congrArg (fun t ↦ Finsupp.single t (1 : U)) (Fin.cons_self_tail xs)
+
+private theorem slc303_contract (k : ℕ) (x : BC (k + 1)) :
+    slc303_d B (k + 1) (slc303_s B (k + 1) x) = x - slc303_s B k (slc303_d B k x) := by
+  let D (n : ℕ) := (slc303_d B n).restrictScalars V
+  suffices (D (k + 1)).comp (slc303_s B (k + 1)) =
+      LinearMap.id - (slc303_s B k).comp (D k) from LinearMap.congr_fun this x
+  apply (Finsupp.basis (fun _ : Bar l (k + 1) ↦ B.b)).ext
+  rintro ⟨xs, ν⟩
+  simp only [Finsupp.coe_basis, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    D, LinearMap.restrictScalars_apply, slc303_d_single]
+  by_cases h : ν = 0
+  · rw [h, B.one, slc303_s_one, map_zero, one_smul, slc303_contract_unit, sub_self]
+  · rw [slc303_s_single B xs ⟨ν, h⟩]
+    exact slc303_contract_pos B xs ⟨ν, h⟩
+
+private theorem slc303_d_zero (xs : Bar l 1) (u : U) :
+    slc303_d B 0 (Finsupp.single xs u) =
+      Finsupp.single (fun i ↦ xs i.succ) (u * B.b (xs 0).1) := by
+  rw [slc303_d_single, slc303_barRow, Fintype.sum_empty, add_zero,
+    Finsupp.smul_single, smul_eq_mul]
+
+-- Each generator is in the image of s. The contraction identity gives d²s = sd²
+-- in higher degrees, leaving just multiplication in degree two.
+private theorem slc303_sq (k : ℕ) (x : BC (k + 2)) :
+    slc303_d B k (slc303_d B (k + 1) x) = 0 := by
+  induction k with
+  | zero =>
+    suffices (slc303_d B 0).comp (slc303_d B 1) = 0 from LinearMap.congr_fun this x
+    apply slc303_by_single
+    intro xs
+    rw [LinearMap.comp_apply, slc303_d_single, one_smul, slc303_barRow, Fin.sum_univ_one,
+      Fin.val_zero, pow_one, neg_one_smul, map_add, map_neg, slc303_d_zero,
+      ← IsScalarTower.algebraMap_smul U (B.c _ _), map_smul, IsScalarTower.algebraMap_smul,
+      slc303_d_zero, one_mul, B.mul, Finsupp.smul_single, LinearMap.zero_apply]
+    rw [← sub_eq_add_neg, sub_eq_zero]
+    exact congrArg₂ Finsupp.single (Subsingleton.elim _ _) rfl
+  | succ k ih =>
+    suffices (slc303_d B (k + 1)).comp (slc303_d B (k + 2)) = 0 from LinearMap.congr_fun this x
+    apply slc303_by_single
+    intro xs
+    obtain ⟨a, ys, rfl⟩ : ∃ a ys, slc303_cons a ys = xs := ⟨_, _, Fin.cons_self_tail xs⟩
+    rw [LinearMap.comp_apply, ← slc303_s_single B ys a, slc303_contract, map_sub,
+      slc303_contract, ih, map_zero, sub_zero, sub_self, LinearMap.zero_apply]
+
+private def slc303_bar : slc303_Data (slc303_table B) where
+  idx k := Bar l k
+  w _ := slc303_wt
+  finite := slc303_finite l
+  d := slc303_d B
+  grade _ := slc303_grade B
+  sq := slc303_sq B
+  exact k x hx := ⟨slc303_s B _ x, by rw [slc303_contract, hx, map_zero, sub_zero]⟩
+
+end NormalizedBar
+
+end Masullo.ADIII
+end
+
 public section
 
 noncomputable section
@@ -4000,6 +4667,679 @@ def framedDeRhamComplexWithConn {g : Ground F H} {c : CoherentGenerators g} (M :
     (fun k ↦ ModuleCat.ofHom (framedDeRhamDiff M (w := w) conn k))
     (fun k ↦ ModuleCat.hom_ext (LinearMap.ext fun ω ↦ framedDeRhamDiff_sq M (w := w) conn k ω))
 
+section DistributionBasis
+
+-- Rescale the digit basis before acting on N, where factorials need not be regular.
+
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+  {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+local notation "Loc" => Localization.AtPrime w.asIdeal
+
+-- In the polynomial model the globally normalized basis has coefficient c_n / n!.
+private theorem slc303_scale_mul {K : Type} [Field K] [CharZero K] (f : 𝓞 H →+* K) (m n : ℕ) :
+    f (scalarFactorial M m) / (m.factorial : K) * (f (scalarFactorial M n) / n.factorial) =
+      f (ramifiedAddCoeff M m n) * (f (scalarFactorial M (m+n)) / (m+n).factorial) := by
+  rw [← mul_div_assoc (f (ramifiedAddCoeff M m n)), ← map_mul, ramifiedAddCoeff_spec,
+    map_mul, map_mul, map_natCast, Nat.cast_choose K (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+  have h (i : ℕ) : (i.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr i.factorial_ne_zero
+  field_simp
+
+private theorem slc303_model
+    (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Loc) (hϖ : Irreducible ϖ) :
+    let K := FractionRing Loc
+    let f := (algebraMap Loc K).comp (algebraMap (𝓞 H) Loc)
+    let s (i : ℕ) := f (scalarFactorial M i) / (i.factorial : K)
+    ∃ (φ : distAlgOneVar hw ϖ hϖ →ₐ[Loc] Polynomial K)
+      (b : Module.Basis ℕ Loc (distAlgOneVar hw ϖ hϖ)), Function.Injective φ ∧
+      (∀ i, φ (b i) = Polynomial.monomial i (s i)) ∧
+      ∀ j, φ (distAlgOneVarGen hw ϖ hϖ j) =
+        (localFactorialUnit M hw ϖ hϖ (residueChar v ^ j) : Loc) •
+          Polynomial.monomial (residueChar v ^ j) (s (residueChar v ^ j)) := by
+  let A := Localization.AtPrime w.asIdeal
+  let K := FractionRing A
+  let : CharZero A := charZero_of_injective_algebraMap
+    (IsLocalization.injective A w.asIdeal.primeCompl_le_nonZeroDivisors)
+  let : CharZero K := charZero_of_injective_algebraMap (IsFractionRing.injective A K)
+  let s := tateScale (algebraMap A K ϖ) v.asIdeal.absNorm
+  let p := residueChar v
+  let f := (algebraMap A K).comp (algebraMap (𝓞 H) A)
+  let a (i : ℕ) := f (scalarFactorial M i) / (i.factorial : K)
+  let t := localFactorialUnit M hw ϖ hϖ
+  have ht (i) : s i = algebraMap A K (t i : A) * a i := by
+    dsimp only [s, tateScale, a, f, RingHom.comp_apply, t]
+    rw [← mul_div_assoc, ← map_mul, localFactorialUnit_spec, map_pow]
+  obtain ⟨φ, hgen⟩ := exists_tatePolynomialModel hw ϖ hϖ
+  obtain ⟨hi, hs⟩ := distAlgOneVar_free_basis hw ϖ hϖ
+  let b := Module.Basis.mk hi hs.ge
+  choose u hu using tateScale_digits hw ϖ
+  have hb (i : ℕ) : φ (b i) = Polynomial.monomial i (algebraMap A K (u i : A) * s i) := by
+    dsimp only [b]
+    rw [Module.Basis.mk_apply]
+    exact (tatePolynomialModel_prod (residueChar_prime v).one_lt
+      (distAlgOneVarGen hw ϖ hϖ) (fun j ↦ s (p ^ j)) φ hgen i).trans
+      (congrArg (Polynomial.monomial i) (hu i))
+  refine ⟨φ, b.unitsSMul (fun i ↦ (u i * t i)⁻¹), ?_, ?_, ?_⟩
+  · obtain ⟨e, he⟩ := tateDual_coeff (fun _ ↦ A) (fun _ ↦ LinearEquiv.refl A A) b φ s u hb
+    intro x y h
+    apply e.injective
+    exact DirectSum.ext_component A fun i ↦ by
+      apply IsFractionRing.injective A K
+      have hx := (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr hϖ.ne_zero
+      have hn : s i ≠ 0 := div_ne_zero (pow_ne_zero _ hx) (Nat.cast_ne_zero.mpr i.factorial_ne_zero)
+      exact mul_right_cancel₀ hn ((he x i).symm.trans (by rw [h, he]; rfl))
+  · intro i
+    rw [Module.Basis.unitsSMul_apply, Units.smul_def, map_smul, hb, ht, Polynomial.smul_monomial,
+      Algebra.smul_def, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, mul_assoc,
+      ← Units.val_mul, Units.inv_mul, map_one, one_mul]
+  · intro j
+    rw [hgen, Polynomial.smul_monomial, Algebra.smul_def]
+    exact congrArg (Polynomial.monomial _) (ht _)
+
+private theorem slc303_one_basis (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Loc)
+    (hϖ : Irreducible ϖ) :
+    ∃ b : Module.Basis ℕ Loc (distAlgOneVar hw ϖ hϖ), b 0 = 1 ∧
+      (∀ m n, b m * b n = algebraMap (𝓞 H) Loc (ramifiedAddCoeff M m n) • b (m + n)) ∧
+      ∀ j, distAlgOneVarGen hw ϖ hϖ j =
+        (localFactorialUnit M hw ϖ hϖ (residueChar v ^ j) : Loc) • b (residueChar v ^ j) := by
+  let A := Localization.AtPrime w.asIdeal
+  let K := FractionRing A
+  let : CharZero A := charZero_of_injective_algebraMap
+    (IsLocalization.injective A w.asIdeal.primeCompl_le_nonZeroDivisors)
+  let : CharZero K := charZero_of_injective_algebraMap (IsFractionRing.injective A K)
+  obtain ⟨φ, b, hi, hb, hg⟩ := slc303_model M hw ϖ hϖ
+  refine ⟨b, hi ?_, fun m n ↦ hi ?_, fun j ↦ hi ?_⟩
+  · simp only [hb, scalarFactorial_zero, map_one, Nat.factorial_zero, Nat.cast_one, div_one,
+      Polynomial.monomial_zero_left]
+  · rw [map_mul, hb, hb, Polynomial.monomial_mul_monomial, map_smul, hb,
+      Polynomial.smul_monomial, Algebra.smul_def]
+    exact congrArg (Polynomial.monomial _)
+      (slc303_scale_mul M ((algebraMap A K).comp (algebraMap (𝓞 H) A)) m n)
+  · rw [hg, map_smul, hb]
+
+private theorem slc303_gen_tensor {l : ℕ} (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Loc)
+    (hϖ : Irreducible ϖ) (b : Module.Basis ℕ Loc (distAlgOneVar hw ϖ hϖ)) (h₀ : b 0 = 1)
+    (hg : ∀ j, distAlgOneVarGen hw ϖ hϖ j =
+      (localFactorialUnit M hw ϖ hϖ (residueChar v ^ j) : Loc) • b (residueChar v ^ j))
+    (i : Fin l) (j : ℕ) :
+    (PiTensorProduct.tprod Loc fun a ↦ (tateAtom (i,j) 1 a).prod fun n r ↦
+      distAlgOneVarGen hw ϖ hϖ n ^ r) =
+    (localFactorialUnit M hw ϖ hϖ (residueChar v ^ j) : Loc) •
+      PiTensorProduct.tprod Loc (fun a ↦ b ((Pi.single i (residueChar v ^ j) : Fin l → ℕ) a)) := by
+  let u : Loc := localFactorialUnit M hw ϖ hϖ (residueChar v ^ j)
+  let z (a) := b ((Pi.single i (residueChar v ^ j) : Fin l → ℕ) a)
+  have e := (PiTensorProduct.tprod Loc).map_update_smul z i u (z i)
+  rw [Function.update_eq_self] at e
+  refine Eq.trans ?_ e
+  apply congrArg (PiTensorProduct.tprod Loc)
+  funext a
+  by_cases ha : a = i
+  · subst a
+    simp only [tateAtom, z, Pi.single_eq_same, Finsupp.prod_single_index
+      (h := fun n (m : ℕ) ↦ distAlgOneVarGen hw ϖ hϖ n ^ m) (pow_zero _), pow_one,
+      Function.update_self, u]
+    exact hg j
+  · simp only [tateAtom, z, Pi.single_eq_of_ne ha, Finsupp.prod_zero_index,
+      Function.update_of_ne ha, h₀]
+
+private theorem slc303_basis (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Loc)
+    (hϖ : Irreducible ϖ) (l : ℕ) :
+    ∃ B : slc303_Basis Loc (distAlgMultiVar hw ϖ hϖ l) l,
+      (∀ α β, B.c α β = algebraMap (𝓞 H) Loc (∏ i, ramifiedAddCoeff M (α i) (β i))) ∧
+      ∀ i j, distAlgMultiVarGen hw ϖ hϖ i j =
+        (localFactorialUnit M hw ϖ hϖ (residueChar v ^ j) : Loc) •
+          B.b (Pi.single i (residueChar v ^ j)) := by
+  obtain ⟨b, h₀, hmul, hg⟩ := slc303_one_basis M hw ϖ hϖ
+  obtain ⟨e, he⟩ := tateTensor_explicit hw ϖ hϖ l
+  let t := (Basis.piTensorProduct (fun _ : Fin l ↦ b)).map e.toLinearEquiv
+  have ht (α : Fin l → ℕ) : t α = e (PiTensorProduct.tprod Loc fun i ↦ b (α i)) := by
+    rw [Module.Basis.map_apply, Basis.piTensorProduct_apply]
+    rfl
+  refine ⟨⟨t, fun α β ↦ algebraMap (𝓞 H) Loc (∏ i, ramifiedAddCoeff M (α i) (β i)),
+    ?_, ?_⟩, fun _ _ ↦ rfl, ?_⟩
+  · rw [ht, ← map_one e, PiTensorProduct.one_def]
+    simp only [Pi.zero_apply, h₀, Pi.one_def]
+  · intro α β
+    rw [ht, ht, ht, ← map_mul, PiTensorProduct.tprod_mul_tprod, ← map_smul, map_prod]
+    simp only [Pi.mul_def, hmul, MultilinearMap.map_smul_univ, RingHom.id_apply, Pi.add_apply]
+  · intro i j
+    dsimp only
+    rw [ht, ← map_smul, ← slc303_gen_tensor M hw ϖ hϖ b h₀ hg i j, he]
+    have h := tateAtom_mul (distAlgMultiVarGen hw ϖ hϖ) 0 (i, j) 1
+    rw [zero_add, pow_one] at h
+    rw [h]
+    simp only [tateMonomial, Pi.zero_apply, Finsupp.prod_zero_index, Finset.prod_const_one, one_mul]
+
+end DistributionBasis
+
+section BasisHom
+
+variable {V U : Type} [CommRing V] [CommRing U] [Algebra V U] {l : ℕ}
+
+-- Multiplicativity on the scalar basis suffices, even for a noncommutative target.
+private theorem slc303_hom (B : slc303_Basis V U l) {E : Type u} [Ring E] [Algebra V E]
+    (D : (Fin l → ℕ) → E) (h₀ : D 0 = 1)
+    (hm : ∀ α β, D α * D β = B.c α β • D (α + β)) :
+    ∃ f : U →ₐ[V] E, ∀ α, f (B.b α) = D α := by
+  let f := B.b.constr V D
+  have hf (α) : f (B.b α) = D α := B.b.constr_basis V D α
+  have he : f 1 = 1 := by rw [← B.one, hf, h₀]
+  have h (x y) : f (x * y) = f x * f y := by
+    have hx : x ∈ Submodule.span V (Set.range B.b) := by rw [B.b.span_eq]; exact Submodule.mem_top
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      suffices f.comp (LinearMap.mul V U (B.b i)) =
+          (LinearMap.mul V E (f (B.b i))).comp f from LinearMap.congr_fun this y
+      apply B.b.ext
+      intro j
+      simp only [LinearMap.comp_apply, LinearMap.mul_apply', B.mul, map_smul, hf, hm]
+    | zero => rw [zero_mul, map_zero, zero_mul]
+    | add x y _ _ h g => rw [add_mul, map_add, h, g, map_add, add_mul]
+    | smul r x _ h => rw [smul_mul_assoc, map_smul, h, map_smul, smul_mul_assoc]
+  exact ⟨AlgHom.ofLinearMap f he h, hf⟩
+
+end BasisHom
+
+section BasisAction
+
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+  {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+local notation "Loc" => Localization.AtPrime w.asIdeal
+
+private theorem slc303_action (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Loc)
+    (hϖ : Irreducible ϖ)
+    {l : ℕ} {R : Type} {N : Type u} [CommRing R] [Algebra (𝓞 H) R]
+    [Algebra (Localization.AtPrime w.asIdeal) R]
+    [IsScalarTower (𝓞 H) (Localization.AtPrime w.asIdeal) R]
+    [AddCommGroup N] [Module R N] [Module (𝓞 H) N] [Module (Localization.AtPrime w.asIdeal) N]
+    [IsScalarTower (𝓞 H) R N] [IsScalarTower (Localization.AtPrime w.asIdeal) R N]
+    [IsScalarTower (𝓞 H) (Localization.AtPrime w.asIdeal) N]
+    {f₀ : MvPolynomial (Fin l) (Localization.AtPrime w.asIdeal) →ₐ[Localization.AtPrime w.asIdeal] R}
+    {t : LocalFrameTaylor (localizedFrameMap (H := H) f₀)}
+    (conn : RamifiedConnectionOperators M t N)
+    (B : slc303_Basis Loc (distAlgMultiVar hw ϖ hϖ l) l)
+    (hc : ∀ α β, B.c α β = algebraMap (𝓞 H) Loc (∏ i, ramifiedAddCoeff M (α i) (β i)))
+    (hg : ∀ i j, distAlgMultiVarGen hw ϖ hϖ i j =
+      (localFactorialUnit M hw ϖ hϖ (residueChar v ^ j) : Loc) •
+        B.b (Pi.single i (residueChar v ^ j))) (α : Fin l → ℕ) (y : N) :
+    distAlgAction M hw ϖ hϖ conn (B.b α) y = conn.op α y := by
+  let D (ν : Fin l → ℕ) : Module.End Loc N :=
+    (conn.op ν).extendScalarsOfIsLocalization w.asIdeal.primeCompl Loc
+  have h₀ : D 0 = 1 := by
+    ext m
+    simp only [D, LinearMap.extendScalarsOfIsLocalization_apply', conn.op_zero, LinearMap.id_apply,
+      one_apply_eq_self]
+  have hm (i j) : D i * D j = B.c i j • D (i + j) := by
+    ext m
+    rw [mul_apply_eq_comp, LinearMap.smul_apply, hc, IsScalarTower.algebraMap_smul]
+    exact conn.comp i j m
+  obtain ⟨f, hf⟩ := slc303_hom B D h₀ hm
+  have he : f = distAlgAction M hw ϖ hϖ conn := by
+    apply (existsUnique_distAlgAction M hw ϖ hϖ conn).unique
+    · intro i j m
+      rw [hg, map_smul, hf]
+      rfl
+    · exact distAlgAction_gen M hw ϖ hϖ conn
+  rw [← he, hf]
+  rfl
+
+end BasisAction
+
+section TateGrading
+
+-- Track exact weights in the exterior and divided power terms. The estimates
+-- used for continuity of the Tate differential only give inequalities.
+
+private theorem slc303_update (p : ℕ) {l k : ℕ} (b : TateMultiBasis l (k + 1)) (i : Fin l)
+    {d : ℕ} (hd : (b.1 i).1 = d + 1) (c : TateBasis d) (a : ℕ)
+    (h : tateBasisWeight p (b.1 i).2 = tateBasisWeight p c + a) :
+    tateMultiBasisWeight p b = tateMultiBasisWeight p (updateMultiBasis b i hd c) + a := by
+  dsimp only [tateMultiBasisWeight, updateMultiBasis]
+  rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
+    ← Finset.add_sum_erase Finset.univ (fun j ↦ tateBasisWeight p
+      (Function.update b.1 i (⟨d, c⟩ : Σ d, TateBasis d) j).2) (Finset.mem_univ i),
+    Function.update_self]
+  have he : (∑ j ∈ Finset.univ.erase i, tateBasisWeight p
+        (Function.update b.1 i (⟨d, c⟩ : Σ d, TateBasis d) j).2) =
+      ∑ j ∈ Finset.univ.erase i, tateBasisWeight p (b.1 j).2 :=
+    Finset.sum_congr rfl fun j hj ↦ by
+      rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+  rw [he]
+  dsimp only
+  omega
+
+private theorem slc303_single_grade {v : HeightOneSpectrum (𝓞 F)}
+    {w : HeightOneSpectrum (𝓞 H)} (hw : w.asIdeal.LiesOver v.asIdeal)
+    (ϖ : Localization.AtPrime w.asIdeal) (hϖ : Irreducible ϖ) {l d : ℕ} (i : Fin l)
+    (b : TateBasis (d + 1)) {N : Type u} [AddCommGroup N] (P : AddSubgroup N)
+    (f : (TateBasis d →₀ distAlgMultiVar hw ϖ hϖ l) →+ N)
+    (h₀ : ∀ c (a : Localization.AtPrime w.asIdeal),
+      tateBasisWeight (residueChar v) b = tateBasisWeight (residueChar v) c →
+      f (Finsupp.single c (a • (1 : distAlgMultiVar hw ϖ hϖ l))) ∈ P)
+    (hX : ∀ c j n, 0 < n → tateBasisWeight (residueChar v) b =
+      tateBasisWeight (residueChar v) c + n * residueChar v ^ j →
+      f (Finsupp.single c (distAlgMultiVarGen hw ϖ hϖ i j ^ n)) ∈ P) :
+    f (tateOneVarDiffBasis hw ϖ hϖ i b) ∈ P := by
+  have hp := (residueChar_prime v).one_lt
+  dsimp only [tateOneVarDiffBasis]
+  rw [map_add, map_sum, map_sum]
+  refine P.add_mem (P.sum_mem ?_) (P.sum_mem ?_)
+  · rintro ⟨j, hj⟩ _
+    dsimp only
+    apply tateSignedSingle_mem
+    have hx (c : TateBasis d) (h : tateBasisWeight (residueChar v) b =
+        tateBasisWeight (residueChar v) c + 1 * residueChar v ^ j) :
+        f (Finsupp.single c (distAlgMultiVarGen hw ϖ hϖ i j)) ∈ P := by
+      simpa only [pow_one] using hX c j 1 Nat.one_pos h
+    apply hx
+    dsimp only [tateBasisWeight]
+    have he := Finset.add_sum_erase b.1.1 (fun j ↦ residueChar v ^ j) hj
+    rw [one_mul]
+    omega
+  · rintro ⟨j, hj⟩ _
+    have hdec := decFinsupp_weight (residueChar v) b.1.2 hj
+    dsimp only
+    rw [map_add]
+    apply P.add_mem
+    · split
+      · rw [map_zero]; exact P.zero_mem
+      · rename_i hjE
+        apply tateSignedSingle_mem
+        apply hX _ _ _ (by omega)
+        dsimp only [tateBasisWeight]
+        rw [Finset.sum_insert hjE]
+        have he : residueChar v ^ (j+1) = (residueChar v - 1) * residueChar v ^ j +
+            residueChar v ^ j := by
+          rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel (by omega), pow_succ']
+        omega
+    · split
+      · rw [map_zero]; exact P.zero_mem
+      · rename_i hjE
+        erw [Finsupp.single_neg, map_neg, pow_zero]
+        apply P.neg_mem
+        apply tateSignedSingle_mem
+        apply h₀
+        dsimp only [tateBasisWeight]
+        rw [Finset.sum_insert hjE]
+        omega
+
+private theorem slc303_multi_grade {v : HeightOneSpectrum (𝓞 F)}
+    {w : HeightOneSpectrum (𝓞 H)} (hw : w.asIdeal.LiesOver v.asIdeal)
+    (ϖ : Localization.AtPrime w.asIdeal) (hϖ : Irreducible ϖ) {l k : ℕ}
+    (b : TateMultiBasis l (k + 1)) {N : Type u} [AddCommGroup N] (P : AddSubgroup N)
+    (f : (TateMultiBasis l k →₀ distAlgMultiVar hw ϖ hϖ l) →+ N)
+    (h₀ : ∀ c (a : Localization.AtPrime w.asIdeal),
+      tateMultiBasisWeight (residueChar v) b = tateMultiBasisWeight (residueChar v) c →
+      f (Finsupp.single c (a • (1 : distAlgMultiVar hw ϖ hϖ l))) ∈ P)
+    (hX : ∀ c i j n, 0 < n → tateMultiBasisWeight (residueChar v) b =
+      tateMultiBasisWeight (residueChar v) c + n * residueChar v ^ j →
+      f (Finsupp.single c (distAlgMultiVarGen hw ϖ hϖ i j ^ n)) ∈ P) :
+    f (tateDiffOnBasis hw ϖ hϖ b) ∈ P := by
+  let f' : tateResModule hw ϖ hϖ l k →+ N := f
+  suffices f' (tateDiffOnBasis hw ϖ hϖ b) ∈ P from this
+  dsimp only [tateDiffOnBasis]
+  rw [map_sum]
+  apply P.sum_mem
+  intro i _
+  split
+  · rw [map_zero]; exact P.zero_mem
+  · rename_i d hd
+    erw [map_zsmul]
+    refine P.zsmul_mem ?_ _
+    let g := f.comp (Finsupp.mapDomain.addMonoidHom (updateMultiBasis b i hd))
+    have hg (c : TateBasis d) (a : distAlgMultiVar hw ϖ hϖ l) :
+        g (Finsupp.single c a) = f (Finsupp.single (updateMultiBasis b i hd c) a) :=
+      congrArg f (Finsupp.mapDomain_single (f := updateMultiBasis b i hd) (a := c) (b := a))
+    let bi : TateBasis (d + 1) := ⟨(b.1 i).2.1, (b.1 i).2.2.trans hd⟩
+    refine slc303_single_grade hw ϖ hϖ i bi P g ?_ ?_
+    · intro c a hc
+      rw [hg]
+      apply h₀
+      have h := slc303_update (residueChar v) b i hd c 0 (by rw [add_zero]; exact hc)
+      rw [add_zero] at h
+      exact h
+    · intro c j n hn hc
+      rw [hg]
+      exact hX _ i j n hn (slc303_update (residueChar v) b i hd c (n * residueChar v ^ j) hc)
+
+private theorem slc303_pow_grade {V U I J : Type} [CommRing V] [CommRing U] [Algebra V U]
+    (T : slc303_Table V U J) (w : I → ℕ) (i : I) (j : J) (a : V) (n : ℕ) :
+    Finsupp.single i ((a • T.b j) ^ n) ∈ slc303_piece T w (w i + n * T.deg j) := by
+  induction n with
+  | zero => rw [pow_zero, zero_mul, add_zero]; exact slc303_one T w i
+  | succ n ih =>
+    have h := Submodule.smul_mem _ a (slc303_mul T w j ih)
+    rw [Finsupp.smul_single, smul_eq_mul, Finsupp.smul_single, ← smul_mul_assoc,
+      ← pow_succ', add_assoc, ← Nat.succ_mul] at h
+    exact h
+
+private def slc303_tate {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+    (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Localization.AtPrime w.asIdeal) (hϖ : Irreducible ϖ)
+    {l : ℕ} (B : slc303_Basis (Localization.AtPrime w.asIdeal) (distAlgMultiVar hw ϖ hϖ l) l)
+    (hg : ∀ (i : Fin l) j, ∃ a : Localization.AtPrime w.asIdeal,
+      distAlgMultiVarGen hw ϖ hϖ i j = a • B.b (Pi.single i (residueChar v ^ j))) :
+    slc303_Data (slc303_table B) where
+  idx := TateMultiBasis l
+  w _ := tateMultiBasisWeight (residueChar v)
+  finite := finite_tateWeight_lt (residueChar_prime v).one_lt l
+  d _ := Finsupp.linearCombination _ (tateDiffOnBasis hw ϖ hϖ)
+  sq := tateResDiff_sq hw ϖ hϖ l
+  exact := tateFill hw ϖ hϖ l
+  grade k b := by
+    erw [Finsupp.linearCombination_single, one_smul]
+    let wgt := tateMultiBasisWeight (l := l) (k := k) (residueChar v)
+    let P := slc303_piece (slc303_table B) wgt (tateMultiBasisWeight (residueChar v) b)
+    refine slc303_multi_grade hw ϖ hϖ b P.toAddSubgroup (AddMonoidHom.id _) ?_ ?_
+    · intro c a hc
+      dsimp only [AddMonoidHom.id_apply, Submodule.mem_toAddSubgroup, P]
+      rw [hc, ← Finsupp.smul_single]
+      exact Submodule.smul_mem _ a (slc303_one _ _ _)
+    · intro c i j n _ hc
+      obtain ⟨a, ha⟩ := hg i j
+      have h := slc303_pow_grade (slc303_table B) wgt c (Pi.single i (residueChar v ^ j)) a n
+      have he : (slc303_table B).deg (Pi.single i (residueChar v ^ j)) = residueChar v ^ j := by
+        dsimp only [slc303_table]
+        rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ _), Pi.single_eq_same]
+        exact fun t _ ht ↦ Pi.single_eq_of_ne ht _
+      rw [he, ← hc] at h
+      rw [ha]
+      exact h
+
+end TateGrading
+
+section Augmentation
+
+private theorem slc303_map_range {U X : Type} [CommRing U] [AddCommGroup X] [Module U X]
+    (S : Submodule U X) (e f : X ≃ₗ[U] U) :
+    S.map e.toLinearMap = S.map f.toLinearMap := by
+  suffices ∀ a b : X ≃ₗ[U] U, S.map a.toLinearMap ≤ S.map b.toLinearMap from
+    le_antisymm (this e f) (this f e)
+  rintro a b _ ⟨x, hx, rfl⟩
+  refine ⟨a (b.symm 1) • x, S.smul_mem _ hx, ?_⟩
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, map_smul, smul_eq_mul,
+    mul_comm, ← smul_eq_mul, ← map_smul, ← map_smul, smul_eq_mul, mul_one, b.symm_apply_apply]
+
+private theorem slc303_bar_range {V U : Type} [CommRing V] [CommRing U] [Algebra V U]
+    {l : ℕ} (B : slc303_Basis V U l) :
+    ∃ f : ((Fin 0 → NonzeroMultiIndex l) →₀ U) ≃ₗ[U] U,
+      (slc303_d B 0).range.map f.toLinearMap =
+        Ideal.span (Set.range fun a : NonzeroMultiIndex l ↦ B.b a.1) := by
+  let f := Finsupp.uniqueLinearEquiv U U (Fin.elim0 : Fin 0 → NonzeroMultiIndex l)
+  refine ⟨f, ?_⟩
+  rw [slc303_d, Finsupp.range_linearCombination, Submodule.map_span]
+  apply congrArg (Submodule.span U)
+  have hf (xs : Fin 1 → NonzeroMultiIndex l) : f.toLinearMap (slc303_barRow B xs) = B.b (xs 0).1 := by
+    rw [slc303_barRow, Fintype.sum_empty, add_zero]
+    rw [LinearEquiv.coe_toLinearMap, Finsupp.uniqueLinearEquiv_apply]
+    simp only [Finsupp.single_apply, Subsingleton.elim (fun i : Fin 0 ↦ xs i.succ) Fin.elim0, ite_true]
+  ext u
+  constructor
+  · rintro ⟨_, ⟨xs, rfl⟩, rfl⟩
+    exact ⟨xs 0, (hf xs).symm⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨_, ⟨fun _ ↦ a, rfl⟩, hf (fun _ ↦ a)⟩
+
+-- Modulo the generators, evaluation in weight zero agrees with the quotient map:
+-- the two algebra maps agree on every polynomial variable.
+private theorem slc303_positive {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+    (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Localization.AtPrime w.asIdeal) (hϖ : Irreducible ϖ)
+    {l : ℕ} (B : slc303_Basis (Localization.AtPrime w.asIdeal) (distAlgMultiVar hw ϖ hϖ l) l)
+    (hg : ∀ (i : Fin l) j, ∃ a : Localization.AtPrime w.asIdeal,
+      distAlgMultiVarGen hw ϖ hϖ i j = a • B.b (Pi.single i (residueChar v ^ j))) :
+    Ideal.span (Set.range fun a : NonzeroMultiIndex l ↦ B.b a.1) =
+      Ideal.span (Set.range fun q : Fin l × ℕ ↦ distAlgMultiVarGen hw ϖ hϖ q.1 q.2) := by
+  let V := Localization.AtPrime w.asIdeal
+  let U := distAlgMultiVar hw ϖ hϖ l
+  let I : Ideal U := Ideal.span (Set.range fun q : Fin l × ℕ ↦ distAlgMultiVarGen hw ϖ hϖ q.1 q.2)
+  have hn (i : Fin l) (j) : (Pi.single i (residueChar v ^ j) : Fin l → ℕ) ≠ 0 := by
+    intro h
+    have e := congrFun h i
+    rw [Pi.single_eq_same, Pi.zero_apply] at e
+    exact (pow_ne_zero j (residueChar_prime v).ne_zero) e
+  apply le_antisymm
+  · let Z (α : Fin l → ℕ) : U ⧸ I := if α = 0 then 1 else 0
+    have hm (α β) : Z α * Z β = B.c α β • Z (α + β) := by
+      by_cases h : α + β = 0
+      · have ha : α = 0 := funext fun i ↦ (Nat.add_eq_zero_iff.mp (congrFun h i)).1
+        have hb : β = 0 := funext fun i ↦ (Nat.add_eq_zero_iff.mp (congrFun h i)).2
+        have e := B.mul 0 0
+        rw [zero_add, B.one, one_mul] at e
+        have eq := congrArg (Ideal.Quotient.mkₐ V I) e
+        rw [map_smul, map_one] at eq
+        simp only [ha, hb, zero_add, Z, ite_true, one_mul, ← eq]
+      · simp only [Z, ite_eq_right h, smul_zero]
+        split_ifs <;> first | exact zero_mul _ | exact mul_zero _ | simp_all
+    obtain ⟨f, hf⟩ := slc303_hom B Z (by simp [Z]) hm
+    have e : f = Ideal.Quotient.mkₐ V I := by
+      apply polynomialQuotient_hom_ext (I := distAlgMultiVarIdeal hw ϖ hϖ l)
+      rintro ⟨i, j⟩
+      have he : f (distAlgMultiVarGen hw ϖ hϖ i j) = 0 := by
+        obtain ⟨a, ha⟩ := hg i j
+        rw [ha, map_smul, hf]
+        simp only [Z, ite_eq_right (hn i j), smul_zero]
+      have hmem : distAlgMultiVarGen hw ϖ hϖ i j ∈ I := Ideal.subset_span ⟨(i,j), rfl⟩
+      exact he.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hmem).symm
+    refine Ideal.span_le.mpr ?_
+    rintro _ ⟨a, rfl⟩
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    exact (congrArg (fun g : U →ₐ[V] U ⧸ I ↦ g (B.b a.1)) e.symm).trans
+      ((hf _).trans (ite_eq_right a.2))
+  · refine Ideal.span_le.mpr ?_
+    rintro _ ⟨⟨i,j⟩, rfl⟩
+    obtain ⟨a, ha⟩ := hg i j
+    dsimp only
+    rw [ha, Algebra.smul_def]
+    exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨⟨_, hn i j⟩, rfl⟩)
+
+end Augmentation
+
+section RestrictedCoefficients
+
+private def slc303_powers {V : Type} [CommRing V] (U : Type) [CommRing U] [Algebra V U]
+    (N : Type u) [AddCommGroup N] [Module V N] [Module U N] [IsScalarTower V U N]
+    (ϖ : V) (r : ℕ) : Submodule U N where
+  carrier := {x | ∃ y, x = ϖ ^ r • y}
+  zero_mem' := ⟨0, (smul_zero _).symm⟩
+  add_mem' := by
+    rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩
+    exact ⟨x + y, (smul_add ..).symm⟩
+  smul_mem' := by
+    rintro a _ ⟨x, rfl⟩
+    exact ⟨a • x, smul_comm ..⟩
+
+variable {g : Ground F H} {c : CoherentGenerators g} (M : IntegralModel c)
+  {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+  {l k : ℕ} {N : Type u} [AddCommGroup N] [Module (𝓞 H) N]
+local notation "Bar" l:max k:max => (Fin k → NonzeroMultiIndex l)
+local notation "Loc" => Localization.AtPrime w.asIdeal
+
+variable [Module (Localization.AtPrime w.asIdeal) N]
+  [IsScalarTower (𝓞 H) (Localization.AtPrime w.asIdeal) N]
+
+private theorem slc303_barMem (hw : w.asIdeal.LiesOver v.asIdeal)
+    (ϖ : Localization.AtPrime w.asIdeal) (hϖ : Irreducible ϖ) (f : Bar l k → N) :
+    f ∈ dividedDiffSubmodule M N l k ↔
+      ∀ r : ℕ, ∃ W, ∀ i, W ≤ slc303_wt i → ∃ y, f i = ϖ ^ r • y := by
+  rw [mem_dividedDiffSubmodule_iff]
+  let V := Localization.AtPrime w.asIdeal
+  constructor
+  · intro hf r
+    obtain ⟨m, _, hd⟩ := tate_local_dvd_factorial M hw ϖ hϖ r
+    obtain ⟨W, hW⟩ := ((hf m).image slc303_wt).bddAbove
+    refine ⟨W + 1, fun i hi ↦ ?_⟩
+    have he : ∃ y, f i = scalarFactorial M m • y := by
+      by_contra h
+      exact Nat.not_succ_le_self W (hi.trans (hW ⟨i, h, rfl⟩))
+    obtain ⟨y, hy⟩ := he
+    obtain ⟨a, ha⟩ := hd
+    rw [hy, ← IsScalarTower.algebraMap_smul V (scalarFactorial M m), ha, mul_smul]
+    exact ⟨_, rfl⟩
+  · intro hf r
+    obtain ⟨W, hW⟩ := hf (qFactorialVal v.asIdeal.absNorm r)
+    refine (slc303_finite l k W).subset fun i hi ↦ ?_
+    suffices slc303_wt i < W from this
+    apply lt_of_not_ge
+    intro h
+    obtain ⟨y, hy⟩ := hW i h
+    rw [← localFactorialUnit_spec M hw ϖ hϖ r, mul_comm, mul_smul,
+      IsScalarTower.algebraMap_smul] at hy
+    exact hi ⟨_, hy⟩
+
+variable {R : Type} [CommRing R] [Algebra (𝓞 H) R]
+  [Algebra (Localization.AtPrime w.asIdeal) R] [IsScalarTower (𝓞 H) (Localization.AtPrime w.asIdeal) R]
+  [Module R N] [IsScalarTower (𝓞 H) R N] [IsScalarTower (Localization.AtPrime w.asIdeal) R N]
+  {f₀ : MvPolynomial (Fin l) (Localization.AtPrime w.asIdeal) →ₐ[(Localization.AtPrime w.asIdeal)] R}
+  {t : LocalFrameTaylor (localizedFrameMap (H := H) f₀)}
+  (conn : RamifiedConnectionOperators M t N)
+
+private theorem slc303_annihilate (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Loc)
+    (hϖ : Irreducible ϖ) (y : N) (r : ℕ) :
+    ∃ W, ∀ ν : Fin l → ℕ, W ≤ ∑ i, ν i → ∃ z, conn.op ν y = ϖ ^ r • z := by
+  obtain ⟨m, hm, a, ha⟩ := tate_local_dvd_factorial M hw ϖ hϖ r
+  obtain ⟨W, hW⟩ := ((conn.quasiNilpotent y m hm).image (fun ν ↦ ∑ i, ν i)).bddAbove
+  refine ⟨W + 1, fun ν hν ↦ ?_⟩
+  have he : ∃ z, conn.op ν y = scalarFactorial M m • z := by
+    by_contra h
+    exact Nat.not_succ_le_self W (hν.trans (hW ⟨ν, h, rfl⟩))
+  obtain ⟨z, hz⟩ := he
+  rw [hz, ← IsScalarTower.algebraMap_smul Loc (scalarFactorial M m), ha, mul_smul]
+  exact ⟨_, rfl⟩
+
+private theorem slc303_barDiff {U : Type} [CommRing U] [Algebra Loc U] [Module U N]
+    [IsScalarTower Loc U N] (B : slc303_Basis Loc U l)
+    (hc : ∀ α β, B.c α β = algebraMap (𝓞 H) Loc (∏ i, ramifiedAddCoeff M (α i) (β i)))
+    (hb : ∀ ν y, B.b ν • y = conn.op ν y)
+    (x : dividedDiffCochains M N l k) (xs : Bar l (k + 1)) :
+    dividedDiffCochainsCoeff M (dividedDiffDifferential M conn k x) xs =
+      Finsupp.linearCombination U (dividedDiffCochainsCoeff M x) (slc303_barRow B xs) := by
+  rw [dividedDiffDifferential_coeff, slc303_barRow, map_add, map_sum,
+    Finsupp.linearCombination_single, hb]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [map_zsmul, ← IsScalarTower.algebraMap_smul U (B.c _ _), map_smul,
+    IsScalarTower.algebraMap_smul, hc, IsScalarTower.algebraMap_smul,
+    Finsupp.linearCombination_single, one_smul]
+  rfl
+
+private def slc303_barCoeff (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Loc) (hϖ : Irreducible ϖ)
+    {U : Type} [CommRing U] [Algebra Loc U] [Module U N] [IsScalarTower Loc U N]
+    (B : slc303_Basis Loc U l)
+    (hc : ∀ α β, B.c α β = algebraMap (𝓞 H) Loc (∏ i, ramifiedAddCoeff M (α i) (β i)))
+    (hb : ∀ ν y, B.b ν • y = conn.op ν y) :
+    slc303_Coeff (slc303_bar B) (slc303_powers U N ϖ) (dividedDiffComplexWithConn M conn) := by
+  choose e he using fun a ↦ dividedDiffCochainsCoeff_equiv M (N := N) (l := l) (a := a)
+  let i (a) := eqToIso (dividedDiffComplexWithConn_X M conn a)
+  let L (a) := (dividedDiffSubmodule M N l a).subtype.comp
+    ((e a).toLinearMap.comp (i a).hom.hom)
+  refine ⟨L, ?_, ?_, ?_⟩
+  · intro a x y h
+    have h' := (e a).injective (Subtype.ext h)
+    exact (ModuleCat.mono_iff_injective (i a).hom).mp inferInstance h'
+  · intro a f
+    refine Iff.trans ?_ (slc303_barMem M hw ϖ hϖ f)
+    constructor
+    · rintro ⟨x, rfl⟩
+      exact (e a ((i a).hom x)).2
+    · intro hf
+      refine ⟨(i a).inv ((e a).symm ⟨f, hf⟩), ?_⟩
+      suffices (e a ((i a).hom ((i a).inv ((e a).symm ⟨f, hf⟩)))).val = f from this
+      rw [← ModuleCat.comp_apply, Iso.inv_hom_id, ModuleCat.id_apply, LinearEquiv.apply_symm_apply]
+  · intro a x xs
+    have h (k) (x) : L k x = dividedDiffCochainsCoeff M
+        (eqToHom (dividedDiffComplexWithConn_X M conn k) x) := he _ _
+    suffices L (a+1) ((dividedDiffComplexWithConn M conn).d a (a+1) x) xs =
+        Finsupp.linearCombination U (L a x) (slc303_d B a (Finsupp.single xs 1)) from this
+    rw [h, h, dividedDiffComplexWithConn_d_apply]
+    erw [slc303_d_single B xs, one_smul]
+    exact slc303_barDiff M conn B hc hb _ _
+
+private def slc303_tateCoeff (hw : w.asIdeal.LiesOver v.asIdeal) (ϖ : Loc) (hϖ : Irreducible ϖ)
+    (B : slc303_Basis Loc (distAlgMultiVar hw ϖ hϖ l) l)
+    (hg : ∀ (i : Fin l) j, ∃ a : Loc,
+      distAlgMultiVarGen hw ϖ hϖ i j = a • B.b (Pi.single i (residueChar v ^ j)))
+    [Module (distAlgMultiVar hw ϖ hϖ l) N] [IsScalarTower Loc (distAlgMultiVar hw ϖ hϖ l) N]
+    (hact : ∀ a y, distAlgAction M hw ϖ hϖ conn a y = a • y) :
+    slc303_Coeff (slc303_tate hw ϖ hϖ B hg) (slc303_powers (distAlgMultiVar hw ϖ hϖ l) N ϖ)
+      (((ModuleCat.restrictScalars.{u, 0, 0}
+          (algebraMap (𝓞 H) Loc)).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+            (tateRestrictedHomComplex M hw ϖ hϖ conn)) := by
+  let C := ((ModuleCat.restrictScalars.{u, 0, 0}
+    (algebraMap (𝓞 H) Loc)).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+      (tateRestrictedHomComplex M hw ϖ hϖ conn)
+  let L (k) : C.X k →ₗ[𝓞 H] (TateMultiBasis l k → N) :=
+    { toFun := fun x ↦ (x : tateRestrictedHom (v := v) ϖ l k N).val
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun a x ↦ funext fun b ↦ IsScalarTower.algebraMap_smul Loc a
+        ((x : tateRestrictedHom (v := v) ϖ l k N).val b) }
+  refine ⟨L, fun _ _ _ h ↦ Subtype.ext h, ?_, ?_⟩
+  · intro k f
+    constructor
+    · rintro ⟨x, rfl⟩
+      exact (x : tateRestrictedHom (v := v) ϖ l k N).property
+    · intro h
+      exact ⟨(⟨f, h⟩ : tateRestrictedHom (v := v) ϖ l k N), rfl⟩
+  · intro k x b
+    have hd : (tateRestrictedHomComplex M hw ϖ hϖ conn).d k (k+1) =
+        ModuleCat.ofHom (tateRestrictedHomDiff M hw ϖ hϖ conn k) :=
+      CochainComplex.of_d (fun a ↦ ModuleCat.of Loc (tateRestrictedHom (v := v) ϖ l a N))
+        (fun a ↦ ModuleCat.ofHom (tateRestrictedHomDiff M hw ϖ hϖ conn a)) k
+    have he : L (k+1) (C.d k (k+1) x) b = tateRestrictedHomFormula M hw ϖ hϖ conn (L k x) b := by
+      exact congrArg (fun d ↦ L (k+1) ((ModuleCat.restrictScalars
+        (algebraMap (𝓞 H) Loc)).map d x) b) hd
+    refine he.trans ?_
+    dsimp only [slc303_tate]
+    erw [Finsupp.linearCombination_single, one_smul]
+    simp only [tateRestrictedHomFormula, hact]
+    rfl
+
+end RestrictedCoefficients
+
+section CompareAugmentations
+
+private theorem slc303_assemble {V U A : Type} [CommRing V] [CommRing U] [Algebra V U]
+    [CommRing A] {N : Type u} [AddCommGroup N] [Module U N] [Module V N] [Module A N]
+    [IsScalarTower V U N] [SMulCommClass U A N] [SMulCommClass A U N]
+    {C D : CochainComplex (ModuleCat.{u} A) ℕ} {l : ℕ}
+    (B : slc303_Basis V U l) (p : slc303_Data (slc303_table B)) (S : ℕ → Submodule U N)
+    (hn : ∀ y : N, ∀ r, ∃ W, ∀ j : Fin l → ℕ, W ≤ ∑ i, j i → B.b j • y ∈ S r)
+    (E : slc303_Coeff p S C) (L : slc303_Coeff (slc303_bar B) S D)
+    (h : Nonempty (Unique (p.idx 0))) (hw : ∀ i, p.w 0 i = 0)
+    (hr : ∃ e : (p.idx 0 →₀ U) ≃ₗ[U] U, (p.d 0).range.map e.toLinearMap =
+      Ideal.span (Set.range fun a : NonzeroMultiIndex l ↦ B.b a.1)) :
+    Nonempty (HomotopyEquiv C D) := by
+  let := h.some
+  let : Unique (Fin 0 → NonzeroMultiIndex l) :=
+    ⟨⟨Fin.elim0⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  let a := Equiv.ofUnique (p.idx 0) (Fin 0 → NonzeroMultiIndex l)
+  let e : (p.idx 0 →₀ U) ≃ₗ[U] ((Fin 0 → NonzeroMultiIndex l) →₀ U) := Finsupp.domLCongr a
+  have hz (i : Fin 0 → NonzeroMultiIndex l) : slc303_wt i = 0 := Fintype.sum_empty _
+  refine slc303_main hn E L e ?_ ?_ ?_
+  · intro i
+    dsimp only [e, slc303_bar]
+    erw [Finsupp.domLCongr_single, (hw i).trans (hz (a i)).symm]
+    exact slc303_one _ _ _
+  · intro i
+    dsimp only [e, slc303_bar]
+    erw [Finsupp.domLCongr_symm, Finsupp.domLCongr_single, (hz i).trans (hw (a.symm i)).symm]
+    exact slc303_one _ _ _
+  · intro x
+    obtain ⟨f, hf⟩ := slc303_bar_range B
+    obtain ⟨g, hg⟩ := hr
+    rw [slc303_map_range _ g (e.trans f)] at hg
+    have eq := SetLike.ext_iff.mp (hf.trans hg.symm) (f (e x))
+    rw [Submodule.mem_map_equiv, Submodule.mem_map_equiv, f.symm_apply_apply,
+      LinearEquiv.symm_trans_apply, f.symm_apply_apply, e.symm_apply_apply] at eq
+    exact eq
+
+private theorem slc303_weight_zero (l p : ℕ) (i : TateMultiBasis l 0) :
+    tateMultiBasisWeight p i = 0 := by
+  let := (tateZero_unique l).some
+  let z : TateMultiBasis l 0 := ⟨fun _ ↦ ⟨0, ⟨(∅, 0), by simp⟩⟩, by simp⟩
+  rw [Subsingleton.elim i z]
+  simp [z, tateMultiBasisWeight, tateBasisWeight]
+
+end CompareAugmentations
+
 /-- Paper: Complete Proposition III.4.2.3.3 (A differential description of the comparison),
 (III.4.2.3.13), p. 320. On a framed local chart over `V_0 = B_{(w)}` with crystal module
 `(N, conn)`, the restricted Hom complex `Hom_U^{res}(P_•, N)` (restricted to `B`-modules) is
@@ -4021,7 +5361,32 @@ theorem tateComplex_homotopyEquiv {g : Ground F H} {c : CoherentGenerators g} (M
     Nonempty (HomotopyEquiv
       (((ModuleCat.restrictScalars.{u, 0, 0}
           (algebraMap (𝓞 H) (Localization.AtPrime w.asIdeal))).mapHomologicalComplex (ComplexShape.up ℕ)).obj (tateRestrictedHomComplex M hw ϖ hϖ conn))
-      (dividedDiffComplexWithConn M conn)) := by sorry
+      (dividedDiffComplexWithConn M conn)) := by
+  let V := Localization.AtPrime w.asIdeal
+  let U := distAlgMultiVar hw ϖ hϖ l
+  let ρ := distAlgAction M hw ϖ hϖ conn
+  let : Module U N := Module.compHom N ρ.toRingHom
+  have : IsScalarTower V U N := IsScalarTower.of_algebraMap_smul fun a x ↦
+    congrArg (fun f : Module.End V N ↦ f x) (ρ.commutes a)
+  have : SMulCommClass U (𝓞 H) N :=
+    ⟨fun a r x ↦ by
+      rw [← IsScalarTower.algebraMap_smul V r, smul_comm a, IsScalarTower.algebraMap_smul]⟩
+  have : SMulCommClass (𝓞 H) U N := SMulCommClass.symm _ _ _
+  obtain ⟨B, hc, hg⟩ := slc303_basis M hw ϖ hϖ l
+  have hgen (i : Fin l) (j : ℕ) : ∃ a : V,
+      distAlgMultiVarGen hw ϖ hϖ i j = a • B.b (Pi.single i (residueChar v ^ j)) :=
+    ⟨_, hg i j⟩
+  have hb (ν) (y : N) : B.b ν • y = conn.op ν y :=
+    slc303_action M hw ϖ hϖ conn B hc hg ν y
+  refine slc303_assemble B (slc303_tate hw ϖ hϖ B hgen) (slc303_powers U N ϖ) ?_
+    (slc303_tateCoeff M conn hw ϖ hϖ B hgen (fun _ _ ↦ rfl))
+    (slc303_barCoeff M conn hw ϖ hϖ B hc hb)
+    (tateZero_unique l) (slc303_weight_zero l (residueChar v)) ?_
+  · intro y r
+    obtain ⟨W, hW⟩ := slc303_annihilate M conn hw ϖ hϖ y r
+    exact ⟨W, fun ν hν ↦ by rw [hb]; exact hW ν hν⟩
+  · rw [slc303_positive hw ϖ hϖ B hgen]
+    exact tateRange_zero hw ϖ hϖ l
 
 /- Restriction to the e_{i,0} generators gives a surjective cochain map onto
 framed forms. To contract its kernel, solve for x supported on lower vertices

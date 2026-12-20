@@ -750,12 +750,62 @@ private def deRhamDivisionMap {R R' : CommAlgCat.{0} (𝓞 H)} (f : R ⟶ R') :
     IsScalarTower.of_algebraMap_eq' (divisionFibreAlgebraMap M v w j f).comp_algebraMap.symm
   KaehlerDifferential.deRhamComplexMap (divisionField M v w j)
     (divisionFibreAlgebra M v w j R) (divisionFibreAlgebra M v w j R')
+
+section
+
+private theorem sw340_r41_deRhamMap_comp {k A B C : Type}
+    [CommRing k] [CommRing A] [CommRing B] [CommRing C]
+    [Algebra k A] [Algebra k B] [Algebra k C]
+    (f : A →ₐ[k] B) (g : B →ₐ[k] C) (h : A →ₐ[k] C) (hh : h = g.comp f) :
+    letI : Algebra A B := f.toRingHom.toAlgebra
+    letI : Algebra B C := g.toRingHom.toAlgebra
+    letI : Algebra A C := h.toRingHom.toAlgebra
+    let : IsScalarTower k A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
+    let : IsScalarTower k B C := IsScalarTower.of_algebraMap_eq' g.comp_algebraMap.symm
+    let : IsScalarTower k A C := IsScalarTower.of_algebraMap_eq' h.comp_algebraMap.symm
+    KaehlerDifferential.deRhamComplexMap k A C =
+      KaehlerDifferential.deRhamComplexMap k A B ≫ KaehlerDifferential.deRhamComplexMap k B C := by
+  subst h
+  letI : Algebra A B := f.toRingHom.toAlgebra
+  letI : Algebra B C := g.toRingHom.toAlgebra
+  letI : Algebra A C := (g.comp f).toRingHom.toAlgebra
+  have : IsScalarTower k A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
+  have : IsScalarTower k B C := IsScalarTower.of_algebraMap_eq' g.comp_algebraMap.symm
+  have : IsScalarTower k A C := IsScalarTower.of_algebraMap_eq' (g.comp f).comp_algebraMap.symm
+  have : IsScalarTower A B C := IsScalarTower.of_algebraMap_eq' rfl
+  exact (KaehlerDifferential.deRhamComplexMap_comp k A B C).symm
+
+end
+
+section
+
+private theorem deRhamMap_id_helper {k A : Type} [CommRing k] [CommRing A] [ka : Algebra k A]
+    (f : A →ₐ[k] A) (hf : f = AlgHom.id k A) :
+    let a : Algebra A A := f.toRingHom.toAlgebra
+    let h : @IsScalarTower k A A ka.toSMul a.toSMul ka.toSMul :=
+      @IsScalarTower.of_algebraMap_eq' k A A _ _ _ ka a ka f.comp_algebraMap.symm
+    @KaehlerDifferential.deRhamComplexMap k A A _ _ _ ka ka a h =
+      𝟙 (KaehlerDifferential.deRhamComplex k A) := by
+  subst f
+  exact KaehlerDifferential.deRhamComplexMap_self k A
+
+end
+
 private theorem deRhamDivisionMap_id (R : CommAlgCat.{0} (𝓞 H)) :
-    deRhamDivisionMap M v w j (𝟙 R) = 𝟙 _ := by sorry
+    deRhamDivisionMap M v w j (𝟙 R) = 𝟙 _ := by
+  refine deRhamMap_id_helper (divisionFibreAlgebraMap M v w j (𝟙 R)) ?_
+  apply AlgHom.toRingHom_injective
+  have h : Algebra.TensorProduct.map (AlgHom.id (𝓞 H) (twistedDivisionField M v w j))
+      (AlgHom.id (𝓞 H) R) = AlgHom.id (𝓞 H) _ := Algebra.TensorProduct.map_id
+  exact congrArg AlgHom.toRingHom h
 private theorem deRhamDivisionMap_comp {R R' R'' : CommAlgCat.{0} (𝓞 H)} (f : R ⟶ R')
     (f' : R' ⟶ R'') :
     deRhamDivisionMap M v w j (f ≫ f') =
-      deRhamDivisionMap M v w j f ≫ deRhamDivisionMap M v w j f' := by sorry
+      deRhamDivisionMap M v w j f ≫ deRhamDivisionMap M v w j f' := by
+  refine sw340_r41_deRhamMap_comp (divisionFibreAlgebraMap M v w j f)
+    (divisionFibreAlgebraMap M v w j f') (divisionFibreAlgebraMap M v w j (f ≫ f')) ?_
+  apply AlgHom.toRingHom_injective
+  exact congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_id_comp f'.hom f.hom)
 
 end DivisionHelpers
 
@@ -871,12 +921,90 @@ end DecalageBocksteinMaps
 
 /-! #### Theorem III.4.2.2.1 (Independence of presentation & rational Hodge–Tate comparison) -/
 
+section
+
+private theorem divisionFactor_isRegular (v : HeightOneSpectrum (𝓞 F)) (j : ℕ+) :
+    IsRegular (M.divisionFactor v j.val) := by
+  apply isRegular_iff_ne_zero.mpr
+  obtain ⟨a, ha⟩ := Nat.exists_eq_succ_of_ne_zero j.ne_zero
+  intro hz
+  have hπ : c.pi v ≠ 0 := by
+    intro hz
+    have hs := c.generates v
+    rw [hz, Ideal.span_singleton_zero] at hs
+    exact Ideal.map_ne_bot_of_ne_bot v.ne_bot hs.symm
+  have h := congrArg PowerSeries.constantCoeff hz
+  rw [ha, M.divisionFactor_constantCoeff, map_zero] at h
+  exact (map_ne_zero_iff _ (RingOfIntegers.mapAlgEquiv (g.sigma (primeIdeal v) ^ a)).injective).mpr
+    hπ h
+
+/-- The coefficient map to a division field factors through a flat extension
+of the principal division quotient. -/
+private theorem toDivisionField_flat_factor (v : HeightOneSpectrum (𝓞 F))
+    (w : HeightOneSpectrum (𝓞 H)) (j : ℕ+) :
+    ∃ g : (S ⧸ Ideal.span {M.divisionFactor v j.val}) →+* divisionField M v w j,
+      g.Flat ∧ g.comp (Ideal.Quotient.mk _) = toDivisionField M v w j := by
+  let D := PowerSeries (w.adicCompletionIntegers H)
+  let I : Ideal S := Ideal.span {M.divisionFactor v j.val}
+  let J : Ideal D := Ideal.span {M.localDivisionFactor v w j.val}
+  let f := localDiscMap w
+  have hf : f.Flat :=
+    LubinTateScalar.powerSeriesMap_flat (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  have hJ : I.map f = J := by
+    rw [Ideal.map_span, Set.image_singleton]
+    rfl
+  let q := Ideal.quotientMap (I.map f) f Ideal.le_comap_map
+  let e := Ideal.quotEquivOfEq hJ
+  let m := algebraMap (D ⧸ J) (divisionField M v w j)
+  refine ⟨m.comp (e.toRingHom.comp q), ?_, ?_⟩
+  · have hm : m.Flat := LubinTateScalar.fractionRing_flat (D ⧸ J)
+    exact ((RingHom.flat_quotientMap f hf I).comp
+      (RingHom.Flat.of_bijective e.bijective)).comp hm
+  · apply RingHom.ext
+    intro x
+    rfl
+
+end
+
+
 /-- Paper: Complete Theorem III.4.2.2.1, p. 312. For `t = d_{v,j}` (`j ≥ 1`), `t` acts regularly
 on every term of `C_Ad(R)`. The regularity statement applies to arbitrary `B`-algebras:
 the filtration shift for `t` allows cancellation in the ambient localization. -/
 theorem adamsComplexExt_divisionFactor_regular (R : CommAlgCat.{0} (𝓞 H))
     (v : HeightOneSpectrum (𝓞 F)) (j : ℕ+) (i : ℤ) :
-    IsSMulRegular (((adamsComplexExtFunctor M).obj R).X i) (M.divisionFactor v j.val) := by sorry
+    IsSMulRegular (((adamsComplexExtFunctor M).obj R).X i) (M.divisionFactor v j.val) := by
+  let C := (adamsComplexFunctor M).obj R
+  let e := ComplexShape.embeddingUpNat
+  change IsSMulRegular ((C.extend e).X i) (M.divisionFactor v j.val)
+  by_cases hi : ∃ n, e.f n = i
+  · obtain ⟨n, hn⟩ := hi
+    let iso := C.extendXIso e hn
+    have hnat : IsSMulRegular (C.X n) (M.divisionFactor v j.val) := by
+      let ev := (evaluation SimplexCategory (CommAlgCat.{0} S)).obj ⦋n⦌
+      let D := adamsCosimplicialDiagram M R ⋙ ev
+      let ic := preservesColimitIso ev (adamsCosimplicialDiagram M R)
+      have hC : C.X n = ModuleCat.of S (ev.obj (colimit (adamsCosimplicialDiagram M R))) := by
+        dsimp only [C]
+        rw [adamsComplexFunctor_obj, adamsCosimplicialFunctor_obj]
+        rfl
+      apply (congrArg (fun X : ModuleCat S ↦ IsSMulRegular X (M.divisionFactor v j.val)) hC).mpr
+      have hr : IsSMulRegular (↑(colimit D : CommAlgCat.{0} S)) (M.divisionFactor v j.val) := by
+        apply LubinTateRegularity.filteredColimit_regular
+        intro U
+        have hU := congrArg (fun X ↦ X.obj ⦋n⦌) (adamsCosimplicialDiagram_obj M R U)
+        exact (congrArg (fun X : CommAlgCat S ↦ IsSMulRegular X (M.divisionFactor v j.val))
+          (hU.trans (adamsCosimplicial_obj M R U ⦋n⦌))).mpr
+            (LubinTateRegularity.factorialCompletion_divisionFactor_regular M _ _ v j)
+      intro x y exy
+      apply (ConcreteCategory.bijective_of_isIso ic.hom).1
+      exact hr ((ic.hom.hom.toLinearMap.map_smul _ x).symm.trans
+        ((congrArg ic.hom.hom exy).trans (ic.hom.hom.toLinearMap.map_smul _ y)))
+    intro x y h
+    apply (ConcreteCategory.bijective_of_isIso iso.hom).1
+    exact hnat ((iso.hom.hom.map_smul _ x).symm.trans
+      ((congrArg iso.hom.hom h).trans (iso.hom.hom.map_smul _ y)))
+  · have := ModuleCat.subsingleton_of_isZero (C.isZero_extend_X e i fun n hn ↦ hi ⟨n, hn⟩)
+    exact Function.injective_of_subsingleton _
 
 /-- Paper: Complete Theorem III.4.2.2.1, (III.4.2.2.3), p. 312. Functorial décalage
 `R ↦ η_{d_{v,j}} C_Ad(R)` on smooth `B`-algebras. -/
@@ -950,12 +1078,62 @@ theorem adamsBocksteinFunctor_map_apply (v : HeightOneSpectrum (𝓞 F)) (j : �
           ((adamsDecalageFunctor M v j).map f).f i ≫
           eqToHom (congrArg (fun C ↦ C.X i) (adamsDecalageFunctor_obj M v j R'))) x) := by rfl
 
+section
+
+/-- Paper: Complete Theorem III.4.2.2.1, pp. 312–314.
+For a generating presentation, adjoining a single new generator induces a
+quasi-isomorphism of the finite-presentation Adams complexes. -/
+private theorem adamsComplex_insert_quasiIso (R : (smoothBAlgebras H).FullSubcategory)
+    (U : Finset R.obj) (a : R.obj) (ha : a ∉ U)
+    (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤) :
+    QuasiIso (adamsComplexOfSetMap M (AlgHom.id (𝓞 H) R.obj)
+      (V := insert a U) (fun _ hu ↦ Finset.mem_insert_of_mem hu)) := by sorry
+
+-- The colimit of the cochain complexes is computed degreewise on underlying modules.
+private theorem pafComplex_colimit_quasiIso {Λ : Type} [CommRing Λ]
+    (A : PresentationAlgebraFamily H Λ) (R : CommAlgCat.{0} (𝓞 H)) (U : Finset R) :
+    let D := pafDiagram A R
+    let G := (Functor.whiskeringRight SimplexCategory (CommAlgCat.{0} Λ) (ModuleCat.{0} Λ)).obj
+      (forget₂ (CommAlgCat.{0} Λ) (AlgCat.{0} Λ) ⋙ forget₂ (AlgCat.{0} Λ) (ModuleCat.{0} Λ)) ⋙
+      AlgebraicTopology.alternatingCofaceMapComplex (ModuleCat.{0} Λ)
+    (∀ (V : Finset R) (hUV : U ⊆ V), QuasiIso ((D ⋙ G).map (homOfLE hUV))) →
+      QuasiIso (G.map (colimit.ι D U)) := by
+  intro D G h
+  have hcol : IsColimit (G.mapCocone (colimit.cocone D)) := by
+    apply HomologicalComplex.isColimitOfEval
+    intro n
+    apply isColimitOfReflects (forget (ModuleCat.{0} Λ))
+    let F := (commAlgCatEquivUnder (CommRingCat.of Λ)).functor ⋙ Under.forget _ ⋙ forget CommRingCat
+    exact isColimitOfPreserves F
+      (isColimitOfPreserves ((evaluation SimplexCategory (CommAlgCat.{0} Λ)).obj ⦋n⦌)
+        (colimit.isColimit D))
+  change QuasiIso (G.map (colimit.ι D U))
+  rw [quasiIso_iff]
+  intro n
+  rw [quasiIsoAt_iff_isIso_homologyMap]
+  let Hn := HomologicalComplex.homologyFunctor (ModuleCat.{0} Λ) (ComplexShape.up ℕ) n
+  have : PreservesColimitsOfShape (Finset R) Hn := inferInstanceAs (PreservesColimitsOfShape (Finset R)
+    (HomologicalComplex.shortComplexFunctor _ _ n ⋙ ShortComplex.homologyFunctor _))
+  have hev : ((D ⋙ G) ⋙ Hn).IsEventuallyConstantFrom U := fun V a ↦
+    (quasiIsoAt_iff_isIso_homologyMap _ n).mp
+      ((quasiIso_iff _).mp (h V (leOfHom a)) n)
+  exact hev.isIso_ι_of_isColimit (isColimitOfPreserves Hn hcol)
+
+end
+
 /-- Paper: Complete Theorem III.4.2.2.1 (Independence), p. 312. Inclusions `U ⊆ V` of finite
 generating sets induce quasi-isomorphisms `C_Ad(R; U) → C_Ad(R; V)` and `C_Ad(R; U) → C_Ad(R)`. -/
 theorem adamsComplex_inclusion_quasiIso (R : (smoothBAlgebras H).FullSubcategory)
     (U V : Finset R.obj) (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤) (hUV : U ⊆ V) :
     QuasiIso (adamsComplexOfSetMap M (AlgHom.id (𝓞 H) R.obj) (fun _ hu ↦ hUV hu)) ∧
-      QuasiIso (adamsComplexFromSet M R.obj U) := by sorry
+      QuasiIso (adamsComplexFromSet M R.obj U) := by
+  let D := pafDiagram (adamsFamily M) R.obj
+  let G := (Functor.whiskeringRight SimplexCategory (CommAlgCat.{0} S) (ModuleCat.{0} S)).obj
+      (forget₂ (CommAlgCat.{0} S) (AlgCat.{0} S) ⋙ forget₂ (AlgCat.{0} S) (ModuleCat.{0} S)) ⋙
+    AlgebraicTopology.alternatingCofaceMapComplex (ModuleCat.{0} S)
+  have ht (W : Finset R.obj) (hUW : U ⊆ W) : QuasiIso ((D ⋙ G).map (homOfLE hUW)) :=
+    LubinTateRegularity.finiteSubset_inclusion_quasiIso (D ⋙ G) U W hU hUW (adamsComplex_insert_quasiIso M R)
+  exact ⟨ht V hUV, pafComplex_colimit_quasiIso (adamsFamily M) R.obj U ht⟩
 
 section TheoremGlobalDerived
 
@@ -1019,21 +1197,6 @@ theorem factorialCompletion_reduce_h {R ι : Type} [CommRing R] [Algebra (𝓞 H
       RingHom.ker q = Ideal.span {algebraMap S A PowerSeries.X} ∧
       IsSMulRegular A (PowerSeries.X : S) := by sorry
 
-/-- Paper: Complete Theorem III.4.2.2.1 (Derived special fibre), p. 312. On smooth `B`-algebras,
-`C_Ad(R) ⊗ᴸ_S B` is naturally isomorphic to the Čech–Alexander complex `C_0` of (III.4.2.1.9)
-(and to `specialCechComplexOfSet M R U` for every finite generating set `U`). -/
-theorem adamsComplex_derivedSpecialFibre :
-    Nonempty ((smoothBAlgebras H).ι ⋙ adamsDerivedFunctor M ⋙
-        derivedBaseChangeFunctor (PowerSeries.constantCoeff (R := 𝓞 H)) ≅
-      (smoothBAlgebras H).ι ⋙ specialCechFunctor M ⋙
-        ComplexShape.embeddingUpNat.extendFunctor _ ⋙ DerivedCategory.Q) ∧
-      ∀ (R : (smoothBAlgebras H).FullSubcategory) (U : Finset R.obj),
-        Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤ →
-        Nonempty ((derivedBaseChangeFunctor (PowerSeries.constantCoeff (R := 𝓞 H))).obj
-            ((adamsDerivedFunctor M).obj R.obj) ≅
-          DerivedCategory.Q.obj
-            ((specialCechComplexOfSet M R.obj U).extend ComplexShape.embeddingUpNat)) := by sorry
-
 /-- Paper: Complete Theorem III.4.2.2.1, pp. 312–313, and III.4.2.2.1, p. 314.
 The derived-to-ordinary comparison at `h = 0` is invertible, and the natural cochain comparison
 with `C₀` restricts to reduction by `ρ` in each degree of every generating presentation. -/
@@ -1063,22 +1226,81 @@ theorem adamsComplex_specialFibre_comparison :
           (e.hom.app R).f n ((1 : 𝓞 H) ⊗ₜ[S,f] ((adamsComplexFromSet M R.obj U).f n a)) =
             i₀.f n b := by sorry
 
-/-- Paper: Complete Theorem III.4.2.2.1 (Rational Hodge–Tate & Bockstein), (III.4.2.2.2), p. 312.
-For `w ∣ v` and `t = d_{v,j}` (`j ≥ 1`), trivializing the conormal line by `t`:
-1. `H^i(C_Ad(R) ⊗ᴸ_S K_{w,j}) ≃ Ω^i_{R_{w,j}/K_{w,j}}` naturally for every `i : ℤ` (in particular
-   vanishing for `i < 0`), and
-2. `(H^•(C_Ad(R) / t), β_t) ⊗_S K_{w,j} ≃ Ω^•_{R_{w,j}/K_{w,j}}` naturally (Bockstein ↦ `d`). -/
-theorem adamsComplex_rationalHodgeTate {v : HeightOneSpectrum (𝓞 F)}
+section
+
+/-- Paper: Complete Theorem III.4.2.2.1, p. 313.
+Adjoining a single generator gives equivalent special-fibre Čech–Alexander
+complexes, by the polynomial substitution and mixed-vertex homotopy. -/
+private theorem specialCech_insert_quasiIso (R : (smoothBAlgebras H).FullSubcategory)
+    (U : Finset R.obj) (a : R.obj) (ha : a ∉ U)
+    (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤) :
+    let D := pafDiagram (specialCechFamily M) R.obj
+    let G := (Functor.whiskeringRight SimplexCategory (CommAlgCat.{0} (𝓞 H)) (ModuleCat.{0} (𝓞 H))).obj
+      (forget₂ (CommAlgCat.{0} (𝓞 H)) (AlgCat.{0} (𝓞 H)) ⋙
+        forget₂ (AlgCat.{0} (𝓞 H)) (ModuleCat.{0} (𝓞 H))) ⋙
+      AlgebraicTopology.alternatingCofaceMapComplex (ModuleCat.{0} (𝓞 H))
+    QuasiIso ((D ⋙ G).map (homOfLE (Finset.subset_insert a U))) := by sorry
+
+end
+
+/-- Paper: Complete Theorem III.4.2.2.1 (Derived special fibre), p. 312. On smooth `B`-algebras,
+`C_Ad(R) ⊗ᴸ_S B` is naturally isomorphic to the Čech–Alexander complex `C_0` of (III.4.2.1.9)
+(and to `specialCechComplexOfSet M R U` for every finite generating set `U`). -/
+theorem adamsComplex_derivedSpecialFibre :
+    Nonempty ((smoothBAlgebras H).ι ⋙ adamsDerivedFunctor M ⋙
+        derivedBaseChangeFunctor (PowerSeries.constantCoeff (R := 𝓞 H)) ≅
+      (smoothBAlgebras H).ι ⋙ specialCechFunctor M ⋙
+        ComplexShape.embeddingUpNat.extendFunctor _ ⋙ DerivedCategory.Q) ∧
+      ∀ (R : (smoothBAlgebras H).FullSubcategory) (U : Finset R.obj),
+        Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤ →
+        Nonempty ((derivedBaseChangeFunctor (PowerSeries.constantCoeff (R := 𝓞 H))).obj
+            ((adamsDerivedFunctor M).obj R.obj) ≅
+          DerivedCategory.Q.obj
+            ((specialCechComplexOfSet M R.obj U).extend ComplexShape.embeddingUpNat)) := by
+  let f := PowerSeries.constantCoeff (R := 𝓞 H)
+  let D := derivedExtensionScalarsGeneral.{0,0,0} f
+  let G := ModuleCat.extendScalars f
+  let K := (smoothBAlgebras H).ι ⋙ adamsComplexFunctor M
+  let Z := ComplexShape.embeddingUpNat
+  obtain ⟨e, he⟩ := adamsComplex_specialFibre_comparison M
+  let c := Functor.whiskerLeft (K ⋙ Z.extendFunctor _) D.comparison
+  have hc (R : (smoothBAlgebras H).FullSubcategory) : IsIso (c.app R) := (he R).1
+  have : IsIso c := NatIso.isIso_of_isIso_app c
+  let u : Z.extendFunctor _ ⋙ G.mapHomologicalComplex (.up ℤ) ≅
+      G.mapHomologicalComplex (.up ℕ) ⋙ Z.extendFunctor _ :=
+    NatIso.ofComponents (fun L ↦ (HomologicalComplex.mapHomologicalComplexExtendIso G L Z).symm)
+      (fun a ↦ HomologicalComplex.mapHomologicalComplexExtendIso_inv_naturality G _ a Z)
+  let i := asIso c ≪≫ Functor.isoWhiskerLeft K (Functor.isoWhiskerRight u DerivedCategory.Q) ≪≫
+    Functor.isoWhiskerRight e (Z.extendFunctor _ ⋙ DerivedCategory.Q)
+  refine ⟨⟨i⟩, fun R U hU ↦ ?_⟩
+  let F₀ := forget₂ (CommAlgCat.{0} (𝓞 H)) (AlgCat.{0} (𝓞 H)) ⋙
+    forget₂ (AlgCat.{0} (𝓞 H)) (ModuleCat.{0} (𝓞 H))
+  let G₀ := (Functor.whiskeringRight _ _ _).obj F₀ ⋙
+    AlgebraicTopology.alternatingCofaceMapComplex (ModuleCat.{0} (𝓞 H))
+  let D₀ := pafDiagram (specialCechFamily M) R.obj
+  let a : specialCechComplexOfSet M R.obj U ⟶ (specialCechFunctor M).obj R.obj :=
+    G₀.map (colimit.ι D₀ U)
+  have hq : QuasiIso a := pafComplex_colimit_quasiIso (specialCechFamily M) R.obj U
+    (fun W hUW ↦ LubinTateRegularity.finiteSubset_inclusion_quasiIso (D₀ ⋙ G₀) U W hU hUW
+      (specialCech_insert_quasiIso M R))
+  have ha : QuasiIso ((Z.extendFunctor _).map a) :=
+    (HomologicalComplex.quasiIso_extendMap_iff a Z).mpr hq
+  have : IsIso (DerivedCategory.Q.map ((Z.extendFunctor _).map a)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr ha
+  exact ⟨i.app R ≪≫ (asIso (DerivedCategory.Q.map ((Z.extendFunctor _).map a))).symm⟩
+
+section
+
+/-- Paper: Complete Theorem III.4.2.2.1, pp. 312–313, (III.4.2.2.2).
+The translation-nerve calculation over the division divisor and its square
+identifies the rational Bockstein complex naturally with differential forms. -/
+private theorem adamsBockstein_division_iso {v : HeightOneSpectrum (𝓞 F)}
     {w : HeightOneSpectrum (𝓞 H)} (hw : w.asIdeal.LiesOver v.asIdeal) (j : ℕ+) :
-    (∀ i : ℤ, Nonempty ((smoothBAlgebras H).ι ⋙ adamsDerivedFunctor M ⋙
-          derivedBaseChangeFunctor (toDivisionField M v w j) ⋙
-          DerivedCategory.homologyFunctor (ModuleCat.{0} (divisionField M v w j)) i ≅
-        deRhamDivisionFunctor M v w j ⋙
-          HomologicalComplex.eval (ModuleCat.{0} (divisionField M v w j))
-            (ComplexShape.up ℤ) i)) ∧
-      Nonempty (adamsBocksteinFunctor M v j ⋙
-          (ModuleCat.extendScalars (toDivisionField M v w j)).mapHomologicalComplex
-            (ComplexShape.up ℤ) ≅ deRhamDivisionFunctor M v w j) := by sorry
+    Nonempty (adamsBocksteinFunctor M v j ⋙
+        (ModuleCat.extendScalars (toDivisionField M v w j)).mapHomologicalComplex
+          (ComplexShape.up ℤ) ≅ deRhamDivisionFunctor M v w j) := by sorry
+
+end
 
 /-- Paper: Complete Theorem III.4.2.2.1, (III.4.2.2.2), p. 312.
 The Bockstein isomorphism and the graded Hodge–Tate isomorphisms agree on cycles sent to
@@ -1106,7 +1328,107 @@ theorem adamsComplex_rationalHodgeTate_compatible {v : HeightOneSpectrum (𝓞 F
             (DerivedCategory.homologyFunctor (ModuleCat.{0} k) i).map (D.comparison.app C) ≫
             (DerivedCategory.homologyFunctorFactors (ModuleCat.{0} k) i).hom.app X
           ∃ z : X.cycles i, X.iCycles i z = (1 : k) ⊗ₜ[S,f] x.val ∧
-            compᵢ ((θ.hom.app R).f i ((1 : k) ⊗ₜ[S,f] a)) = X.homologyπ i z := by sorry
+            compᵢ ((θ.hom.app R).f i ((1 : k) ⊗ₜ[S,f] a)) = X.homologyπ i z := by
+  intro k f t G D Ω
+  obtain ⟨θ⟩ := adamsBockstein_division_iso M hw j
+  let C := (smoothBAlgebras H).ι ⋙ adamsComplexExtFunctor M
+  let W := adamsBocksteinFunctor M v j ⋙ G
+  let X := C ⋙ G
+  have hf := toDivisionField_flat_factor M v w j
+  have hreg (R : (smoothBAlgebras H).FullSubcategory) (i : ℤ) :=
+    adamsComplexExt_divisionFactor_regular M R.obj v j i
+  have hcomp (R : (smoothBAlgebras H).FullSubcategory) :
+      IsIso (D.comparison.app (C.obj R)) :=
+    LubinTateScalar.comparison_isIso t (divisionFactor_isRegular M v j) _ (hreg R) f hf
+  have hρ (i : ℤ) (R : (smoothBAlgebras H).FullSubcategory) :
+      ∃ ρ : (W.obj R).X i ≅ (X.obj R).homology i,
+      ∀ x : Masullo.ADII.Hab.decalageCycles t (C.obj R) i,
+        ∃ z : (X.obj R).cycles i, (X.obj R).iCycles i z = (1 : k) ⊗ₜ[S,f] x.val ∧
+          ρ.hom ((1 : k) ⊗ₜ[S,f] (Submodule.Quotient.mk
+            (p := Masullo.ADII.Hab.bocksteinRel t (C.obj R) i) x)) =
+            (X.obj R).homologyπ i z :=
+    Masullo.ADII.Hab.bockstein_flat_specialization t (C.obj R) (hreg R) f hf i
+  choose ρ hρ using hρ
+  let ρN (i : ℤ) : W ⋙ HomologicalComplex.eval _ (.up ℤ) i ≅
+      X ⋙ HomologicalComplex.homologyFunctor _ (.up ℤ) i :=
+    NatIso.ofComponents (ρ i) (by
+      intro R R' a
+      apply ModuleCat.ExtendScalars.hom_ext
+      intro b
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective
+        (Masullo.ADII.Hab.bocksteinRel t (C.obj R) i) b
+      let x' : Masullo.ADII.Hab.decalageCycles t (C.obj R') i :=
+        ⟨(C.map a).f i x.val, decalageMap_mem t (C.map a) i x.val x.property⟩
+      obtain ⟨z, hz, hza⟩ := hρ i R x
+      obtain ⟨z', hz', hza'⟩ := hρ i R' x'
+      have hmap : ((adamsBocksteinFunctor M v j).map a).f i
+          (Submodule.Quotient.mk (p := Masullo.ADII.Hab.bocksteinRel t (C.obj R) i) x) =
+          Submodule.Quotient.mk (p := Masullo.ADII.Hab.bocksteinRel t (C.obj R') i) x' := rfl
+      have hc : HomologicalComplex.cyclesMap (X.map a) i z = z' := by
+        apply (ModuleCat.mono_iff_injective ((X.obj R').iCycles i)).mp inferInstance
+        rw [← ModuleCat.comp_apply, HomologicalComplex.cyclesMap_i, ModuleCat.comp_apply, hz, hz']
+        exact ModuleCat.ExtendScalars.map_tmul f ((C.map a).f i) 1 x.val
+      change (ρ i R').hom ((ModuleCat.extendScalars f).map
+          (((adamsBocksteinFunctor M v j).map a).f i)
+          ((1 : k) ⊗ₜ[S,f] (Submodule.Quotient.mk x))) =
+        HomologicalComplex.homologyMap (X.map a) i
+          ((ρ i R).hom ((1 : k) ⊗ₜ[S,f] (Submodule.Quotient.mk x)))
+      have hstep := (ModuleCat.ExtendScalars.map_tmul f
+        (((adamsBocksteinFunctor M v j).map a).f i) 1 (Submodule.Quotient.mk x)).trans
+          (congrArg (fun y : ((adamsBocksteinFunctor M v j).obj R').X i ↦
+            (1 : k) ⊗ₜ[S,f] y) hmap)
+      exact (congrArg (ρ i R').hom hstep).trans (hza'.trans
+        (((ConcreteCategory.congr_hom
+          (HomologicalComplex.homologyπ_naturality (X.map a) i) z).trans
+            (congrArg ((X.obj R').homologyπ i) hc)).symm.trans
+          (congrArg (HomologicalComplex.homologyMap (X.map a) i) hza).symm)))
+  let eD : C ⋙ DerivedCategory.Q ⋙ D.functor ≅ X ⋙ DerivedCategory.Q :=
+    NatIso.ofComponents (fun R ↦ @asIso _ _ _ _ _ (hcomp R))
+      (fun a ↦ D.comparison.naturality (C.map a))
+  let eH (i : ℤ) := Functor.isoWhiskerRight eD (DerivedCategory.homologyFunctor (ModuleCat.{0} k) i) ≪≫
+    Functor.isoWhiskerLeft X (DerivedCategory.homologyFunctorFactors (ModuleCat.{0} k) i)
+  let α (i : ℤ) := eH i ≪≫ (ρN i).symm ≪≫
+    Functor.isoWhiskerRight θ (HomologicalComplex.eval _ (.up ℤ) i)
+  refine ⟨θ, α, fun R ↦ ⟨hcomp R, ?_⟩⟩
+  intro i x
+  obtain ⟨z, hz, hza⟩ := hρ i R x
+  refine ⟨z, hz, ?_⟩
+  change ((α i).inv.app R ≫ (eH i).hom.app R)
+      ((θ.hom.app R).f i ((1 : k) ⊗ₜ[S,f]
+        (Submodule.Quotient.mk (p := Masullo.ADII.Hab.bocksteinRel t (C.obj R) i) x))) =
+      (X.obj R).homologyπ i z
+  have he : (α i).inv.app R ≫ (eH i).hom.app R =
+      (θ.inv.app R).f i ≫ (ρN i).hom.app R := by
+    simp only [α, Iso.trans_inv, NatTrans.comp_app, Functor.isoWhiskerRight_inv,
+      Functor.whiskerRight_app, HomologicalComplex.eval_map, Iso.symm_inv,
+      Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
+  let y : (W.obj R).X i := (1 : k) ⊗ₜ[S,f]
+    (Submodule.Quotient.mk (p := Masullo.ADII.Hab.bocksteinRel t (C.obj R) i) x)
+  have hid : (θ.hom.app R).f i ≫ (θ.inv.app R).f i = 𝟙 ((W.obj R).X i) :=
+    congrArg (fun g ↦ g.f i) (θ.app R).hom_inv_id
+  have hθ : (θ.inv.app R).f i ((θ.hom.app R).f i y) = y :=
+    ConcreteCategory.congr_hom hid y
+  exact (congrArg (fun g ↦ g ((θ.hom.app R).f i y)) he).trans
+    ((congrArg (ρ i R).hom hθ).trans hza)
+
+/-- Paper: Complete Theorem III.4.2.2.1 (Rational Hodge–Tate & Bockstein), (III.4.2.2.2), p. 312.
+For `w ∣ v` and `t = d_{v,j}` (`j ≥ 1`), trivializing the conormal line by `t`:
+1. `H^i(C_Ad(R) ⊗ᴸ_S K_{w,j}) ≃ Ω^i_{R_{w,j}/K_{w,j}}` naturally for every `i : ℤ` (in particular
+   vanishing for `i < 0`), and
+2. `(H^•(C_Ad(R) / t), β_t) ⊗_S K_{w,j} ≃ Ω^•_{R_{w,j}/K_{w,j}}` naturally (Bockstein ↦ `d`). -/
+theorem adamsComplex_rationalHodgeTate {v : HeightOneSpectrum (𝓞 F)}
+    {w : HeightOneSpectrum (𝓞 H)} (hw : w.asIdeal.LiesOver v.asIdeal) (j : ℕ+) :
+    (∀ i : ℤ, Nonempty ((smoothBAlgebras H).ι ⋙ adamsDerivedFunctor M ⋙
+          derivedBaseChangeFunctor (toDivisionField M v w j) ⋙
+          DerivedCategory.homologyFunctor (ModuleCat.{0} (divisionField M v w j)) i ≅
+        deRhamDivisionFunctor M v w j ⋙
+          HomologicalComplex.eval (ModuleCat.{0} (divisionField M v w j))
+            (ComplexShape.up ℤ) i)) ∧
+      Nonempty (adamsBocksteinFunctor M v j ⋙
+          (ModuleCat.extendScalars (toDivisionField M v w j)).mapHomologicalComplex
+            (ComplexShape.up ℤ) ≅ deRhamDivisionFunctor M v w j) := by
+  obtain ⟨θ, α, _⟩ := adamsComplex_rationalHodgeTate_compatible M hw j
+  exact ⟨fun i ↦ ⟨α i⟩, ⟨θ⟩⟩
 
 /-- Paper: Complete Theorem III.4.2.2.1 (Rational décalage comparison), (III.4.2.2.3), p. 312.
 For `w ∣ v` and `t = d_{v,j}` (`j ≥ 1`), `(Lη_t C_Ad(R)) ⊗ᴸ_S K_{w,j} ≃ Ω^•_{R_{w,j}/K_{w,j}}`
@@ -1125,7 +1447,43 @@ theorem adamsComplex_rationalDecalage {v : HeightOneSpectrum (𝓞 F)}
         Masullo.ADII.Hab.IsLEta (M.divisionFactor v j.val)
             ((adamsDerivedFunctor M).obj R.obj) L →
         Nonempty ((derivedBaseChangeFunctor (toDivisionField M v w j)).obj L ≅
-          DerivedCategory.Q.obj ((deRhamDivisionFunctor M v w j).obj R)) := by sorry
+          DerivedCategory.Q.obj ((deRhamDivisionFunctor M v w j).obj R)) := by
+  let t := M.divisionFactor v j.val
+  let f := toDivisionField M v w j
+  let G := (ModuleCat.extendScalars f).mapHomologicalComplex (.up ℤ)
+  let D := derivedExtensionScalarsGeneral.{0,0,0} f
+  let A := adamsDecalageFunctor M v j
+  let B := adamsBocksteinFunctor M v j
+  let C := (smoothBAlgebras H).ι ⋙ adamsComplexExtFunctor M
+  have ht : IsRegular t := divisionFactor_isRegular M v j
+  have hf := toDivisionField_flat_factor M v w j
+  have hreg (R : (smoothBAlgebras H).FullSubcategory) (i : ℤ) :=
+    adamsComplexExt_divisionFactor_regular M R.obj v j i
+  let p : A ⟶ B :=
+    { app := fun R ↦ LubinTateScalar.projection t (C.obj R) (hreg R)
+      naturality := fun _ _ a ↦ by
+        ext i x
+        rfl }
+  have hp (R : (smoothBAlgebras H).FullSubcategory) : QuasiIso (G.map (p.app R)) :=
+    LubinTateScalar.projection_quasiIso t ht.left.isSMulRegular _ (hreg R) f hf
+  have hc (R : (smoothBAlgebras H).FullSubcategory) : IsIso (D.comparison.app (A.obj R)) :=
+    LubinTateScalar.comparison_isIso t ht _ (fun i ↦
+      IsSMulRegular.submodule (Masullo.ADII.Hab.decalageCycles t (C.obj R) i) t (hreg R i)) f hf
+  let eC : A ⋙ DerivedCategory.Q ⋙ D.functor ≅ (A ⋙ G) ⋙ DerivedCategory.Q :=
+    NatIso.ofComponents (fun R ↦ @asIso _ _ _ _ _ (hc R))
+      (fun a ↦ D.comparison.naturality (A.map a))
+  let pQ := Functor.whiskerRight p (G ⋙ DerivedCategory.Q)
+  have hpQ (R : (smoothBAlgebras H).FullSubcategory) : IsIso (pQ.app R) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr (hp R)
+  have : IsIso pQ := NatIso.isIso_of_isIso_app pQ
+  obtain ⟨θ⟩ := adamsBockstein_division_iso M hw j
+  let e := eC ≪≫ asIso pQ ≪≫ Functor.isoWhiskerRight θ DerivedCategory.Q
+  refine ⟨⟨e⟩, fun R L hL ↦ ?_⟩
+  have hA : Masullo.ADII.Hab.IsLEta t ((adamsDerivedFunctor M).obj R.obj)
+      (DerivedCategory.Q.obj (A.obj R)) :=
+    ⟨ht.left.isSMulRegular, C.obj R, hreg R, ⟨Iso.refl _⟩, ⟨Iso.refl _⟩⟩
+  obtain ⟨u⟩ := Masullo.ADII.Hab.IsLEta.nonempty_iso ht.left.isSMulRegular hL hA
+  exact ⟨D.functor.mapIso u ≪≫ e.app R⟩
 
 end TheoremGlobalDerived
 
@@ -1154,7 +1512,8 @@ theorem specialFibreToRat_range {R ι : Type} [CommRing R] [Algebra (𝓞 H) R] 
     (hR : Algebra.Smooth (𝓞 H) R) (u : ι → R) (hu : Function.Surjective (presentationMap H u)) :
     let K := RingHom.ker (presentationMap H u)
     Set.range (specialFibreToRat M K) =
-      (ramifiedPDEnvelope M (specialFibreIdeal K) : Set _) := by sorry
+      (ramifiedPDEnvelope M (specialFibreIdeal K) : Set _) := by
+  exact LubinTateRegularity.specialFibreToRat_range_adjoin M hR u hu
 
 /-- Paper: Complete Proposition III.4.2.2.2 (proof), (III.4.2.2.4), p. 314. For a smooth
 presentation `P_0 ↠ R` with kernel `J`, every `r : ℕ`, and every nonzero `c₀ ∈ B`, there exists
@@ -1173,7 +1532,12 @@ theorem ramifiedPDEnvelope_small_pow {P₀ R : Type} [CommRing P₀] [Algebra (�
     let crNr : Submodule (𝓞 H) (TensorProduct (𝓞 H) P₀ H) :=
       ((Ideal.span {algebraMap (𝓞 H) D₀ (scalarFactorial M r)} * N_r).restrictScalars (𝓞 H)).map
         (D₀.val.toLinearMap.restrictScalars (𝓞 H))
-    ∃ m : ℕ, ∀ x ∈ J ^ m, x ⊗ₜ[𝓞 H] (algebraMap (𝓞 H) H c₀)⁻¹ ∈ crNr := by sorry
+    ∃ m : ℕ, ∀ x ∈ J ^ m, x ⊗ₜ[𝓞 H] (algebraMap (𝓞 H) H c₀)⁻¹ ∈ crNr := by
+  intro J D₀ N_r crNr
+  have := hP₀
+  have : IsNoetherianRing P₀ := Algebra.FiniteType.isNoetherianRing (𝓞 H) P₀
+  exact LubinTateRegularity.small_pow_of_divided_generators M J (IsNoetherian.noetherian J) D₀
+    (fun f hf n hn ↦ Algebra.subset_adjoin ⟨f, hf, n, hn, rfl⟩) r c₀ hc₀
 
 /-- The base affine scheme `Spec B` (`B = 𝓞 H`). -/
 @[expose] def specB (H : Type) [Field H] [NumberField H] : Scheme.{0} :=
@@ -1391,6 +1755,56 @@ private theorem siteC_componentMap_map {H : Type} [Field H] [NumberField H]
 
 end SiteCComponentMap
 
+section
+
+private theorem augmentation_coface {Λ : Type} [CommRing Λ]
+    (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ)
+    (R : (smoothBAlgebras H).FullSubcategory)
+    (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R))) (a : Fin 2) :
+    let X : CosimplicialObject (CochainComplex (ModuleCat.{0} Λ) ℕ) := U.U.rightOp ⋙ onFamiliesB F
+    let f₀ : F.obj R ⟶ X.obj ⦋0⦌ := Pi.lift fun i ↦ F.map (affineHypercoverComponentMap R U ⦋0⦌ i)
+    let f₁ : F.obj R ⟶ X.obj ⦋1⦌ := Pi.lift fun i ↦ F.map (affineHypercoverComponentMap R U ⦋1⦌ i)
+    f₀ ≫ X.δ a = f₁ := by
+  intro X f₀ f₁
+  let θ : ⦋0⦌ ⟶ ⦋1⦌ := SimplexCategory.δ a
+  let f := U.U.map θ.op
+  let factors (n : SimplexCategory) (i : (U.U.obj (op n)).I) :=
+    F.obj ((U.U.obj (op n)).obj i).unop
+  change
+    (Pi.lift (fun i ↦ F.map (affineHypercoverComponentMap R U ⦋0⦌ i)) :
+      F.obj R ⟶ ∏ᶜ factors ⦋0⦌) ≫
+      (Pi.lift (fun i ↦ Pi.π (factors ⦋0⦌) (f.f i) ≫ F.map (f.φ i).unop) :
+        (∏ᶜ factors ⦋0⦌) ⟶ ∏ᶜ factors ⦋1⦌) =
+    Pi.lift (fun i ↦ F.map (affineHypercoverComponentMap R U ⦋1⦌ i))
+  refine Pi.hom_ext _ _ fun i ↦ ?_
+  rw [Category.assoc, Pi.lift_comp_π, ← Category.assoc, Pi.lift_comp_π, Pi.lift_comp_π,
+    ← F.map_comp, siteC_componentMap_map R U θ i]
+
+private theorem augmentation_first_differential {Λ : Type} [CommRing Λ]
+    (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ)
+    (R : (smoothBAlgebras H).FullSubcategory)
+    (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R))) :
+    let X : CosimplicialObject (CochainComplex (ModuleCat.{0} Λ) ℕ) := U.U.rightOp ⋙ onFamiliesB F
+    let B := (AlgebraicTopology.alternatingCofaceMapComplex (CochainComplex (ModuleCat.{0} Λ) ℕ)).obj X
+    let f₀ : F.obj R ⟶ B.X 0 := Pi.lift fun i ↦ F.map (affineHypercoverComponentMap R U ⦋0⦌ i)
+    f₀ ≫ B.d 0 1 = 0 := by
+  intro X B f₀
+  let f₁ : F.obj R ⟶ X.obj ⦋1⦌ := Pi.lift fun i ↦ F.map (affineHypercoverComponentMap R U ⦋1⦌ i)
+  have hδ (a : Fin 2) : f₀ ≫ X.δ a = f₁ := augmentation_coface F R U a
+  change (f₀ : F.obj R ⟶ X.obj ⦋0⦌) ≫
+    AlgebraicTopology.AlternatingCofaceMapComplex.objD X 0 = 0
+  rw [AlgebraicTopology.AlternatingCofaceMapComplex.objD, Fin.sum_univ_two]
+  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_zsmul, neg_one_zsmul]
+  calc
+    _ = f₀ ≫ X.δ 0 + f₀ ≫ (-X.δ 1) :=
+      Preadditive.comp_add _ _ _ (f₀ : F.obj R ⟶ X.obj ⦋0⦌) (X.δ 0) (-X.δ 1)
+    _ = f₀ ≫ X.δ 0 + -(f₀ ≫ X.δ 1) :=
+      congrArg (fun z ↦ f₀ ≫ X.δ 0 + z)
+        (Preadditive.comp_neg (f₀ : F.obj R ⟶ X.obj ⦋0⦌) (X.δ 1))
+    _ = 0 := (congrArg₂ (fun a b ↦ a + -b) (hδ 0) (hδ 1)).trans (add_neg_cancel f₁)
+
+end
+
 private theorem hypercoverAugmentation_comm {Λ : Type} [CommRing Λ]
     (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ)
     (R : (smoothBAlgebras H).FullSubcategory)
@@ -1401,7 +1815,22 @@ private theorem hypercoverAugmentation_comm {Λ : Type} [CommRing Λ]
     (F.obj R).d q (q + 1) ≫ f₀.f (q + 1) ≫
         HomologicalComplex₂.ιTotal B (ComplexShape.up ℕ) 0 (q + 1) (q + 1) (zero_add (q + 1)) =
       f₀.f q ≫ HomologicalComplex₂.ιTotal B (ComplexShape.up ℕ) 0 q q (zero_add q) ≫
-        (hypercoverTotal F U).d q (q + 1) := by sorry
+        (hypercoverTotal F U).d q (q + 1) := by
+  intro B f₀
+  have hzero : f₀.f q ≫ (B.d 0 1).f q = 0 := by
+    have h : f₀ ≫ B.d 0 1 = 0 := augmentation_first_differential F R U
+    rw [← HomologicalComplex.comp_f, h, HomologicalComplex.zero_f]
+  have h₁ : (ComplexShape.up ℕ).Rel 0 1 := rfl
+  have h₂ : (ComplexShape.up ℕ).Rel q (q + 1) := rfl
+  have hπ : ComplexShape.π (ComplexShape.up ℕ) (ComplexShape.up ℕ) (ComplexShape.up ℕ) (1, q) = q + 1 := Nat.add_comm 1 q
+  have hsign₁ : ComplexShape.ε₁ (ComplexShape.up ℕ) (ComplexShape.up ℕ) (ComplexShape.up ℕ) (0, q) = 1 := rfl
+  have hsign₂ : ComplexShape.ε₂ (ComplexShape.up ℕ) (ComplexShape.up ℕ) (ComplexShape.up ℕ) (0, q) = 1 := rfl
+  change _ = f₀.f q ≫ _ ≫ (HomologicalComplex₂.total B (ComplexShape.up ℕ)).d q (q + 1)
+  rw [HomologicalComplex₂.total_d, Preadditive.comp_add,
+    HomologicalComplex₂.ι_D₁, HomologicalComplex₂.ι_D₂,
+    HomologicalComplex₂.d₁_eq B (ComplexShape.up ℕ) h₁ q (q + 1) hπ,
+    HomologicalComplex₂.d₂_eq B (ComplexShape.up ℕ) 0 h₂ (q + 1) (zero_add (q + 1)), hsign₁, hsign₂]
+  simp only [one_smul, Preadditive.comp_add, reassoc_of% hzero, zero_comp, zero_add, f₀.comm_assoc]
 
 /-- Paper: Complete Proposition III.4.2.2.2, p. 314. Canonical augmentation `F(R) → Tot(F(U_•))`. -/
 def hypercoverAugmentation {Λ : Type} [CommRing Λ]
@@ -1570,6 +1999,41 @@ private def zariskiChartRings : Y.obj.left.affineOpensᵒᵖ ⥤ (smoothBAlgebra
   map f := zariskiChartRingsMap Y f
   map_id U := zariskiChartRings_map_id Y U
   map_comp f g := zariskiChartRings_map_comp Y f g
+
+section
+
+private theorem sw340_r41_chart_resolution {A C : Type*} [Category* A] [Category* C]
+    [Abelian A] [Abelian C] [EnoughInjectives A] {L : C ⥤ A} (G : A ⥤ C) [G.Additive]
+    (adj : L ⊣ G) (V : CochainComplex C ℕ) :
+    ∃ (K I : CochainComplex A ℕ) (u : V ⟶ (G.mapHomologicalComplex (ComplexShape.up ℕ)).obj K)
+      (ι : K ⟶ I),
+      (∀ T, Function.Bijective fun f : K ⟶ T ↦ u ≫ (G.mapHomologicalComplex (ComplexShape.up ℕ)).map f) ∧
+      QuasiIso ι ∧ ∀ n, Injective (I.X n) := by
+  have := adj.left_adjoint_additive
+  let adjC := adj.mapHomologicalComplex (ComplexShape.up ℕ)
+  let K := (L.mapHomologicalComplex (ComplexShape.up ℕ)).obj V
+  let e := ComplexShape.embeddingUpNat
+  have : CochainComplex.IsStrictlyGE (K.extend e) 0 :=
+    inferInstanceAs (CochainComplex.IsStrictlyGE (K.extend ComplexShape.embeddingUpNat) 0)
+  obtain ⟨I, i, hi, hI, hGE⟩ :=
+    CochainComplex.Plus.modelCategoryQuillen.exists_quasiIso_injective (K.extend e) 0
+  let φ : K.extend e ⟶ (I.restriction e).extend e := i ≫ inv (I.ιStupidTrunc e)
+  let full := e.fullyFaithfulExtendFunctor A
+  refine ⟨K, I.restriction e, adjC.unit.app V, full.preimage φ, ?_, ?_, fun n ↦ hI (e.f n)⟩
+  · intro T
+    have he : (fun f : K ⟶ T ↦ adjC.unit.app V ≫
+        (G.mapHomologicalComplex (ComplexShape.up ℕ)).map f) = ⇑(adjC.homEquiv V T) :=
+      funext fun f ↦ (adjC.homEquiv_unit V T f).symm
+    rw [he]
+    exact (adjC.homEquiv V T).bijective
+  · apply (HomologicalComplex.quasiIso_extendMap_iff (full.preimage φ) e).mp
+    change QuasiIso ((e.extendFunctor A).map (full.preimage φ))
+    rw [full.map_preimage]
+    dsimp only [φ]
+    infer_instance
+
+end
+
 private theorem exists_etaleSheafResolution {Λ : Type} [CommRing Λ]
     (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ) :
     let res := sheafToPresheaf Y.obj.left.smallEtaleTopology (ModuleCat.{0} Λ) ⋙
@@ -1579,7 +2043,15 @@ private theorem exists_etaleSheafResolution {Λ : Type} [CommRing Λ]
         (res.mapHomologicalComplex (ComplexShape.up ℕ)).obj K) (ι : K ⟶ I),
       (∀ L, Function.Bijective fun f : K ⟶ L ↦
         u ≫ (res.mapHomologicalComplex (ComplexShape.up ℕ)).map f) ∧
-      QuasiIso ι ∧ ∀ n, Injective (I.X n) := by sorry
+      QuasiIso ι ∧ ∀ n, Injective (I.X n) := by
+  intro res
+  let A := ModuleCat.{0} Λ
+  let X := Y.obj.left
+  let e := Scheme.AffineEtale.sheafEquiv X A
+  let adj := (sheafificationAdjunction (Scheme.AffineEtale.topology X) A).comp e.toAdjunction
+  have adj' : _ ⊣ res := adj
+  exact sw340_r41_chart_resolution res adj' (chartComplex (etaleChartRings Y) F)
+
 private theorem exists_zariskiSheafResolution {Λ : Type} [CommRing Λ]
     (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ) :
     let incl : (↑Y.obj.left.affineOpens) ⥤ Y.obj.left.Opens :=
@@ -1592,7 +2064,13 @@ private theorem exists_zariskiSheafResolution {Λ : Type} [CommRing Λ]
         (res.mapHomologicalComplex (ComplexShape.up ℕ)).obj K) (ι : K ⟶ I),
       (∀ L, Function.Bijective fun f : K ⟶ L ↦
         u ≫ (res.mapHomologicalComplex (ComplexShape.up ℕ)).map f) ∧
-      QuasiIso ι ∧ ∀ n, Injective (I.X n) := by sorry
+      QuasiIso ι ∧ ∀ n, Injective (I.X n) := by
+  intro incl res
+  let A := ModuleCat.{0} Λ
+  let J := Opens.grothendieckTopology Y.obj.left
+  let adj := (incl.op.lanAdjunction A).comp (sheafificationAdjunction J A)
+  have adj' : _ ⊣ res := adj
+  exact sw340_r41_chart_resolution res adj' (chartComplex (zariskiChartRings Y) F)
 
 end ChartHelpers
 
@@ -1706,32 +2184,342 @@ theorem adamsComplex_etaleHyperdescent (R : (smoothBAlgebras H).FullSubcategory)
     (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R))) :
     QuasiIso (hypercoverAugmentation ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M) R U) := by sorry
 
+section
+
+open Masullo.ADII.Descent
+
+private def etaleChartFamilies (Y : (smoothBSchemes H).FullSubcategory) :
+    FormalCoproduct.{0} Y.obj.left.AffineEtale ⥤
+      FormalCoproduct.{0} (smoothBAlgebras H).FullSubcategoryᵒᵖ where
+  obj X := ⟨X.I, fun i ↦ (etaleChartRings Y).rightOp.obj (X.obj i)⟩
+  map f := ⟨f.f, fun i ↦ (etaleChartRings Y).rightOp.map (f.φ i)⟩
+  map_id X := FormalCoproduct.hom_ext rfl fun i ↦
+    (Category.comp_id _).trans ((etaleChartRings Y).rightOp.map_id (X.obj i))
+  map_comp f g := FormalCoproduct.hom_ext rfl fun i ↦
+    (Category.comp_id _).trans ((etaleChartRings Y).rightOp.map_comp (f.φ i) (g.φ (f.f i)))
+
+/-- Paper: Complete Proposition III.4.2.2.2, pp. 314–315.
+Every covering sieve of an affine étale chart admits a refining affine
+hypercover test which is also a test on the relative smooth affine site.
+The component maps of the two families agree, and the test computes
+sections of a termwise injective complex of étale sheaves. -/
+private theorem etale_refining_hypercover_test {Λ : Type} [CommRing Λ]
+    (Y : (smoothBSchemes H).FullSubcategory)
+    (I : CochainComplex (Sheaf Y.obj.left.smallEtaleTopology (ModuleCat.{0} Λ)) ℕ)
+    (hI : ∀ n, Injective (I.X n)) (V : Y.obj.left.AffineEtale) (S : Sieve V)
+    (hS : S ∈ Scheme.AffineEtale.topology Y.obj.left V) :
+    let res := sheafToPresheaf Y.obj.left.smallEtaleTopology (ModuleCat.{0} Λ) ⋙
+      (Functor.whiskeringLeft _ _ _).obj (Scheme.AffineEtale.Spec Y.obj.left).op
+    let R := (etaleChartRings Y).obj (op V)
+    ∃ T : SiteTest V, T.Refines S ∧
+      T.Satisfies ((res.mapHomologicalComplex (ComplexShape.up ℕ)).obj I) ∧
+      ∃ (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R)))
+        (e : U.U ≅ T.U ⋙ etaleChartFamilies Y),
+        ∀ (p : SimplexCategory) (i : (T.U.obj (op p)).I),
+          affineHypercoverComponentMap R U p ((e.inv.app (op p)).f i) ≫
+              ((e.inv.app (op p)).φ i).unop =
+            (etaleChartRings Y).map (T.π p i).op := by sorry
+
+private theorem etale_common_hypercover_tests {Λ : Type} [CommRing Λ]
+    (Y : (smoothBSchemes H).FullSubcategory)
+    (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ)
+    (hF : ∀ (R : (smoothBAlgebras H).FullSubcategory)
+      (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R))),
+        QuasiIso (hypercoverAugmentation F R U))
+    (I : CochainComplex (Sheaf Y.obj.left.smallEtaleTopology (ModuleCat.{0} Λ)) ℕ)
+    (hI : ∀ n, Injective (I.X n)) :
+    let res := sheafToPresheaf Y.obj.left.smallEtaleTopology (ModuleCat.{0} Λ) ⋙
+      (Functor.whiskeringLeft _ _ _).obj (Scheme.AffineEtale.Spec Y.obj.left).op
+    ∀ (V : Y.obj.left.AffineEtale) (S : Sieve V),
+      S ∈ Scheme.AffineEtale.topology Y.obj.left V →
+      ∃ T : SiteTest V, T.Refines S ∧
+        T.Satisfies (chartComplex (etaleChartRings Y) F) ∧
+          T.Satisfies ((res.mapHomologicalComplex (ComplexShape.up ℕ)).obj I) := by
+  intro res V S hS
+  obtain ⟨T, hT, hTI, U, e, he⟩ := etale_refining_hypercover_test Y I hI V S hS
+  refine ⟨T, hT, ?_, hTI⟩
+  let R := (etaleChartRings Y).obj (op V)
+  let K := chartComplex (etaleChartRings Y) F
+  let D := U.U.rightOp ⋙ onFamiliesB F
+  let factors (p : SimplexCategory) (i : (U.U.obj (op p)).I) := F.obj ((U.U.obj (op p)).obj i).unop
+  let a : (Functor.const SimplexCategory).obj (evalAt K V) ⟶ D :=
+    { app := fun p ↦ Pi.lift fun i ↦ F.map (affineHypercoverComponentMap R U p i)
+      naturality := fun p q θ ↦ by
+        change (𝟙 (F.obj R)) ≫ (Pi.lift (fun i ↦ F.map (affineHypercoverComponentMap R U q i)) :
+            F.obj R ⟶ ∏ᶜ factors q) =
+          (Pi.lift (fun i ↦ F.map (affineHypercoverComponentMap R U p i)) : F.obj R ⟶ ∏ᶜ factors p) ≫
+            (Pi.lift (fun i ↦ Pi.π (factors p) ((U.U.map θ.op).f i) ≫
+              F.map ((U.U.map θ.op).φ i).unop) : (∏ᶜ factors p) ⟶ ∏ᶜ factors q)
+        refine Pi.hom_ext _ _ fun i ↦ ?_
+        rw [Category.id_comp, Pi.lift_comp_π, Category.assoc, Pi.lift_comp_π,
+          ← Category.assoc, Pi.lift_comp_π, ← F.map_comp, siteC_componentMap_map R U θ i] }
+  let α : D ≅ T.levels K :=
+    NatIso.ofComponents (fun p ↦ (onFamiliesB F).mapIso ((e.app (op p)).symm.op))
+      (fun {p q} θ ↦ by
+        change (onFamiliesB F).map (U.U.map θ.op).op ≫
+            (onFamiliesB F).map (e.inv.app (op q)).op =
+          (onFamiliesB F).map (e.inv.app (op p)).op ≫
+            (onFamiliesB F).map ((T.U ⋙ etaleChartFamilies Y).map θ.op).op
+        rw [← (onFamiliesB F).map_comp, ← (onFamiliesB F).map_comp, ← op_comp, ← op_comp,
+          e.inv.naturality])
+  have haug : a ≫ α.hom = T.augmentation K := by
+    refine T.eq_augmentation K (a ≫ α.hom) ?_
+    intro p i
+    let targets (j : (T.U.obj (op p)).I) := F.obj ((etaleChartRings Y).obj (op ((T.U.obj (op p)).obj j)))
+    change ((Pi.lift (fun j ↦ F.map (affineHypercoverComponentMap R U p j)) :
+      F.obj R ⟶ ∏ᶜ factors p) ≫
+        (Pi.lift (fun j ↦ Pi.π (factors p) ((e.inv.app (op p)).f j) ≫
+          F.map ((e.inv.app (op p)).φ j).unop) : (∏ᶜ factors p) ⟶ ∏ᶜ targets)) ≫
+        Pi.π targets i = F.map ((etaleChartRings Y).map (T.π p i).op)
+    rw [Category.assoc, Pi.lift_comp_π, ← Category.assoc, Pi.lift_comp_π]
+    exact (F.map_comp _ _).symm.trans (congrArg F.map (he p i))
+  have haq : QuasiIso (totalAugmentation a) := by
+    have h : totalAugmentation a = hypercoverAugmentation F R U := by
+      apply HomologicalComplex.hom_ext
+      intro q
+      rw [totalAugmentation_f]
+      rfl
+    exact h ▸ hF R U
+  apply (T.satisfies_iff K).mpr
+  have h := totalAugmentation_naturality a (T.augmentation K) (𝟙 _) α.hom (by
+    exact haug.trans ((congrArg (· ≫ T.augmentation K)
+      ((Functor.const SimplexCategory).map_id _)).trans (Category.id_comp _)).symm)
+  rw [Category.id_comp] at h
+  rw [← h]
+  infer_instance
+
+/-- Paper: Complete Proposition III.4.2.2.2, pp. 314–315.
+A complex satisfying affine étale hyperdescent already computes sections of
+its sheafified injective resolution on each affine étale chart. The comparison
+is the evaluation of the canonical unit of sheafification followed by the
+chosen resolution map. -/
+private theorem etale_chart_resolution_quasiIso {Λ : Type} [CommRing Λ]
+    (Y : (smoothBSchemes H).FullSubcategory)
+    (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ)
+    (hF : ∀ (R : (smoothBAlgebras H).FullSubcategory)
+      (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R))),
+        QuasiIso (hypercoverAugmentation F R U)) :
+    let res := sheafToPresheaf Y.obj.left.smallEtaleTopology (ModuleCat.{0} Λ) ⋙
+      (Functor.whiskeringLeft _ _ _).obj (Scheme.AffineEtale.Spec Y.obj.left).op
+    ∀ (K I : CochainComplex (Sheaf Y.obj.left.smallEtaleTopology (ModuleCat.{0} Λ)) ℕ)
+      (u : chartComplex (etaleChartRings Y) F ⟶
+        (res.mapHomologicalComplex (ComplexShape.up ℕ)).obj K) (ι : K ⟶ I),
+      (∀ L, Function.Bijective fun f : K ⟶ L ↦
+        u ≫ (res.mapHomologicalComplex (ComplexShape.up ℕ)).map f) →
+      QuasiIso ι → (∀ n, Injective (I.X n)) →
+      ∀ V : Y.obj.left.AffineEtale,
+        QuasiIso ((((evaluation _ _).obj (op V)).mapHomologicalComplex (ComplexShape.up ℕ)).map
+          (u ≫ (res.mapHomologicalComplex (ComplexShape.up ℕ)).map ι)) := by
+  intro res K I u ι hu hι hI V
+  let A := ModuleCat.{0} Λ
+  let J := Scheme.AffineEtale.topology Y.obj.left
+  let E := Scheme.AffineEtale.sheafEquiv Y.obj.left A
+  let Sh := presheafToSheaf J A
+  let adj := (sheafificationAdjunction J A).comp E.toAdjunction
+  let adj' : Sh ⋙ E.functor ⊣ res := adj
+  let r := u ≫ (res.mapHomologicalComplex (ComplexShape.up ℕ)).map ι
+  have hc (L : Sheaf Y.obj.left.smallEtaleTopology A) : IsIso (adj'.counit.app L) := by
+    exact LubinTateResolution.comp_equiv_counit_isIso (sheafificationAdjunction J A)
+      (fun X ↦ isIso_sheafificationAdjunction_counit X) E L
+  have : E.functor.Additive := LubinTateResolution.equiv_additive E
+  have : (Sh ⋙ E.functor).Additive := adj'.left_adjoint_additive
+  have : (Sh ⋙ E.functor).PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_additive _
+  have hqi : QuasiIso (((Sh ⋙ E.functor).mapHomologicalComplex (.up ℕ)).map r) :=
+    (LubinTateResolution.universal_comp_quasiIso_iff adj' hc u ι hu).mpr hι
+  have hsh : QuasiIso ((Sh.mapHomologicalComplex (.up ℕ)).map r) :=
+    (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _ E.functor).mp hqi
+  have h := LubinTateResolution.quasiIso_of_common_tests J r hsh
+    (etale_common_hypercover_tests Y F hF I hI)
+  exact (HomologicalComplex.quasiIso_iff_evaluation r).mp h (op V)
+
+private theorem etaleHypercohomology_affine_of_hyperdescent {Λ : Type} [CommRing Λ]
+    (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ)
+    (hF : ∀ (R : (smoothBAlgebras H).FullSubcategory)
+      (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R))),
+        QuasiIso (hypercoverAugmentation F R U))
+    (R : (smoothBAlgebras H).FullSubcategory) :
+    Nonempty (etaleHypercohomology ⟨(specBFunctor H).obj (op R), specBFunctor_smooth H R⟩ F ≅
+      DerivedCategory.Q.obj ((F.obj R).extend ComplexShape.embeddingUpNat)) := by
+  let Y : (smoothBSchemes H).FullSubcategory :=
+    ⟨(specBFunctor H).obj (op R), specBFunctor_smooth H R⟩
+  let Yid : Y.obj.left.Etale := MorphismProperty.Over.mk ⊤ (𝟙 Y.obj.left) inferInstance
+  let V : Y.obj.left.AffineEtale :=
+    MorphismProperty.CostructuredArrow.mk ⊤ (𝟙 (Spec (CommRingCat.of R.obj))) Yid.prop
+  let res := sheafToPresheaf Y.obj.left.smallEtaleTopology (ModuleCat.{0} Λ) ⋙
+    (Functor.whiskeringLeft _ _ _).obj (Scheme.AffineEtale.Spec Y.obj.left).op
+  let ev := ((evaluation Y.obj.left.AffineEtaleᵒᵖ (ModuleCat.{0} Λ)).obj (op V)).mapHomologicalComplex
+    (ComplexShape.up ℕ)
+  rcases (exists_etaleSheafResolution Y F).choose_spec.choose_spec with ⟨u, ι, hu, hι, hI⟩
+  let a := ev.map (u ≫ (res.mapHomologicalComplex (ComplexShape.up ℕ)).map ι)
+  have ha : QuasiIso a := etale_chart_resolution_quasiIso Y F hF _ _ u ι hu hι hI V
+  have hR : (etaleChartRings Y).obj (op V) = R := by
+    let b := (CommRingCat.ofHom (algebraMap (𝓞 H) R.obj)).op
+    have he : Scheme.Spec.preimage (V.hom ≫ Y.obj.hom) = b :=
+      (congrArg Scheme.Spec.preimage (Category.id_comp (Scheme.Spec.map b))).trans
+        (Scheme.Spec.preimage_map b)
+    have h : (Scheme.Spec.preimage (V.hom ≫ Y.obj.hom)).unop.hom =
+        algebraMap (𝓞 H) R.obj :=
+      congrArg (fun k : op (CommRingCat.of R.obj) ⟶ op (CommRingCat.of (𝓞 H)) ↦
+        k.unop.hom) he
+    have hA : (Scheme.Spec.preimage (V.hom ≫ Y.obj.hom)).unop.hom.toAlgebra =
+        (inferInstance : Algebra (𝓞 H) R.obj) :=
+      (congrArg (fun q : (𝓞 H) →+* R.obj ↦ q.toAlgebra) h).trans toAlgebra_algebraMap
+    apply ObjectProperty.FullSubcategory.ext
+    exact congrArg (fun A : Algebra (𝓞 H) R.obj ↦ @CommAlgCat.of (𝓞 H) _ R.obj _ A) hA
+  have he : ev.obj (chartComplex (etaleChartRings Y) F) = F.obj R :=
+    congrArg F.obj hR
+  let e := ComplexShape.embeddingUpNat
+  have hQ : IsIso (DerivedCategory.Q.map ((e.extendFunctor _).map a)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr
+      ((HomologicalComplex.quasiIso_extendMap_iff a e).mpr ha)
+  change Nonempty (DerivedCategory.Q.obj ((e.extendFunctor _).obj
+      (ev.obj ((res.mapHomologicalComplex (.up ℕ)).obj
+        (exists_etaleSheafResolution Y F).choose_spec.choose))) ≅
+    DerivedCategory.Q.obj ((F.obj R).extend e))
+  exact ⟨(asIso (DerivedCategory.Q.map ((e.extendFunctor _).map a))).symm ≪≫
+    DerivedCategory.Q.mapIso ((e.extendFunctor _).mapIso (eqToIso he))⟩
+
+end
+
 /-- Paper: Complete Proposition III.4.2.2.2 (Affine evaluation, `C_0`), p. 314. On a smooth affine
 `B`-scheme `Spec R`, the étale hypercohomology extension recovers `C_0(R)` in `D(B)`. -/
 theorem adamsSpecialFibre_etaleHypercohomology_affine (R : (smoothBAlgebras H).FullSubcategory) :
     Nonempty (etaleHypercohomology ⟨(specBFunctor H).obj (op R), specBFunctor_smooth H R⟩
         ((smoothBAlgebras H).ι ⋙ specialCechFunctor M) ≅
       DerivedCategory.Q.obj
-        (((specialCechFunctor M).obj R.obj).extend ComplexShape.embeddingUpNat)) := by sorry
+        (((specialCechFunctor M).obj R.obj).extend ComplexShape.embeddingUpNat)) := by
+  exact etaleHypercohomology_affine_of_hyperdescent _
+    (adamsSpecialFibre_etaleHyperdescent M) R
 
 /-- Paper: Complete Proposition III.4.2.2.2 (Affine evaluation, `C_Ad`), p. 314. On a smooth affine
 `B`-scheme `Spec R`, the étale hypercohomology extension recovers `C_Ad(R)` in `D(S)`. -/
 theorem adamsComplex_etaleHypercohomology_affine (R : (smoothBAlgebras H).FullSubcategory) :
     Nonempty (etaleHypercohomology ⟨(specBFunctor H).obj (op R), specBFunctor_smooth H R⟩
         ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M) ≅
-      (adamsDerivedFunctor M).obj R.obj) := by sorry
+      (adamsDerivedFunctor M).obj R.obj) := by
+  exact etaleHypercohomology_affine_of_hyperdescent _
+    (adamsComplex_etaleHyperdescent M) R
+
+section
+
+private def affineOpenEtaleComparison (X : Scheme.{0}) :
+    Masullo.ADII.Scholze.Projectivity.GlobalRational.affineCharts X ⋙ Scheme.AffineEtale.Spec X ≅
+      LubinTateResolution.affineOpenInclusion X ⋙ opensToEtale X :=
+  NatIso.ofComponents (fun U ↦
+    { hom := MorphismProperty.Over.homMk U.2.isoSpec.inv U.2.isoSpec_inv_ι trivial
+      inv := MorphismProperty.Over.homMk U.2.isoSpec.hom U.2.isoSpec_hom_fromSpec trivial
+      hom_inv_id := by
+        apply MorphismProperty.Comma.Hom.ext'
+        apply Over.OverMorphism.ext
+        exact U.2.isoSpec.inv_hom_id
+      inv_hom_id := by
+        apply MorphismProperty.Comma.Hom.ext'
+        apply Over.OverMorphism.ext
+        exact U.2.isoSpec.hom_inv_id }) (fun {_ V} _ ↦
+    @Subsingleton.elim _ (subsingleton_hom_opensToEtale _ V.1) _ _)
+
+private theorem zariski_eq_etale_of_hyperdescent {Λ : Type} [CommRing Λ]
+    (Y : (smoothBSchemes H).FullSubcategory)
+    (F : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ)
+    (hF : ∀ (R : (smoothBAlgebras H).FullSubcategory)
+      (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R))),
+        QuasiIso (hypercoverAugmentation F R U)) :
+    Nonempty (zariskiHypercohomology Y F ≅ etaleHypercohomology Y F) := by
+  let X := Y.obj.left
+  let A := ModuleCat.{0} Λ
+  let JE := X.smallEtaleTopology
+  let JZ := Opens.grothendieckTopology X
+  let inc := LubinTateResolution.affineOpenInclusion X
+  let chart := Masullo.ADII.Scholze.Projectivity.GlobalRational.affineCharts X
+  let G := LubinTateResolution.pushforward X Λ
+  have : G.Additive := LubinTateResolution.pushforward_additive X Λ
+  have : G.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_additive _
+  let resE := sheafToPresheaf JE A ⋙
+    (Functor.whiskeringLeft _ _ _).obj (Scheme.AffineEtale.Spec X).op
+  let resZ := sheafToPresheaf JZ A ⋙ (Functor.whiskeringLeft _ _ _).obj inc.op
+  let pre := (Functor.whiskeringLeft _ _ A).obj chart.op
+  let P := chartComplex (etaleChartRings Y) F
+  let PZ := chartComplex (zariskiChartRings Y) F
+  let cN := ComplexShape.up ℕ
+  rcases (exists_etaleSheafResolution Y F).choose_spec.choose_spec with ⟨uE, ιE, huE, hιE, hIE⟩
+  rcases (exists_zariskiSheafResolution Y F).choose_spec.choose_spec with ⟨uZ, ιZ, huZ, hιZ, hIZ⟩
+  let IE := (exists_etaleSheafResolution Y F).choose_spec.choose
+  let IZ := (exists_zariskiSheafResolution Y F).choose_spec.choose
+  let r := uE ≫ (resE.mapHomologicalComplex cN).map ιE
+  have hr : QuasiIso r := (HomologicalComplex.quasiIso_iff_evaluation r).mpr fun V ↦
+    etale_chart_resolution_quasiIso Y F hF _ _ uE ιE huE hιE hIE V.unop
+  let e : resE ⋙ pre ≅ G ⋙ resZ :=
+    NatIso.ofComponents (fun L ↦ Functor.isoWhiskerRight
+      (NatIso.op (affineOpenEtaleComparison X)).symm L.obj)
+      (fun f ↦ NatTrans.ext (funext fun V ↦ by
+        change _ ≫ _ = _ ≫ _
+        exact (f.hom.naturality ((affineOpenEtaleComparison X).inv.app V.unop).op).symm))
+  have hP : (pre.mapHomologicalComplex cN).obj P = PZ := rfl
+  let q : PZ ⟶ (resZ.mapHomologicalComplex cN).obj ((G.mapHomologicalComplex cN).obj IE) :=
+    eqToHom hP.symm ≫ (pre.mapHomologicalComplex cN).map r ≫
+      ((NatIso.mapHomologicalComplex e cN).hom.app IE)
+  have hq : QuasiIso q := by
+    have : QuasiIso ((pre.mapHomologicalComplex cN).map r) :=
+      HomologicalComplex.quasiIso_map_of_preservesHomology r pre
+    dsimp only [q]
+    infer_instance
+  obtain ⟨p, hp⟩ := (huZ ((G.mapHomologicalComplex cN).obj IE)).2 q
+  let := (LubinTateResolution.affineOpenInclusion_fullyFaithful X).full
+  let := (LubinTateResolution.affineOpenInclusion_fullyFaithful X).faithful
+  let := LubinTateResolution.affineOpenInclusion_coverDense X
+  let J := inc.inducedTopology JZ
+  let E := Functor.IsDenseSubsite.sheafEquiv J JZ inc A
+  let Sh := presheafToSheaf J A
+  let adj := (sheafificationAdjunction J A).comp E.toAdjunction
+  let adj' : Sh ⋙ E.functor ⊣ resZ := adj
+  have hc (L : Sheaf JZ A) : IsIso (adj'.counit.app L) := by
+    exact LubinTateResolution.comp_equiv_counit_isIso (sheafificationAdjunction J A)
+      (fun X ↦ isIso_sheafificationAdjunction_counit X) E L
+  have : E.functor.Additive := LubinTateResolution.equiv_additive E
+  have : (Sh ⋙ E.functor).Additive := adj'.left_adjoint_additive
+  have : (Sh ⋙ E.functor).PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_additive _
+  have hpq : QuasiIso p := by
+    apply (LubinTateResolution.universal_comp_quasiIso_iff adj' hc uZ p huZ).mp
+    have hp' : uZ ≫ (resZ.mapHomologicalComplex cN).map p = q := hp
+    exact hp' ▸ HomologicalComplex.quasiIso_map_of_preservesHomology q _
+  let ext := ComplexShape.embeddingUpNat
+  have h₁ : IsIso (DerivedCategory.Q.map ((ext.extendFunctor _).map ιZ)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr
+      ((HomologicalComplex.quasiIso_extendMap_iff ιZ ext).mpr hιZ)
+  have h₂ : IsIso (DerivedCategory.Q.map ((ext.extendFunctor _).map p)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr
+      ((HomologicalComplex.quasiIso_extendMap_iff p ext).mpr hpq)
+  have := LubinTateResolution.pushforward_preservesInjectives X Λ
+  have : ∀ n, Injective (((G.mapHomologicalComplex cN).obj IE).X n) :=
+    fun n ↦ G.injective_obj_of_injective (hIE n)
+  let ΓZ := sheafToPresheaf JZ A ⋙ (evaluation _ _).obj (op (⊤ : X.Opens))
+  let ΓE := sheafToPresheaf JE A ⋙
+    (evaluation _ _).obj (op (MorphismProperty.Over.mk ⊤ (𝟙 X) (by infer_instance) : X.Etale))
+  obtain ⟨v⟩ := Masullo.ADII.Descent.eval_injective_iso ΓZ
+    ((asIso (DerivedCategory.Q.map ((ext.extendFunctor _).map ιZ))).symm ≪≫
+      asIso (DerivedCategory.Q.map ((ext.extendFunctor _).map p)))
+  let topIso := (isTerminal_opensToEtale_top X).uniqueUpToIso
+    (Stacks.EtaleCohomology.etaleMkIdIsTerminal X)
+  let γ : G ⋙ ΓZ ≅ ΓE :=
+    Functor.isoWhiskerLeft (sheafToPresheaf JE A) ((evaluation _ A).mapIso topIso.symm.op)
+  exact ⟨v ≪≫ DerivedCategory.Q.mapIso ((ext.extendFunctor _).mapIso
+    ((NatIso.mapHomologicalComplex γ cN).app IE))⟩
+
+end
 
 /-- Paper: Complete Proposition III.4.2.2.2 (Zariski computation, `C_0`), p. 314. On every smooth
 `B`-scheme `Y`, the étale extension of `C_0` is computed by Zariski hypercohomology. -/
 theorem adamsSpecialFibre_zariski_eq_etale (Y : (smoothBSchemes H).FullSubcategory) :
     Nonempty (zariskiHypercohomology Y ((smoothBAlgebras H).ι ⋙ specialCechFunctor M) ≅
-      etaleHypercohomology Y ((smoothBAlgebras H).ι ⋙ specialCechFunctor M)) := by sorry
+      etaleHypercohomology Y ((smoothBAlgebras H).ι ⋙ specialCechFunctor M)) := by
+  exact zariski_eq_etale_of_hyperdescent Y _ (adamsSpecialFibre_etaleHyperdescent M)
 
 /-- Paper: Complete Proposition III.4.2.2.2 (Zariski computation, `C_Ad`), p. 314. On every smooth
 `B`-scheme `Y`, the étale extension of `C_Ad` is computed by Zariski hypercohomology. -/
 theorem adamsComplex_zariski_eq_etale (Y : (smoothBSchemes H).FullSubcategory) :
     Nonempty (zariskiHypercohomology Y ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M) ≅
-      etaleHypercohomology Y ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M)) := by sorry
+      etaleHypercohomology Y ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M)) := by
+  exact zariski_eq_etale_of_hyperdescent Y _ (adamsComplex_etaleHyperdescent M)
 
 end HypercohomologyDefs
 

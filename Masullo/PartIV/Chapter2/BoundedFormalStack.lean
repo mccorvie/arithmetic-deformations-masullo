@@ -675,6 +675,1664 @@ structure JetPresentation (π : O) (P Ψ : V[X]) (t : PowerSeries V)
     boundedChart (P.map i) (Ψ.map i) (PowerSeries.map i t)
       (Algebra.TensorProduct.map σ.toAlgHom (AlgHom.id O R)).toRingHom N n r
 
+end Quotient
+
+section Window
+
+variable {B : Type*} [CommRing B]
+
+private theorem window_cokernel_projective (a : B) (ha : IsNilpotent a) {T : B[X]}
+    (hT : T.IsDistinguishedAt (Ideal.span {a})) {r : ℕ}
+    (A E : Matrix (Fin r) (Fin r) (PowerSeries B))
+    (hAE : A * E = (T : PowerSeries B) • 1)
+    (hEA : E * A = (T : PowerSeries B) • 1) :
+    let q := Ideal.Quotient.mk (Ideal.span {(T : PowerSeries B)})
+    Module.Projective B ((Fin r → PowerSeries B ⧸ Ideal.span {(T : PowerSeries B)}) ⧸
+      (LinearMap.range (A.map q).mulVecLin).restrictScalars B) := by
+  intro q
+  let S := PowerSeries B ⧸ Ideal.span {(T : PowerSeries B)}
+  have := nilpotent_ideal_adic_complete a ha
+  let W : AdjoinRoot T ≃ₐ[B] S := hT.algEquivQuotient
+  let b := (AdjoinRoot.powerBasisAux' hT.monic).map W.toLinearEquiv
+  have : Module.Free B S := Module.Free.of_basis b
+  have : Module.Finite B S := Module.Finite.of_basis b
+  let d := ((A.map q).mulVecLin).restrictScalars B
+  let e := ((E.map q).mulVecLin).restrictScalars B
+  have hker : LinearMap.ker (A.map q).mulVecLin = LinearMap.range (E.map q).mulVecLin :=
+    (adic_periodic_exact _ (distinguished_series_regular hT) A E hAE hEA).1
+  apply finite_free_cokernel_projective_of_reductions d e
+  · intro x
+    have hh : e x ∈ LinearMap.ker (A.map q).mulVecLin :=
+      hker.symm ▸ LinearMap.mem_range_self (E.map q).mulVecLin x
+    exact LinearMap.mem_ker.mp hh
+  · intro I x hx
+    let f := Ideal.Quotient.mk I
+    let T' := T.map f
+    have hc : IsAdicComplete ((Ideal.span {a}).map f) (B ⧸ I) := by
+      rw [Ideal.map_span, Set.image_singleton]
+      exact nilpotent_ideal_adic_complete (f a) (ha.map f)
+    obtain ⟨j, hjs, hj, hjq⟩ := distinguished_window_reduction hT I
+    let q' := Ideal.Quotient.mk (Ideal.span {(T' : PowerSeries (B ⧸ I))})
+    let A' := A.map (PowerSeries.map f)
+    let E' := E.map (PowerSeries.map f)
+    have hm (M : Matrix (Fin r) (Fin r) (PowerSeries B)) :
+        (M.map q).map j = (M.map (PowerSeries.map f)).map q' := by
+      ext i k
+      exact hjq (M i k)
+    have hprod (M L : Matrix (Fin r) (Fin r) (PowerSeries B))
+        (hML : M * L = (T : PowerSeries B) • 1) :
+        M.map (PowerSeries.map f) * L.map (PowerSeries.map f) = (T' : PowerSeries (B ⧸ I)) • 1 := by
+      let g := PowerSeries.map f
+      rw [← Matrix.map_mul, hML, Matrix.map_smulₛₗ g g _ (fun _ => map_mul g _ _),
+        Matrix.map_one _ (map_zero g) (map_one g)]
+      exact congrArg (fun z : PowerSeries (B ⧸ I) => z • (1 : Matrix (Fin r) (Fin r) _))
+        Polynomial.polynomial_map_coe.symm
+    have hker' : LinearMap.ker (A'.map q').mulVecLin = LinearMap.range (E'.map q').mulVecLin :=
+      (adic_periodic_exact _ (distinguished_series_regular (distinguished_polynomial_map f hT)) A' E'
+        (hprod A E hAE) (hprod E A hEA)).1
+    have hzero : (A'.map q').mulVec (j ∘ x) = 0 := by
+      ext k
+      rw [← hm A, ← RingHom.map_mulVec]
+      exact (hj _).2 ((Ideal.mem_smul_top_pi_iff I).mp hx k)
+    have hopen : j ∘ x ∈ LinearMap.range (E'.map q').mulVecLin := by
+      rw [← hker', LinearMap.mem_ker, Matrix.mulVecLin_apply]
+      exact hzero
+    obtain ⟨z, hz⟩ := hopen
+    choose y hy using fun k => hjs (z k)
+    have hyz : j ∘ y = z := funext hy
+    refine ⟨y, (Ideal.mem_smul_top_pi_iff I).mpr (fun k => (hj _).mp ?_)⟩
+    rw [Pi.sub_apply, map_sub, sub_eq_zero]
+    change j (x k) = j ((E.map q).mulVec y k)
+    rw [RingHom.map_mulVec, hm E, hyz]
+    exact (congrFun hz k).symm
+
+private theorem polynomial_lattice_quotient (a : B) (ha : IsNilpotent a) {T : B[X]}
+    (hT : T.IsDistinguishedAt (Ideal.span {a})) {r : ℕ}
+    (A E : Matrix (Fin r) (Fin r) (PowerSeries B))
+    (hAE : A * E = (T : PowerSeries B) • 1)
+    (hEA : E * A = (T : PowerSeries B) • 1) :
+    let i := Polynomial.coeToPowerSeries.ringHom (R := B)
+    let j : (Fin r → B[X]) →ₛₗ[i] (Fin r → PowerSeries B) :=
+      { toFun := fun v => i ∘ v
+        map_add' := fun v w => funext fun k => map_add i (v k) (w k)
+        map_smul' := fun c v => funext fun k => map_mul i c (v k) }
+    let U := (LinearMap.range A.mulVecLin).comap j
+    (∀ v, v ∈ U ↔ ∃ w, i ∘ v = A.mulVec w) ∧
+    (∀ x : Fin r → B[X], T • x ∈ U) ∧
+    Module.Finite B ((Fin r → B[X]) ⧸ U.restrictScalars B) ∧
+    Module.Projective B ((Fin r → B[X]) ⧸ U.restrictScalars B) := by
+  intro i j U
+  let S := PowerSeries B ⧸ Ideal.span {(T : PowerSeries B)}
+  let q : PowerSeries B →+* S := Ideal.Quotient.mk _
+  let F := Fin r → B[X]
+  let G := Fin r → S
+  let W := (LinearMap.range (A.map q).mulVecLin).restrictScalars B
+  let b := (Ideal.Quotient.mkₐ B (Ideal.span {(T : PowerSeries B)})).comp
+    (Polynomial.coeToPowerSeries.algHom B)
+  let l : F →ₗ[B] G := LinearMap.pi fun k => b.toLinearMap ∘ₗ LinearMap.proj k
+  let p := W.mkQ ∘ₗ l
+  have := nilpotent_ideal_adic_complete a ha
+  have hb : Function.Surjective b := hT.algEquivQuotient.surjective.comp
+    (Ideal.Quotient.mk_surjective (I := Ideal.span {T}))
+  have hp : Function.Surjective p := (Submodule.mkQ_surjective W).comp fun x => by
+    choose y hy using fun k => hb (x k)
+    exact ⟨y, funext hy⟩
+  have hU (v : F) : v ∈ U ↔ ∃ w, i ∘ v = A.mulVec w := by
+    constructor
+    · rintro ⟨w, hw⟩
+      exact ⟨w, hw.symm⟩
+    · rintro ⟨w, hw⟩
+      exact ⟨w, hw.symm⟩
+  have heq : LinearMap.ker p = U.restrictScalars B := by
+    apply Submodule.ext
+    intro v
+    rw [LinearMap.mem_ker]
+    change (Submodule.Quotient.mk (p := W) (l v) = 0) ↔ _
+    rw [Submodule.Quotient.mk_eq_zero]
+    change l v ∈ (A.map q).mulVecLin.range ↔ v ∈ U
+    rw [hU]
+    change (∃ w, (A.map q).mulVec w = l v) ↔ _
+    constructor
+    · rintro ⟨w, hw⟩
+      choose y hy using fun k => Ideal.Quotient.mk_surjective (I := Ideal.span {(T : PowerSeries B)}) (w k)
+      have hz (k : Fin r) : (T : PowerSeries B) ∣ i (v k) - A.mulVec y k := by
+        rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
+        change q (i (v k) - A.mulVec y k) = 0
+        rw [map_sub, sub_eq_zero, RingHom.map_mulVec q]
+        have hyw : (q : PowerSeries B → S) ∘ y = w := funext hy
+        rw [hyw]
+        exact (congrFun hw k).symm
+      choose z hz' using hz
+      refine ⟨y + E.mulVec z, ?_⟩
+      rw [Matrix.mulVec_add, Matrix.mulVec_mulVec, hAE, Matrix.smul_mulVec, Matrix.one_mulVec]
+      funext k
+      change i (v k) = A.mulVec y k + (T : PowerSeries B) * z k
+      simpa only [add_comm] using (sub_eq_iff_eq_add.mp (hz' k))
+    · rintro ⟨y, hy⟩
+      refine ⟨q ∘ y, ?_⟩
+      ext k
+      rw [← RingHom.map_mulVec q]
+      exact congrArg q (congrFun hy.symm k)
+  let e : (F ⧸ U.restrictScalars B) ≃ₗ[B] (G ⧸ W) :=
+    (Submodule.quotEquivOfEq _ _ heq.symm).trans (LinearMap.quotKerEquivOfSurjective p hp)
+  have : Module.Finite B S := Module.Finite.of_basis
+    ((AdjoinRoot.powerBasisAux' hT.monic).map hT.algEquivQuotient.toLinearEquiv)
+  have : Module.Projective B (G ⧸ W) := window_cokernel_projective a ha hT A E hAE hEA
+  refine ⟨hU, ?_, Module.Finite.of_surjective e.symm.toLinearMap e.symm.surjective,
+    Module.Projective.of_equiv' e.symm⟩
+  intro x
+  refine (hU _).2 ⟨E.mulVec (i ∘ x), ?_⟩
+  rw [Matrix.mulVec_mulVec, hAE, Matrix.smul_mulVec, Matrix.one_mulVec]
+  exact funext (fun k => map_mul i T (x k))
+
+open scoped Matrix in
+private theorem bound_integral_factorization {t : PowerSeries B} {P : B[X]}
+    (ht : Associated t (P : PowerSeries B)) (hreg : IsRegular t) (N r : ℕ)
+    (C : GL (Fin r) (Localization.Away t)) (hC : adicBound t N C) :
+    let i := algebraMap (PowerSeries B) (Localization.Away t)
+    ∃ A E : Matrix (Fin r) (Fin r) (PowerSeries B),
+      A.map i = i (P : PowerSeries B)^N • C⁻¹.val ∧
+      E.map i = i (P : PowerSeries B)^N • C.val ∧
+      A * E = (P : PowerSeries B)^(2*N) • 1 ∧
+      E * A = (P : PowerSeries B)^(2*N) • 1 := by
+  intro i
+  obtain ⟨u, hu⟩ := ht
+  obtain ⟨E₀, A₀, he, ha⟩ := hC
+  let s := (u : PowerSeries B)^N
+  let A := s • A₀
+  let E := s • E₀
+  have hs : i s * i t ^ N = i (P : PowerSeries B)^N := by
+    dsimp only [s]
+    rw [map_pow, ← mul_pow, ← map_mul, mul_comm (u : PowerSeries B) t, hu]
+  have hA : A.map i = i (P : PowerSeries B)^N • (C⁻¹).val := by
+    dsimp only [A]
+    rw [Matrix.map_smulₛₗ i i _ (fun _ => map_mul i _ _), ha, smul_smul, hs]
+  have hE : E.map i = i (P : PowerSeries B)^N • C.val := by
+    dsimp only [E]
+    rw [Matrix.map_smulₛₗ i i _ (fun _ => map_mul i _ _), he, smul_smul, hs]
+  have hi : Function.Injective i := IsLocalization.injectiveₛ (M := Submonoid.powers t)
+    (Localization.Away t) (fun z hz => by
+      obtain ⟨k, rfl⟩ := (Submonoid.mem_powers_iff z t).mp hz
+      exact hreg.pow k)
+  refine ⟨A, E, hA, hE, ?_, ?_⟩
+  · have hmap : (A*E).map i = ((P : PowerSeries B)^(2*N) • (1 : Matrix (Fin r) (Fin r) _)).map i := by
+      rw [Matrix.map_mul, hA, hE, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+        Units.inv_mul, ← pow_add, ← two_mul,
+        Matrix.map_smulₛₗ i i _ (fun _ => map_mul i _ _), Matrix.map_one _ (map_zero i) (map_one i), map_pow]
+    exact Matrix.ext fun j k => hi (congrArg (fun M : Matrix (Fin r) (Fin r) _ => M j k) hmap)
+  · have hmap : (E*A).map i = ((P : PowerSeries B)^(2*N) • (1 : Matrix (Fin r) (Fin r) _)).map i := by
+      rw [Matrix.map_mul, hE, hA, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+        Units.mul_inv, ← pow_add, ← two_mul,
+        Matrix.map_smulₛₗ i i _ (fun _ => map_mul i _ _), Matrix.map_one _ (map_zero i) (map_one i), map_pow]
+    exact Matrix.ext fun j k => hi (congrArg (fun M : Matrix (Fin r) (Fin r) _ => M j k) hmap)
+
+end Window
+
+section Frame
+open scoped Matrix
+variable {B : Type*} [CommRing B] {r : ℕ}
+local notation "MatP" => Matrix (Fin r) (Fin r) B[X]
+local notation "MatS" => Matrix (Fin r) (Fin r) (PowerSeries B)
+local notation "i₀" => Polynomial.coeToPowerSeries.ringHom (R := B)
+local notation "sX" => (PowerSeries.X : PowerSeries B)
+local notation "pX" => (Polynomial.X : B[X])
+
+private theorem polynomial_frame_from_factorization {T : B[X]} (a : B) (ha : IsNilpotent a)
+    (hT : T.IsDistinguishedAt (Ideal.span {a})) (A E : MatS)
+    (hAE : A * E = (T : PowerSeries B) • 1)
+    (hEA : E * A = (T : PowerSeries B) • 1)
+    (U : Submodule B[X] (Fin r → B[X]))
+    (hU : ∀ v, v ∈ U ↔ ∃ w, i₀ ∘ v = A.mulVec w) (n : ℕ) :
+    ∃ β : Set MatP, frameModulo n U β ∧
+      ∀ M, M ∈ β ↔ ∃ Z : MatS, M.map i₀ = A * (1 + sX^n • Z) := by
+  have := nilpotent_ideal_adic_complete a ha
+  have hreg := distinguished_series_regular hT
+  have hX : (Polynomial.X : B[X]).IsDistinguishedAt (Ideal.span {a}) := by
+    refine ⟨⟨?_⟩, Polynomial.monic_X⟩
+    intro j hj
+    have hj0 : j = 0 := by have := hj.trans_le Polynomial.natDegree_X_le; omega
+    rw [hj0, Polynomial.coeff_X_zero]
+    exact Ideal.zero_mem _
+  have hpow (k : ℕ) : (pX^k).IsDistinguishedAt (Ideal.span {a}) := by
+    induction k with
+    | zero =>
+      rw [pow_zero]
+      exact ⟨⟨fun {_} hi => by rw [Polynomial.natDegree_one] at hi; omega⟩, Polynomial.monic_one⟩
+    | succ k ih => rw [pow_succ]; exact ih.mul hX
+  let H := ((hpow n).mul hT).isWeierstrassDivisorAt'
+  let M : MatP := Matrix.of fun j k => H.mod (A j k)
+  let R : MatS := Matrix.of fun j k => H.div (A j k)
+  have hm : A = sX^n • ((T : PowerSeries B) • R) + M.map i₀ := by
+    apply Matrix.ext
+    intro j k
+    have hd := (H.isWeierstrassDivisionAt_div_mod (A j k)).eq_mul_add
+    change A j k = sX^n * ((T : PowerSeries B) * H.div (A j k)) +
+      (H.mod (A j k) : PowerSeries B)
+    simpa only [Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_X, Matrix.add_apply,
+      Matrix.smul_apply, smul_eq_mul, Matrix.map_apply, Matrix.of_apply, mul_assoc, M, R] using hd
+  let Z₀ := -(E * R)
+  have hM : M.map i₀ = A + sX^n • (A * Z₀) := by
+    dsimp only [Z₀]
+    rw [Matrix.mul_neg, ← Matrix.mul_assoc, hAE, Matrix.smul_mul, Matrix.one_mul,
+      smul_neg, hm]
+    abel
+  have hinj : Function.Injective A.mulVec := by
+    intro v w hvw
+    have he := congrArg E.mulVec hvw
+    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hEA, Matrix.smul_mulVec,
+      Matrix.one_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at he
+    exact funext fun k => hreg.1 (congrFun he k)
+  have hMx (x : Fin r → B[X]) :
+      i₀ ∘ M.mulVec x = A.mulVec (i₀ ∘ x + sX^n • Z₀.mulVec (i₀ ∘ x)) := by
+    rw [polynomial_map_mulVec, hM, Matrix.add_mulVec, Matrix.smul_mulVec,
+      ← Matrix.mulVec_mulVec, Matrix.mulVec_add, Matrix.mulVec_smul]
+  let β : Set MatP := {M' | ∀ x, ∃ z ∈ U, (M' - M).mulVec x = pX^n • z}
+  refine ⟨β, ⟨M, fun x => (hU _).mpr ⟨_, hMx x⟩, ?_, ?_, rfl⟩, ?_⟩
+  · intro y hy
+    obtain ⟨w, hw⟩ := (hU y).mp hy
+    let x : Fin r → B[X] := fun j => PowerSeries.trunc n (w j)
+    have hd (j : Fin r) : sX^n ∣ w j - i₀ (x j) := by
+      rw [PowerSeries.X_pow_dvd_iff]
+      intro k hk
+      change PowerSeries.coeff k (w j - (x j : PowerSeries B)) = 0
+      rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_trunc, ite_eq_left hk, sub_self]
+    choose v hv using hd
+    have hv' : w - i₀ ∘ x = sX^n • v := funext hv
+    have he : i₀ ∘ (y - M.mulVec x) = sX^n • A.mulVec (v - Z₀.mulVec (i₀ ∘ x)) := by
+      have hsub : i₀ ∘ (y - M.mulVec x) = (i₀ ∘ y) - i₀ ∘ M.mulVec x :=
+        funext fun j => map_sub i₀ _ _
+      rw [hsub, hw, hMx, ← Matrix.mulVec_sub, ← sub_sub, hv', ← smul_sub, Matrix.mulVec_smul]
+    obtain ⟨z, hz, hz'⟩ := (polynomial_frame_divisibility hU n _).mpr ⟨_, he⟩
+    exact ⟨x, z, hz, sub_eq_iff_eq_add'.mp hz'⟩
+  · rintro x ⟨z, hz, h⟩ j
+    obtain ⟨w, hw⟩ := (hU z).mp hz
+    have h' := congrArg (fun v => i₀ ∘ v) h
+    rw [hMx, polynomial_coe_smul, hw] at h'
+    have h'' := hinj (h'.trans (Matrix.mulVec_smul A (sX^n) w).symm)
+    have hs : sX^n ∣ (x j : PowerSeries B) := ⟨w j - Z₀.mulVec (i₀ ∘ x) j, by
+      have he := congrFun h'' j
+      change i₀ (x j) + sX^n * Z₀.mulVec (i₀ ∘ x) j = sX^n * w j at he
+      rw [mul_sub, ← he, add_sub_cancel_right]
+      rfl⟩
+    rw [Polynomial.X_pow_dvd_iff]
+    exact fun k hk => (Polynomial.coeff_coe _ _).symm.trans (PowerSeries.X_pow_dvd_iff.mp hs k hk)
+  · intro M'
+    change (∀ x, ∃ z ∈ U, (M' - M).mulVec x = pX^n • z) ↔ _
+    rw [polynomial_frame_matrix_error hU n, Matrix.map_sub _ (map_sub i₀), hM]
+    constructor
+    · rintro ⟨Z, hZ⟩
+      refine ⟨Z + Z₀, ?_⟩
+      rw [sub_eq_iff_eq_add] at hZ
+      rw [hZ, mul_add, mul_one, Matrix.mul_smul, Matrix.mul_add, smul_add]
+      abel
+    · rintro ⟨Z, hZ⟩
+      refine ⟨Z - Z₀, ?_⟩
+      rw [hZ, mul_add, mul_one, Matrix.mul_smul, Matrix.mul_sub, smul_sub, add_sub_add_left_eq_sub]
+
+end Frame
+
+section ObjectExistence
+open scoped Matrix
+variable {B : Type*} [CommRing B]
+
+private theorem comparison_frame_unique {P : B[X]} {N n r : ℕ} {t : PowerSeries B}
+    (ht : IsRegular t)
+    (C : GL (Fin r) (Localization.Away t)) (x y : BoundedFrame P N n r)
+    (hx : presentsComparison C x) (hy : presentsComparison C y) : x = y := by
+  let i := algebraMap (PowerSeries B) (Localization.Away t)
+  have hi : Function.Injective i := IsLocalization.injectiveₛ (M := Submonoid.powers t)
+    (Localization.Away t) (fun s hs => by
+      obtain ⟨k, rfl⟩ := (Submonoid.mem_powers_iff s t).mp hs
+      exact ht.pow k)
+  obtain ⟨A, hA, hx⟩ := hx
+  obtain ⟨D, hD, hy⟩ := hy
+  have hAD : A = D := by
+    apply Matrix.ext
+    intro a b
+    exact hi (congrArg (fun M : Matrix (Fin r) (Fin r) (Localization.Away t) => M a b)
+      (hA.trans hD.symm))
+  subst D
+  have hU : x.U = y.U := Submodule.ext fun u => (hx.1 u).trans (hy.1 u).symm
+  have hβ : x.β = y.β := Set.ext fun M => (hx.2 M).trans (hy.2 M).symm
+  cases x
+  cases y
+  cases hU
+  cases hβ
+  rfl
+
+private theorem comparison_frame_existsUnique (a : B) (ha : IsNilpotent a) {P : B[X]}
+    (hP : P.IsDistinguishedAt (Ideal.span {a})) {t : PowerSeries B}
+    (ht : Associated t (P : PowerSeries B)) (N n r : ℕ)
+    (C : GL (Fin r) (Localization.Away t)) (hC : adicBound t N C) :
+    ∃! x : BoundedFrame P N n r, presentsComparison C x := by
+  have := nilpotent_ideal_adic_complete a ha
+  have hreg := distinguished_series_regular hP
+  have htreg : IsRegular t := by
+    obtain ⟨u, hu⟩ := ht.symm
+    rw [← hu]
+    exact hreg.mul u.isRegular
+  obtain ⟨A, E, hA, _, hAE, hEA⟩ := bound_integral_factorization ht htreg N r C hC
+  have hpows (m : ℕ) : (P^m).IsDistinguishedAt (Ideal.span {a}) := by
+    induction m with
+    | zero =>
+      rw [pow_zero]
+      exact ⟨⟨fun {_} hi => by rw [Polynomial.natDegree_one] at hi; omega⟩, Polynomial.monic_one⟩
+    | succ m ih =>
+      rw [pow_succ]
+      exact ih.mul hP
+  rw [← Polynomial.coe_pow] at hAE hEA
+  obtain ⟨hm, hl, hf, hp⟩ := polynomial_lattice_quotient a ha (hpows (2*N)) A E hAE hEA
+  obtain ⟨β, hb, hβ⟩ := polynomial_frame_from_factorization a ha (hpows (2*N)) A E hAE hEA _ hm n
+  let x : BoundedFrame P N n r := ⟨_, hl, hf, hp, β, hb⟩
+  have hx : presentsComparison C x := ⟨A, hA, hm, hβ⟩
+  exact ⟨x, hx, fun y hy => comparison_frame_unique htreg C y x hy hx⟩
+
+end ObjectExistence
+
+section ReverseFrame
+open scoped Matrix
+variable {B : Type*} [CommRing B] {r : ℕ}
+local notation "MatP" => Matrix (Fin r) (Fin r) B[X]
+local notation "MatS" => Matrix (Fin r) (Fin r) (PowerSeries B)
+local notation "i₀" => Polynomial.coeToPowerSeries.ringHom (R := B)
+local notation "sX" => (PowerSeries.X : PowerSeries B)
+local notation "pX" => (Polynomial.X : B[X])
+
+private theorem frame_integral_factorization {P : B[X]} {N n : ℕ} (hn : 0 < n)
+    (hpow : ∃ k : ℕ, P^(2*N) ∣ pX^k) (x : BoundedFrame P N n r) :
+    ∃ A E : MatS, A * E = (P : PowerSeries B)^(2*N) • 1 ∧ presentsFrame A x := by
+  obtain ⟨k, q, hq⟩ := hpow
+  obtain ⟨M, hM, hspan, _, hβ⟩ := x.basis
+  let T := P^(2*N)
+  let A := M.map i₀
+  have hkn : n+k ≤ n*(k+1) := by
+    have h := Nat.mul_le_mul_right k hn
+    rw [Nat.one_mul] at h
+    rw [Nat.mul_succ]
+    omega
+  obtain ⟨p, hp⟩ : pX^n * T ∣ pX^(n*(k+1)) := by
+    apply dvd_trans _ (pow_dvd_pow _ hkn)
+    rw [pow_add]
+    exact mul_dvd_mul_left _ ⟨q, hq⟩
+  have hcols (j : Fin r) :
+      ∃ v z : Fin r → B[X], M.mulVec v = T • (Pi.single j 1 - pX^n • z) := by
+    obtain ⟨v, z, _, hz⟩ := iterate_frame_spanning x.U M n hspan (k+1)
+      (T • Pi.single j 1) (x.lower _)
+    refine ⟨v, p • z, ?_⟩
+    have he : pX^(n*(k+1)) • z = T • (pX^n • (p • z)) := by
+      rw [hp, ← mul_smul, ← mul_smul]
+      congr 1
+      ring
+    rw [he] at hz
+    rw [smul_sub, hz, add_sub_cancel_right]
+  choose v z hz using hcols
+  let F : MatP := Matrix.of fun i j => v j i
+  let Z : MatP := Matrix.of fun i j => z j i
+  have hF : M * F = T • (1 - pX^n • Z) := by
+    apply Matrix.ext
+    intro i j
+    have he := congrFun (hz j) i
+    change (M * F) i j = _
+    rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.sub_apply, Matrix.smul_apply]
+    simpa only [Matrix.mulVec, dotProduct, F, Z, Matrix.of_apply, Pi.smul_apply,
+      Pi.sub_apply, smul_eq_mul, Pi.single_apply, Matrix.one_apply, eq_comm] using he
+  have hF' : A * F.map i₀ = (T : PowerSeries B) • (1 - sX^n • Z.map i₀) := by
+    rw [← Matrix.map_mul, hF, Matrix.map_smulₛₗ i₀ i₀ _ (fun _ => map_mul _ _ _),
+      Matrix.map_sub _ (map_sub _), Matrix.map_one _ (map_zero _) (map_one _),
+      Matrix.map_smulₛₗ i₀ i₀ _ (fun _ => map_mul _ _ _)]
+    rw [show i₀ (pX^n) = sX^n by rw [map_pow, show i₀ pX = sX from Polynomial.coe_X]]
+    rfl
+  let W := (one_sub_X_pow_matrix_unit n hn (Z.map i₀)).unit
+  have hW : W.val = 1 - sX^n • Z.map i₀ := IsUnit.unit_spec _
+  let E := F.map i₀ * W⁻¹.val
+  have hAE : A * E = (T : PowerSeries B) • 1 := by
+    dsimp only [E]
+    rw [← Matrix.mul_assoc, hF', ← hW, Matrix.smul_mul, Units.mul_inv]
+  have hU (y : Fin r → B[X]) : y ∈ x.U ↔ ∃ w, i₀ ∘ y = A.mulVec w := by
+    constructor
+    · intro hy
+      obtain ⟨v, z, _, hz⟩ := iterate_frame_spanning x.U M n hspan (k+1) y hy
+      rw [hp] at hz
+      have hy' : y = M.mulVec v + T • ((pX^n * p) • z) := by
+        rw [hz, ← mul_smul]
+        congr 2
+        ring
+      refine ⟨i₀ ∘ v + E.mulVec (i₀ ∘ ((pX^n * p) • z)), ?_⟩
+      rw [hy', Matrix.mulVec_add, Matrix.mulVec_mulVec, hAE, Matrix.smul_mulVec,
+        Matrix.one_mulVec, ← polynomial_map_mulVec]
+      funext j
+      exact (map_add i₀ _ _).trans (congrArg (i₀ (M.mulVec v j) + ·) (map_mul i₀ _ _))
+    · rintro ⟨w, hw⟩
+      let v : Fin r → B[X] := fun j => PowerSeries.trunc k (w j)
+      have hd (j : Fin r) : sX^k ∣ w j - i₀ (v j) := by
+        rw [PowerSeries.X_pow_dvd_iff]
+        intro m hm
+        change PowerSeries.coeff m (w j - (v j : PowerSeries B)) = 0
+        rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_trunc, ite_eq_left hm, sub_self]
+      choose z hz using hd
+      have hzz : w - i₀ ∘ v = sX^k • z := funext hz
+      have he : i₀ ∘ (y - M.mulVec v) = sX^k • A.mulVec z := by
+        have hsub : i₀ ∘ (y - M.mulVec v) = (i₀ ∘ y) - i₀ ∘ M.mulVec v :=
+          funext fun j => map_sub i₀ _ _
+        rw [hsub, hw, polynomial_map_mulVec, ← Matrix.mulVec_sub, hzz, Matrix.mulVec_smul]
+      have hdiv (j : Fin r) : pX^k ∣ (y - M.mulVec v) j := by
+        have hd' : sX^k ∣ ((y - M.mulVec v) j : PowerSeries B) :=
+          ⟨A.mulVec z j, congrFun he j⟩
+        rw [Polynomial.X_pow_dvd_iff]
+        exact fun m hm => (Polynomial.coeff_coe _ _).symm.trans (PowerSeries.X_pow_dvd_iff.mp hd' m hm)
+      choose u hu using hdiv
+      have hu' : y - M.mulVec v = pX^k • u := funext hu
+      have hmem : y - M.mulVec v ∈ x.U := by
+        rw [hu', hq, mul_smul]
+        exact x.lower _
+      have hadd := x.U.add_mem hmem (hM v)
+      rwa [sub_add_cancel] at hadd
+  refine ⟨A, E, ?_, hU, ?_⟩
+  · rw [← Polynomial.coe_pow]
+    exact hAE
+  · intro M'
+    rw [hβ]
+    change (∀ v, ∃ z ∈ x.U, (M' - M).mulVec v = pX^n • z) ↔ _
+    rw [polynomial_frame_matrix_error hU n, Matrix.map_sub _ (map_sub _)]
+    constructor
+    · rintro ⟨Z', hZ'⟩
+      refine ⟨Z', ?_⟩
+      rw [mul_add, mul_one, Matrix.mul_smul]
+      exact sub_eq_iff_eq_add'.mp hZ'
+    · rintro ⟨Z', hZ'⟩
+      exact ⟨Z', by rw [hZ', mul_add, mul_one, Matrix.mul_smul, add_sub_cancel_left]⟩
+
+private theorem comparison_from_factorization {P : B[X]} {N n : ℕ} {t : PowerSeries B}
+    (ht : Associated t (P : PowerSeries B)) (x : BoundedFrame P N n r)
+    (A E : MatS) (hAE : A * E = (P : PowerSeries B)^(2*N) • 1)
+    (hx : presentsFrame A x) :
+    ∃ C : GL (Fin r) (Localization.Away t), adicBound t N C ∧ presentsComparison C x := by
+  let L := Localization.Away t
+  let i := algebraMap (PowerSeries B) L
+  obtain ⟨v, hv⟩ := ht
+  have hP : IsUnit (i (P : PowerSeries B)) := by
+    rw [← hv, map_mul]
+    exact (IsLocalization.Away.algebraMap_isUnit t).mul (v.isUnit.map i)
+  let s := (hP.pow N).unit
+  have hs : s.val = i (P : PowerSeries B)^N := IsUnit.unit_spec _
+  have hprod : A.map i * E.map i = (s.val*s.val) • 1 := by
+    rw [← Matrix.map_mul, hAE, Matrix.map_smulₛₗ i i _ (fun _ => map_mul i _ _),
+      Matrix.map_one _ (map_zero i) (map_one i), map_pow, two_mul, pow_add, hs]
+  have hK : (s⁻¹.val • A.map i) * (s⁻¹.val • E.map i) = 1 := by
+    rw [Matrix.smul_mul, Matrix.mul_smul, hprod, smul_smul, smul_smul,
+      mul_mul_mul_comm, Units.inv_mul, one_mul, one_smul]
+  let K : GL (Fin r) L := Units.mkOfMulEqOne _ _ hK
+  let C := K⁻¹
+  have hA : A.map i = s.val • C⁻¹.val := by
+    change A.map i = s.val • (s⁻¹.val • A.map i)
+    rw [smul_smul, Units.mul_inv, one_smul]
+  have hE : E.map i = s.val • C.val := by
+    change E.map i = s.val • (s⁻¹.val • E.map i)
+    rw [smul_smul, Units.mul_inv, one_smul]
+  have hv' : i (v⁻¹.val)^N * s.val = i t ^ N := by
+    rw [hs, ← mul_pow, ← map_mul, ← hv, mul_left_comm, Units.inv_mul, mul_one]
+  refine ⟨C, ⟨v⁻¹.val^N • E, v⁻¹.val^N • A, ?_, ?_⟩, ⟨A, ?_, hx⟩⟩
+  · rw [Matrix.map_smulₛₗ i i _ (fun _ => map_mul i _ _), map_pow, hE, smul_smul, hv']
+  · rw [Matrix.map_smulₛₗ i i _ (fun _ => map_mul i _ _), map_pow, hA, smul_smul, hv']
+  · rw [← hs]
+    exact hA
+
+private theorem comparison_frame_surjective (a : B) (ha : IsNilpotent a)
+    {P : B[X]} (hP : P.IsDistinguishedAt (Ideal.span {a})) {t : PowerSeries B}
+    (ht : Associated t (P : PowerSeries B)) {N n : ℕ} (hn : 0 < n)
+    (x : BoundedFrame P N n r) :
+    ∃ C : GL (Fin r) (Localization.Away t), adicBound t N C ∧ presentsComparison C x := by
+  have hpows (m : ℕ) : (P^m).IsDistinguishedAt (Ideal.span {a}) := by
+    induction m with
+    | zero =>
+      rw [pow_zero]
+      exact ⟨⟨fun {_} hi => by rw [Polynomial.natDegree_one] at hi; omega⟩, Polynomial.monic_one⟩
+    | succ m ih => rw [pow_succ]; exact ih.mul hP
+  obtain ⟨A, E, hAE, hx⟩ := frame_integral_factorization hn
+    (distinguished_dvd_X_pow a ha (hpows (2*N))) x
+  exact comparison_from_factorization ht x A E hAE hx
+
+end ReverseFrame
+
+section OrdinaryOrbit
+open scoped Matrix
+variable {B : Type*} [CommRing B] {r : ℕ}
+local notation "MatS" => Matrix (Fin r) (Fin r) (PowerSeries B)
+local notation "sX" => (PowerSeries.X : PowerSeries B)
+local notation "i₀" => Polynomial.coeToPowerSeries.ringHom (R := B)
+
+private theorem jet_kernel_quotient (n : ℕ) (g : GL (Fin r) (PowerSeries B)) :
+    inJetKernel sX n g ↔
+      Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk (Ideal.span {sX^n})) g = 1 := by
+  let q := Ideal.Quotient.mk (Ideal.span {sX^n})
+  change (∀ i j, sX^n ∣ (g.val - 1) i j) ↔ Matrix.GeneralLinearGroup.map q g = 1
+  rw [Matrix.GeneralLinearGroup.ext_iff]
+  have he : (g.val - 1).map q = g.val.map q - 1 := by
+    rw [Matrix.map_sub _ (map_sub q), Matrix.map_one _ (map_zero q) (map_one q)]
+  refine forall_congr' fun i => forall_congr' fun j => ?_
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
+  change ((g.val - 1).map q) i j = 0 ↔ (g.val.map q) i j = (1 : Matrix (Fin r) (Fin r) (PowerSeries B ⧸ Ideal.span {sX^n})) i j
+  rw [he, Matrix.sub_apply, sub_eq_zero]
+
+private theorem jet_kernel_unit (n : ℕ) (hn : 0 < n) (Z : MatS) :
+    ∃ g : GL (Fin r) (PowerSeries B), g.val = 1 + sX^n • Z ∧ inJetKernel sX n g := by
+  have h : IsUnit (1 + sX^n • Z) := by
+    simpa only [smul_neg, sub_neg_eq_add] using one_sub_X_pow_matrix_unit n hn (-Z)
+  refine ⟨h.unit, h.unit_spec, ?_⟩
+  intro i j
+  rw [h.unit_spec, add_sub_cancel_left, Matrix.smul_apply, smul_eq_mul]
+  exact dvd_mul_right _ _
+
+end OrdinaryOrbit
+
+section NilpotentChart
+
+open scoped Matrix
+
+private theorem twisted_jet_lift_unique {B : Type*} [CommRing B] {r N n : ℕ}
+    (φ : PowerSeries B →+* PowerSeries B) (t : PowerSeries B) (I : Ideal (PowerSeries B))
+    [IsAdicComplete I (PowerSeries B)] (hX : PowerSeries.X ∈ I) (htI : t ∈ I)
+    (hφ : φ PowerSeries.X = PowerSeries.X*t) (hI : I.map φ ≤ I) (hreg : IsRegular t)
+    (hn : 2*N < n) (C D : GL (Fin r) (Localization.Away t)) (hC : adicBound t N C)
+    (u v : GL (Fin r) (PowerSeries B)) :
+    let i := Matrix.GeneralLinearGroup.map (algebraMap (PowerSeries B) (Localization.Away t))
+    let j := i.comp (Matrix.GeneralLinearGroup.map φ)
+    u.val.map (PowerSeries.trunc n) = v.val.map (PowerSeries.trunc n) →
+      i u * C = D * j u → i v * C = D * j v → u = v := by
+  intro i j htr hu hv
+  let q := Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries B)^n})
+  let red := Matrix.GeneralLinearGroup.map (n := Fin r) q
+  have hred : red u = red v := by
+    rw [Matrix.GeneralLinearGroup.ext_iff]
+    intro a b
+    change q (u.val a b) = q (v.val a b)
+    apply Ideal.Quotient.eq.mpr
+    rw [Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff]
+    intro k hk
+    have he := congrArg (fun M : Matrix (Fin r) (Fin r) B[X] => (M a b).coeff k) htr
+    simp only [Matrix.map_apply, PowerSeries.coeff_trunc, ite_eq_left hk] at he
+    rw [map_sub, he, sub_self]
+  let w := v⁻¹ * u
+  have hw : inJetKernel PowerSeries.X n w := by
+    have hrw : red w = 1 := by
+      dsimp only [w]
+      rw [map_mul, map_inv, hred, inv_mul_cancel]
+    intro a b
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, Matrix.sub_apply, map_sub]
+    apply sub_eq_zero.mpr
+    have he := congrArg (fun g : GL (Fin r) (PowerSeries B ⧸ Ideal.span {PowerSeries.X^n}) =>
+      g.val a b) hrw
+    have hq1 : (1 : Matrix (Fin r) (Fin r) (PowerSeries B)).map q = 1 :=
+      Matrix.map_one _ (map_zero q) (map_one q)
+    exact he.trans (congrArg
+      (fun M : Matrix (Fin r) (Fin r) (PowerSeries B ⧸ Ideal.span {PowerSeries.X^n}) => M a b)
+      hq1).symm
+  have hv' : (i v)⁻¹ * D = C * (j v)⁻¹ := by
+    calc
+      _ = (i v)⁻¹ * (D * j v) * (j v)⁻¹ := by
+        rw [mul_assoc, mul_assoc, mul_inv_cancel, mul_one]
+      _ = _ := by rw [← hv, inv_mul_cancel_left]
+  have hw' : i w * C * (j w)⁻¹ = C := by
+    have he : i w * C = C * j w := by
+      dsimp only [w]
+      rw [map_mul, map_inv, map_mul, map_inv, mul_assoc, hu, ← mul_assoc, hv', mul_assoc]
+    rw [he, mul_inv_cancel_right]
+  have K := (adic_kernel_orbits φ PowerSeries.X t I hX htI hφ hI hreg N n hn C C hC).1
+  have h1 : inJetKernel (PowerSeries.X : PowerSeries B) n (1 : GL (Fin r) (PowerSeries B)) := by
+    intro a b
+    change PowerSeries.X^n ∣ ((1 : Matrix (Fin r) (Fin r) (PowerSeries B)) - 1) a b
+    rw [sub_self, Matrix.zero_apply]
+    exact dvd_zero _
+  have hw1 : w = 1 := K w 1 hw h1 (by
+    simpa only [i, j, MonoidHom.comp_apply, map_one, inv_one, mul_one, one_mul] using hw')
+  exact (inv_mul_eq_one.mp (show v⁻¹ * u = 1 from hw1)).symm
+
+end NilpotentChart
+
+section PolynomialAction
+variable {B : Type u} [CommRing B] {P Ψ : B[X]} {N n r : ℕ}
+
+private theorem jet_frame_rep (x : BoundedFrame P N n r) :
+    ∃ M ∈ x.β, (∀ v, M.mulVec v ∈ x.U) ∧
+      ∀ L ∈ x.β, ∀ v, ∃ z ∈ x.U, (L - M).mulVec v = (Polynomial.X : B[X])^n • z := by
+  obtain ⟨M, hm, _, _, hβ⟩ := x.basis
+  rw [hβ]
+  refine ⟨M, ?_, hm, fun L hL => hL⟩
+  intro v
+  exact ⟨0, x.U.zero_mem, by rw [sub_self, Matrix.zero_mulVec, smul_zero]⟩
+
+private theorem jet_frame_mem (x : BoundedFrame P N n r) {M : Mat B[X] r} (hM : M ∈ x.β)
+    (v : Fin r → B[X]) : M.mulVec v ∈ x.U := by
+  obtain ⟨L, _, hL, h⟩ := jet_frame_rep x
+  obtain ⟨z, hz, he⟩ := h M hM v
+  rw [Matrix.sub_mulVec] at he
+  rw [sub_eq_iff_eq_add.mp he]
+  exact x.U.add_mem (x.U.smul_mem _ hz) (hL v)
+
+private theorem jet_action_id (σ : B →+* B) (Ψ : B[X])
+    (g : BasisJet B n r) (x : BoundedFrame P N n r) (hg : g.M = 1) :
+    jetActionGraph σ Ψ g x x := by
+  dsimp only [jetActionGraph]
+  rw [hg, Matrix.map_one _ (map_zero _) (map_one _)]
+  constructor
+  · intro v
+    simp only [Matrix.one_mulVec]
+    constructor
+    · exact fun hv => ⟨v, hv, 0, by rw [smul_zero, add_zero]⟩
+    · rintro ⟨u, hu, z, rfl⟩
+      exact x.U.add_mem hu (x.lower z)
+  · intro M hM L hL v
+    obtain ⟨K, _, _, h⟩ := jet_frame_rep x
+    obtain ⟨a, ha, ea⟩ := h M hM v
+    obtain ⟨b, hb, eb⟩ := h L hL v
+    refine ⟨b - a, x.U.sub_mem hb ha, ?_⟩
+    rw [mul_one, one_mul, smul_sub, ← eb, ← ea, ← Matrix.sub_mulVec, sub_sub_sub_cancel_right]
+
+private theorem jet_map_error (σ : B →+* B)
+    (hd : (Polynomial.X : B[X])^n * P^(2*N) ∣ Ψ^n) {K H : Mat B[X] r}
+    (hk : ∀ i j, (Polynomial.X : B[X])^n ∣ (K - H) i j) :
+    let Φ := Polynomial.eval₂RingHom (Polynomial.C.comp σ) Ψ
+    ∃ Z W : Mat B[X] r, K = H + (Polynomial.X : B[X])^n • Z ∧
+      K.map Φ = H.map Φ + (Polynomial.X : B[X])^n • (P^(2*N) • W) := by
+  intro Φ
+  choose Z hZ using hk
+  have he : K = H + (Polynomial.X : B[X])^n • (Matrix.of Z) := by
+    rw [add_comm, ← sub_eq_iff_eq_add]
+    exact Matrix.ext hZ
+  obtain ⟨w, hw⟩ := hd
+  have hX : Φ Polynomial.X = Ψ := Polynomial.eval₂_X _ _
+  refine ⟨Matrix.of Z, w • (Matrix.of Z).map Φ, he, ?_⟩
+  rw [he, Matrix.map_add _ (map_add _), Matrix.map_smulₛₗ Φ Φ _ (fun _ => map_mul Φ _ _),
+    map_pow, hX, hw, mul_smul, mul_smul]
+
+private theorem jet_composite_lattice {x y z : BoundedFrame P N n r} {A D : Mat B[X] r}
+    (hx : ∀ v, v ∈ y.U ↔ ∃ u ∈ x.U, ∃ w, v = A.mulVec u + P^(2*N) • w)
+    (hy : ∀ v, v ∈ z.U ↔ ∃ u ∈ y.U, ∃ w, v = D.mulVec u + P^(2*N) • w)
+    (W : Mat B[X] r) (v : Fin r → B[X]) :
+    v ∈ z.U ↔ ∃ u ∈ x.U, ∃ w, v = (D*A + (Polynomial.X : B[X])^n • (P^(2*N) • W)).mulVec u +
+      P^(2*N) • w := by
+  have he (u) : (D*A + (Polynomial.X : B[X])^n • (P^(2*N) • W)).mulVec u =
+      D.mulVec (A.mulVec u) + P^(2*N) • ((Polynomial.X : B[X])^n • W.mulVec u) := by
+    rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, smul_comm, Matrix.mulVec_mulVec]
+  constructor
+  · intro hv
+    obtain ⟨a, ha, w, rfl⟩ := (hy v).mp hv
+    obtain ⟨u, hu, b, rfl⟩ := (hx a).mp ha
+    refine ⟨u, hu, D.mulVec b + w - (Polynomial.X : B[X])^n • W.mulVec u, ?_⟩
+    rw [he, Matrix.mulVec_add, Matrix.mulVec_smul, add_assoc, add_assoc, ← smul_add _ ((Polynomial.X : B[X])^n • W.mulVec u),
+      add_sub_cancel, smul_add]
+  · rintro ⟨u, hu, w, rfl⟩
+    refine (hy _).mpr ⟨A.mulVec u, (hx _).mpr ⟨u, hu, 0, by rw [smul_zero, add_zero]⟩,
+      (Polynomial.X : B[X])^n • W.mulVec u + w, ?_⟩
+    rw [he, add_assoc, smul_add]
+
+private theorem jet_action_mul (σ : B →+* B) (hd : (Polynomial.X : B[X])^n * P^(2*N) ∣ Ψ^n)
+    (g h k : BasisJet B n r) (x y z : BoundedFrame P N n r)
+    (hg : jetActionGraph σ Ψ g x y) (hh : jetActionGraph σ Ψ h y z)
+    (hk : ∀ i j, (Polynomial.X : B[X])^n ∣ (k.M - h.M*g.M) i j) :
+    jetActionGraph σ Ψ k x z := by
+  let Φ := Polynomial.eval₂RingHom (Polynomial.C.comp σ) Ψ
+  let D := h.M.map Φ
+  obtain ⟨Z, W, he, hf⟩ := jet_map_error σ hd hk
+  rw [Matrix.map_mul] at hf
+  dsimp only [jetActionGraph]
+  rw [hf]
+  refine ⟨jet_composite_lattice hg.1 hh.1 W, ?_⟩
+  intro M hM L hL u
+  obtain ⟨K, hK, _⟩ := jet_frame_rep y
+  obtain ⟨a, ha, ea⟩ := hg.2 M hM K hK u
+  obtain ⟨b, hb, eb⟩ := hh.2 K hK L hL (g.M.mulVec u)
+  have ha' : D.mulVec a ∈ z.U :=
+    (hh.1 _).mpr ⟨a, ha, 0, by rw [smul_zero, add_zero]⟩
+  refine ⟨b + D.mulVec a + L.mulVec (Z.mulVec u) - P^(2*N) • W.mulVec (M.mulVec u),
+    z.U.sub_mem (z.U.add_mem (z.U.add_mem hb ha') (jet_frame_mem z hL _)) (z.lower _), ?_⟩
+  rw [he, smul_sub, smul_add, smul_add, ← eb, ← Matrix.mulVec_smul, ← ea]
+  simp only [D, Φ, Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.smul_mulVec,
+    ← Matrix.mulVec_mulVec, Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_sub]
+  abel
+
+private theorem jet_inverse (g : BasisJet B n r) :
+    ∃ (G : Mat B[X] r) (s : B[X]), G * g.M = (1 + Polynomial.X^n * s) • 1 ∧
+      g.M * G = (1 + Polynomial.X^n * s) • 1 := by
+  let I : Ideal B[X] := Ideal.span {Polynomial.X^n}
+  let q := Ideal.Quotient.mk I
+  have hu : IsUnit (Polynomial.constantCoeff g.M.det) := by
+    rw [RingHom.map_det]
+    exact (Matrix.isUnit_iff_isUnit_det _).mp g.unit
+  have hq : IsUnit (q g.M.det) := by
+    rw [Polynomial.constantCoeff_apply] at hu
+    have hx : IsNilpotent (q Polynomial.X) := by
+      refine ⟨n, ?_⟩
+      rw [← map_pow]
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by rfl))
+    obtain ⟨b, hb⟩ := Polynomial.X_dvd_sub_C (p := g.M.det)
+    rw [sub_eq_iff_eq_add.mp hb, map_add, map_mul]
+    exact ((Commute.all _ _).isNilpotent_mul_right hx).isUnit_add_right_of_commute
+      ((hu.map Polynomial.C).map q) (.all _ _)
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (I := I) (↑hq.unit⁻¹)
+  have hd : Polynomial.X^n ∣ a * g.M.det - 1 := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem,
+      map_sub, map_mul, map_one, ha]
+    exact sub_eq_zero.mpr hq.val_inv_mul
+  obtain ⟨s, hs⟩ := hd
+  have he := (sub_eq_iff_eq_add.mp hs).trans (add_comm _ _)
+  refine ⟨a • g.M.adjugate, s, ?_, ?_⟩
+  · rw [Matrix.smul_mul, Matrix.adjugate_mul, smul_smul, he]
+  · rw [Matrix.mul_smul, Matrix.mul_adjugate, smul_smul, he]
+
+private theorem jet_inverse_eval (σ : B →+* B) (hd : (Polynomial.X : B[X])^n * P^(2*N) ∣ Ψ^n)
+    (g : BasisJet B n r) :
+    let A := g.M.map (Polynomial.eval₂RingHom (Polynomial.C.comp σ) Ψ)
+    ∃ (D : Mat B[X] r) (d : B[X]), D * A = (1 + Polynomial.X^n * (P^(2*N) * d)) • 1 ∧
+      A * D = (1 + Polynomial.X^n * (P^(2*N) * d)) • 1 := by
+  let Φ := Polynomial.eval₂RingHom (Polynomial.C.comp σ) Ψ
+  obtain ⟨G, s, hG, hg⟩ := jet_inverse g
+  obtain ⟨w, hw⟩ := hd
+  have hX : Φ Polynomial.X = Ψ := Polynomial.eval₂_X _ _
+  refine ⟨G.map Φ, w * Φ s, ?_, ?_⟩
+  all_goals
+    rw [← Matrix.map_mul]
+    first | rw [hG] | rw [hg]
+    rw [Matrix.map_smulₛₗ Φ Φ _ (fun _ => map_mul Φ _ _), Matrix.map_one _ (map_zero Φ) (map_one Φ),
+      map_add, map_one, map_mul, map_pow, hX, hw, mul_assoc, mul_assoc]
+
+private theorem jet_mul_inverse {A D : Mat B[X] r} {a b : B[X]}
+    (h : D * A = (1 + a * b) • 1) (v : Fin r → B[X]) :
+    D.mulVec (A.mulVec v) = v + a • (b • v) := by
+  rw [Matrix.mulVec_mulVec, h, Matrix.smul_mulVec, Matrix.one_mulVec, add_smul,
+    one_smul, mul_smul]
+
+private theorem jet_quotient (x : BoundedFrame P N n r) {A D : Mat B[X] r} {d : B[X]}
+    (hd : D * A = (1 + Polynomial.X^n * (P^(2*N) * d)) • 1) :
+    let U := x.U.comap D.mulVecLin
+    Module.Finite B ((Fin r → B[X]) ⧸ U.restrictScalars B) ∧
+      Module.Projective B ((Fin r → B[X]) ⧸ U.restrictScalars B) := by
+  intro U
+  let q := (x.U.restrictScalars B).mkQ
+  let f := q.comp (D.mulVecLin.restrictScalars B)
+  have hk : U.restrictScalars B = LinearMap.ker f := by
+    ext v
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+    rfl
+  have hs : Function.Surjective f := by
+    intro y
+    obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective (x.U.restrictScalars B) y
+    refine ⟨A.mulVec v, ?_⟩
+    rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply,
+      jet_mul_inverse hd, map_add, add_eq_left, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero, mul_smul]
+    exact x.U.smul_mem _ (x.lower _)
+  let e := (Submodule.quotEquivOfEq _ _ hk).trans (f.quotKerEquivOfSurjective hs)
+  have := x.finite
+  have := x.flat
+  exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
+
+private theorem jet_image_lattice (x : BoundedFrame P N n r)
+    {A D : Mat B[X] r} {d : B[X]}
+    (hd : D * A = (1 + Polynomial.X^n * (P^(2*N) * d)) • 1)
+    (ha : A * D = (1 + Polynomial.X^n * (P^(2*N) * d)) • 1) :
+    let U := x.U.comap D.mulVecLin
+    (∀ v, P^(2*N) • v ∈ U) ∧ (∀ v ∈ x.U, A.mulVec v ∈ U) ∧
+    ∀ v, v ∈ U ↔ ∃ u ∈ x.U, ∃ w, v = A.mulVec u + P^(2*N) • w := by
+  intro U
+  have hlow (v) : P^(2*N) • v ∈ U := by
+    rw [Submodule.mem_comap, Matrix.mulVecLin_apply, Matrix.mulVec_smul]
+    exact x.lower _
+  have hmap (v) (hv : v ∈ x.U) : A.mulVec v ∈ U := by
+    rw [Submodule.mem_comap, Matrix.mulVecLin_apply, jet_mul_inverse hd]
+    exact x.U.add_mem hv (x.U.smul_mem _ (x.U.smul_mem _ hv))
+  refine ⟨hlow, hmap, fun v => ⟨fun hv => ?_, ?_⟩⟩
+  · refine ⟨D.mulVec v, hv, -((Polynomial.X : B[X])^n • (d • v)), ?_⟩
+    rw [jet_mul_inverse ha, mul_smul, smul_neg, smul_comm, add_neg_cancel_right]
+  · rintro ⟨u, hu, w, rfl⟩
+    exact U.add_mem (hmap u hu) (hlow w)
+
+private theorem jet_frame_surject (x : BoundedFrame P N n r)
+    {A D G H M : Mat B[X] r} {d s : B[X]}
+    (ha : A * D = (1 + Polynomial.X^n * (P^(2*N) * d)) • 1)
+    (hG : G * H = (1 + Polynomial.X^n * s) • 1)
+    (hM : ∀ v, M.mulVec v ∈ x.U)
+    (hs : ∀ y ∈ x.U, ∃ v, ∃ z ∈ x.U, y = M.mulVec v + (Polynomial.X : B[X])^n • z)
+    (U : Submodule B[X] (Fin r → B[X]))
+    (hlow : ∀ v, P^(2*N) • v ∈ U)
+    (hmap : ∀ v ∈ x.U, A.mulVec v ∈ U) (hback : ∀ v ∈ U, D.mulVec v ∈ x.U) :
+    ∀ y ∈ U, ∃ v, ∃ z ∈ U, y = (A * M * G).mulVec v + (Polynomial.X : B[X])^n • z := by
+  intro y hy
+  obtain ⟨v, z, hz, he⟩ := hs _ (hback _ hy)
+  refine ⟨H.mulVec v, A.mulVec z - P^(2*N) • (d • y) - s • A.mulVec (M.mulVec v),
+    U.sub_mem (U.sub_mem (hmap z hz) (hlow _)) (U.smul_mem s (hmap _ (hM v))), ?_⟩
+  have e := jet_mul_inverse ha y
+  rw [he, Matrix.mulVec_add, Matrix.mulVec_smul, mul_smul] at e
+  rw [← Matrix.mulVec_mulVec, jet_mul_inverse hG, ← Matrix.mulVec_mulVec,
+    Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_add,
+    Matrix.mulVec_smul, Matrix.mulVec_smul, smul_sub, smul_sub]
+  exact (eq_sub_of_add_eq e.symm).trans (by abel)
+
+private theorem jet_frame_inject (x : BoundedFrame P N n r)
+    {A D G H M : Mat B[X] r} {d s : B[X]}
+    (hd : D * A = (1 + Polynomial.X^n * (P^(2*N) * d)) • 1)
+    (hH : H * G = (1 + Polynomial.X^n * s) • 1)
+    (hi : ∀ v, (∃ z ∈ x.U, M.mulVec v = (Polynomial.X : B[X])^n • z) →
+      ∀ i, Polynomial.X^n ∣ v i) (v : Fin r → B[X])
+    (hv : ∃ z ∈ x.U.comap D.mulVecLin, (A * M * G).mulVec v = (Polynomial.X : B[X])^n • z) :
+    ∀ i, Polynomial.X^n ∣ v i := by
+  obtain ⟨z, hz, he⟩ := hv
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec] at he
+  have h := jet_mul_inverse hd (M.mulVec (G.mulVec v))
+  rw [he, Matrix.mulVec_smul, mul_smul] at h
+  have hgv := hi (G.mulVec v) ⟨D.mulVec z - P^(2*N) • (d • M.mulVec (G.mulVec v)),
+    x.U.sub_mem hz (x.lower _), by rw [smul_sub]; exact eq_sub_of_add_eq h.symm⟩
+  choose w hw using hgv
+  have hw' : G.mulVec v = (Polynomial.X : B[X])^n • w := funext hw
+  have e := jet_mul_inverse hH v
+  rw [hw', Matrix.mulVec_smul] at e
+  have he' : v = (Polynomial.X : B[X])^n • (H.mulVec w - s • v) := by
+    rw [smul_sub]
+    exact eq_sub_of_add_eq e.symm
+  exact fun i => ⟨_, congrFun he' i⟩
+
+private theorem jet_frame_eqn (x : BoundedFrame P N n r)
+    {A G H M : Mat B[X] r} {s : B[X]}
+    (hG : G * H = (1 + Polynomial.X^n * s) • 1)
+    (hM : ∀ v, M.mulVec v ∈ x.U)
+    (U : Submodule B[X] (Fin r → B[X])) (hmap : ∀ v ∈ x.U, A.mulVec v ∈ U)
+    {K L : Mat B[X] r}
+    (hK : ∀ v, ∃ z ∈ x.U, (K - M).mulVec v = (Polynomial.X : B[X])^n • z)
+    (hL : ∀ v, ∃ z ∈ U, (L - A*M*G).mulVec v = (Polynomial.X : B[X])^n • z)
+    (v : Fin r → B[X]) :
+    ∃ z ∈ U, (L * H - A * K).mulVec v = (Polynomial.X : B[X])^n • z := by
+  obtain ⟨a, ha, ea⟩ := hK v
+  obtain ⟨b, hb, eb⟩ := hL (H.mulVec v)
+  rw [Matrix.sub_mulVec] at ea
+  rw [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, jet_mul_inverse hG,
+    ← Matrix.mulVec_mulVec] at eb
+  refine ⟨b + s • A.mulVec (M.mulVec v) - A.mulVec a,
+    U.sub_mem (U.add_mem hb (U.smul_mem _ (hmap _ (hM _)))) (hmap _ ha), ?_⟩
+  rw [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    sub_eq_iff_eq_add.mp eb, sub_eq_iff_eq_add.mp ea]
+  simp only [Matrix.mulVec_add, Matrix.mulVec_smul, smul_sub, smul_add]
+  abel
+
+private theorem jet_action_exists (σ : B →+* B) (hd : (Polynomial.X : B[X])^n * P^(2*N) ∣ Ψ^n)
+    (g : BasisJet B n r) (x : BoundedFrame P N n r) :
+    ∃ y, jetActionGraph σ Ψ g x y := by
+  let A := g.M.map (Polynomial.eval₂RingHom (Polynomial.C.comp σ) Ψ)
+  obtain ⟨G, s, hG, hg⟩ := jet_inverse g
+  obtain ⟨D, d, hD, ha⟩ := jet_inverse_eval σ hd g
+  let U := x.U.comap D.mulVecLin
+  obtain ⟨hlow, hmap, hu⟩ := jet_image_lattice x hD ha
+  obtain ⟨hfin, hproj⟩ := jet_quotient x hD
+  obtain ⟨M, hM, hs, hi, he⟩ := x.basis
+  let β := {L : Mat B[X] r | ∀ v, ∃ z ∈ U, (L - A*M*G).mulVec v = (Polynomial.X : B[X])^n • z}
+  have hb : frameModulo n U β := by
+    refine ⟨A*M*G, ?_, jet_frame_surject x ha hG hM hs U hlow hmap (fun _ h => h),
+      jet_frame_inject x hD hg hi, rfl⟩
+    intro v
+    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
+    exact hmap _ (hM _)
+  refine ⟨⟨U, hlow, hfin, hproj, β, hb⟩, hu, ?_⟩
+  intro K hK L hL v
+  rw [he] at hK
+  exact jet_frame_eqn x hG hM U hmap hK hL v
+
+private theorem jet_action_subset (σ : B →+* B) (g : BasisJet B n r)
+    {x y z : BoundedFrame P N n r} (hy : jetActionGraph σ Ψ g x y)
+    (hz : jetActionGraph σ Ψ g x z) (hu : y.U = z.U) : y.β ⊆ z.β := by
+  intro L hL
+  obtain ⟨G, s, _, hg⟩ := jet_inverse g
+  obtain ⟨M, hM, _⟩ := jet_frame_rep x
+  obtain ⟨K, hK, _, _, hβ⟩ := z.basis
+  have hk : K ∈ z.β := by
+    rw [hβ]
+    intro v
+    exact ⟨0, z.U.zero_mem, by rw [sub_self, Matrix.zero_mulVec, smul_zero]⟩
+  rw [hβ]
+  intro v
+  obtain ⟨a, ha, ea⟩ := hy.2 M hM L hL (G.mulVec v)
+  obtain ⟨b, hb, eb⟩ := hz.2 M hM K hk (G.mulVec v)
+  have hL' := jet_frame_mem y hL v
+  rw [hu] at ha hL'
+  refine ⟨a - b - s • (L - K).mulVec v, z.U.sub_mem (z.U.sub_mem ha hb)
+    (z.U.smul_mem _ (by rw [Matrix.sub_mulVec]; exact z.U.sub_mem hL' (hK v))), ?_⟩
+  rw [smul_sub, smul_sub, ← ea, ← eb, ← Matrix.sub_mulVec, sub_sub_sub_cancel_right,
+    ← sub_mul, ← Matrix.mulVec_mulVec, jet_mul_inverse hg, Matrix.mulVec_add,
+    Matrix.mulVec_smul, Matrix.mulVec_smul, add_sub_cancel_right]
+
+private theorem jet_action (σ : B →+* B) (hd : (Polynomial.X : B[X])^n * P^(2*N) ∣ Ψ^n)
+    (g : BasisJet B n r) (x : BoundedFrame P N n r) :
+    ∃! y, jetActionGraph σ Ψ g x y := by
+  obtain ⟨y, hy⟩ := jet_action_exists σ hd g x
+  refine ⟨y, hy, fun z hz => ?_⟩
+  have hu : z.U = y.U := Submodule.ext fun v => (hz.1 v).trans (hy.1 v).symm
+  have hb : z.β = y.β :=
+    Set.Subset.antisymm (jet_action_subset σ g hz hy hu) (jet_action_subset σ g hy hz hu.symm)
+  cases z
+  cases y
+  congr
+end PolynomialAction
+
+section Arrow
+open scoped Matrix
+variable {B : Type*} [CommRing B] {r : ℕ}
+local notation "MP" => Matrix (Fin r) (Fin r) B[X]
+local notation "MS" => Matrix (Fin r) (Fin r) (PowerSeries B)
+local notation "sX" => (PowerSeries.X : PowerSeries B)
+local notation "i₀" => Polynomial.coeToPowerSeries.ringHom (R := B)
+local notation "GLS" => GL (Fin r) (PowerSeries B)
+
+private theorem lift_polynomial_jet {n : ℕ} (g : BasisJet B n r) :
+    ∃ u : GLS, u.val = g.M.map i₀ ∧ u.val.map (PowerSeries.trunc n) = g.M := by
+  have h : IsUnit (g.M.map i₀) := by
+    apply (Matrix.isUnit_iff_isUnit_det _).mpr
+    apply PowerSeries.isUnit_iff_constantCoeff.mpr
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_map]
+    have he : (PowerSeries.constantCoeff : PowerSeries B → B) ∘ i₀ =
+        Polynomial.constantCoeff := funext Polynomial.constantCoeff_coe
+    rw [he]
+    exact (Matrix.isUnit_iff_isUnit_det _).mp g.unit
+  refine ⟨h.unit, h.unit_spec, ?_⟩
+  rw [h.unit_spec]
+  ext i j k
+  simp only [Matrix.map_apply, PowerSeries.coeff_trunc]
+  split
+  · exact Polynomial.coeff_coe _ _
+  · exact (g.trunc i j k (by omega)).symm
+
+private theorem ordinary_orbit_from_graph {P Ψ : B[X]} {N n : ℕ} (hn : 0 < n)
+    {t : PowerSeries B} (ht : Associated t (P : PowerSeries B)) (hreg : IsRegular t)
+    (σ : B →+* B) (φ : PowerSeries B →+* PowerSeries B) (hφX : φ sX = sX*t)
+    (hφC : ∀ b, φ (PowerSeries.C b) = PowerSeries.C (σ b))
+    (hrem : sX^n * (P : PowerSeries B)^(2*N) ∣ sX*t - (Ψ : PowerSeries B))
+    (C D : GL (Fin r) (Localization.Away t)) (hD : adicBound t N D)
+    (x y : BoundedFrame P N n r) (hx : presentsComparison C x)
+    (hy : presentsComparison D y)
+    (g : BasisJet B n r) (hg : jetActionGraph σ Ψ g x y)
+    (u : GLS) (hu : u.val = g.M.map i₀) :
+    ∃ w : GLS, inJetKernel sX n (w * u⁻¹) ∧
+      Matrix.GeneralLinearGroup.map (algebraMap (PowerSeries B) (Localization.Away t)) w * C =
+        D * Matrix.GeneralLinearGroup.map ((algebraMap (PowerSeries B) (Localization.Away t)).comp φ) u := by
+  let i := algebraMap (PowerSeries B) (Localization.Away t)
+  let G := Matrix.GeneralLinearGroup.map (n := Fin r) i
+  let j := Matrix.GeneralLinearGroup.map (n := Fin r) (i.comp φ)
+  let T := (P : PowerSeries B)^(2*N)
+  obtain ⟨A, hA, hAx⟩ := hx
+  obtain ⟨L, hL, hLy⟩ := hy
+  obtain ⟨L', E, hL', _, hLE, _⟩ := bound_integral_factorization ht hreg N r D hD
+  have hi : Function.Injective i := IsLocalization.injectiveₛ (M := Submonoid.powers t)
+    (Localization.Away t) (fun z hz => by
+      obtain ⟨k, rfl⟩ := (Submonoid.mem_powers_iff z t).mp hz
+      exact hreg.pow k)
+  have hLL : L' = L := Matrix.ext fun a b =>
+    hi (congrArg (fun M : Matrix (Fin r) (Fin r) _ => M a b) (hL'.trans hL.symm))
+  subst L'
+  obtain ⟨M, hM, _, _⟩ := jet_frame_rep x
+  obtain ⟨M', hM', _, _⟩ := jet_frame_rep y
+  obtain ⟨Z₁, hZ₁⟩ := (hAx.2 M).mp hM
+  obtain ⟨Z₂, hZ₂⟩ := (hLy.2 M').mp hM'
+  obtain ⟨v, hv, hkv⟩ := jet_kernel_unit n hn Z₁
+  obtain ⟨v', hv', hkv'⟩ := jet_kernel_unit n hn Z₂
+  rw [← hv] at hZ₁
+  rw [← hv'] at hZ₂
+  let F := u.val.map φ
+  let H := g.M.map (Polynomial.eval₂RingHom (Polynomial.C.comp σ) Ψ)
+  obtain ⟨Q, hQ⟩ := matrix_sub_divisibility (sX^n*T) F (H.map i₀) (by
+    intro a b
+    simp only [F, H, Matrix.sub_apply, Matrix.map_apply, hu]
+    exact substitution_polynomial_error σ Ψ φ hφX hφC _ hrem _)
+  obtain ⟨Z, hZ⟩ := (polynomial_frame_matrix_error hLy.1 n (M' * g.M - H * M)).mp
+    (hg.2 M hM M' hM')
+  rw [Matrix.map_sub _ (map_sub _), Matrix.map_mul, Matrix.map_mul, ← hu, hZ₁, hZ₂] at hZ
+  have hH : H.map i₀ = F - (sX^n*T) • Q := by
+    rw [← hQ, sub_sub_cancel]
+  have hLE' : L * E = T • 1 := hLE
+  rw [hH, Matrix.sub_mul, Matrix.smul_mul, ← smul_smul] at hZ
+  have herr : T • (Q * (A * v.val)) = L * (E * Q * (A * v.val)) := by
+    rw [← Matrix.mul_assoc L (E * Q), ← Matrix.mul_assoc L E, hLE', Matrix.smul_mul,
+      Matrix.one_mul, Matrix.smul_mul]
+  rw [herr] at hZ
+  have hmain : F * A * v.val = L * (v'.val * u.val + sX^n • (E * Q * (A * v.val) - Z)) := by
+    rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_sub, ← Matrix.mul_assoc L v'.val,
+      Matrix.mul_assoc F A, smul_sub, ← hZ]
+    abel
+  let W := v'.val * u.val + sX^n • (E * Q * (A * v.val) - Z)
+  have hW : IsUnit W := by
+    apply (Matrix.isUnit_iff_isUnit_det _).mpr
+    apply PowerSeries.isUnit_iff_constantCoeff.mpr
+    rw [RingHom.map_det, RingHom.mapMatrix_apply]
+    dsimp only [W]
+    rw [Matrix.map_add _ (map_add _), Matrix.map_smulₛₗ PowerSeries.constantCoeff
+      PowerSeries.constantCoeff _ (fun _ => map_mul _ _ _), map_pow,
+      PowerSeries.constantCoeff_X, zero_pow hn.ne', zero_smul, add_zero,
+      ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    exact ((Matrix.isUnit_iff_isUnit_det _).mp (v'.isUnit.mul u.isUnit)).map _
+  let w := hW.unit * v⁻¹
+  have hw : w.val = W * v⁻¹.val := by rw [Units.val_mul, hW.unit_spec]
+  have hFw : F * A = L * w.val := by
+    rw [hw, ← Matrix.mul_assoc, ← hmain, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+  let q := Ideal.Quotient.mk (Ideal.span {sX^n})
+  let red := Matrix.GeneralLinearGroup.map (n := Fin r) q
+  have hq : q (sX^n) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+  have hkvq : red v = 1 := (jet_kernel_quotient n v).mp hkv
+  have hkvq' : red v' = 1 := (jet_kernel_quotient n v').mp hkv'
+  have hWq : red hW.unit = red (v' * u) := by
+    apply Units.ext
+    change hW.unit.val.map q = (v'.val * u.val).map q
+    rw [hW.unit_spec]
+    dsimp only [W]
+    rw [Matrix.map_add _ (map_add _), Matrix.map_smulₛₗ q q _ (fun _ => map_mul q _ _),
+      hq, zero_smul, add_zero]
+  have hkernel : inJetKernel sX n (w * u⁻¹) := by
+    apply (jet_kernel_quotient n _).mpr
+    change red ((hW.unit * v⁻¹) * u⁻¹) = 1
+    rw [map_mul, map_mul, map_inv, map_inv, hWq, map_mul, hkvq, hkvq',
+      one_mul, inv_one, mul_one, mul_inv_cancel]
+  refine ⟨w, hkernel, ?_⟩
+  have hP : IsUnit (i (P : PowerSeries B)) := by
+    obtain ⟨a, ha⟩ := ht
+    rw [← ha, map_mul]
+    exact (IsLocalization.Away.algebraMap_isUnit t).mul (a.isUnit.map i)
+  have hloc := congrArg (fun M : MS => M.map i) hFw
+  rw [Matrix.map_mul, Matrix.map_mul, hA, hL, Matrix.mul_smul, Matrix.smul_mul] at hloc
+  have he : j u * C⁻¹ = D⁻¹ * G w := by
+    apply Units.ext
+    apply Matrix.ext
+    intro a b
+    exact (hP.pow N).mul_right_inj.mp (congrArg (fun M : Matrix (Fin r) (Fin r) _ => M a b) hloc)
+  change G w * C = D * j u
+  rw [← inv_mul_eq_iff_eq_mul, ← mul_assoc, ← he, mul_assoc, inv_mul_cancel, mul_one]
+
+end Arrow
+
+section OrbitInvariance
+open scoped Matrix
+variable {B : Type*} [CommRing B] {r : ℕ}
+local notation "MS" => Matrix (Fin r) (Fin r) (PowerSeries B)
+local notation "sX" => (PowerSeries.X : PowerSeries B)
+local notation "i₀" => Polynomial.coeToPowerSeries.ringHom (R := B)
+local notation "GLS" => GL (Fin r) (PowerSeries B)
+
+private theorem jet_kernel_matrix {n : ℕ} (k : GLS) (hk : inJetKernel sX n k) :
+    ∃ Z : MS, k.val = 1 + sX^n • Z := by
+  obtain ⟨Z, hZ⟩ := matrix_sub_divisibility (sX^n) k.val 1 hk
+  exact ⟨Z, eq_add_of_sub_eq' hZ⟩
+
+private theorem frame_kernel_invariant {P : B[X]} {N n : ℕ} (hn : 0 < n)
+    (A : MS) (x : BoundedFrame P N n r) (hx : presentsFrame A x)
+    (k : GLS) (hk : inJetKernel sX n k) : presentsFrame (A * k.val) x := by
+  constructor
+  · intro z
+    rw [hx.1]
+    constructor
+    · rintro ⟨v, hv⟩
+      exact ⟨k⁻¹.val.mulVec v, by rw [Matrix.mulVec_mulVec, Matrix.mul_assoc,
+        Units.mul_inv, Matrix.mul_one, hv]⟩
+    · rintro ⟨v, hv⟩
+      exact ⟨k.val.mulVec v, by rw [Matrix.mulVec_mulVec, hv]⟩
+  · intro M
+    rw [hx.2]
+    constructor
+    · rintro ⟨Z, hZ⟩
+      obtain ⟨v, hv, hkv⟩ := jet_kernel_unit n hn Z
+      have hkv' : inJetKernel sX n (k⁻¹ * v) := by
+        rw [jet_kernel_quotient] at hk hkv ⊢
+        rw [map_mul, map_inv, hk, hkv, inv_one, mul_one]
+      obtain ⟨W, hW⟩ := jet_kernel_matrix _ hkv'
+      refine ⟨W, ?_⟩
+      rw [← hW, Units.val_mul, ← Matrix.mul_assoc, Matrix.mul_assoc A,
+        Units.mul_inv, Matrix.mul_one, hv, hZ]
+    · rintro ⟨Z, hZ⟩
+      obtain ⟨v, hv, hkv⟩ := jet_kernel_unit n hn Z
+      have hkv' : inJetKernel sX n (k * v) := by
+        rw [jet_kernel_quotient] at hk hkv ⊢
+        rw [map_mul, hk, hkv, mul_one]
+      obtain ⟨W, hW⟩ := jet_kernel_matrix _ hkv'
+      exact ⟨W, by rw [← hW, Units.val_mul, hv, ← Matrix.mul_assoc, hZ]⟩
+
+private theorem comparison_kernel_invariant {P : B[X]} {N n : ℕ} (hn : 0 < n)
+    {t : PowerSeries B} (C : GL (Fin r) (Localization.Away t))
+    (x : BoundedFrame P N n r) (hx : presentsComparison C x)
+    (k : GLS) (hk : inJetKernel sX n k) :
+    presentsComparison (Matrix.GeneralLinearGroup.map
+      (algebraMap (PowerSeries B) (Localization.Away t)) k * C) x := by
+  obtain ⟨A, hA, hAx⟩ := hx
+  let i := algebraMap (PowerSeries B) (Localization.Away t)
+  let G := Matrix.GeneralLinearGroup.map (n := Fin r) i
+  have hki : inJetKernel sX n k⁻¹ := by
+    rw [jet_kernel_quotient] at hk ⊢
+    rw [map_inv, hk, inv_one]
+  refine ⟨A * k⁻¹.val, ?_, frame_kernel_invariant hn A x hAx _ hki⟩
+  rw [Matrix.map_mul, hA, Matrix.smul_mul, mul_inv_rev, ← map_inv, Units.val_mul]
+  rfl
+
+end OrbitInvariance
+
+section TwistedArrow
+open scoped Matrix
+variable {B : Type*} [CommRing B] {r : ℕ}
+local notation "MS" => Matrix (Fin r) (Fin r) (PowerSeries B)
+local notation "sX" => (PowerSeries.X : PowerSeries B)
+local notation "i₀" => Polynomial.coeToPowerSeries.ringHom (R := B)
+local notation "GLS" => GL (Fin r) (PowerSeries B)
+
+private theorem same_jet_iff {n : ℕ} (u v : GLS) :
+    u.val.map (PowerSeries.trunc n) = v.val.map (PowerSeries.trunc n) ↔
+      Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk (Ideal.span {sX^n})) u =
+      Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk (Ideal.span {sX^n})) v := by
+  let q := Ideal.Quotient.mk (Ideal.span {sX^n})
+  rw [Matrix.GeneralLinearGroup.ext_iff, ← Matrix.ext_iff]
+  refine forall_congr' fun a => forall_congr' fun b => ?_
+  change PowerSeries.trunc n (u.val a b) = PowerSeries.trunc n (v.val a b) ↔
+    q (u.val a b) = q (v.val a b)
+  rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff]
+  constructor
+  · intro h k hk
+    have he := congrArg (fun p : B[X] => p.coeff k) h
+    rw [PowerSeries.coeff_trunc, PowerSeries.coeff_trunc, ite_eq_left hk, ite_eq_left hk] at he
+    rw [map_sub, he, sub_self]
+  · intro h
+    ext k
+    rw [PowerSeries.coeff_trunc, PowerSeries.coeff_trunc]
+    split
+    · exact sub_eq_zero.mp (by rw [← map_sub]; exact h k ‹k < n›)
+    · rfl
+
+private theorem bound_twist {t : PowerSeries B} {N : ℕ}
+    (φ : PowerSeries B →+* PowerSeries B)
+    (C : GL (Fin r) (Localization.Away t)) (hC : adicBound t N C) (u : GLS) :
+    let i := Matrix.GeneralLinearGroup.map (n := Fin r) (algebraMap (PowerSeries B) (Localization.Away t))
+    let j := Matrix.GeneralLinearGroup.map (n := Fin r) ((algebraMap (PowerSeries B) (Localization.Away t)).comp φ)
+    adicBound t N (i u * C * (j u)⁻¹) := by
+  intro i j
+  obtain ⟨A, E, hA, hE⟩ := hC
+  let v := Matrix.GeneralLinearGroup.map φ u
+  refine ⟨u.val * A * v⁻¹.val, v.val * E * u⁻¹.val, ?_, ?_⟩
+  · rw [Matrix.map_mul, Matrix.map_mul, hA, Matrix.mul_smul, Matrix.smul_mul]
+    rfl
+  · rw [Matrix.map_mul, Matrix.map_mul, hE, Matrix.mul_smul, Matrix.smul_mul,
+      mul_inv_rev, mul_inv_rev, inv_inv, ← mul_assoc]
+    rfl
+
+private theorem graph_arrow_lift {P Ψ : B[X]} {N n : ℕ} (hn : 2*N < n)
+    {t : PowerSeries B} (ht : Associated t (P : PowerSeries B)) (hreg : IsRegular t)
+    (σ : B →+* B) (φ : PowerSeries B →+* PowerSeries B) (hφX : φ sX = sX*t)
+    (hφC : ∀ b, φ (PowerSeries.C b) = PowerSeries.C (σ b))
+    (hrem : sX^n * (P : PowerSeries B)^(2*N) ∣ sX*t - (Ψ : PowerSeries B))
+    (I : Ideal (PowerSeries B)) [IsAdicComplete I (PowerSeries B)]
+    (hX : sX ∈ I) (htI : t ∈ I) (hI : I.map φ ≤ I)
+    (C D : GL (Fin r) (Localization.Away t)) (hC : adicBound t N C) (hD : adicBound t N D)
+    (x y : BoundedFrame P N n r) (hx : presentsComparison C x) (hy : presentsComparison D y)
+    (g : BasisJet B n r) (hg : jetActionGraph σ Ψ g x y) :
+    ∃ u : GLS, u.val.map (PowerSeries.trunc n) = g.M ∧
+      Matrix.GeneralLinearGroup.map (algebraMap (PowerSeries B) (Localization.Away t)) u * C =
+      D * Matrix.GeneralLinearGroup.map ((algebraMap (PowerSeries B) (Localization.Away t)).comp φ) u := by
+  have hn' : 0 < n := by omega
+  obtain ⟨u, hu, hut⟩ := lift_polynomial_jet g
+  obtain ⟨w, hw, he⟩ := ordinary_orbit_from_graph hn' ht hreg σ φ hφX hφC hrem C D hD x y hx hy g hg u hu
+  let i := Matrix.GeneralLinearGroup.map (n := Fin r) (algebraMap (PowerSeries B) (Localization.Away t))
+  let j := Matrix.GeneralLinearGroup.map (n := Fin r) ((algebraMap (PowerSeries B) (Localization.Away t)).comp φ)
+  let C₀ := i u * C * (j u)⁻¹
+  have hb : adicBound t N C₀ := bound_twist φ C hC u
+  have ho : i (w * u⁻¹) * C₀ = D := by
+    dsimp only [C₀]
+    rw [map_mul, map_inv, mul_assoc, ← mul_assoc (i u)⁻¹, ← mul_assoc (i u)⁻¹,
+      inv_mul_cancel, one_mul, ← mul_assoc, he, mul_inv_cancel_right]
+  obtain ⟨k, hk, hke⟩ := (adic_kernel_orbits φ sX t I hX htI hφX hI hreg N n hn C₀ D hb).2.mpr
+    ⟨w * u⁻¹, hw, ho⟩
+  change i k * C₀ * (j k)⁻¹ = D at hke
+  have hku : i (k * u) * C = D * j (k * u) := by
+    rw [map_mul, map_mul, ← hke]
+    simp only [C₀, mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one]
+  refine ⟨k*u, ?_, hku⟩
+  rw [← hut, same_jet_iff, map_mul, (jet_kernel_quotient n k).mp hk, one_mul]
+
+end TwistedArrow
+
+section ChartAssembly
+open scoped Matrix
+variable {B : Type*} [CommRing B] {r N n : ℕ}
+local notation "sX" => (PowerSeries.X : PowerSeries B)
+local notation "GLS" => GL (Fin r) (PowerSeries B)
+
+private theorem lift_jet_action_graph {P Ψ : B[X]} (hn : 2*N < n) (a : B)
+    (ha : IsNilpotent a) (hp : P.IsDistinguishedAt (Ideal.span {a}))
+    {t : PowerSeries B} (ht : Associated t (P : PowerSeries B)) (hreg : IsRegular t)
+    (σ : B →+* B) (φ : PowerSeries B →+* PowerSeries B) (hφX : φ sX = sX*t)
+    (hφC : ∀ b, φ (PowerSeries.C b) = PowerSeries.C (σ b))
+    (hrem : sX^n * (P : PowerSeries B)^(2*N) ∣ sX*t - (Ψ : PowerSeries B))
+    (hd : Polynomial.X^n * P^(2*N) ∣ Ψ^n)
+    (I : Ideal (PowerSeries B)) [IsAdicComplete I (PowerSeries B)]
+    (hX : sX ∈ I) (htI : t ∈ I) (hI : I.map φ ≤ I)
+    (C D : GL (Fin r) (Localization.Away t)) (hC : adicBound t N C) (_hD : adicBound t N D)
+    (x y : BoundedFrame P N n r) (hx : presentsComparison C x) (hy : presentsComparison D y)
+    (g : BasisJet B n r) (u : GLS) (hut : u.val.map (PowerSeries.trunc n) = g.M)
+    (hu : Matrix.GeneralLinearGroup.map (algebraMap (PowerSeries B) (Localization.Away t)) u * C =
+      D * Matrix.GeneralLinearGroup.map ((algebraMap (PowerSeries B) (Localization.Away t)).comp φ) u) :
+    jetActionGraph σ Ψ g x y := by
+  have hn' : 0 < n := by omega
+  obtain ⟨z, hz, _⟩ := jet_action σ hd g x
+  obtain ⟨E, hE, hEz⟩ := comparison_frame_surjective a ha hp ht hn' z
+  obtain ⟨v, hvt, hv⟩ := graph_arrow_lift hn ht hreg σ φ hφX hφC hrem I hX htI hI
+    C E hC hE x z hx hEz g hz
+  let i := Matrix.GeneralLinearGroup.map (n := Fin r) (algebraMap (PowerSeries B) (Localization.Away t))
+  let j := Matrix.GeneralLinearGroup.map (n := Fin r) ((algebraMap (PowerSeries B) (Localization.Away t)).comp φ)
+  let k := u * v⁻¹
+  have hk : inJetKernel sX n k := by
+    have he := same_jet_iff u v |>.mp (hut.trans hvt.symm)
+    rw [jet_kernel_quotient]
+    dsimp only [k]
+    rw [map_mul, map_inv, he, mul_inv_cancel]
+  have hkv : i k * E * (j k)⁻¹ = D := by
+    have hv' : (i v)⁻¹ * E = C * (j v)⁻¹ := by
+      change i v * C = E * j v at hv
+      calc
+        _ = (i v)⁻¹ * (E * j v) * (j v)⁻¹ := by
+          simp only [mul_assoc, mul_inv_cancel, mul_one]
+        _ = _ := by rw [← hv, inv_mul_cancel_left]
+    change i u * C = D * j u at hu
+    dsimp only [k]
+    calc
+      _ = i u * C * (j u)⁻¹ := by
+        rw [map_mul, map_inv, map_mul, map_inv, mul_inv_rev, inv_inv,
+          mul_assoc (i u), hv']
+        simp only [mul_assoc, inv_mul_cancel_left]
+      _ = D := by rw [hu, mul_inv_cancel_right]
+  obtain ⟨w, hw, he⟩ := (adic_kernel_orbits φ sX t I hX htI hφX hI hreg N n hn E D hE).2.mp
+    ⟨k, hk, hkv⟩
+  have hDz := comparison_kernel_invariant hn' E z hEz w hw
+  rw [he] at hDz
+  have hyz := comparison_frame_unique hreg D y z hy hDz
+  rw [hyz]
+  exact hz
+
+private theorem nilpotent_bounded_chart (a : B) (ha : IsNilpotent a)
+    (P Ψ : B[X]) (hp : P.IsDistinguishedAt (Ideal.span {a}))
+    (h₀ : a ∣ P.coeff 0) {t : PowerSeries B} (ht : Associated t (P : PowerSeries B))
+    (σ : B →+* B) (hσ : σ a = a) (hn : 2*N < n)
+    (hΨ : Polynomial.X * P ∣ Ψ)
+    (hrem : sX^n * (P : PowerSeries B)^(2*N) ∣ sX*t - (Ψ : PowerSeries B)) :
+    boundedChart P Ψ t σ N n r := by
+  obtain ⟨φ, hφ, hcom, hX, htI, hφX, hI, hreg⟩ := nilpotent_chart_data a ha P hp h₀ t ht σ hσ
+  let I := (Ideal.span {a}).comap PowerSeries.constantCoeff
+  let : IsAdicComplete I (PowerSeries B) := hcom
+  have hn' : 0 < n := by omega
+  have hd : Polynomial.X^n * P^(2*N) ∣ Ψ^n := by
+    obtain ⟨v, hv⟩ := hΨ
+    exact bounded_jet_substitution _ _ v hv N n hn
+  have hφC (b : B) : φ (PowerSeries.C b) = PowerSeries.C (σ b) := by
+    rw [hφ, PowerSeries.map_C, PowerSeries.subst_C]
+    rfl
+  refine ⟨comparison_frame_existsUnique a ha hp ht N n r, comparison_frame_surjective a ha hp ht hn', ?_⟩
+  intro C D x y hc hD hx hy g
+  have hφ' : (fun f : PowerSeries B => PowerSeries.subst (sX*t) (PowerSeries.map σ f)) = φ :=
+    funext fun f => (hφ f).symm
+  dsimp only
+  rw [hφ']
+  have hconvert (u : GLS) :
+      u.val.map (algebraMap (PowerSeries B) (Localization.Away t)) * C.val =
+        D.val * (u.val.map φ).map (algebraMap (PowerSeries B) (Localization.Away t)) ↔
+      Matrix.GeneralLinearGroup.map (algebraMap (PowerSeries B) (Localization.Away t)) u * C =
+      D * Matrix.GeneralLinearGroup.map ((algebraMap (PowerSeries B) (Localization.Away t)).comp φ) u := by
+    rw [Matrix.map_map]
+    let i := Matrix.GeneralLinearGroup.map (n := Fin r) (algebraMap (PowerSeries B) (Localization.Away t))
+    let j := Matrix.GeneralLinearGroup.map (n := Fin r) ((algebraMap (PowerSeries B) (Localization.Away t)).comp φ)
+    change (i u * C).val = (D * j u).val ↔ i u * C = D * j u
+    exact ⟨fun h => Units.ext h, congrArg Units.val⟩
+  constructor
+  · constructor
+    · intro hg
+      obtain ⟨u, hut, hu⟩ := graph_arrow_lift hn ht hreg σ φ hφX hφC hrem I hX htI hI
+        C D hc hD x y hx hy g hg
+      exact ⟨u, hut, (hconvert u).mpr hu⟩
+    · rintro ⟨u, hut, hu⟩
+      exact lift_jet_action_graph hn a ha hp ht hreg σ φ hφX hφC hrem hd I hX htI hI
+        C D hc hD x y hx hy g u hut ((hconvert u).mp hu)
+  · intro u v hu hv
+    exact twisted_jet_lift_unique φ t I hX htI hφX hI hreg hn C D hc u v
+      (hu.1.trans hv.1.symm) ((hconvert u).mp hu.2) ((hconvert v).mp hv.2)
+
+end ChartAssembly
+
+section TensorCompletion
+variable {O V : Type u} [CommRing O] [CommRing V] [Algebra O V]
+
+private theorem bounded_tensor_completion (π : O) (σ : V ≃ₐ[O] V)
+    (P Ψ : V[X]) (hp : P.Monic) (hd : 0 < P.natDegree)
+    (he : ∀ i < P.natDegree, algebraMap O V π ∣ P.coeff i)
+    (t : PowerSeries V) (ht : Associated t (P : PowerSeries V))
+    (N n r : ℕ) (hn : 2*N < n)
+    (hΨ : Polynomial.X * P ∣ Ψ)
+    (hrem : (PowerSeries.X : PowerSeries V)^n * (P : PowerSeries V)^(2*N) ∣
+      PowerSeries.X*t - (Ψ : PowerSeries V))
+    (R : Type u) [CommRing R] [Algebra O R] (nil : IsNilpotent (algebraMap O R π)) :
+    let i := algebraMap V (V ⊗[O] R)
+    boundedChart (P.map i) (Ψ.map i) (PowerSeries.map i t)
+      (Algebra.TensorProduct.map σ.toAlgHom (AlgHom.id O R)).toRingHom N n r := by
+  intro i
+  let B := V ⊗[O] R
+  let a := algebraMap O B π
+  let f := Algebra.TensorProduct.map σ.toAlgHom (AlgHom.id O R)
+  have ha : IsNilpotent a := by
+    have h := nil.map (Algebra.TensorProduct.includeRight (A := V) (R := O) (B := R))
+    rw [AlgHom.commutes] at h
+    exact h
+  have hπ : i (algebraMap O V π) = a := (IsScalarTower.algebraMap_apply O V B π).symm
+  have hP : P.IsDistinguishedAt (Ideal.span {algebraMap O V π}) :=
+    ⟨⟨fun {k} hk => Ideal.mem_span_singleton.mpr (he k hk)⟩, hp⟩
+  have hPm := distinguished_polynomial_map i hP
+  rw [Ideal.map_span, Set.image_singleton, hπ] at hPm
+  have h₀ : a ∣ (P.map i).coeff 0 := by
+    rw [Polynomial.coeff_map, ← hπ]
+    exact map_dvd i (he 0 hd)
+  have htm : Associated (PowerSeries.map i t) ((P.map i : B[X]) : PowerSeries B) := by
+    obtain ⟨v, hv⟩ := ht
+    refine ⟨Units.map (PowerSeries.map i).toMonoidHom v, ?_⟩
+    change (PowerSeries.map i) t * (PowerSeries.map i) v.val = ((P.map i : B[X]) : PowerSeries B)
+    rw [← map_mul, hv, Polynomial.polynomial_map_coe]
+  have hf : f a = a := f.commutes π
+  have hΨm : Polynomial.X * P.map i ∣ Ψ.map i := by
+    have h := map_dvd (Polynomial.mapRingHom i) hΨ
+    change (Polynomial.X * P).map i ∣ Ψ.map i at h
+    simpa only [Polynomial.map_mul, Polynomial.map_X] using h
+  have hremm := map_dvd (PowerSeries.map i) hrem
+  rw [map_mul, map_pow, map_pow, PowerSeries.map_X, map_sub, map_mul, PowerSeries.map_X,
+    ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe] at hremm
+  exact nilpotent_bounded_chart a ha _ _ hPm h₀ htm f.toRingHom hf hn hΨm hremm
+
+end TensorCompletion
+
+section Assemble
+variable {O V : Type u} [CommRing O] [CommRing V] [Algebra O V]
+
+private theorem jet_subst_base (P Ψ : V[X]) (hΨ : Polynomial.X * P ∣ Ψ)
+    (N n : ℕ) (hn : 2*N < n) (R : Type u) [CommRing R] [Algebra O R] :
+    let i := algebraMap V (V ⊗[O] R)
+    Polynomial.X^n * (P.map i)^(2*N) ∣ (Ψ.map i)^n := by
+  intro i
+  obtain ⟨w, rfl⟩ := hΨ
+  exact bounded_jet_substitution _ _ (w.map i) (by
+    rw [Polynomial.map_mul, Polynomial.map_mul, Polynomial.map_X]) _ _ hn
+
+private theorem bounded_presentation_of_models (π : O) [IsAdicComplete (Ideal.span {π}) O]
+    [Module.Finite O V] [Algebra.Etale O V] (σ : V ≃ₐ[O] V)
+    (P : V[X]) (hp : P.Monic) (hd : 0 < P.natDegree)
+    (he : ∀ i < P.natDegree, algebraMap O V π ∣ P.coeff i)
+    (t : PowerSeries V) (ht : Associated t (P : PowerSeries V))
+    (N n r : ℕ) (hn : 2*N < n)
+    (Y : FiniteModel O (fun R _ _ =>
+      BoundedFrame (P.map (algebraMap V (V ⊗[O] R))) N n r))
+    (J : FiniteModel O (fun R _ _ => BasisJet (V ⊗[O] R) n r))
+    (smooth : Smooth J.π) (separated : IsSeparated Y.π) (affine : IsAffineHom J.π)
+    (jets : ∀ {R S : Type u} [CommRing R] [Algebra O R] [CommRing S] [Algebra O S]
+      (f : R →ₐ[O] S) g h,
+      (J.pt S h).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (J.pt R g).val ↔
+        h.M = g.M.map (Polynomial.map (Algebra.TensorProduct.map (AlgHom.id O V) f).toRingHom))
+    (pairs : ∀ {R S : Type u} [CommRing R] [Algebra O R] [CommRing S] [Algebra O S]
+      (f : R →ₐ[O] S) x y,
+      let p := Polynomial.map (Algebra.TensorProduct.map (AlgHom.id O V) f).toRingHom
+      (Y.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (Y.pt R x).val ↔
+        y.U = Submodule.span _ ((fun z => p ∘ z) '' (x.U : Set (Fin r → (V ⊗[O] R)[X]))) ∧
+        ∀ M ∈ x.β, M.map p ∈ y.β) :
+    ∃ Ψ : V[X], Polynomial.X * P ∣ Ψ ∧ ((PowerSeries.X : PowerSeries V)^n * (P : PowerSeries V)^(2*N)) ∣
+      PowerSeries.X*t - (Ψ : PowerSeries V) ∧
+      Nonempty (JetPresentation π P Ψ t σ N n r) := by
+  obtain ⟨Ψ, hΨ, hrem⟩ := bounded_frobenius_remainder π P hp he t ht N n (by omega)
+  refine ⟨Ψ, hΨ, hrem, ⟨⟨Y, J, smooth, separated, affine, jets, pairs, ?_, ?_, ?_⟩⟩⟩
+  · intro R _ _ g x
+    exact jet_action _ (jet_subst_base (O := O) P Ψ hΨ N n hn R) g x
+  · intro R _ _
+    exact ⟨jet_action_id _ _, jet_action_mul _ (jet_subst_base (O := O) P Ψ hΨ N n hn R)⟩
+  · exact bounded_tensor_completion π σ P Ψ hp hd he t ht N n r hn hΨ hrem
+end Assemble
+
+section JetCoordinates
+variable {O V : Type u} [CommRing O] [CommRing V] [Algebra O V]
+
+local notation "Idx" n:max r:max => (Fin r × Fin r × Fin (n+1))
+
+private def jetCoordinates {R : Type u} [CommRing R] [Algebra O R] {n r : ℕ}
+    (g : BasisJet (V ⊗[O] R) (n+1) r) :
+    {v : Idx n r → R ⊗[O] V // IsUnit (Matrix.of fun i j : Fin r => v (i,j,0))} :=
+  ⟨fun (i,j,k) => Algebra.TensorProduct.comm O V R ((g.M i j).coeff k),
+    by
+      have hu := g.unit.map (Algebra.TensorProduct.comm O V R).toRingHom.mapMatrix
+      exact hu⟩
+
+private theorem jetCoordinates_bijective {R : Type u} [CommRing R] [Algebra O R]
+    (n r : ℕ) : Function.Bijective (jetCoordinates (O := O) (V := V) (R := R) (n := n) (r := r)) := by
+  constructor
+  · intro g h he
+    have hm : g.M = h.M := by
+      ext i j k
+      by_cases hk : k < n+1
+      · apply (Algebra.TensorProduct.comm O V R).injective
+        exact congrArg (fun x => x.val (i,j,⟨k,hk⟩)) he
+      · rw [g.trunc i j k (Nat.le_of_not_gt hk), h.trunc i j k (Nat.le_of_not_gt hk)]
+    cases g
+    cases h
+    cases hm
+    rfl
+  · intro a
+    let e := Algebra.TensorProduct.comm O V R
+    let M : Mat (V ⊗[O] R)[X] r :=
+      Matrix.of fun i j => ∑ k : Fin (n+1), Polynomial.monomial (k : ℕ) (e.symm (a.val (i,j,k)))
+    have hc (i j : Fin r) (k : ℕ) : (M i j).coeff k =
+        if hk : k < n+1 then e.symm (a.val (i,j,⟨k,hk⟩)) else 0 := by
+      simp only [M, Matrix.of_apply]
+      rw [← Polynomial.lcoeff_apply, map_sum]
+      simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply]
+      by_cases hk : k < n+1
+      · rw [dite_eq_left hk, Finset.sum_eq_single (⟨k,hk⟩ : Fin (n+1))]
+        · exact ite_eq_left rfl
+        · intro b _ hb
+          exact ite_eq_right (fun eq => hb (Fin.ext eq))
+        · simp only [Finset.mem_univ, not_true_eq_false, IsEmpty.forall_iff]
+      · rw [dite_eq_right hk]
+        apply Finset.sum_eq_zero
+        intro b _
+        rw [ite_eq_right (show (b : ℕ) ≠ k from fun eq => hk (eq ▸ b.isLt))]
+    have h0 : M.map Polynomial.constantCoeff =
+        (Matrix.of fun i j : Fin r => a.val (i,j,0)).map e.symm := by
+      ext i j
+      exact (hc i j 0).trans (dite_eq_left (Nat.zero_lt_succ n))
+    let g : BasisJet (V ⊗[O] R) (n+1) r :=
+      ⟨M, fun i j k hk => (hc i j k).trans (dite_eq_right (Nat.not_lt_of_ge hk)),
+        h0.symm ▸ a.property.map e.symm.toRingHom.mapMatrix⟩
+    refine ⟨g, Subtype.ext ?_⟩
+    funext p
+    obtain ⟨i,j,k⟩ := p
+    change e ((M i j).coeff k) = a.val (i,j,k)
+    rw [hc, dite_eq_left k.isLt, e.apply_symm_apply]
+
+private theorem jetCoordinates_natural {R S : Type u} [CommRing R] [Algebra O R]
+    [CommRing S] [Algebra O S] (f : R →ₐ[O] S) {n r : ℕ}
+    (g : BasisJet (V ⊗[O] R) (n+1) r) (h : BasisJet (V ⊗[O] S) (n+1) r) :
+    (jetCoordinates h).val = (fun i =>
+      Algebra.TensorProduct.map f (AlgHom.id O V) ((jetCoordinates g).val i)) ↔
+      h.M = g.M.map (Polynomial.map (Algebra.TensorProduct.map (AlgHom.id O V) f).toRingHom) := by
+  have hc (x : V ⊗[O] R) :
+      Algebra.TensorProduct.map f (AlgHom.id O V) (Algebra.TensorProduct.comm O V R x) =
+        Algebra.TensorProduct.comm O V S (Algebra.TensorProduct.map (AlgHom.id O V) f x) := by
+    induction x using TensorProduct.inductionOn with
+    | tmul v r => simp only [Algebra.TensorProduct.comm_tmul, Algebra.TensorProduct.map_tmul,
+        AlgHom.id_apply]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  constructor
+  · intro e
+    ext i j k
+    rw [Matrix.map_apply, Polynomial.coeff_map]
+    by_cases hk : k < n+1
+    · apply (Algebra.TensorProduct.comm O V S).injective
+      exact (congrFun e (i,j,⟨k,hk⟩)).trans (hc _)
+    · rw [h.trunc i j k (Nat.le_of_not_gt hk), g.trunc i j k (Nat.le_of_not_gt hk), map_zero]
+  · intro e
+    funext p
+    obtain ⟨i,j,k⟩ := p
+    change Algebra.TensorProduct.comm O V S ((h.M i j).coeff k) =
+      Algebra.TensorProduct.map f (AlgHom.id O V) (Algebra.TensorProduct.comm O V R ((g.M i j).coeff k))
+    rw [e, Matrix.map_apply, Polynomial.coeff_map, hc]
+    rfl
+end JetCoordinates
+
+section JetModel
+variable {O V : Type u} [CommRing O] [CommRing V] [Algebra O V]
+
+private theorem bounded_jet_model [Module.Finite O V] [Algebra.Etale O V]
+    (n r : ℕ) (hn : 0 < n) :
+    ∃ J : FiniteModel O (fun R _ _ => BasisJet (V ⊗[O] R) n r),
+      Smooth J.π ∧ IsAffineHom J.π ∧
+      ∀ {R S : Type u} [CommRing R] [Algebra O R] [CommRing S] [Algebra O S]
+        (f : R →ₐ[O] S) g h,
+        (J.pt S h).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (J.pt R g).val ↔
+          h.M = g.M.map (Polynomial.map (Algebra.TensorProduct.map (AlgHom.id O V) f).toRingHom) := by
+  have : Module.FinitePresentation O V := Module.FinitePresentation.of_finite_of_finitePresentation O V
+  have : Module.Projective O V := Module.Flat.projective_of_finitePresentation
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  obtain ⟨G, hs, ha, hnat⟩ := matrix_coefficient_model (O := O) (V := V) m r
+  let e (R : Type u) [CommRing R] [Algebra O R] :=
+    Equiv.ofBijective (jetCoordinates (O := O) (V := V) (R := R)) (jetCoordinates_bijective m r)
+  let J : FiniteModel O (fun R _ _ => BasisJet (V ⊗[O] R) (m+1) r) :=
+    ⟨G.X, G.π, G.ft, G.qc, fun R _ _ => (e R).trans (G.pt R)⟩
+  refine ⟨J, hs, ha, ?_⟩
+  intro R S _ _ _ _ f g h
+  exact (hnat f (jetCoordinates g) (jetCoordinates h)).trans (jetCoordinates_natural f g h)
+
+end JetModel
+
+section PolynomialWindow
+variable {B : Type u} [CommRing B]
+
+local notation "Window" T:max n:max => AdjoinRoot (Polynomial.X^n * T)
+
+private theorem boundedFrame_to_window {P : B[X]} {N n r : ℕ}
+    (x : BoundedFrame P N n r) :
+    ∃ y : WindowFrame (P^(2*N)) n r,
+      (∀ v, v ∈ x.U ↔ vectorMap (AdjoinRoot.mk _) v ∈ y.W) ∧
+      (∀ M, M ∈ x.β ↔ M.map (AdjoinRoot.mk _) ∈ y.β) :=
+  frame_to_window x.U x.β x.lower x.finite x.flat x.basis
+
+private theorem boundedFrame_from_window {P : B[X]} {N n r : ℕ}
+    (y : WindowFrame (P^(2*N)) n r) :
+    ∃ x : BoundedFrame P N n r,
+      (∀ v, v ∈ x.U ↔ vectorMap (AdjoinRoot.mk _) v ∈ y.W) ∧
+      (∀ M, M ∈ x.β ↔ M.map (AdjoinRoot.mk _) ∈ y.β) := by
+  obtain ⟨U, β, hl, hf, hp, hb, hU, hβ⟩ := frame_from_window y
+  exact ⟨⟨U,hl,hf,hp,β,hb⟩, hU,hβ⟩
+
+private theorem boundedFrame_window_equiv (P : B[X]) (N n r : ℕ) :
+    ∃ e : BoundedFrame P N n r ≃ WindowFrame (P^(2*N)) n r,
+      ∀ x, (∀ v, v ∈ x.U ↔ vectorMap (AdjoinRoot.mk _) v ∈ (e x).W) ∧
+      (∀ M, M ∈ x.β ↔ M.map (AdjoinRoot.mk _) ∈ (e x).β) := by
+  classical
+  let T := P^(2*N)
+  let q := AdjoinRoot.mk (Polynomial.X^n * T)
+  let f := fun x : BoundedFrame P N n r => Classical.choose (boundedFrame_to_window x)
+  have hf (x : BoundedFrame P N n r) :
+      (∀ v, v ∈ x.U ↔ vectorMap q v ∈ (f x).W) ∧
+      (∀ M, M ∈ x.β ↔ M.map q ∈ (f x).β) := Classical.choose_spec (boundedFrame_to_window x)
+  have hinj : Function.Injective f := by
+    intro x y he
+    have hx := hf x
+    rw [he] at hx
+    have hU : x.U = y.U := Submodule.ext fun v => (hx.1 v).trans ((hf y).1 v).symm
+    have hβ : x.β = y.β := Set.ext fun M => (hx.2 M).trans ((hf y).2 M).symm
+    cases x
+    cases y
+    cases hU
+    cases hβ
+    rfl
+  have hsur : Function.Surjective f := by
+    intro y
+    obtain ⟨x, hU, hβ⟩ := boundedFrame_from_window (P := P) (N := N) y
+    have hW : (f x).W = y.W := by
+      ext v
+      obtain ⟨v,rfl⟩ := vectorMap_surjective q AdjoinRoot.mk_surjective v
+      exact ((hf x).1 v).symm.trans (hU v)
+    have hB : (f x).β = y.β := by
+      ext M
+      obtain ⟨M,rfl⟩ := matrixMap_surjective q AdjoinRoot.mk_surjective M
+      exact ((hf x).2 M).symm.trans (hβ M)
+    refine ⟨x, ?_⟩
+    generalize f x = w at hW hB ⊢
+    cases w
+    cases y
+    cases hW
+    cases hB
+    rfl
+  exact ⟨Equiv.ofBijective f ⟨hinj,hsur⟩, hf⟩
+
+end PolynomialWindow
+
+section WindowNaturality
+variable {B C : Type u} [CommRing B] [CommRing C]
+local notation "Window" T:max n:max => AdjoinRoot (Polynomial.X^n * T)
+
+private theorem window_frame_natural {P : B[X]} {P' : C[X]} {N n r : ℕ}
+    (f : B →+* C) (h : P.map f = P')
+    (x : BoundedFrame P N n r) (y : BoundedFrame P' N n r)
+    (x' : WindowFrame (P^(2*N)) n r) (y' : WindowFrame (P'^(2*N)) n r)
+    (hx : (∀ v, v ∈ x.U ↔ vectorMap (AdjoinRoot.mk _) v ∈ x'.W) ∧
+      (∀ M, M ∈ x.β ↔ M.map (AdjoinRoot.mk _) ∈ x'.β))
+    (hy : (∀ v, v ∈ y.U ↔ vectorMap (AdjoinRoot.mk _) v ∈ y'.W) ∧
+      (∀ M, M ∈ y.β ↔ M.map (AdjoinRoot.mk _) ∈ y'.β)) :
+    let g := windowMap f (T := P^(2*N)) (T' := P'^(2*N)) (by rw [Polynomial.map_pow, h]) n
+    (y'.W = Submodule.span _ ((fun z => g ∘ z) '' (x'.W : Set (Fin r → Window (P^(2*N)) n))) ∧
+      ∀ M ∈ x'.β, M.map g ∈ y'.β) ↔
+    (y.U = Submodule.span _ ((fun z => Polynomial.map f ∘ z) '' (x.U : Set (Fin r → B[X]))) ∧
+      ∀ M ∈ x.β, M.map (Polynomial.map f) ∈ y.β) := by
+  intro g
+  have ht : (P^(2*N)).map f = P'^(2*N) := by rw [Polynomial.map_pow, h]
+  refine and_congr (window_span_iff f ht x.U y.U x.lower y.lower x'.W y'.W hx.1 hy.1) ?_
+  have hm (M : Matrix (Fin r) (Fin r) B[X]) :
+      (M.map (AdjoinRoot.mk _)).map g =
+        (M.map (Polynomial.map f)).map (AdjoinRoot.mk _) :=
+    Matrix.ext fun i j => windowMap_mk f ht n (M i j)
+  constructor
+  · intro hM M hmem
+    apply (hy.2 _).mpr
+    rw [← hm]
+    exact hM _ ((hx.2 _).mp hmem)
+  · intro hM M hmem
+    obtain ⟨M,rfl⟩ := matrixMap_surjective (AdjoinRoot.mk _) AdjoinRoot.mk_surjective M
+    rw [hm]
+    exact (hy.2 _).mp (hM _ ((hx.2 _).mpr hmem))
+
+end WindowNaturality
+
+section WindowModel
+variable {O V : Type u} [CommRing O] [CommRing V] [Algebra O V]
+local notation "B" R:max => V ⊗[O] R
+
+private theorem bounded_atlas_model [Module.Finite O V] [Algebra.Etale O V]
+    (P : V[X]) (hp : P.Monic) (N n r : ℕ) (hn : 0 < n) :
+    ∃ Y : FiniteModel O (fun R _ _ => BoundedFrame (P.map (algebraMap V (B R))) N n r),
+      IsSeparated Y.π ∧
+      ∀ {R S : Type u} [CommRing R] [Algebra O R] [CommRing S] [Algebra O S]
+        (f : R →ₐ[O] S) x y,
+        let p := Polynomial.map (Algebra.TensorProduct.map (AlgHom.id O V) f).toRingHom
+        (Y.pt S y).val = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ (Y.pt R x).val ↔
+          y.U = Submodule.span _ ((fun z => p ∘ z) '' (x.U : Set (Fin r → (B R)[X]))) ∧
+          ∀ M ∈ x.β, M.map p ∈ y.β := by
+  obtain ⟨G, hsep, hnat⟩ := finite_window_atlas (O := O) P hp N n r hn
+  let e (R : Type u) [CommRing R] [Algebra O R] := Classical.choose
+    (boundedFrame_window_equiv (P.map (algebraMap V (B R))) N n r)
+  have he (R : Type u) [CommRing R] [Algebra O R]
+      (x : BoundedFrame (P.map (algebraMap V (B R))) N n r) :
+      (∀ v, v ∈ x.U ↔ vectorMap (AdjoinRoot.mk _) v ∈ (e R x).W) ∧
+      (∀ M, M ∈ x.β ↔ M.map (AdjoinRoot.mk _) ∈ (e R x).β) :=
+    Classical.choose_spec (boundedFrame_window_equiv _ N n r) x
+  let Y : FiniteModel O (fun R _ _ => BoundedFrame (P.map (algebraMap V (B R))) N n r) :=
+    ⟨G.X, G.π, G.ft, G.qc, fun R _ _ => (e R).trans (G.pt R)⟩
+  refine ⟨Y,hsep,?_⟩
+  intro R S _ _ _ _ f x y
+  exact (hnat f (e R x) (e S y)).trans
+    (window_frame_natural _ (tensor_polynomial_map P f) x y (e R x) (e S y) (he R x) (he S y))
+
+end WindowModel
+
+section Quotient
+variable {O V : Type u} [CommRing O] [CommRing V] [Algebra O V]
+
 /-- Paper: Complete Theorem IV.2.4.4.1, p. 420. Finite type quotient for
 one place over v. Ψ is the polynomial remainder of Φ(h) over V.
 The product over w is finite. -/
@@ -686,7 +2344,11 @@ theorem bounded_presentation (π : O) [IsAdicComplete (Ideal.span {π}) O]
     (N n r : ℕ) (hn : 2*N < n) :
     ∃ Ψ : V[X], Polynomial.X * P ∣ Ψ ∧ ((PowerSeries.X : PowerSeries V)^n * (P : PowerSeries V)^(2*N)) ∣
       PowerSeries.X*t - (Ψ : PowerSeries V) ∧
-      Nonempty (JetPresentation π P Ψ t σ N n r) := by sorry
+      Nonempty (JetPresentation π P Ψ t σ N n r) := by
+  have hn' : 0 < n := by omega
+  obtain ⟨Y, hsep, hpairs⟩ := bounded_atlas_model (O := O) P hp N n r hn'
+  obtain ⟨J, hsm, haff, hjets⟩ := bounded_jet_model (O := O) (V := V) n r hn'
+  exact bounded_presentation_of_models π σ P hp hd he t ht N n r hn Y J hsm hsep haff hjets hpairs
 end Quotient
 
 section Local

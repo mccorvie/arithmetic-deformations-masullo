@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Basic
 import Masullo.PartIII.Chapter3.AnalyticGroups.ComplexMultiplication_Imports
+import Masullo.Meta.StandardResult
 
 /-! Complete, Part III, Chapter 3.
 
@@ -75,10 +76,9 @@ the uniformization data at every embedding.
 Standard result: J. H. Silverman, Advanced Topics in the Arithmetic of Elliptic Curves, Ch. II,
 §§4–5 (`j(A)` generates `H` over `F`), with the uniformization theorem (Silverman, The Arithmetic
 of Elliptic Curves, Ch. VI, Thm. 5.1 and Prop. 3.6) for the period lattice. -/
-theorem exists_cmUniformization (g : Ground F H) (hF : Module.finrank ℚ F = 2)
+public standard_result exists_cmUniformization (g : Ground F H) (hF : Module.finrank ℚ F = 2)
     [IsTotallyComplex F] :
-    ∃ E : WeierstrassCurve H, E.IsElliptic ∧ ∀ τ : H →+* ℂ, Nonempty (CMUniformization F E τ) := by
-  sorry
+    ∃ E : WeierstrassCurve H, E.IsElliptic ∧ ∀ τ : H →+* ℂ, Nonempty (CMUniformization F E τ)
 
 variable {F}
 
@@ -755,7 +755,7 @@ and generates `F_{I,∅}` over `H`, viewed in `ℂ` through an extension of `τ`
 in `ℂ` of a ray class field of modulus `(I, ∅)` in the algebraic closure of `F` in `ℂ`.
 Standard result: J. H. Silverman, Advanced Topics in the Arithmetic of Elliptic Curves, Ch. II,
 Thm. 5.6 (main theorem of complex multiplication for ray class fields). -/
-theorem cmWeberValue_generates (g : Ground F H) (hF : Module.finrank ℚ F = 2) [IsTotallyComplex F]
+public standard_result cmWeberValue_generates (g : Ground F H) (hF : Module.finrank ℚ F = 2) [IsTotallyComplex F]
     {E : WeierstrassCurve H} [E.IsElliptic] {τ : H →+* ℂ} {U : CMUniformization F E τ}
     (w : CMWeber U) {I : (Ideal (𝓞 F))⁰} (hI : I.val ≠ ⊤) {z : ℂ}
     (hz : IsDivisionGenerator τ U.periods I z) :
@@ -763,8 +763,7 @@ theorem cmWeberValue_generates (g : Ground F H) (hF : Module.finrank ℚ F = 2) 
     ∃ v : ℂ, w.weber (U.exp z) = some v ∧
       ∃ K : IntermediateField F (algebraicClosure F ℂ), IsSignedRayField I ∅ K ∧
         IntermediateField.adjoin F (Set.range τ ∪ {v}) =
-          K.map (algebraicClosure F ℂ).val := by
-  sorry
+          K.map (algebraicClosure F ℂ).val
 
 /-- Paper: Complete Remark after Lemma III.3.2.1.13, p. 291. If `F` is imaginary quadratic of class number one,
 then `|σ(π_𝔞)|² = N𝔞`, so every choice of principalizers satisfies the archimedean bound
@@ -981,7 +980,7 @@ Standard result: J. H. Silverman, Advanced Topics in the Arithmetic of Elliptic 
 §§9–10 (a CM elliptic curve over an imaginary quadratic field of class number one admits a
 Weierstrass equation smooth outside a finite set `Σ` whose formal `A`-module has
 Frobenius-lifting endomorphisms at every `𝔭 ∉ Σ`). -/
-theorem exists_cm_integral_data (hF : Module.finrank ℚ F = 2) [IsTotallyComplex F]
+public standard_result exists_cm_integral_data (hF : Module.finrank ℚ F = 2) [IsTotallyComplex F]
     (hh : NumberField.classNumber F = 1) :
     ∃ (Sig : Set (HeightOneSpectrum (𝓞 F))), Sig.Finite ∧
       ∃ (W : WeierstrassCurve (Sig.integer F)), IsUnit W.Δ ∧
@@ -989,8 +988,7 @@ theorem exists_cm_integral_data (hF : Module.finrank ℚ F = 2) [IsTotallyComple
           ∀ v ∉ Sig, ∃ π : 𝓞 F, Ideal.span {π} = v.asIdeal ∧ ∀ n : ℕ,
             PowerSeries.coeff n ((ρE.act π).toPowerSeries -
                 PowerSeries.X ^ Ideal.absNorm v.asIdeal) ∈
-              v.asIdeal.map (algebraMap (𝓞 F) (Sig.integer F)) := by
-  sorry
+              v.asIdeal.map (algebraMap (𝓞 F) (Sig.integer F))
 
 section CMIntegralHelpers
 

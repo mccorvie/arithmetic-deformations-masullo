@@ -1,6 +1,6 @@
 module
 
-public import Masullo.PartIII.Chapter2.GaloisRealization.OrbitFields
+public import Masullo.PartIII.Chapter2.FiniteFlatScheme.LocalDivisionField_Datum
 import Masullo.PartIII.Chapter2.FiniteFlatScheme.LocalDivisionField_Imports
 
 /-! Complete, Part III, Chapter 2.
@@ -664,6 +664,462 @@ theorem divisionPoints_freeRankOne [IsAlgClosure Lw Ω] :
 
 end DivisionField
 
+section
+
+open TauCeti ValuativeRel
+
+private def ldf348_ab {L : Type} [Field L] (σ : Gal(AlgebraicClosure L / L)) :
+    Field.absoluteGaloisGroupAbelianization L :=
+  QuotientGroup.mk (σ : Field.absoluteGaloisGroup L)
+
+variable {B : Type} [Field B] [NumberField B] (v : HeightOneSpectrum (𝓞 B))
+
+local notation "Kv" => v.adicCompletion B
+local notation "Ov" => v.adicCompletionIntegers B
+local notation "GalKv" => Gal(AlgebraicClosure Kv / Kv)
+
+private theorem ldf348_isLocalIntegral_coe_iff {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [ValuativeRel L] [ValuativeExtension Kv L] (z : L) :
+    IsLocalIntegral v (z : AlgebraicClosure Kv) ↔ valuation L z ≤ 1 := by
+  let f := (algebraMap Kv L).comp (v.adicCompletionIntegers B).subtype
+  let : Algebra Ov L := f.toAlgebra
+  let : IsScalarTower Ov Kv L := IsScalarTower.of_algebraMap_eq' rfl
+  exact (RingHom.IsIntegralElem.map_iff L.val.injective).trans
+    ((v.valuation_integers_adicCompletionIntegers («K» := B)).isIntegral_iff_valuation_le_one z)
+
+-- In a finite layer, the definition using integral inverses is precisely
+-- vanishing under the residue map. This works in both Frobenius comparisons.
+private theorem ldf348_nonunit_iff {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [ValuativeRel L] [ValuativeExtension Kv L] (b : 𝒪[L]) :
+    IsLocalNonunit v ((b : L) : AlgebraicClosure Kv) ↔ IsLocalRing.residue 𝒪[L] b = 0 := by
+  let j : 𝒪[L] →+* AlgebraicClosure Kv :=
+    L.val.toRingHom.comp (valuation L).integer.subtype
+  constructor
+  · intro hnu
+    rw [IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+    rintro ⟨u, hu⟩
+    have hmul : (↑u⁻¹ : 𝒪[L]) * b = 1 :=
+      (congrArg ((↑u⁻¹ : 𝒪[L]) * ·) hu.symm).trans u.inv_val
+    have hj : j (↑u⁻¹ : 𝒪[L]) * j b = 1 := by rw [← map_mul, hmul, map_one]
+    exact hnu.2 _ hj
+      ((ldf348_isLocalIntegral_coe_iff v ((↑u⁻¹ : 𝒪[L]) : L)).mpr (↑u⁻¹ : 𝒪[L]).property)
+  intro hb
+  refine ⟨(ldf348_isLocalIntegral_coe_iff v (b : L)).mpr b.property, fun z hz hzi ↦ ?_⟩
+  have hz' : z = L.val.toRingHom (b : L)⁻¹ := by
+    rw [map_inv₀]
+    exact eq_inv_of_mul_eq_one_left hz
+  have hint : IsLocalIntegral v (L.val.toRingHom (b : L)⁻¹) := by
+    rw [← hz']
+    exact hzi
+  let bi : 𝒪[L] := ⟨(b : L)⁻¹, (ldf348_isLocalIntegral_coe_iff v _).mp hint⟩
+  have hbi : j bi = z := hz'.symm
+  have hj : Function.Injective j := L.val.injective.comp Subtype.val_injective
+  have hmul : bi * b = 1 := by
+    apply hj
+    rw [map_mul, map_one, hbi]
+    exact hz
+  have hres := congrArg (IsLocalRing.residue 𝒪[L]) hmul
+  simp only [map_mul, map_one, hb, mul_zero, zero_ne_one] at hres
+
+private theorem ldf348_frob_iff (σ : GalKv) {L : IntermediateField Kv (AlgebraicClosure Kv)}
+    [FiniteDimensional Kv L] [Normal Kv L] [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] [ValuativeExtension Kv L] (t : 𝒪[L]) :
+    IsLocalNonunit v (σ ((t : L) : AlgebraicClosure Kv) -
+      ((t : L) : AlgebraicClosure Kv) ^ v.asIdeal.absNorm) ↔
+    (σ.restrictNormal L) • IsLocalRing.residue 𝒪[L] t =
+      IsLocalRing.residue 𝒪[L] t ^ v.asIdeal.absNorm := by
+  let b : 𝒪[L] := (σ.restrictNormal L) • t - t ^ v.asIdeal.absNorm
+  have hb : ((b : L) : AlgebraicClosure Kv) = σ ((t : L) : AlgebraicClosure Kv) -
+      ((t : L) : AlgebraicClosure Kv) ^ v.asIdeal.absNorm := by
+    simp only [b, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow,
+      AlgEquiv.coe_smul_integerRing, AlgEquiv.restrictNormal_apply]
+  rw [← hb, ldf348_nonunit_iff v b]
+  simp only [b, map_sub, map_pow, IsLocalRing.ResidueField.residue_smul, sub_eq_zero]
+
+private theorem ldf348_residueFrobeniusPower_of_artinFrobenius (σ : GalKv)
+    (hσ : IsArithFrobeniusLift Kv σ) :
+    IsResidueFrobeniusPower v σ 1 := by
+  intro y hy
+  simp only [zero_le_one, ↓reduceIte, Int.toNat_one, pow_one]
+  let P := minpoly Kv y
+  let L := IntermediateField.adjoin Kv (P.rootSet (AlgebraicClosure Kv))
+  have hL : Polynomial.IsSplittingField Kv L P :=
+    IntermediateField.adjoin_rootSet_isSplittingField (IsAlgClosed.splits _)
+  have : FiniteDimensional Kv L := Polynomial.IsSplittingField.finiteDimensional L P
+  have : Normal Kv L := Normal.of_isSplittingField (hFEp := hL)
+  let := finiteIntermediateFieldValuativeRel Kv (AlgebraicClosure Kv) L
+  let := finiteIntermediateFieldTopology Kv (AlgebraicClosure Kv) L
+  have := finiteIntermediateField_valuativeExtension Kv (AlgebraicClosure Kv) L
+  have := finiteIntermediateField_isNonarchimedeanLocalField Kv (AlgebraicClosure Kv) L
+  let yL : L := ⟨y, IntermediateField.subset_adjoin _ _
+    ((minpoly.monic (Algebra.IsIntegral.isIntegral y)).mem_rootSet.mpr (minpoly.aeval _ _))⟩
+  let t : 𝒪[L] := ⟨yL, (ldf348_isLocalIntegral_coe_iff v yL).mp hy⟩
+  refine (ldf348_frob_iff v σ t).mpr ?_
+  rw [hσ.restrictNormal_smul_residueField_eq_pow L, v.natCard_residueField_adicCompletion_eq_absNorm]
+
+private theorem ldf348_residueFrobeniusPower_of_uniformizer_artin (x : Kvˣ) (hx : adicOrd v x = 1)
+    (σ : GalKv) (hσ : ldf348_ab σ = ClassFieldTheory.artinMap Kv x) :
+    IsResidueFrobeniusPower v σ 1 := by
+  apply ldf348_residueFrobeniusPower_of_artinFrobenius v σ
+  apply ClassFieldTheory.isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer Kv _ σ hσ
+  apply v.isUniformizer_iff_valued_eq_exp_neg_one.mpr
+  rw [adicOrd, neg_eq_iff_eq_neg] at hx
+  rw [← hx, WithZero.exp_log ((Valued.v.ne_zero_iff).mpr x.ne_zero)]
+
+end
+
+section
+
+open TauCeti TauCeti.ClassFieldTheory
+
+private theorem ldf348_ab_apply {K : Type} [Field K] (σ τ : Gal(AlgebraicClosure K/K))
+    (he : ldf348_ab σ = ldf348_ab τ) (E : IntermediateField K (AlgebraicClosure K))
+    [IsAbelianGalois K E] (z : AlgebraicClosure K) (hz : z ∈ E) : σ z = τ z := by
+  have h : (σ : TopologicalAbelianization Gal(AlgebraicClosure K/K)) =
+      (τ : TopologicalAbelianization Gal(AlgebraicClosure K/K)) := he
+  have hr := congrArg E.abelianizationRestrictNormal h
+  rw [E.abelianizationRestrictNormal_mk, E.abelianizationRestrictNormal_mk] at hr
+  have heval := congrArg (fun f : Gal(E/K) ↦ (f ⟨z, hz⟩ : AlgebraicClosure K)) hr
+  rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.restrictNormalHom_apply] at heval
+  exact heval
+
+private theorem ldf348_artin_lifts_on_abelian {B : Type} [Field B] [ValuativeRel B] [TopologicalSpace B]
+    [IsNonarchimedeanLocalField B] (L : IntermediateField B (AlgebraicClosure B))
+    [FiniteDimensional B L] [IsAbelianGalois B L] (rec : Bˣ → Gal(AlgebraicClosure B / B))
+    (hlift : ∀ y, ldf348_ab (rec y) = artinMap B y) :
+    (∀ (a b : Bˣ), ∀ z ∈ L, rec (a * b) z = rec a (rec b z)) ∧
+    ∀ (y : L) (hy : Algebra.norm B y ≠ 0), ∀ z ∈ L, rec (Units.mk0 _ hy) z = z := by
+  let ι : L →ₐ[B] SeparableClosure B := IntermediateField.inclusion (le_separableClosure B _ L)
+  let ρ : Field.absoluteGaloisGroup B →* Gal(L/B) := ι.restrictNormalHom.comp
+    (absoluteGaloisGroupRestrictEquiv B).toMulEquiv.toMonoidHom
+  have hρ (σ : Gal(AlgebraicClosure B / B)) (z : L) :
+      ((ρ σ z : L) : AlgebraicClosure B) = σ (z : AlgebraicClosure B) := by
+    calc
+      _ = ((absoluteGaloisGroupRestrictEquiv B σ (ι z) : SeparableClosure B) : AlgebraicClosure B) :=
+        congrArg Subtype.val (ι.restrictNormalHom_commutes (absoluteGaloisGroupRestrictEquiv B σ) z)
+      _ = _ := coe_absoluteGaloisGroupRestrictEquiv_apply B σ (ι z)
+  constructor
+  · intro a b z hz
+    have hab : ldf348_ab (rec a * rec b) = artinMap B (a * b) := by
+      have hmul : ldf348_ab (rec a * rec b) = ldf348_ab (rec a) * ldf348_ab (rec b) :=
+        (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup B)).topologicalClosure).map_mul _ _
+      rw [hmul, hlift, hlift, map_mul]
+    exact ldf348_ab_apply (rec (a * b)) (rec a * rec b) ((hlift _).trans hab.symm) L z hz
+  · intro y hy z hz
+    let a := Units.mk0 (Algebra.norm B y) hy
+    have ha : a ∈ normGroup B L := by
+      refine mem_normGroup_iff_exists_normUnits.mpr ⟨Units.mk0 y (Algebra.norm_ne_zero_iff.mp hy), ?_⟩
+      apply Units.ext
+      exact Algebra.coe_normUnits (S := L) B (Units.mk0 y (Algebra.norm_ne_zero_iff.mp hy))
+    have hres : ρ (rec a) = 1 :=
+      (restrictNormalHom_eq_one_iff_mem_normGroup_of_mk_eq_artinMap B L ι a _ (hlift a)).mpr ha
+    let zL : L := ⟨z, hz⟩
+    exact (hρ (rec a) zL).symm.trans (by rw [hres]; rfl)
+
+private theorem ldf348_exists_small {B : Type} [Field B] [NumberField B]
+    (v : HeightOneSpectrum (𝓞 B)) :
+    ∃ rec : (v.adicCompletion B)ˣ → Gal(AlgebraicClosure (v.adicCompletion B) / v.adicCompletion B),
+      IsLocalArtinMap v rec ∧ ∀ x, ldf348_ab (rec x) = artinMap (v.adicCompletion B) x := by
+  let K := v.adicCompletion B
+  have h (x : Kˣ) : ∃ σ : Gal(AlgebraicClosure K/K), ldf348_ab σ = artinMap K x :=
+    QuotientGroup.mk_surjective (artinMap K x)
+  choose rec hrec using h
+  refine ⟨rec, ⟨fun x hx ↦ ldf348_residueFrobeniusPower_of_uniformizer_artin v x hx _ (hrec x),
+    ?_⟩, hrec⟩
+  intro L hfinite habelian
+  exact ldf348_artin_lifts_on_abelian L rec hrec
+
+end
+
+section
+
+open IsDedekindDomain.HeightOneSpectrum
+
+-- Change the base and ambient fields simultaneously, preserving the norm on each finite layer.
+private theorem ldf348_layer {K K' Ω Ω' : Type*} [Field K] [Field K'] [Field Ω] [Field Ω']
+    [Algebra K Ω] [Algebra K' Ω'] (e : K ≃+* K') (j : Ω ≃+* Ω')
+    (hj : ∀ a, j (algebraMap K Ω a) = algebraMap K' Ω' (e a))
+    (E : IntermediateField K Ω) [FiniteDimensional K E] [IsAbelianGalois K E] :
+    ∃ E' : IntermediateField K' Ω', FiniteDimensional K' E' ∧ IsAbelianGalois K' E' ∧
+      (∀ z ∈ E, j z ∈ E') ∧ ∀ y : E, ∃ y' : E', e (Algebra.norm K y) = Algebra.norm K' y' := by
+  let : Algebra K' E := ((algebraMap K E).comp e.symm.toRingHom).toAlgebra
+  let i : E →ₐ[K'] Ω' := {
+    j.toRingHom.comp E.val.toRingHom with
+    commutes' := fun a ↦ (hj (e.symm a)).trans (congrArg (algebraMap K' Ω') (e.apply_symm_apply a)) }
+  let d := i.equivFieldRange.toRingEquiv
+  have he : (algebraMap K' i.fieldRange).comp e.toRingHom = d.toRingHom.comp (algebraMap K E) :=
+    RingHom.ext fun x ↦ Subtype.ext (hj x).symm
+  refine ⟨i.fieldRange, Module.Finite.of_equiv_equiv e d he,
+    IsAbelianGalois.of_equiv_equiv e d he, fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩, fun y ↦ ⟨d y, ?_⟩⟩
+  exact e.eq_symm_apply.mp (Algebra.norm_eq_of_equiv_equiv e d he y)
+
+variable {B C : Type*} [Field B] [NumberField B] [Field C] [NumberField C]
+variable {v : HeightOneSpectrum (𝓞 B)} {w : HeightOneSpectrum (𝓞 C)}
+variable {A A' : Type*} [Field A] [Field A']
+  [Algebra (v.adicCompletion B) A] [Algebra (w.adicCompletion C) A']
+
+local notation "K" => v.adicCompletion B
+local notation "L" => w.adicCompletion C
+
+private theorem ldf348_integral_map (e : K ≃+* L) (he : ∀ x, Valued.v (e x) = Valued.v x)
+    (j : A ≃+* A') (hj : ∀ a, j (algebraMap K A a) = algebraMap L A' (e a))
+    {x : A} (hx : IsLocalIntegral v x) : IsLocalIntegral w (j x) := by
+  let f := e.toRingHom.restrict (v.adicCompletionIntegers B) (w.adicCompletionIntegers C)
+    (fun a ha ↦ by
+      rw [mem_adicCompletionIntegers, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, he]
+      exact ha)
+  have h := RingHom.IsIntegralElem.map hx j.toRingHom
+  have hcomp : j.toRingHom.comp ((algebraMap K A).comp (v.adicCompletionIntegers B).subtype) =
+      ((algebraMap L A').comp (w.adicCompletionIntegers C).subtype).comp f :=
+    RingHom.ext fun a ↦ hj a
+  rw [hcomp] at h
+  exact h.of_comp
+
+private theorem ldf348_transport (e : K ≃+* L) (he : ∀ x, Valued.v (e x) = Valued.v x)
+    (hq : w.asIdeal.absNorm = v.asIdeal.absNorm) (j : A ≃+* A')
+    (hj : ∀ a, j (algebraMap K A a) = algebraMap L A' (e a))
+    {r : Lˣ → Gal(A'/L)} (hr : IsLocalArtinMap w r) :
+    ∃ s : Kˣ → Gal(A/K), IsLocalArtinMap v s ∧
+      ∀ x z, j (s x z) = r (Units.mapEquiv e.toMulEquiv x) (j z) := by
+  let u := Units.mapEquiv e.toMulEquiv
+  let s : Kˣ → Gal(A/K) := fun x ↦ AlgEquiv.ofCommutes
+    ((j.trans (r (u x)).toRingEquiv).trans j.symm) (fun a ↦ by
+      simp only [RingEquiv.trans_apply, hj, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
+      rw [← hj, j.symm_apply_apply])
+  have hs (x z) : j (s x z) = r (u x) (j z) := j.apply_symm_apply _
+  refine ⟨s, ⟨?_, ?_⟩, hs⟩
+  · intro x hx y hy
+    have hu : adicOrd w (e x) = 1 := by rw [adicOrd, he]; exact hx
+    have hb := hr.1 (u x) hu (j y) (ldf348_integral_map e he j hj hy)
+    simp only [zero_le_one, ↓reduceIte, Int.toNat_one, pow_one, hq, ← hs, ← map_pow,
+      ← map_sub] at hb ⊢
+    refine ⟨?_, fun t ht ht' ↦ hb.2 (j t) (by rw [← map_mul, ht, map_one])
+      (ldf348_integral_map e he j hj ht')⟩
+    have he' (x) : Valued.v (e.symm x) = Valued.v x := by rw [← he, e.apply_symm_apply]
+    have hj' (a) : j.symm (algebraMap L A' a) = algebraMap K A (e.symm a) := by
+      apply j.injective
+      rw [j.apply_symm_apply, hj, e.apply_symm_apply]
+    simpa only [j.symm_apply_apply] using ldf348_integral_map e.symm he' j.symm hj' hb.1
+  · intro E hfin hab
+    obtain ⟨E', hf, ha, hm, hn⟩ := ldf348_layer e j hj E
+    obtain ⟨hmul, hnorm⟩ := hr.2 E' hf ha
+    constructor
+    · intro x y z hz
+      apply j.injective
+      rw [hs, map_mul, hs, hs, hmul _ _ _ (hm _ hz)]
+    · intro y hy z hz
+      obtain ⟨y', hy'⟩ := hn y
+      have hnz : Algebra.norm L y' ≠ 0 := by rw [← hy']; exact (map_ne_zero e).mpr hy
+      have hu : u (Units.mk0 _ hy) = Units.mk0 _ hnz := Units.ext hy'
+      apply j.injective
+      rw [hs, hu, hnorm _ _ _ (hm _ hz)]
+
+end
+
+section
+
+open IsDedekindDomain.HeightOneSpectrum
+
+-- TauCeti's class formation is defined for fields in Type. Shrink the number field
+-- first, then use the induced isomorphism of completions with its valuation identity.
+private theorem ldf348_small_base {B : Type*} [Field B] [NumberField B] (v : HeightOneSpectrum (𝓞 B)) :
+    ∃ (C : Type) (_ : Field C) (_ : NumberField C) (w : HeightOneSpectrum (𝓞 C))
+      (e : v.adicCompletion B ≃+* w.adicCompletion C),
+      (∀ x, Valued.v (e x) = Valued.v x) ∧ w.asIdeal.absNorm = v.asIdeal.absNorm := by
+  have : Small.{0} B := Module.Finite.small ℚ B
+  let C := Shrink.{0} B
+  let f : B ≃+* C := (Shrink.ringEquiv B).symm
+  have : NumberField C := NumberField.of_ringEquiv B _ f
+  let w := equivOfRingEquiv (RingOfIntegers.mapRingEquiv f) v
+  have hf := f.valuation_equivOfRingEquiv v
+  refine ⟨C, inferInstance, inferInstance, w, adicCompletionCongr v w f hf,
+    valued_adicCompletionCongr hf, ?_⟩
+  rw [Ideal.absNorm_eq_natCard, Ideal.absNorm_eq_natCard]
+  exact (Nat.card_congr (Ideal.quotientEquiv _ _ (RingOfIntegers.mapRingEquiv f)
+    (asIdeal_equivOfRingEquiv (RingOfIntegers.mapRingEquiv f) v)).toEquiv).symm
+
+end
+
+section
+
+open TauCeti TauCeti.ClassFieldTheory ValuativeRel
+
+-- Uniformizers generate the whole multiplicative group. Multiply x by a suitable power
+-- of one fixed uniformizer to obtain a second one.
+private theorem ldf348_ext {K G : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] [Group G] (f g : Kˣ →* G)
+    (h : ∀ x, IsUniformizer K x → f x = g x) (x : Kˣ) : f x = g x := by
+  obtain ⟨π, hπ⟩ := exists_isUniformizer K
+  let n := 1 - (normalizedValuation K x).toAdd
+  have hx : IsUniformizer K (x * π ^ n) := by
+    rw [isUniformizer_def, map_mul, normalizedValuation_zpow_of_eq_ofAdd_one
+      ((isUniformizer_def π).mp hπ)]
+    apply Multiplicative.toAdd.injective
+    simp only [toAdd_mul, toAdd_ofAdd, n]
+    omega
+  have he := h _ hx
+  rw [map_mul, map_mul, map_zpow, map_zpow, h π hπ] at he
+  exact mul_right_cancel he
+
+private theorem ldf348_restrict_mono {K A : Type*} [Field K] [Field A] [Algebra K A]
+    {L M : IntermediateField K A} [Normal K L] [Normal K M] (h : L ≤ M)
+    {σ τ : Gal(A/K)} (he : AlgEquiv.restrictNormalHom M σ = AlgEquiv.restrictNormalHom M τ) :
+    AlgEquiv.restrictNormalHom L σ = AlgEquiv.restrictNormalHom L τ := by
+  refine AlgEquiv.ext fun z ↦ Subtype.ext ?_
+  let y : M := ⟨z, h z.property⟩
+  rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.restrictNormalHom_apply]
+  exact (AlgEquiv.restrictNormalHom_apply M σ y).symm.trans
+    ((congrArg (fun a : Gal(M/K) ↦ (a y : A)) he).trans
+      (AlgEquiv.restrictNormalHom_apply M τ y))
+
+variable {B : Type} [Field B] [NumberField B] {v : HeightOneSpectrum (𝓞 B)}
+local notation "K" => v.adicCompletion B
+local notation "A" => AlgebraicClosure K
+
+-- On a finite unramified extension the residue action detects the automorphism.
+private theorem ldf348_unramified (τ σ : Gal(A/K)) (ht : IsResidueFrobeniusPower v τ 1)
+    (hs : IsArithFrobeniusLift K σ) (L : IntermediateField K A)
+    [FiniteDimensional K L] [IsGalois K L] [ValuativeRel L] [TopologicalSpace L]
+    [IsNonarchimedeanLocalField L] [ValuativeExtension K L] [IsUnramified K L] :
+    AlgEquiv.restrictNormalHom L τ = AlgEquiv.restrictNormalHom L σ := by
+  apply (residueFieldAutEquiv («K» := K) (L := L)).injective
+  apply AlgEquiv.ext
+  intro y
+  obtain ⟨t, rfl⟩ := IsLocalRing.residue_surjective y
+  rw [residueFieldAutEquiv_apply, residueFieldAutEquiv_apply,
+    MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgAut_apply,
+    MulSemiringAction.toAlgEquiv_apply, MulSemiringAction.toAlgEquiv_apply]
+  have hf := hs.restrictNormal_smul_residueField_eq_pow L (IsLocalRing.residue 𝒪[L] t)
+  rw [v.natCard_residueField_adicCompletion_eq_absNorm] at hf
+  have hnu := ht _ ((ldf348_isLocalIntegral_coe_iff v (t : L)).mpr t.property)
+  simp only [zero_le_one, ↓reduceIte, Int.toNat_one, pow_one] at hnu
+  exact ((ldf348_frob_iff v τ t).mp hnu).trans hf.symm
+
+-- The canonical symbol fixes the field of its cyclic subgroup. The norm criterion
+-- and the assumed norm annihilation put every other candidate in that subgroup.
+private theorem ldf348_cyclic {r : Kˣ → Gal(A/K)} (hr : IsLocalArtinMap (Ω := A) v r) (x : Kˣ)
+    (σ : Gal(A/K)) (hs : ldf348_ab σ = artinMap K x)
+    (M : IntermediateField K A) [FiniteDimensional K M] [IsAbelianGalois K M] :
+    ∃ n : ℤ, AlgEquiv.restrictNormalHom M (σ ^ n) = AlgEquiv.restrictNormalHom M (r x) := by
+  let a := AlgEquiv.restrictNormalHom M σ
+  let H := Subgroup.zpowers a
+  let D := IntermediateField.fixedField H
+  let P := IntermediateField.lift D
+  have hle : P ≤ M := IntermediateField.lift_le D
+  have hf : FiniteDimensional K P :=
+    Module.Finite.equiv (IntermediateField.liftAlgEquiv D).toLinearEquiv
+  have ha : IsAbelianGalois K P := .of_algHom (IntermediateField.inclusion hle)
+  have hn : x ∈ normGroup K P := by
+    refine mem_normGroup_of_mk_eq_artinMap_of_fixes K σ hs P ?_
+    intro z
+    let y : M := ⟨(z : A), hle z.property⟩
+    have hy : y ∈ D := (IntermediateField.mem_lift (E := D) y).mp z.property
+    have hfix : a y = y := hy ⟨a, Subgroup.mem_zpowers _⟩
+    exact (AlgEquiv.restrictNormalHom_apply M σ y).symm.trans (congrArg Subtype.val hfix)
+  obtain ⟨u, hu⟩ := mem_normGroup_iff_exists_normUnits.mp hn
+  have hm : AlgEquiv.restrictNormalHom M (r x) ∈ H := by
+    refine (IntermediateField.fixingSubgroup_fixedField H).le ?_
+    rw [IntermediateField.mem_fixingSubgroup_iff]
+    intro y hy
+    apply Subtype.ext
+    rw [AlgEquiv.restrictNormalHom_apply]
+    have hne : Algebra.norm K (u : P) ≠ 0 := Algebra.norm_ne_zero_iff.mpr u.ne_zero
+    have he : Units.mk0 _ hne = x := by
+      refine Eq.trans ?_ hu
+      exact Units.ext (Algebra.coe_normUnits K u).symm
+    rw [← he]
+    exact (hr.2 P hf ha).2 u hne _ ((IntermediateField.mem_lift (E := D) y).mpr hy)
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp hm
+  exact ⟨n, (map_zpow (AlgEquiv.restrictNormalHom M) σ n).trans hn⟩
+
+-- Take an unramified extension whose degree equals the order on E. Frobenius on it
+-- forces the power given by the cyclic subgroup argument to be 1 modulo this order.
+private theorem ldf348_uniformizer {r : Kˣ → Gal(A/K)} (hr : IsLocalArtinMap (Ω := A) v r) (π : Kˣ)
+    (hπ : IsUniformizer K π) (σ : Gal(A/K)) (hs : ldf348_ab σ = artinMap K π)
+    (E : IntermediateField K A) [FiniteDimensional K E] [IsAbelianGalois K E] :
+    AlgEquiv.restrictNormalHom E (r π) = AlgEquiv.restrictNormalHom E σ := by
+  let d := orderOf (AlgEquiv.restrictNormalHom E σ)
+  have hd : d ≠ 0 := (isOfFinOrder_of_finite _).orderOf_pos.ne'
+  let U := unramifiedExtension K A d
+  let := finiteIntermediateFieldValuativeRel K A U
+  let := finiteIntermediateFieldTopology K A U
+  have := finiteIntermediateField_isNonarchimedeanLocalField K A U
+  have := finiteIntermediateField_valuativeExtension K A U
+  have : IsUnramified K U := isUnramified_unramifiedExtension
+  have hF := isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer K hπ σ hs
+  have hgen : Subgroup.zpowers (AlgEquiv.restrictNormalHom U σ) = ⊤ :=
+    hF.zpowers_restrictNormalHom_unramifiedExtension
+  have : IsCyclic Gal(U/K) := isCyclic_iff_exists_zpowers_eq_top.mpr ⟨_, hgen⟩
+  have : IsAbelianGalois K U := .of_isCyclic K U
+  have hord : orderOf (AlgEquiv.restrictNormalHom U σ) = d :=
+    (orderOf_eq_card_of_zpowers_eq_top hgen).trans (natCard_algEquiv_unramifiedExtension hd)
+  have hval : adicOrd v π = 1 := by
+    rw [adicOrd, v.isUniformizer_iff_valued_eq_exp_neg_one.mp hπ, WithZero.log_exp, neg_neg]
+  obtain ⟨n, hn⟩ := ldf348_cyclic hr π σ hs (E ⊔ U)
+  have hu := (ldf348_restrict_mono (show U ≤ E ⊔ U from le_sup_right) hn).trans
+    (ldf348_unramified (r π) σ (hr.1 π hval) hF U)
+  have hpow : AlgEquiv.restrictNormalHom U σ ^ n = AlgEquiv.restrictNormalHom U σ ^ (1 : ℤ) := by
+    rw [← map_zpow, hu, zpow_one]
+  rw [← orderOf_dvd_sub_iff_zpow_eq_zpow, hord] at hpow
+  rw [← ldf348_restrict_mono (show E ≤ E ⊔ U from le_sup_left) hn, map_zpow]
+  have hp : (AlgEquiv.restrictNormalHom E σ) ^ n =
+      (AlgEquiv.restrictNormalHom E σ) ^ (1 : ℤ) := by
+    rw [← orderOf_dvd_sub_iff_zpow_eq_zpow]
+    exact hpow
+  exact hp.trans (zpow_one _)
+
+private def ldf348_restriction {r : Kˣ → Gal(A/K)} (hr : IsLocalArtinMap (Ω := A) v r)
+    (E : IntermediateField K A) [FiniteDimensional K E] [IsAbelianGalois K E] :
+    Kˣ →* Gal(E/K) :=
+  MonoidHom.mk' (fun x ↦ AlgEquiv.restrictNormalHom E (r x)) fun x y ↦ by
+    refine AlgEquiv.ext fun z ↦ Subtype.ext ?_
+    rw [← map_mul, AlgEquiv.restrictNormalHom_apply, AlgEquiv.restrictNormalHom_apply]
+    exact (hr.2 E inferInstance inferInstance).1 x y z z.property
+
+private theorem ldf348_equal_small {s : Kˣ → Gal(A/K)}
+    {r : Kˣ → Gal(A/K)} (hr : IsLocalArtinMap (Ω := A) v r) (hs : IsLocalArtinMap (Ω := A) v s)
+    (E : IntermediateField K A) [FiniteDimensional K E] [IsAbelianGalois K E]
+    (x : Kˣ) (z : A) (hz : z ∈ E) : r x z = s x z := by
+  have he : AlgEquiv.restrictNormalHom E (r x) = AlgEquiv.restrictNormalHom E (s x) := by
+    refine ldf348_ext (ldf348_restriction hr E) (ldf348_restriction hs E) ?_ x
+    intro π hπ
+    obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K π)
+    exact (ldf348_uniformizer hr π hπ σ hσ E).trans (ldf348_uniformizer hs π hπ σ hσ E).symm
+  let y : E := ⟨z, hz⟩
+  exact (AlgEquiv.restrictNormalHom_apply E (r x) y).symm.trans
+    ((congrArg (fun a : Gal(E/K) ↦ (a y : A)) he).trans
+      (AlgEquiv.restrictNormalHom_apply E (s x) y))
+
+end
+
+section
+
+-- Push an arbitrary Artin map to a chosen isomorphic local field.
+private theorem ldf348_forward {B C : Type*} [Field B] [NumberField B] [Field C] [NumberField C]
+    {v : HeightOneSpectrum (𝓞 B)} {w : HeightOneSpectrum (𝓞 C)}
+    {A A' : Type*} [Field A] [Field A']
+    [Algebra (v.adicCompletion B) A] [Algebra (w.adicCompletion C) A']
+    (e : v.adicCompletion B ≃+* w.adicCompletion C) (he : ∀ x, Valued.v (e x) = Valued.v x)
+    (hq : w.asIdeal.absNorm = v.asIdeal.absNorm) (j : A ≃+* A')
+    (hj : ∀ a, j (algebraMap (v.adicCompletion B) A a) = algebraMap (w.adicCompletion C) A' (e a))
+    {r : (v.adicCompletion B)ˣ → Gal(A/v.adicCompletion B)} (hr : IsLocalArtinMap v r) :
+    ∃ s : (w.adicCompletion C)ˣ → Gal(A'/w.adicCompletion C), IsLocalArtinMap w s ∧
+      ∀ x z, j (r x z) = s (Units.mapEquiv e.toMulEquiv x) (j z) := by
+  have he' (x) : Valued.v (e.symm x) = Valued.v x := by rw [← he, e.apply_symm_apply]
+  have hj' (a) : j.symm (algebraMap (w.adicCompletion C) A' a) =
+      algebraMap (v.adicCompletion B) A (e.symm a) := by
+    apply j.injective
+    rw [j.apply_symm_apply, hj, e.apply_symm_apply]
+  obtain ⟨s, hs, hsr⟩ := ldf348_transport e.symm he' hq.symm j.symm hj' hr
+  refine ⟨s, hs, fun x z ↦ ?_⟩
+  apply j.symm.injective
+  rw [hsr, j.symm_apply_apply, j.symm_apply_apply]
+  have hx : Units.mapEquiv e.symm.toMulEquiv (Units.mapEquiv e.toMulEquiv x) = x :=
+    Units.ext (e.symm_apply_apply _)
+  rw [hx]
+
+end
+
 section LocalArtin
 
 variable {F : Type uF} [Field F] [NumberField F] (v : HeightOneSpectrum (𝓞 F))
@@ -671,58 +1127,34 @@ variable {Ω : Type*} [Field Ω] [Algebra (v.adicCompletion F) Ω]
 
 local notation "Kv" => v.adicCompletion F
 
-/-- Paper: Complete §III.2.6.2. y ∈ Ω is integral over 𝒪_K. -/
-@[expose] def IsLocalIntegral (y : Ω) : Prop :=
-  ((algebraMap Kv Ω).comp (v.adicCompletionIntegers F).subtype).IsIntegralElem y
-
-/-- Paper: Complete §III.2.6.2. y lies in the maximal ideal of the integral closure of 𝒪_K in Ω: it
-is integral over 𝒪_K and has no inverse integral over 𝒪_K. -/
-@[expose] def IsLocalNonunit (y : Ω) : Prop :=
-  IsLocalIntegral v y ∧ ∀ t : Ω, t * y = 1 → ¬ IsLocalIntegral v t
-
-/-- Paper: Complete §III.2.6.2. σ ∈ Gal(Ω/K) acts on the residue field of the integral closure of
-𝒪_K as the n-th power of arithmetic Frobenius x ↦ x^q, q = #(𝒪_K/𝔭): for n ≥ 0,
-σ(y) ≡ y^{q^n}, and for n < 0, y ≡ σ(y)^{q^{-n}}, modulo the maximal ideal. -/
-@[expose] def IsResidueFrobeniusPower (σ : Ω ≃ₐ[Kv] Ω) (n : ℤ) : Prop :=
-  ∀ y : Ω, IsLocalIntegral v y →
-    IsLocalNonunit v (if 0 ≤ n then σ y - y ^ (v.asIdeal.absNorm ^ n.toNat)
-      else y - σ y ^ (v.asIdeal.absNorm ^ (-n).toNat))
-
-/-- Paper: Complete §III.2.6.2. Sanity check: the identity acts as the zeroth power of Frobenius. -/
-theorem isResidueFrobeniusPower_one_zero : IsResidueFrobeniusPower v (1 : Ω ≃ₐ[Kv] Ω) 0 := by
-  intro y _
-  simp only [le_refl, ↓reduceIte, Int.toNat_zero, pow_zero, pow_one, AlgEquiv.one_apply, sub_self]
-  refine ⟨?_, fun t ht ↦ ?_⟩
-  · exact ⟨Polynomial.X, Polynomial.monic_X, by simp only [Polynomial.eval₂_X]⟩
-  · simp only [mul_zero, zero_ne_one] at ht
-
-/-- Paper: Complete §III.2.6.1 (III.2.6.1.3) and §III.2.6.2, p. 273 (local reciprocity rec_K). A local Artin map for K:
-for every x ∈ K^× a lift rec(x) ∈ Gal(Ω/K) of the reciprocity symbol, such that
-(i) at every uniformizer π, rec(π) acts on the residue field as arithmetic Frobenius;
-(ii) on every finite abelian subextension E/K, x ↦ rec(x)|_E is multiplicative and kills the
-norms N_{E/K}(E^×). These conditions determine every restriction rec(x)|_E. -/
-@[expose] def IsLocalArtinMap (rec : Kvˣ → (Ω ≃ₐ[Kv] Ω)) : Prop :=
-  (∀ π : Kvˣ, adicOrd v (π : Kv) = 1 → IsResidueFrobeniusPower v (rec π) 1) ∧
-  ∀ E : IntermediateField Kv Ω, FiniteDimensional Kv E → IsAbelianGalois Kv E →
-    (∀ (x y : Kvˣ), ∀ z ∈ E, rec (x * y) z = rec x (rec y z)) ∧
-    ∀ (y : E) (hy : Algebra.norm Kv y ≠ 0), ∀ z ∈ E, rec (Units.mk0 _ hy) z = z
-
-/-- Paper: Complete §III.2.6.1 (cited as [10, Ch. VI] and [12]). Standard result: existence of the
+/-- Paper: Complete §III.2.6.1 (cited as [10, Ch. VI] and [12]). Reference (to be proved from Tau Ceti): existence of the
 local reciprocity map of local class field theory with the arithmetic Frobenius normalization
 (Neukirch, Algebraic Number Theory, Ch. V, Theorem 1.3 and Proposition 1.8; Milne, Class
 Field Theory, Ch. I, Theorem 1.1). -/
 theorem exists_isLocalArtinMap [IsAlgClosure Kv Ω] :
     ∃ rec : Kvˣ → (Ω ≃ₐ[Kv] Ω), IsLocalArtinMap v rec := by
-  sorry
+  obtain ⟨C, hC, hn, w, e, he, hq⟩ := ldf348_small_base v
+  obtain ⟨r, hr, _⟩ := ldf348_exists_small w
+  let j := IsAlgClosure.equivOfEquiv Ω (AlgebraicClosure (w.adicCompletion C)) e
+  obtain ⟨s, hs, _⟩ := ldf348_transport e he hq j (IsAlgClosure.equivOfEquiv_algebraMap _ _ e) hr
+  exact ⟨s, hs⟩
 
-/-- Paper: Complete §III.2.6.1. Standard result: uniqueness of the local reciprocity map (Milne,
+/-- Paper: Complete §III.2.6.1. Reference (to be proved from Tau Ceti): uniqueness of the local reciprocity map (Milne,
 Class Field Theory, Ch. I, Theorem 1.1): two local Artin maps agree on every finite abelian
 extension. -/
 theorem IsLocalArtinMap.eq_on_abelian [IsAlgClosure Kv Ω] {rec rec' : Kvˣ → (Ω ≃ₐ[Kv] Ω)}
     (h : IsLocalArtinMap v rec) (h' : IsLocalArtinMap v rec') (E : IntermediateField Kv Ω)
     [FiniteDimensional Kv E] [IsAbelianGalois Kv E] (x : Kvˣ) (z : Ω) (hz : z ∈ E) :
     rec x z = rec' x z := by
-  sorry
+  obtain ⟨C, hC, hn, w, e, he, hq⟩ := ldf348_small_base v
+  let j := IsAlgClosure.equivOfEquiv Ω (AlgebraicClosure (w.adicCompletion C)) e
+  have hj := IsAlgClosure.equivOfEquiv_algebraMap Ω (AlgebraicClosure (w.adicCompletion C)) e
+  obtain ⟨r, hr, hrj⟩ := ldf348_forward e he hq j hj h
+  obtain ⟨s, hs, hsj⟩ := ldf348_forward e he hq j hj h'
+  obtain ⟨E', hf, ha, hm, _⟩ := ldf348_layer e j hj E
+  apply j.injective
+  rw [hrj, hsj]
+  exact ldf348_equal_small hr hs E' _ _ (hm z hz)
 
 end LocalArtin
 
@@ -816,6 +1248,109 @@ private theorem sec8a_exists_prime_two :
 
 end Sec8aWitnessHelpers
 
+section
+
+open TauCeti TauCeti.ClassFieldTheory
+
+-- Equality on finite abelian extensions identifies the absolute Artin class: each
+-- element of the maximal abelian extension generates a finite abelian extension.
+private theorem ldf348_class {B : Type} [Field B] [NumberField B] {v : HeightOneSpectrum (𝓞 B)}
+    {r : (v.adicCompletion B)ˣ → Gal(AlgebraicClosure (v.adicCompletion B)/v.adicCompletion B)}
+    (hr : IsLocalArtinMap v r) (x : (v.adicCompletion B)ˣ) :
+    ldf348_ab (r x) = artinMap (v.adicCompletion B) x := by
+  let K := v.adicCompletion B
+  let A := AlgebraicClosure K
+  obtain ⟨s, hs', hs⟩ := ldf348_exists_small v
+  refine Eq.trans ?_ (hs x)
+  suffices (r x : TopologicalAbelianization Gal(A/K)) = (s x : TopologicalAbelianization Gal(A/K))
+      from this
+  apply (topologicalAbelianizationEquivMaximalAbelianExtension K A).injective
+  rw [AlgEquiv.topologicalAbelianizationEquivMaximalAbelianExtension_mk,
+    AlgEquiv.topologicalAbelianizationEquivMaximalAbelianExtension_mk]
+  refine AlgEquiv.ext fun z ↦ Subtype.ext ?_
+  rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.restrictNormalHom_apply]
+  let E := IntermediateField.adjoin K ({(z : A)} : Set A)
+  have : FiniteDimensional K E :=
+    IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral (z : A))
+  have : IsAbelianGalois K E := le_maximalAbelianExtension_iff.mp
+    (IntermediateField.adjoin_simple_le_iff.mpr z.property)
+  exact ldf348_equal_small hr hs' E x _ (IntermediateField.mem_adjoin_simple_self K (z : A))
+
+-- Compare the absolute Artin classes using the given identification of the two
+-- closures. Changing the extension of a field embedding only conjugates the lift.
+private theorem ldf348_norm_conj {K L : Type} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+    (j : AlgebraicClosure L ≃+* AlgebraicClosure K)
+    (hj : ∀ a : K, j (algebraMap L (AlgebraicClosure L) (algebraMap K L a)) =
+      algebraMap K (AlgebraicClosure K) a)
+    (x : Lˣ) (τ : Gal(AlgebraicClosure L/L)) (hτ : ldf348_ab τ = artinMap L x) :
+    ∃ σ : Gal(AlgebraicClosure K/K), ldf348_ab σ = artinMap K (Algebra.normUnits K x) ∧
+      ∀ y, j (τ y) = σ (j y) := by
+  have : ValuativeExtension K L := ValuativeExtension.of_isIntegral K L
+  let i : L →ₐ[K] AlgebraicClosure K := {
+    j.toRingHom.comp (algebraMap L (AlgebraicClosure L)) with commutes' := hj }
+  let ι : L →ₐ[K] SeparableClosure K := i.codRestrict _ fun y ↦
+    (map_mem_separableClosure_iff i).mpr (Algebra.IsSeparable.isSeparable K y)
+  let σ : Gal(AlgebraicClosure K/K) := AlgEquiv.ofCommutes
+    ((j.symm.trans τ.toRingEquiv).trans j) (fun a ↦ by
+      simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv]
+      rw [← hj, j.symm_apply_apply, τ.commutes])
+  have hs (y) : j (τ y) = σ (j y) :=
+    congrArg (fun t ↦ j (τ t)) (j.symm_apply_apply y).symm
+  refine ⟨σ, ?_, hs⟩
+  obtain ⟨γ, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K L ι j (fun _ ↦ rfl)
+  let q : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroupAbelianization K :=
+    QuotientGroup.mk' _
+  let σ' : Field.absoluteGaloisGroup K := σ
+  have hq : q (absoluteGaloisGroupExtend K L ι τ) = q σ' := by
+    rw [hγ τ σ' hs, map_mul, map_mul, map_inv, mul_comm (q γ), mul_assoc, mul_inv_cancel, mul_one]
+  exact hq.symm.trans (artinMap_norm L ι x τ hτ)
+
+-- The square of completions determines the small-field algebra structure. The
+-- induced square of closures is the one used to compare the actions on points.
+private theorem ldf348_norm_square {K L Ω : Type*} [Field K] [Field L] [Field Ω]
+    [Algebra K L] [FiniteDimensional K L] [Algebra K Ω] [Algebra L Ω] [IsScalarTower K L Ω]
+    {k l : Type} [Field k] [Field l] [CharZero k]
+    [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [ValuativeRel l] [TopologicalSpace l] [IsNonarchimedeanLocalField l]
+    (e : K ≃+* k) (f : L ≃+* l)
+    (i : Ω ≃+* AlgebraicClosure k) (j : Ω ≃+* AlgebraicClosure l)
+    (hi : ∀ a, i (algebraMap K Ω a) = algebraMap k (AlgebraicClosure k) (e a))
+    (hj : ∀ a, j (algebraMap L Ω a) = algebraMap l (AlgebraicClosure l) (f a))
+    (x : Lˣ) (τ : Gal(AlgebraicClosure l/l)) (σ : Gal(AlgebraicClosure k/k))
+    (hτ : ldf348_ab τ = artinMap l (Units.mapEquiv f.toMulEquiv x))
+    (hσ : ldf348_ab σ = artinMap k (Units.mapEquiv e.toMulEquiv
+      (Units.map (Algebra.norm K : L →* K) x)))
+    (E : IntermediateField K Ω) [FiniteDimensional K E] [IsAbelianGalois K E]
+    (z : Ω) (hz : z ∈ E) : i (j.symm (τ (j z))) = σ (i z) := by
+  let : Algebra k l :=
+    (f.toRingHom.comp ((algebraMap K L).comp e.symm.toRingHom)).toAlgebra
+  have hbase (a) : algebraMap k l (e a) = f (algebraMap K L a) :=
+    congrArg (fun t ↦ f (algebraMap K L t)) (e.symm_apply_apply a)
+  have hc : (algebraMap k l).comp e.toRingHom = f.toRingHom.comp (algebraMap K L) :=
+    RingHom.ext hbase
+  have : FiniteDimensional k l := Module.Finite.of_equiv_equiv e f hc
+  let d := j.symm.trans i
+  have hd (a : k) : d (algebraMap l (AlgebraicClosure l) (algebraMap k l a)) =
+      algebraMap k (AlgebraicClosure k) a := by
+    obtain ⟨a, rfl⟩ := e.surjective a
+    rw [hbase, ← hj, RingEquiv.trans_apply, j.symm_apply_apply, ← IsScalarTower.algebraMap_apply, hi]
+  obtain ⟨ρ, hρ, hact⟩ := ldf348_norm_conj d hd _ τ hτ
+  have hn : Units.mapEquiv e.toMulEquiv (Units.map (Algebra.norm K : L →* K) x) =
+      Algebra.normUnits k (Units.mapEquiv f.toMulEquiv x) := by
+    apply Units.ext
+    rw [Algebra.coe_normUnits]
+    exact e.eq_symm_apply.mp (Algebra.norm_eq_of_equiv_equiv e f hc (x : L))
+  obtain ⟨M, _, ha, hm, _⟩ := ldf348_layer e i hi E
+  rw [hn] at hσ
+  have h := hact (j z)
+  rw [RingEquiv.trans_apply, RingEquiv.trans_apply, j.symm_apply_apply] at h
+  exact h.trans (ldf348_ab_apply ρ σ (hρ.trans hσ.symm) M _ (hm z hz))
+
+end
+
 section LocalArtinNorm
 
 variable {F : Type uF} {H : Type uH} [Field F] [NumberField F] [Field H] [NumberField H]
@@ -829,7 +1364,7 @@ local notation "Lw" => w.adicCompletion H
 [10, Ch. VI]). Functoriality of local reciprocity under the norm: for a finite extension L/K
 of local fields inside Ω and x ∈ L^×, the local Artin symbols rec_L(x) and rec_K(N_{L/K} x)
 agree on every finite abelian extension E of K in Ω.
-Standard result: Neukirch, Algebraic Number Theory, Ch. IV, Proposition 5.8 (functoriality
+Reference (to be proved from Tau Ceti): Neukirch, Algebraic Number Theory, Ch. IV, Proposition 5.8 (functoriality
 of the reciprocity map), applied to local fields by Ch. V, Theorem 1.3. The embedding K → L
 is required to carry 𝒪_K into 𝒪_L (`hO`), so that L/K is an extension of valued fields as in
 the cited statement. -/
@@ -840,9 +1375,139 @@ theorem IsLocalArtinMap.norm_functorial [Algebra Kv Lw] [FiniteDimensional Kv Lw
     (E : IntermediateField Kv Ω) [FiniteDimensional Kv E] [IsAbelianGalois Kv E] (x : Lwˣ)
     (z : Ω) (hz : z ∈ E) :
     recL x z = recK (Units.map (Algebra.norm Kv : Lw →* Kv) x) z := by
-  sorry
+  -- Compatibility of the valuations follows already from finiteness and Henselianity.
+  clear hO
+  have : IsAlgClosure Kv Ω := IsAlgClosure.ofAlgebraic Kv Lw Ω
+  obtain ⟨B, hB, hB', v', e, he, hq⟩ := ldf348_small_base v
+  obtain ⟨C, hC, hC', w', f, hf, hq'⟩ := ldf348_small_base w
+  let i := IsAlgClosure.equivOfEquiv Ω (AlgebraicClosure (v'.adicCompletion B)) e
+  let j := IsAlgClosure.equivOfEquiv Ω (AlgebraicClosure (w'.adicCompletion C)) f
+  have hi := IsAlgClosure.equivOfEquiv_algebraMap Ω (AlgebraicClosure (v'.adicCompletion B)) e
+  have hj := IsAlgClosure.equivOfEquiv_algebraMap Ω (AlgebraicClosure (w'.adicCompletion C)) f
+  obtain ⟨r, hr, hri⟩ := ldf348_forward e he hq i hi hK
+  obtain ⟨s, hs, hsj⟩ := ldf348_forward f hf hq' j hj hL
+  apply i.injective
+  rw [hri, ← j.symm_apply_apply (recL x z), hsj]
+  exact ldf348_norm_square e f i j hi hj x _ _ (ldf348_class hs _) (ldf348_class hr _) E z hz
 
 end LocalArtinNorm
+
+section DivisionCoordinates
+
+open IsLocalRing
+
+section Roots
+
+variable {R L Ω : Type*} [CommRing R] [IsLocalRing R] [IsAdicComplete (maximalIdeal R) R]
+  [Field L] [Algebra R L] [Field Ω] [Algebra L Ω] [Algebra R Ω] [IsScalarTower R L Ω]
+  {g : PowerSeries R} {W : Polynomial R} {U : PowerSeries R}
+
+local notation "A" => (PowerSeries R ⧸ Ideal.span (singleton g : Set (PowerSeries R)))
+local notation "Pt" => (L ⊗[R] A) →ₐ[L] Ω
+
+private theorem division_coordinate_eval (h : g.IsWeierstrassFactorization W U) (P : Pt) :
+    let t := P (1 ⊗ₜ Ideal.Quotient.mk _ PowerSeries.X)
+    ∃ ht : Polynomial.aeval t W = 0, ∀ f : PowerSeries R,
+      P (1 ⊗ₜ Ideal.Quotient.mk _ f) = h.isDistinguishedAt.aevalRoot ht f := by
+  let φ := ((AlgHom.liftEquiv R L A Ω).symm P).comp (Ideal.Quotient.mkₐ R (Ideal.span {g}))
+  have he (f : PowerSeries R) : φ f = P (1 ⊗ₜ Ideal.Quotient.mk _ f) := by
+    simp only [φ, AlgHom.comp_apply, AlgHom.liftEquiv_symm_apply, Ideal.Quotient.mkₐ_eq_mk]
+  have hz : φ g = 0 := by
+    rw [he, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self g),
+      TensorProduct.tmul_zero, map_zero]
+  rw [h.eq_mul, map_mul, (h.isUnit.map φ).mul_left_eq_zero, PowerSeries.algHom_coe_eq_aeval,
+    he] at hz
+  refine ⟨hz, fun f ↦ (he f).symm.trans ?_⟩
+  exact DFunLike.congr_fun (h.isDistinguishedAt.eq_aevalRoot hz (he PowerSeries.X)) f
+
+private theorem division_coordinate_range (h : g.IsWeierstrassFactorization W U) :
+    Set.range (fun P : Pt ↦ P (1 ⊗ₜ Ideal.Quotient.mk _ PowerSeries.X)) = W.rootSet Ω := by
+  ext t
+  rw [h.isDistinguishedAt.monic.mem_rootSet]
+  constructor
+  · rintro ⟨P, rfl⟩
+    obtain ⟨ht, -⟩ := division_coordinate_eval h P
+    exact ht
+  intro ht
+  let φ := h.isDistinguishedAt.aevalRoot ht
+  have hz : φ g = 0 := by
+    simp only [φ, h.eq_mul, map_mul, h.isDistinguishedAt.aevalRoot_coe ht, ht, zero_mul]
+  have hk : ∀ f ∈ Ideal.span {g}, φ f = 0 := by
+    intro f hf
+    obtain ⟨k, rfl⟩ := Ideal.mem_span_singleton.mp hf
+    rw [map_mul, hz, zero_mul]
+  let ψ := Ideal.Quotient.liftₐ (Ideal.span {g}) φ hk
+  refine ⟨AlgHom.liftEquiv R L A Ω ψ, ?_⟩
+  exact (AlgHom.liftEquiv_tmul ψ (1 : L) (Ideal.Quotient.mk _ PowerSeries.X)).trans
+    ((one_smul L _).trans (h.isDistinguishedAt.aevalRoot_X ht))
+
+end Roots
+
+variable {F : Type uF} {H : Type uH} [Field F] [NumberField F] [Field H] [NumberField H]
+variable {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+
+local notation "K" => v.adicCompletion F
+local notation "L" => w.adicCompletion H
+local notation "O" => v.adicCompletionIntegers F
+local notation "R" => w.adicCompletionIntegers H
+
+variable [Algebra (v.adicCompletion F) (w.adicCompletion H)]
+  [Algebra (v.adicCompletionIntegers F) (w.adicCompletionIntegers H)]
+
+private theorem division_fixed_residue {Ω : Type*} [Field Ω] [Algebra L Ω]
+    {y : Ω} (hy : IsLocalIntegral w y) (h : IsLocalNonunit w (y - y ^ w.asIdeal.absNorm)) :
+    ∃ a : R, IsLocalNonunit w (y - algebraMap L Ω (a : L)) := by
+  let : Algebra R Ω := ((algebraMap L Ω).comp (R).subtype).toAlgebra
+  let A := integralClosure R Ω
+  have : IsLocalRing A := TauCeti.IsIntegralClosure.isLocalRing R Ω A
+  have hi : Function.Injective (algebraMap R A) := fun _ _ he ↦
+    Subtype.ext ((algebraMap L Ω).injective (congrArg (Subalgebra.val A) he))
+  have : IsLocalHom (algebraMap R A) :=
+    (algebraMap_isIntegral_iff.mpr (inferInstance : Algebra.IsIntegral R A)).isLocalHom hi
+  have nonunit (a : A) : IsLocalNonunit w (a : Ω) ↔ residue A a = 0 := by
+    constructor
+    · intro hn
+      by_contra hnz
+      obtain ⟨u, rfl⟩ := (residue_ne_zero_iff_isUnit a).mp hnz
+      exact hn.2 (↑(u⁻¹ : Aˣ) : A) (congrArg (Subalgebra.val A) u.inv_mul) (u⁻¹ : Aˣ).val.property
+    · intro hz
+      exact ⟨a.property, fun t ht ht' ↦ (residue_ne_zero_iff_isUnit a).mpr
+        (IsUnit.of_mul_eq_one_right (⟨t, ht'⟩ : A) (Subtype.ext ht)) hz⟩
+  let b : A := ⟨y, hy⟩
+  have hc : w.asIdeal.absNorm = Nat.card (ResidueField R) :=
+    (Ideal.absNorm_eq_natCard _).trans
+      (Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers («K» := H)).toEquiv)
+  have hf := (nonunit (b - b ^ w.asIdeal.absNorm)).mp h
+  rw [map_sub, map_pow, sub_eq_zero, hc] at hf
+  obtain ⟨r, hr⟩ := (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap
+    («K» := ResidueField R) (residue A b)).mp hf.symm
+  obtain ⟨a, rfl⟩ := residue_surjective r
+  refine ⟨a, (nonunit (b - algebraMap R A a)).mpr ?_⟩
+  rw [map_sub, ← ResidueField.algebraMap_residue, hr, sub_self]
+
+variable {Ω : Type*} [Field Ω] [Algebra (w.adicCompletion H) Ω] [Algebra (v.adicCompletion F) Ω]
+  [IsScalarTower (v.adicCompletion F) (w.adicCompletion H) Ω] [IsAlgClosure (w.adicCompletion H) Ω]
+
+private theorem division_total (D : RelativeLubinTateDatum v w)
+    {r : Kˣ → Gal(Ω/K)} (hr : IsLocalArtinMap v r)
+    (E : IntermediateField K Ω) [FiniteDimensional K E] [IsAbelianGalois K E]
+    (hξ : ∀ z ∈ E, r D.xi z = z) (y : Ω) (hy : y ∈ E) (hint : IsLocalIntegral w y) :
+    ∃ a : R, IsLocalNonunit w (y - algebraMap L Ω (a : L)) := by
+  have := D.finite
+  obtain ⟨s, hs⟩ := exists_isLocalArtinMap w (Ω := Ω)
+  let π : L := (PowerSeries.coeff 1 D.frobHom.toPowerSeries : R)
+  have hn : Algebra.norm K π ≠ 0 := fun h ↦ D.xi.ne_zero (D.xi_norm.trans h)
+  let u := Units.mk0 π (Algebra.norm_ne_zero_iff.mp hn)
+  have hu : Units.map (Algebra.norm K : L →* K) u = D.xi := Units.ext D.xi_norm.symm
+  have hO (a : O) : algebraMap K L (a : K) ∈ (R) := by
+    rw [D.compat]
+    exact (algebraMap O R a).property
+  have hf := hs.1 u D.frob_ord y hint
+  simp only [zero_le_one, ↓reduceIte, Int.toNat_one, pow_one] at hf
+  rw [IsLocalArtinMap.norm_functorial hO hr hs E u y hy, hu, hξ y hy] at hf
+  exact division_fixed_residue hint hf
+
+end DivisionCoordinates
 
 section RelativeLubinTate
 
@@ -853,66 +1518,16 @@ local notation "Lw" => HeightOneSpectrum.adicCompletion H
 local notation "Ov" => HeightOneSpectrum.adicCompletionIntegers F
 local notation "Rw" => HeightOneSpectrum.adicCompletionIntegers H
 
-/-- Paper: Complete §III.2.6.1, (III.2.6.1.3), p. 273 (the relative Lubin–Tate input, cited there as
-[12, Proposition IX.3]; de Shalit [9] is cited for the construction in §1).
-An abstract relative Lubin–Tate datum over a finite unramified extension L = H_w of K = F_v
-(de Shalit, Relative Lubin–Tate groups, Proc. Amer. Math. Soc. 95 (1985), 1–4): an algebra
-structure K → L extending an unramified inclusion 𝒪_K → 𝒪_L, a lift τ ∈ Aut(𝒪_L/𝒪_K) of
-arithmetic residue Frobenius, a formal 𝒪_K-module G over 𝒪_L, and a relative Frobenius
-homomorphism φ : G → G^τ with φ ≡ X^q mod 𝔪_L (q = #(𝒪_K/𝔭)), intertwining the 𝒪_K-action,
-whose linear coefficient π = φ'(0) is a uniformizer of L with N_{L/K}(π) = ξ.
-It mentions none of the global objects of the paper. -/
-structure RelativeLubinTateDatum (v : HeightOneSpectrum (𝓞 F)) (w : HeightOneSpectrum (𝓞 H))
-    [Algebra (Kv v) (Lw w)] [Algebra (Ov v) (Rw w)] where
-  finite : FiniteDimensional (Kv v) (Lw w)
-  compat : ∀ a : Ov v, algebraMap (Kv v) (Lw w) (a : Kv v) = (algebraMap (Ov v) (Rw w) a : Lw w)
-  unramified : (IsLocalRing.maximalIdeal (Ov v)).map (algebraMap (Ov v) (Rw w)) =
-    IsLocalRing.maximalIdeal (Rw w)
-  tau : Rw w ≃+* Rw w
-  tau_fix : ∀ a : Ov v, tau (algebraMap (Ov v) (Rw w) a) = algebraMap (Ov v) (Rw w) a
-  tau_frob : ∀ x : Rw w,
-    IsLocalRing.residue (Rw w) (tau x) = IsLocalRing.residue (Rw w) x ^ v.asIdeal.absNorm
-  law : FormalGroup (Rw w)
-  action : TauCeti.FormalModule (Ov v) law
-  frobHom : TauCeti.FormalGroupHom law (law.map tau.toRingHom)
-  frob_ord : adicOrd w ((PowerSeries.coeff 1 frobHom.toPowerSeries : Rw w) : Lw w) = 1
-  frob_reduction : frobHom.toPowerSeries.map (IsLocalRing.residue (Rw w)) =
-    PowerSeries.X ^ v.asIdeal.absNorm
-  frob_intertwine : ∀ a : Ov v,
-    frobHom.toPowerSeries.subst (action.act a).toPowerSeries =
-      ((action.act a).toPowerSeries.map tau.toRingHom).subst frobHom.toPowerSeries
-  xi : (Kv v)ˣ
-  xi_norm : (xi : Kv v) =
-    Algebra.norm (Kv v) ((PowerSeries.coeff 1 frobHom.toPowerSeries : Rw w) : Lw w)
-
 variable {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
 variable [Algebra (v.adicCompletion F) (w.adicCompletion H)]
   [Algebra (v.adicCompletionIntegers F) (w.adicCompletionIntegers H)]
-
-/-- Paper: Complete §III.2.6.1, (III.2.6.1.2), p. 273 (abstract form). The n-fold relative Frobenius
-φ^{(n)} = φ^{τ^{n-1}} ∘ ⋯ ∘ φ^τ ∘ φ : G → G^{τ^n}, whose kernel is the 𝔭^n-division group;
-for n = f it is the endomorphism [ξ]. -/
-@[expose] def RelativeLubinTateDatum.iterate (D : RelativeLubinTateDatum v w) :
-    ℕ → PowerSeries (Rw w)
-  | 0 => PowerSeries.X
-  | n + 1 => ((D.iterate n).map D.tau.toRingHom).subst D.frobHom.toPowerSeries
-
-/-- Paper: Complete §III.2.6.1. φ^{(0)} = X. -/
-theorem RelativeLubinTateDatum.iterate_zero (D : RelativeLubinTateDatum v w) :
-    D.iterate 0 = PowerSeries.X :=
-  rfl
-
-/-- Paper: Complete §III.2.6.1. φ^{(n+1)} = (φ^{(n)})^τ ∘ φ. -/
-theorem RelativeLubinTateDatum.iterate_succ (D : RelativeLubinTateDatum v w) (n : ℕ) :
-    D.iterate (n + 1) = ((D.iterate n).map D.tau.toRingHom).subst D.frobHom.toPowerSeries :=
-  rfl
 
 /-- Paper: Complete §III.2.6.1, (III.2.6.1.3), p. 273, abstract form. Relative Lubin–Tate reciprocity for a datum
 D at level 𝔭^m, with D_m = 𝒪_L⟦X⟧/(φ^{(m)}) and T_m = L(G[𝔭^m](L̄)) generated by the
 coordinates of the geometric points: T_m/K is finite abelian; T_m/L is totally ramified;
 ker(K^× → Gal(T_m/K)) = ξ^ℤ (1 + 𝔭^m 𝒪_K); and a unit b ∈ 𝒪_K^× acts on the points by
 [a] for any a ∈ 𝒪_K with a b ≡ 1 mod 𝔭^m (arithmetic Frobenius normalization).
-Standard result: de Shalit, Relative Lubin–Tate groups, Proc. Amer. Math. Soc. 95 (1985),
+Reference (to be proved from Tau Ceti): de Shalit, Relative Lubin–Tate groups, Proc. Amer. Math. Soc. 95 (1985),
 1–4; Shnidman, Heights of generalized Heegner cycles, Ph.D. thesis, Michigan, 2015,
 Ch. IX, Proposition IX.3 (cited as [12, Proposition IX.3] in §8.1 and as [9] in §1 of the
 paper). -/
@@ -934,7 +1549,19 @@ theorem relativeLubinTate_reciprocity (D : RelativeLubinTateDatum v w) (m : ℕ+
       ∀ P Q : (Lw w ⊗[Rw w] Dm) →ₐ[Lw w] Ω,
         (∀ t, Q t = rec (Units.map (algebraMap (Ov v) (Kv v)).toMonoidHom b) (P t)) →
         coord Q = P (1 ⊗ₜ Ideal.Quotient.mk _ (D.action.act a).toPowerSeries)) := by
-  sorry
+  let : Algebra (Rw w) Ω := ((algebraMap (Lw w) Ω).comp (Rw w).subtype).toAlgebra
+  have : IsScalarTower (Rw w) (Lw w) Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  obtain ⟨W, U, hw, -⟩ := DivisionRoots.prepare D m
+  have h := DivisionAction.roots_reciprocity D m hw hrec
+  rw [← division_coordinate_range (L := Lw w) (Ω := Ω) hw] at h
+  obtain ⟨hf, ha, hξ, hk, hu⟩ := h
+  intro Dm coord Tm
+  have : FiniteDimensional (Kv v) (Tm.restrictScalars (Kv v)) := hf
+  have : IsAbelianGalois (Kv v) (Tm.restrictScalars (Kv v)) := ha
+  refine ⟨hf, ha, division_total D hrec (Tm.restrictScalars (Kv v)) hξ, hk, ?_⟩
+  intro b a hab P Q hQ
+  obtain ⟨ht, he⟩ := division_coordinate_eval hw P
+  exact (hQ _).trans ((hu b a hab _ ht).trans (he _).symm)
 
 end RelativeLubinTate
 

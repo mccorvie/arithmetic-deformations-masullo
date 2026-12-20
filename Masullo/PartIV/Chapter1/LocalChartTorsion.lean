@@ -734,15 +734,16 @@ private theorem division_coordinates (T : TowerParameter v M)
     fun n m ↦ congrArg Subtype.val (hy n m), ?_⟩, fun i ↦ congrArg Subtype.val (hy' i).symm⟩
   exact coords_punctured T S φ hφ hu _ (fun i ↦ congrArg Subtype.val (hy' i))
 
-private theorem lift_chart_roots (T : TowerParameter v M)
-    (f : v.w.adicCompletionIntegers H →+* A.test.carrier) (hf : Continuous f)
-    (hp : ∀ b, f b ∈ A.test.plus)
-    (hc : f.comp (algebraMap (𝓞 H) (v.w.adicCompletionIntegers H)) = A.test.algebraMapB)
-    (t : ℕ → A.test.carrier) (hu : IsUnit (t 0)) (hn : ∀ n, IsTopologicallyNilpotent (t n))
+-- This construction applies both to the chart itself and to a field-valued
+-- point obtained by moving its compatible roots.
+private theorem lift_test_roots (T : TowerParameter v M) (S : UniformTateTest (𝓞 H))
+    (f : v.w.adicCompletionIntegers H →+* S.carrier) (hf : Continuous f)
+    (hp : ∀ b, f b ∈ S.plus)
+    (hc : f.comp (algebraMap (𝓞 H) (v.w.adicCompletionIntegers H)) = S.algebraMapB)
+    (t : ℕ → S.carrier) (hu : IsUnit (t 0)) (hn : ∀ n, IsTopologicallyNilpotent (t n))
     (ht : ∀ n, t (n + 1) ^ v.p = t n) :
-    ∃ pt : PuncturedTowerPoint M.action A.test,
-      ∀ n, T.root ⟨⟨A.test, pt⟩, f, hf, hp, hc⟩ n = t n := by
-  let S := A.test
+    ∃ pt : PuncturedTowerPoint M.action S,
+      ∀ n, T.root ⟨⟨S, pt⟩, f, hf, hp, hc⟩ n = t n := by
   let j := f.codRestrict S.plus hp
   have hπ : IsTopologicallyNilpotent v.π := tendsto_subtype_rng.mpr
     (Valued.tendsto_zero_pow_of_le_exp_neg_one v.uniformizer.le)
@@ -760,7 +761,7 @@ private theorem lift_chart_roots (T : TowerParameter v M)
   have hcont := chart_continuous_comp _ _ _ _ hmap hψ
   obtain ⟨pt, hpt⟩ := division_coordinates T S j (fun b ↦ RingHom.congr_fun hc b)
     φ hconst hcont (by rw [he, hX]; exact hu)
-  let W : IntegralLocalTest M v.w := ⟨⟨A.test, pt⟩, f, hf, hp, hc⟩
+  let W : IntegralLocalTest M v.w := ⟨⟨S, pt⟩, f, hf, hp, hc⟩
   have hφ : IsTowerEvaluation v W (S.plus.subtype.comp φ) := by
     refine ⟨fun b ↦ congrArg Subtype.val (hconst b), hpt, fun U hU ↦ ?_⟩
     exact hcont _ (continuous_subtypeVal.continuousAt (x := (0 : S.plus)) |>.preimage_mem_nhds hU)
@@ -769,6 +770,16 @@ private theorem lift_chart_roots (T : TowerParameter v M)
   refine ⟨pt, fun n ↦ (RingHom.congr_fun eq
     (T.equiv (towerStage v.π (PowerSeries.X ^ v.p) n PowerSeries.X))).trans ?_⟩
   exact (congrArg Subtype.val (he _)).trans (hX n)
+
+private theorem lift_chart_roots (T : TowerParameter v M)
+    (f : v.w.adicCompletionIntegers H →+* A.test.carrier) (hf : Continuous f)
+    (hp : ∀ b, f b ∈ A.test.plus)
+    (hc : f.comp (algebraMap (𝓞 H) (v.w.adicCompletionIntegers H)) = A.test.algebraMapB)
+    (t : ℕ → A.test.carrier) (hu : IsUnit (t 0)) (hn : ∀ n, IsTopologicallyNilpotent (t n))
+    (ht : ∀ n, t (n + 1) ^ v.p = t n) :
+    ∃ pt : PuncturedTowerPoint M.action A.test,
+      ∀ n, T.root ⟨⟨A.test, pt⟩, f, hf, hp, hc⟩ n = t n := by
+  exact lift_test_roots T A.test f hf hp hc t hu hn ht
 
 end ChartConstruction
 
@@ -3036,11 +3047,1112 @@ structure ExtendsLog (f : C.MixedFamily v) : Prop where
   agreement : ∀ W (h : IsUnit (evalIdealLog W (W.pt.coord 1))),
     f W = invertibleLogIsoOnLocalTest M v.w v.p v.prime v.above C.Y C.P C.e W h
 
+/-! ### Extension on the mixed puncture
+
+Use cofinal Laurent charts with at least one point off the log zeros.
+On each chart the isomorphism functor is represented by a finite étale
+algebra. The prescribed graph on residue fields is closed where the
+log has a positive lower bound, by evaluation on a bounded product.
+Gauss displacements in the chosen tower stay on the chart and avoid the
+zeros. The diagonal argument in `Torsion.extend_graph` then gives a clopen
+extension, and `Torsion.partial_section` recovers an algebra section.
+Uniqueness on charts supplies compatibility on all mixed tests. -/
+
+section MixedDescent
+
+open LocalChart Filter
+open scoped nonZeroDivisors
+
+-- Take a sufficiently small nonzero power of p in the completed algebraic closure.
+-- Surjectivity of all division maps lifts it to the tower, while local injectivity
+-- of the logarithm ensures that the resulting point is in the comparison locus.
+private theorem mixed_logPoint (M : IntegralModel c) :
+    Nonempty (InvertibleLogTest M v.w) := by
+  let : NontriviallyNormedField (v.w.adicCompletion H) :=
+    Valued.toNontriviallyNormedField _ (WithZero (Multiplicative ℤ))
+  obtain ⟨L, _, _, _, _, ι, hi⟩ := complete_closure (K := v.w.adicCompletion H)
+  let φ := ι.comp (algebraMap (𝓞 H) (v.w.adicCompletion H))
+  have hφ' (b) : ‖φ b‖ = ‖algebraMap (𝓞 H) (v.w.adicCompletion H) b‖ := hi _
+  have hφ (b) : ‖φ b‖ ≤ 1 := (hφ' _).trans_le (Valued.toNormedField.norm_le_one_iff.mpr
+    (algebraMap (𝓞 H) (v.w.adicCompletionIntegers H) b).property)
+  have hp : ‖(v.p : L)‖ < 1 := by
+    rw [← map_natCast φ, hφ']
+    exact Valued.toNormedField.norm_lt_one_iff.mpr
+      ((v.w.valuedAdicCompletion_eq_valuation (K := H) (v.p : 𝓞 H)).trans_lt
+        ((v.w.valuation_lt_one_iff_mem (K := H) _).mpr v.above))
+  have hp' : (v.p : L) ≠ 0 := by
+    rw [← map_natCast ι]
+    exact (map_ne_zero_iff _ ι.injective).mpr (Nat.cast_ne_zero.mpr v.prime.ne_zero)
+  let S := normedFieldTest L _ hp hp' φ hφ
+  have h1 (y) : divisionAction M S 1 y = y := by
+    apply Subtype.ext
+    dsimp only [divisionAction]
+    rw [Nat.cast_one, M.action.act_one, S.evalFormalEndo_id]
+
+  have point (x : L) (hx : IsTopologicallyNilpotent x) (hne : x ≠ 0) :
+      ∃ pt : PuncturedTowerPoint M.action S, pt.coord 1 = x := by
+    obtain ⟨y, hy, _, hyp⟩ := compatible_divisions (divisionAction M S) h1 (division_mul S)
+      (all_divisions v M _ hp hp' φ hφ hφ') 1 zero_lt_one ⟨x, hx⟩
+    have hu : IsUnit (y 1).val := by
+      rw [show y 1 = _ from hyp]
+      exact (isUnit_iff_ne_zero (G₀ := L)).mpr hne
+    exact ⟨⟨fun n ↦ (y n).val, fun n ↦ (y n).property, fun n m ↦ congrArg Subtype.val (hy n m),
+      Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_range_self 1)) hu⟩,
+      congrArg Subtype.val hyp⟩
+  have hc : Continuous ι := (Isometry.of_dist_eq fun a b ↦ by
+    rw [dist_eq_norm, ← map_sub, hi, dist_eq_norm]).continuous
+  let W (pt : PuncturedTowerPoint M.action S) : LocalTestOverX M v.w :=
+    ⟨⟨S, pt⟩, ι, hc, fun b hb ↦ (hi b).trans_le (Valued.toNormedField.norm_le_one_iff.mpr hb), rfl⟩
+  have ht : IsTopologicallyNilpotent (v.p : L) := tendsto_pow_atTop_nhds_zero_of_norm_lt_one hp
+  obtain ⟨pt, _⟩ := point _ ht hp'
+  let a (n : ℕ) := (v.p : L) ^ (n + 1)
+  have ha (n) : IsTopologicallyNilpotent (a n) :=
+    (isTopologicallyNilpotent_pow_iff (Nat.succ_ne_zero _)).mpr ht
+  obtain ⟨n, hn⟩ := (eventually_zero_of_evalIdealLog_eq_zero (W pt) (Field.toIsField L)
+    a ha (ht.comp (tendsto_add_atTop_nat 1))).exists
+  obtain ⟨q, hq⟩ := point _ (ha n) (pow_ne_zero _ hp')
+  refine ⟨W q, inferInstanceAs (Nontrivial L), ?_⟩
+  rw [show (W q).pt.coord 1 = a n from hq]
+  exact (isUnit_iff_ne_zero (G₀ := L)).mpr (fun e ↦ pow_ne_zero _ hp' (hn e))
+
+variable {v}
+variable {T : TowerParameter v M}
+
+private theorem mixed_ratio {B : Type u} [CommRing B] (S : UniformTateTest B)
+    (a b : S.carrier) (ha : IsTopologicallyNilpotent a) (hb : IsUnit b) :
+    ∀ᶠ n : ℕ in atTop, ∃ c ∈ S.plus, a ^ n = b * c := by
+  obtain ⟨u, hu⟩ := hb.exists_right_inv
+  have h : Tendsto (fun n : ℕ ↦ u * a ^ n) atTop (nhds 0) := by
+    simpa only [mul_zero] using! (tendsto_const_nhds (x := u)).mul ha
+  filter_upwards [h.eventually_mem (S.isOpen_plus.mem_nhds S.plus.zero_mem)] with n hn
+  exact ⟨_, hn, by rw [← mul_assoc, hu, one_mul]⟩
+
+private def mixed_band (n : ℕ) (hn : 1 < n) : Band :=
+  let h : (1 : ℚ) < n := by exact_mod_cast hn
+  .mixed (n : ℚ)⁻¹ n (inv_pos.mpr (zero_lt_one.trans h)) ((inv_lt_one_of_one_lt₀ h).trans h)
+
+-- The same exponent works for both ratios, even on a test with zero carrier.
+private theorem mixed_bound (T : TowerParameter v M) (W : LocalTestOverX M v.w) :
+    ∀ᶠ n : ℕ in atTop, ∀ hn : 1 < n, Factors T W.integral (mixed_band n hn) := by
+  have hp : IsUnit (W.integral.toV v.π) := (pi_value_nonzero v).isUnit.map W.toK
+  have hπ : IsTopologicallyNilpotent (W.integral.toV v.π) :=
+    (pi_topologically_nilpotent v).map W.continuous_toK
+  have ht := T.punctured W.integral
+  filter_upwards [mixed_ratio W.test _ _ hπ ht.isUnit,
+    mixed_ratio W.test _ _ ht.isTopologicallyNilpotent hp] with n h₁ h₂ hn
+  have hn' := Nat.zero_lt_of_lt hn
+  simp only [mixed_band, Factors, Rat.inv_natCast_num_of_pos hn', Rat.inv_natCast_den_of_pos hn',
+    Int.toNat_one, Rat.den_natCast, Rat.num_natCast, Int.toNat_natCast, pow_one]
+  exact ⟨hp, h₁, h₂⟩
+
+private theorem mixed_clearIndex (j : exponents v.p) :
+    ∃ d k l : ℕ, j + k • rootIndex v.p d = l • rootIndex v.p d := by
+  obtain ⟨d, m, hm⟩ := (mem_exponents v.prime _).mp j.property
+  have he : m + (↑(-m).toNat : ℤ) = (m.toNat : ℤ) := by omega
+  have hp : (v.p : ℚ) ≠ 0 := by exact_mod_cast v.prime.ne_zero
+  refine ⟨d, (-m).toNat, m.toNat, Subtype.ext ?_⟩
+  simp only [AddSubgroup.coe_add, AddSubgroup.coe_nsmul, nsmul_eq_mul, rootIndex]
+  rw [(eq_div_iff (pow_ne_zero d hp)).mpr hm, div_eq_mul_inv, ← add_mul]
+  exact congrArg (· * ((v.p : ℚ)^d)⁻¹) (by exact_mod_cast he)
+
+variable {a b : ℚ}
+
+-- The form with integral coefficients avoids choosing a field map on the
+-- underlying integral test until after transport along the chart equality.
+private def mixed_dense (T : TowerParameter v M) (W : IntegralLocalTest M v.w) : Prop :=
+  ∀ R : Subring W.test.carrier, IsClosed (R : Set W.test.carrier) →
+    (∀ b, W.toV b ∈ R) →
+    (∀ b : v.w.adicCompletionIntegers H, b.val ≠ 0 → ∃ z ∈ R, W.toV b * z = 1) →
+    (∀ n a b (w : W.test.carrier), w * T.root W n ^ a = T.root W n ^ b → w ∈ R) →
+    ∀ w, w ∈ R
+
+private theorem mixed_generate {ha : 0 < a} {hab : a < b}
+    {Z : LaurentChart (baseField v) (.mixed a b ha hab)} (x : ChartPoint T Z) :
+    mixed_dense T x.testOverV := by
+  classical
+  intro R hR hc hi hr a
+  have hmono (j : exponents v.p) (y : Z.test.carrier)
+      (hy : ∀ i, Z.coeff y i = if i = j then 1 else 0) : y ∈ R := by
+    obtain ⟨d, k, l, he⟩ := mixed_clearIndex j
+    let t : Z.test.carrier := T.root x.testOverV d
+    have ht (i) : Z.coeff t i = if i = rootIndex v.p d then 1 else 0 := by
+      simpa only [Subtype.val_inj] using! x.roots d i
+    apply hr d k l y
+    change y * t ^ k = t ^ l
+    refine Z.ext fun i ↦ ?_
+    simp only [monomial_mul hy (monomial_pow ht k), monomial_pow ht l, he, one_pow, one_mul]
+  have hcoeff (j : exponents v.p) (c : v.w.adicCompletion H) (y : Z.test.carrier)
+      (hy : ∀ i, Z.coeff y i = if i = j then c else 0) : y ∈ R := by
+    have hb (u : v.w.adicCompletionIntegers H) (i) :
+        Z.coeff (x.toV u) i = if i = 0 then u.val else 0 := by
+      have hi : i.val = 0 ↔ i = 0 := ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
+      simpa only [hi] using! x.constants u i
+    by_cases h : Valued.v c ≤ 1
+    · obtain ⟨z, hz⟩ := exists_monomial Z j 1 (fun _ _ h ↦ by cases h)
+      let u : v.w.adicCompletionIntegers H := ⟨c, h⟩
+      have he : y = z * x.toV u := Z.ext fun i ↦ by
+        rw [hy, monomial_mul hz (hb u), add_zero]
+        exact congrArg (fun d : (baseField v).L ↦ if i = j then d else 0) (one_mul u.val).symm
+      rw [he]
+      exact R.mul_mem (hmono j z hz) (hc u)
+    have hn : c ≠ 0 := fun e ↦ h (by rw [e, map_zero]; exact zero_le_one)
+    let u : v.w.adicCompletionIntegers H := ⟨c⁻¹, by
+      show Valued.v c⁻¹ ≤ 1
+      rw [map_inv₀]
+      exact inv_le_one_of_one_le₀ (le_of_not_ge h)⟩
+    have hm := hmono j (y * x.toV u) (fun i ↦ by
+      rw [monomial_mul hy (hb u), add_zero]
+      exact congrArg (fun d : v.w.adicCompletion H ↦ if i = j then d else 0) (mul_inv_cancel₀ hn))
+    obtain ⟨z, hz, he⟩ := hi u (inv_ne_zero hn)
+    have hmem := R.mul_mem hm hz
+    let z' : Z.test.carrier := z
+    change (y * x.toV u) * z' ∈ R at hmem
+    rwa [mul_assoc, show x.toV u * z' = 1 from he, mul_one] at hmem
+  refine closure_minimal ?_ hR (Z.dense a)
+  intro y hy
+  have hfin : (Function.support (Z.coeff y)).Finite := hy
+  choose z hz using fun i ↦ exists_monomial Z i (Z.coeff y i) (fun _ _ h ↦ by cases h)
+  let s := hfin.toFinset
+  have he : y = ∑ i ∈ s, z i := Z.ext fun i ↦ by
+    simp only [map_sum, Finset.sum_apply, hz, Finset.sum_ite_eq, s, Set.Finite.mem_toFinset,
+      Function.mem_support]
+    split
+    · rfl
+    · rename_i h
+      exact not_not.mp h
+  rw [he]
+  exact R.sum_mem fun i _ ↦ hcoeff i _ _ (hz i)
+
+-- Use the cofinal family [1/n, n], requiring a map to some nonzero
+-- log-unit test so that a comparison on this chart can be detected there.
+private def mixed_chart (T : TowerParameter v M) (U : LocalTestOverX M v.w) : Prop :=
+  (∃ (n : ℕ) (hn : 1 < n) (A : LaurentChart (baseField v) (mixed_band n hn))
+    (x : ChartPoint T A), U.integral = x.testOverV) ∧
+  ∃ L : InvertibleLogTest M v.w, Nonempty (LocalTestOverX.Hom U L.toLocalTestOverX)
+
+private theorem mixed_factor {ha : 0 < a} {hab : a < b}
+    {Z : LaurentChart (baseField v) (.mixed a b ha hab)} (x : ChartPoint T Z)
+    {U Q : LocalTestOverX M v.w}
+    (he : U.integral = x.testOverV) (hf : Factors T Q.integral (.mixed a b ha hab)) :
+    Nonempty (LocalTestOverX.Hom U Q) := by
+  have h : Nonempty (IntegralLocalTest.Hom U.integral Q.integral) := by
+    rw [he]
+    exact (x.factor_iff _).mp hf
+  obtain ⟨f⟩ := h
+  refine ⟨f.toHom, ?_⟩
+  apply IsLocalization.ringHom_ext (nonZeroDivisors (v.w.adicCompletionIntegers H))
+  exact f.comm_toV
+
+-- Enlarge one annulus to contain both tests and the log-unit point.
+private theorem mixed_common (T : TowerParameter v M) (P Q : LocalTestOverX M v.w) :
+    ∃ U, mixed_chart T U ∧ Nonempty (LocalTestOverX.Hom U P) ∧ Nonempty (LocalTestOverX.Hom U Q) := by
+  obtain ⟨L⟩ := mixed_logPoint v M
+  obtain ⟨n, hn, hp, hq, hl⟩ := ((eventually_gt_atTop 1).and ((mixed_bound T P).and
+    ((mixed_bound T Q).and (mixed_bound T L.toLocalTestOverX)))).exists
+  obtain ⟨A⟩ := laurentChart_nonempty (baseField v) (mixed_band n hn)
+  obtain ⟨x⟩ := chartPoint_nonempty T A
+  obtain ⟨U, he, _⟩ := x.mixed
+  exact ⟨U, ⟨⟨n, hn, A, x, he⟩, L, mixed_factor x he (hl hn)⟩,
+    mixed_factor x he (hp hn), mixed_factor x he (hq hn)⟩
+
+private theorem mixed_unit (T : TowerParameter v M) (W : IntegralLocalTest M v.w) (d : ℕ) :
+    IsUnit (T.root W d) := by
+  induction d with
+  | zero => exact (T.punctured W).isUnit
+  | succ d ih => rw [← T.root_pow W d] at ih; exact (isUnit_pow_iff v.prime.ne_zero).mp ih
+
+private def mixed_coords {U : LocalTestOverX M v.w} (hu : mixed_chart T U) :
+    Torsion.Coordinates U.test.carrier (v.w.adicCompletion H) where
+  c := U.toK
+  t := T.root U.integral
+  p := v.p
+  step := T.root_pow U.integral
+  pos := v.prime.pos
+  unit := mixed_unit T U.integral
+  dense := by
+    have hd : mixed_dense T U.integral := by
+      obtain ⟨n, hn, A, x, he⟩ := hu.1
+      rw [he]
+      exact mixed_generate x
+    intro R hR hc hr
+    refine hd R hR (fun u ↦ hc u.val) (fun u h ↦ ⟨_, hc u.val⁻¹, ?_⟩) hr
+    exact (map_mul U.toK u.val u.val⁻¹).symm.trans
+      ((congrArg U.toK (mul_inv_cancel₀ h)).trans (map_one _))
+
+private theorem mixed_root {U Q : LocalTestOverX M v.w} (T : TowerParameter v M)
+    (f : LocalTestOverX.Hom U Q) (n : ℕ) :
+    f.hom.toRingHom (T.root U.integral n) = T.root Q.integral n :=
+  map_root T (W := U.integral) (Z := Q.integral) ⟨f.toHom, congrArg (fun p ↦ RingHom.comp p (v.w.adicCompletionIntegers H).subtype)
+    f.comm_toK⟩ n
+
+private theorem mixed_hom {U Q : LocalTestOverX M v.w} (hu : mixed_chart T U)
+    (f g : LocalTestOverX.Hom U Q) : f = g := by
+  apply LocalTestOverX.Hom.ext
+  apply UniformTateTest.Hom.ext
+  apply RingHom.ext
+  refine (mixed_coords hu).dense (f.hom.toRingHom.eqLocus g.hom.toRingHom)
+    (isClosed_eq f.hom.continuous_toRingHom g.hom.continuous_toRingHom)
+    (fun z ↦ RingHom.congr_fun (f.comm_toK.trans g.comm_toK.symm) z) ?_
+  intro n a b w hw
+  let z : Q.test.carrier := T.root Q.integral n
+  have h (i : LocalTestOverX.Hom U Q) : i.hom.toRingHom w * z ^ a = z ^ b := by
+    have hi : i.hom.toRingHom ((mixed_coords hu).t n) = z := mixed_root T i n
+    have e := congrArg i.hom.toRingHom hw
+    rwa [map_mul, map_pow, map_pow, hi] at e
+  exact ((mixed_unit T Q.integral n).pow a).mul_left_inj.mp ((h f).trans (h g).symm)
+
+end MixedDescent
+
+section MixedGluing
+
+open Masullo.PartIV.Chapter1.Torsion LocalChart
+
+variable {v} {T : TowerParameter v M}
+variable {U W Z : LocalTestOverX M v.w}
+
+private theorem mixed_scalarExtension_ext {R S A B : Type*} [CommRing R] [CommRing S]
+    [CommRing A] [CommRing B] [Algebra R S] [Algebra R A] [Algebra S B]
+    {f g : (S ⊗[R] A) ≃ₐ[S] B} (h : ∀ a, f (1 ⊗ₜ[R] a) = g (1 ⊗ₜ[R] a)) : f = g := by
+  refine AlgEquiv.ext fun x ↦ TensorProduct.inductionOn x ?_ ?_
+  · intro b a
+    rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul, h]
+  · intro x y hx hy
+    rw [map_add, map_add, hx, hy]
+
+private def mixed_coverBaseChange (Y : FiniteEtaleCover M) {U V : TestOverX M} (f : U ⟶ V) :
+    letI : Algebra U.test.carrier V.test.carrier := f.hom.toRingHom.toAlgebra
+    (V.test.carrier ⊗[U.test.carrier] (Y.alg U).obj) ≃ₐ[V.test.carrier] (Y.alg V).obj :=
+  AlgEquiv.ofBijective (baseChangeHom M f (Y.pullbackMap f) (Y.pullbackMap_algebraMap f))
+    (Y.isBaseChange f)
+
+private theorem mixed_coverBaseChange_tmul (Y : FiniteEtaleCover M) {U V : TestOverX M} (f : U ⟶ V)
+    (b : V.test.carrier) (x : (Y.alg U).obj) :
+    letI : Algebra U.test.carrier V.test.carrier := f.hom.toRingHom.toAlgebra
+    mixed_coverBaseChange Y f (b ⊗ₜ[U.test.carrier] x) =
+      algebraMap V.test.carrier (Y.alg V).obj b * Y.pullbackMap f x := rfl
+
+private theorem mixed_coverBaseChange_one (Y : FiniteEtaleCover M) {U V : TestOverX M} (f : U ⟶ V)
+    (x : (Y.alg U).obj) :
+    letI : Algebra U.test.carrier V.test.carrier := f.hom.toRingHom.toAlgebra
+    mixed_coverBaseChange Y f ((1 : V.test.carrier) ⊗ₜ[U.test.carrier] x) = Y.pullbackMap f x := by
+  exact (mixed_coverBaseChange_tmul Y f 1 x).trans
+    (by rw [map_one, one_mul])
+
+private theorem mixed_cover_comp_apply (Y : FiniteEtaleCover M) {U V W : TestOverX M}
+    (f : U ⟶ V) (g : V ⟶ W) (x : (Y.alg U).obj) :
+    Y.pullbackMap (f ≫ g) x = Y.pullbackMap g (Y.pullbackMap f x) :=
+  RingHom.congr_fun (Y.pullbackMap_comp f g) x
+
+private theorem mixed_cover_scalar_apply (Y : FiniteEtaleCover M) {U V : TestOverX M}
+    (f : U ⟶ V) (b : U.test.carrier) :
+    Y.pullbackMap f (algebraMap U.test.carrier (Y.alg U).obj b) =
+      algebraMap V.test.carrier (Y.alg V).obj (f.hom.toRingHom b) :=
+  RingHom.congr_fun (Y.pullbackMap_algebraMap f) b
+
+-- Base change on both sides of a comparison along a mixed test map.
+private def mixed_pull (f : LocalTestOverX.Hom W Z)
+    (e : letI := W.instAlgebraH
+         (W.test.carrier ⊗[H] C.P.V.unop.obj) ≃ₐ[W.test.carrier]
+           (C.Y.cover.alg W.toTestOverX).obj) :
+    letI := Z.instAlgebraH
+    (Z.test.carrier ⊗[H] C.P.V.unop.obj) ≃ₐ[Z.test.carrier]
+      (C.Y.cover.alg Z.toTestOverX).obj := by
+  let := W.instAlgebraH
+  let := Z.instAlgebraH
+  let := f.hom.toRingHom.toAlgebra
+  have : IsScalarTower H W.test.carrier Z.test.carrier :=
+    IsScalarTower.of_algebraMap_eq fun b ↦
+      (RingHom.congr_fun f.comm_toK (algebraMap H (v.w.adicCompletion H) b)).symm
+  exact (Algebra.TensorProduct.cancelBaseChange H W.test.carrier Z.test.carrier
+    Z.test.carrier C.P.V.unop.obj).symm.trans
+      ((Algebra.TensorProduct.congr (AlgEquiv.refl : Z.test.carrier ≃ₐ[Z.test.carrier] Z.test.carrier)
+        e).trans (mixed_coverBaseChange C.Y.cover f.toHom))
+
+private theorem mixed_one (f : LocalTestOverX.Hom W Z)
+    (e : letI := W.instAlgebraH
+         (W.test.carrier ⊗[H] C.P.V.unop.obj) ≃ₐ[W.test.carrier]
+           (C.Y.cover.alg W.toTestOverX).obj) (r : C.P.V.unop.obj) :
+    letI := W.instAlgebraH
+    letI := Z.instAlgebraH
+    mixed_pull C f e (1 ⊗ₜ[H] r) =
+      C.Y.cover.pullbackMap f.toHom (e (1 ⊗ₜ[H] r)) :=
+  mixed_coverBaseChange_one C.Y.cover f.toHom _
+
+-- The condition on a single chart uses only the already prescribed
+-- comparisons on log-unit tests over it.
+private def mixed_good (W : LocalTestOverX M v.w)
+    (e : letI := W.instAlgebraH
+         (W.test.carrier ⊗[H] C.P.V.unop.obj) ≃ₐ[W.test.carrier]
+           (C.Y.cover.alg W.toTestOverX).obj) : Prop :=
+  ∀ (Z : LocalTestOverX M v.w) (f : LocalTestOverX.Hom W Z)
+    (h : IsUnit (evalIdealLog Z (Z.pt.coord 1))),
+    mixed_pull C f e = invertibleLogIsoOnLocalTest M v.w v.p v.prime v.above C.Y C.P C.e Z h
+
+private def mixed_join (f : LocalTestOverX.Hom U W) (g : LocalTestOverX.Hom W Z) :
+    LocalTestOverX.Hom U Z := by
+  let i : U.toTestOverX ⟶ W.toTestOverX := f.toHom
+  let j : W.toTestOverX ⟶ Z.toTestOverX := g.toHom
+  refine ⟨i ≫ j, ?_⟩
+  exact (RingHom.comp_assoc U.toK f.hom.toRingHom g.hom.toRingHom).trans
+    ((congrArg g.hom.toRingHom.comp f.comm_toK).trans g.comm_toK)
+
+private theorem mixed_comp (f : LocalTestOverX.Hom U W) (g : LocalTestOverX.Hom W Z) (e) :
+    mixed_pull C g (mixed_pull C f e) = mixed_pull C (W := U) (Z := Z) (mixed_join f g) e := by
+  let := Z.instAlgebraH
+  refine mixed_scalarExtension_ext fun r ↦ ?_
+  rw [mixed_one, mixed_one, mixed_one]
+  exact (mixed_cover_comp_apply C.Y.cover f.toHom g.toHom _).symm
+
+private theorem mixed_good_pull (f : LocalTestOverX.Hom W Z) {e} (he : mixed_good C W e) :
+    mixed_good C Z (mixed_pull C f e) := by
+  intro P g h
+  rw [mixed_comp]
+  exact he P (mixed_join f g) h
+
+-- Represent two isomorphisms by sections of the same finite étale algebra.
+-- Their equality after scalar extension can be tested on pure tensors.
+private theorem mixed_isoPoints {R E D : Type u} [CommRing R] [CommRing E] [CommRing D]
+    [Algebra R E] [Algebra R D] [Module.Finite R E] [Algebra.Etale R E]
+    [Module.Finite R D] [Algebra.Etale R D] (θ η : E ≃ₐ[R] D) :
+    ∃ (I : Type u) (_ : CommRing I) (_ : Algebra R I), Module.Finite R I ∧ Algebra.Etale R I ∧
+      ∃ s t : I →ₐ[R] R, ∀ (S : Type u) [CommRing S] [Algebra R S],
+        (∀ i, algebraMap R S (s i) = algebraMap R S (t i)) ↔
+          ∀ x, (1 : S) ⊗ₜ[R] θ x = (1 : S) ⊗ₜ[R] η x := by
+  obtain ⟨I, cI, aI, hI, eI, rep, nat⟩ := finiteEtale_isom_representable (R := R) E D
+  let point (e : E ≃ₐ[R] D) := (rep R).symm
+    (((Algebra.TensorProduct.lid R E).trans e).trans (Algebra.TensorProduct.lid R D).symm)
+  refine ⟨I, cI, aI, hI, eI, point θ, point η, ?_⟩
+  intro S _ _
+  let φ := Algebra.ofId R S
+  have h (e : E ≃ₐ[R] D) (x : E) :
+      rep S (φ.comp (point e)) (1 ⊗ₜ[R] x) = (1 : S) ⊗ₜ[R] e x := by
+    rw [← nat]
+    simp only [point, Equiv.apply_symm_apply, AlgEquiv.trans_apply, Algebra.TensorProduct.lid_tmul,
+      one_smul]
+    change Algebra.TensorProduct.map φ (AlgHom.id R D) ((1 : R) ⊗ₜ[R] e x) = _
+    rw [Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply]
+  constructor
+  · intro he x
+    rw [← h θ, ← h η, show φ.comp (point θ) = φ.comp (point η) from AlgHom.ext he]
+  · intro he
+    have hh : φ.comp (point θ) = φ.comp (point η) :=
+      (rep S).injective (mixed_scalarExtension_ext (fun x ↦ (h θ x).trans ((he x).trans (h η x).symm)))
+    exact DFunLike.congr_fun hh
+
+-- An idempotent on a domain that becomes one in a nonzero algebra is one.
+-- Apply this to the equalizer of the two sections of the isomorphism scheme.
+open Algebra.FormallyUnramified in
+private theorem mixed_rigid {R E D S : Type u} [CommRing R] [IsDomain R]
+    [CommRing E] [CommRing D] [CommRing S] [Nontrivial S] [Algebra R S]
+    [Algebra R E] [Algebra R D] [Module.Finite R E] [Algebra.Etale R E]
+    [Module.Finite R D] [Algebra.Etale R D] (θ η : E ≃ₐ[R] D)
+    (h : ∀ x, (1 : S) ⊗ₜ[R] θ x = (1 : S) ⊗ₜ[R] η x) : θ = η := by
+  obtain ⟨I, cI, aI, hI, eI, s, t, eq⟩ := mixed_isoPoints θ η
+  let r := Algebra.ofId R S
+  have he : r.comp s = r.comp t := AlgHom.ext ((eq S).mpr h)
+  have hid : r (equalizerIdempotent s t) = 1 := by
+    rw [map_equalizerIdempotent, he, equalizerIdempotent_self]
+  have hst : s = t := by
+    apply equalizerIdempotent_eq_one_iff.mp
+    refine (IsIdempotentElem.iff_eq_zero_or_one.mp
+      (isIdempotentElem_equalizerIdempotent s t)).resolve_left fun hz ↦ ?_
+    rw [hz, map_zero] at hid
+    exact zero_ne_one hid
+  refine AlgEquiv.ext fun x ↦ ?_
+  have hh := congrArg (Algebra.TensorProduct.lid R D) ((eq R).mp (by rw [hst]; exact fun _ ↦ rfl) x)
+  simpa only [Algebra.TensorProduct.lid_tmul, one_smul] using hh
+
+private theorem mixed_tmul (f : LocalTestOverX.Hom W Z)
+    (e : letI := W.instAlgebraH
+         (W.test.carrier ⊗[H] C.P.V.unop.obj) ≃ₐ[W.test.carrier]
+           (C.Y.cover.alg W.toTestOverX).obj)
+    (b : W.test.carrier) (r : C.P.V.unop.obj) :
+    letI := W.instAlgebraH
+    letI := Z.instAlgebraH
+    C.Y.cover.pullbackMap f.toHom (e (b ⊗ₜ[H] r)) =
+      mixed_pull C f e (f.hom.toRingHom b ⊗ₜ[H] r) := by
+  let := W.instAlgebraH
+  let := Z.instAlgebraH
+  rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, Algebra.smul_def, map_mul,
+    mixed_cover_scalar_apply, ← mixed_one]
+  symm
+  rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, Algebra.smul_def]
+
+private theorem mixed_unique (hu : mixed_chart T U) {e d}
+    (he : mixed_good C U e) (hd : mixed_good C U d) : e = d := by
+  obtain ⟨L, ⟨f⟩⟩ := hu.2
+  have h := (he _ f L.isUnit_log_h).trans (hd _ f L.isUnit_log_h).symm
+  have : IsDomain U.test.carrier := by
+    obtain ⟨n, hn, A, x, hx⟩ := hu.1
+    suffices IsDomain U.integral.test.carrier from this
+    rw [hx]
+    exact A.domain
+  let := U.instAlgebraH
+  let := L.toLocalTestOverX.instAlgebraH
+  let := f.hom.toRingHom.toAlgebra
+  have : Nontrivial L.toLocalTestOverX.test.carrier := L.nontrivial
+  apply mixed_rigid (S := L.toLocalTestOverX.test.carrier)
+  intro x
+  apply (mixed_coverBaseChange C.Y.cover f.toHom).injective
+  rw [mixed_coverBaseChange_one, mixed_coverBaseChange_one]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b r =>
+    exact (mixed_tmul C f e b r).trans
+      ((AlgEquiv.congr_fun h _).trans (mixed_tmul C f d b r).symm)
+
+private theorem mixed_family_pull {d : C.MixedFamily v} (hd : C.ExtendsLog v d)
+    (f : LocalTestOverX.Hom W Z) : mixed_pull C f (d W) = d Z := by
+  let := Z.instAlgebraH
+  refine mixed_scalarExtension_ext fun r ↦ ?_
+  have h := hd.natural f 1 r
+  rw [map_one] at h
+  exact (mixed_one C f (d W) r).trans h
+
+private theorem mixed_family_good {d : C.MixedFamily v} (hd : C.ExtendsLog v d)
+    (W : LocalTestOverX M v.w) : mixed_good C W (d W) :=
+  fun Z f h ↦ (mixed_family_pull C hd f).trans (hd.agreement Z h)
+
+-- Unconditional uniqueness on all mixed tests, including those supported
+-- entirely on logarithm zeros.
+private theorem mixed_family_unique {d e : C.MixedFamily v}
+    (hd : C.ExtendsLog v d) (he : C.ExtendsLog v e) : d = e := by
+  obtain ⟨T⟩ := towerParameter_nonempty v M
+  funext W
+  obtain ⟨U, hu, ⟨i⟩, _⟩ := mixed_common T W W
+  have h := mixed_unique C hu (mixed_family_good C hd U) (mixed_family_good C he U)
+  exact (mixed_family_pull C hd i).symm.trans
+    ((congrArg (mixed_pull C i) h).trans (mixed_family_pull C he i))
+
+private theorem mixed_independent
+    (h : ∀ U, mixed_chart T U → ∃ e, mixed_good C U e)
+    (hu : mixed_chart T U) (hw : mixed_chart T W)
+    (f : LocalTestOverX.Hom U Z) (g : LocalTestOverX.Hom W Z)
+    {e d} (he : mixed_good C U e) (hd : mixed_good C W d) :
+    mixed_pull C f e = mixed_pull C g d := by
+  obtain ⟨P, hp, ⟨i⟩, ⟨j⟩⟩ := mixed_common T U W
+  obtain ⟨a, ha⟩ := h P hp
+  have hi := mixed_unique C hu he (mixed_good_pull C i ha)
+  have hj := mixed_unique C hw hd (mixed_good_pull C j ha)
+  rw [hi, hj, mixed_comp, mixed_comp, mixed_hom (Q := Z) hp (mixed_join i f) (mixed_join j g)]
+
+private theorem mixed_value
+    (h : ∀ U, mixed_chart T U → ∃ e, mixed_good C U e) (W : LocalTestOverX M v.w) :
+    ∃ e, mixed_good C W e ∧ ∀ U, mixed_chart T U → ∀ (f : LocalTestOverX.Hom U W) (d),
+      mixed_good C U d → mixed_pull C f d = e := by
+  obtain ⟨U, hu, ⟨f⟩, _⟩ := mixed_common T W W
+  obtain ⟨d, hd⟩ := h U hu
+  exact ⟨mixed_pull C f d, mixed_good_pull C f hd,
+    fun _ hz g _ hg ↦ mixed_independent C h hz hu g f hg hd⟩
+
+private theorem mixed_reduce
+    (h : ∀ U, mixed_chart T U → ∃ e, mixed_good C U e) :
+    ∃! f, C.ExtendsLog v f := by
+  choose e he using mixed_value C h
+  have hext : C.ExtendsLog v e := by
+    constructor
+    · intro W Z f b r
+      obtain ⟨U, hu, ⟨i⟩, _⟩ := mixed_common T W W
+      obtain ⟨d, hd⟩ := h U hu
+      have hh : mixed_pull C f (e W) = e Z := by
+        rw [← (he W).2 U hu i d hd, mixed_comp]
+        exact (he Z).2 U hu (mixed_join i f) d hd
+      exact (mixed_tmul C f (e W) b r).trans (AlgEquiv.congr_fun hh _)
+    · intro W hw
+      let := W.instAlgebraH
+      let i : LocalTestOverX.Hom W W := 𝟙 W
+      refine Eq.trans ?_ ((he W).1 W i hw)
+      refine mixed_scalarExtension_ext fun r ↦ ?_
+      rw [mixed_one]
+      exact (RingHom.congr_fun (C.Y.cover.pullbackMap_id W.toTestOverX) _).symm
+  exact ⟨e, hext, fun _ hd ↦ mixed_family_unique C hd hext⟩
+
+variable {t : U.test.carrier} {ρ : ℝ}
+
+private def changeTest (U : LocalTestOverX M v.w) {A : UniformTateTest (𝓞 H)}
+    (f : U.test ⟶ A) (pt : PuncturedTowerPoint M.action A) : LocalTestOverX M v.w where
+  test := A
+  pt := pt
+  toK := f.toRingHom.comp U.toK
+  continuous_toK := f.continuous_toRingHom.comp U.continuous_toK
+  toK_map_plus b hb := f.map_mem_plus _ (U.toK_map_plus b hb)
+  toK_comp_algebraMapB := by
+    rw [RingHom.comp_assoc, U.toK_comp_algebraMapB, f.commutes]
+
+-- Choose the map to the residue field with its underlying ring map explicit.
+private def resTestHom (x : RankOneSpectrum U.test t ρ) (h : 0 < ρ) (h' : ρ < 1) :
+    U.test ⟶ x.residueFieldTest h h' where
+  toRingHom := x.residueMap
+  continuous_toRingHom := x.continuous_residueMap
+  map_mem_plus a ha := (x.norm_residueMap a).trans_le (x.le_one_on_plus a ha)
+  commutes := rfl
+
+private def resLocal (x : RankOneSpectrum U.test t ρ) (h : 0 < ρ) (h' : ρ < 1) :
+    LocalTestOverX M v.w :=
+  let i := resTestHom (U := U) x h h'
+  changeTest U i (U.pt.map i)
+
+private def resLocalHom (x : RankOneSpectrum U.test t ρ) (h : 0 < ρ) (h' : ρ < 1) :
+    LocalTestOverX.Hom U (resLocal (U := U) x h h') :=
+  ⟨⟨resTestHom (U := U) x h h', rfl⟩, rfl⟩
+
+-- Pull a field point back to the chart and compare the two completed residue fields.
+private theorem resFactor (f : LocalTestOverX.Hom U Z)
+    (q : RankOneSpectrum Z.test (f.hom.toRingHom t) ρ) (h : 0 < ρ) (h' : ρ < 1) :
+    ∃ (x : RankOneSpectrum U.test t ρ)
+      (m : LocalTestOverX.Hom (resLocal (U := U) x h h') (resLocal (U := Z) q h h'))
+      (k : x.CompletedResidueField →+* q.CompletedResidueField),
+      m.hom.toRingHom = k ∧ Isometry k ∧
+        ∀ a, k (x.residueMap a) = q.residueMap (f.hom.toRingHom a) := by
+  let s : MulRingSeminorm U.test.carrier :=
+    { toFun := fun b ↦ q.seminorm (f.hom.toRingHom b)
+      map_zero' := by rw [map_zero, map_zero]
+      add_le' := fun b c ↦ by rw [map_add]; exact map_add_le_add _ _ _
+      neg' := fun b ↦ by rw [map_neg]; exact map_neg_eq_map _ _
+      map_one' := by rw [map_one, map_one]
+      map_mul' := fun b c ↦ by rw [map_mul, map_mul] }
+  let x : RankOneSpectrum U.test t ρ :=
+    ⟨s, q.continuous_seminorm.comp f.hom.continuous_toRingHom,
+      fun a ha ↦ q.le_one_on_plus _ (f.hom.map_mem_plus a ha), q.normalized⟩
+  obtain ⟨k, hk, he⟩ := Torsion.extendResidue x (q.residueMap.comp f.hom.toRingHom)
+    (fun a ↦ q.norm_residueMap _)
+  let φ : x.residueFieldTest h h' ⟶ q.residueFieldTest h h' :=
+    { toRingHom := k
+      continuous_toRingHom := hk.continuous
+      map_mem_plus := fun a ha ↦ (hk.norm_map_of_map_zero (map_zero k) a).trans_le ha
+      commutes := RingHom.ext fun b ↦ (he _).trans
+        (congrArg q.residueMap (RingHom.congr_fun f.hom.commutes b)) }
+  refine ⟨x, ⟨⟨φ, PuncturedTowerPoint.ext (funext fun n ↦ ?_)⟩, RingHom.ext fun a ↦ ?_⟩,
+    k, rfl, hk, he⟩
+  · exact (he _).trans (congrArg q.residueMap (congrArg (fun p ↦ p.coord n) f.map_pt))
+  · exact (he _).trans (congrArg q.residueMap (RingHom.congr_fun f.comm_toK a))
+
+private theorem pullLog (f : LocalTestOverX.Hom W Z)
+    (hw : IsUnit (evalIdealLog W (W.pt.coord 1))) (hz : IsUnit (evalIdealLog Z (Z.pt.coord 1)))
+    (hn : Nontrivial Z.test.carrier) :
+    mixed_pull C f (invertibleLogIsoOnLocalTest M v.w v.p v.prime v.above C.Y C.P C.e W hw) =
+      invertibleLogIsoOnLocalTest M v.w v.p v.prime v.above C.Y C.P C.e Z hz := by
+  let X : InvertibleLogTest M v.w := ⟨W, f.hom.toRingHom.domain_nontrivial, hw⟩
+  let Y : InvertibleLogTest M v.w := ⟨Z, hn, hz⟩
+  rw [invertibleLogIsoOnLocalTest_eq M v.w v.p v.prime v.above C.Y C.P C.e X,
+      invertibleLogIsoOnLocalTest_eq M v.w v.p v.prime v.above C.Y C.P C.e Y]
+  let := Z.instAlgebraH
+  refine mixed_scalarExtension_ext fun r ↦ ?_
+  have he := invertibleLogIso_natural M v.w v.p v.prime v.above C.Y C.P C.e
+    (W₁ := X) (W₂ := Y) f 1 r
+  rw [map_one] at he
+  exact (mixed_one C f _ r).trans he
+
+private theorem resExt {z : Z.test.carrier} (ht : Huber.IsPseudoUniformizer z)
+    (h : 0 < ρ) (h' : ρ < 1)
+    (e d : letI := Z.instAlgebraH
+      (Z.test.carrier ⊗[H] C.P.V.unop.obj) ≃ₐ[Z.test.carrier] (C.Y.cover.alg Z.toTestOverX).obj)
+    (he : ∀ q : RankOneSpectrum Z.test z ρ,
+      mixed_pull C (resLocalHom (U := Z) q h h') e =
+        mixed_pull C (resLocalHom (U := Z) q h h') d) : e = d := by
+  let := Z.instAlgebraH
+  obtain ⟨I, cI, aI, hI, eI, s, r, eq⟩ := mixed_isoPoints e d
+  have hsr : s = r := by
+    refine RankOneSpectrum.section_ext_rankOne (S := Z.test) ht h h' s r fun q ↦ ?_
+    let := q.residueMap.toAlgebra
+    let f := resLocalHom (U := Z) q h h'
+    apply (eq q.CompletedResidueField).mpr
+    intro x
+    apply (mixed_coverBaseChange C.Y.cover f.toHom).injective
+    refine (mixed_coverBaseChange_one C.Y.cover f.toHom (e x)).trans
+      (Eq.trans ?_ (mixed_coverBaseChange_one C.Y.cover f.toHom (d x)).symm)
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul b a =>
+      exact (mixed_tmul C f e b a).trans
+        ((AlgEquiv.congr_fun (he q) _).trans (mixed_tmul C f d b a).symm)
+  refine AlgEquiv.ext fun x ↦ ?_
+  have hh := congrArg (Algebra.TensorProduct.lid Z.test.carrier _) ((eq Z.test.carrier).mp
+    (by rw [hsr]; exact fun _ ↦ rfl) x)
+  simpa only [Algebra.TensorProduct.lid_tmul, one_smul] using hh
+
+private theorem mapLog (f : LocalTestOverX.Hom W Z) :
+    f.hom.toRingHom (evalIdealLog W (W.pt.coord 1)) = evalIdealLog Z (Z.pt.coord 1) := by
+  have he : f.hom.toRingHom (W.pt.coord 1) = Z.pt.coord 1 :=
+    congrArg (fun p ↦ p.coord 1) f.map_pt
+  rw [evalIdealLog_map f _ (W.pt.isTopologicallyNilpotent 1), he]
+
+private theorem resGood (hu : mixed_chart T U) (ht : Huber.IsPseudoUniformizer t)
+    (h : 0 < ρ) (h' : ρ < 1) (e)
+    (he : ∀ x : RankOneSpectrum U.test t ρ,
+      let X := resLocal (U := U) x h h'
+      ∀ hx : IsUnit (evalIdealLog X (X.pt.coord 1)),
+      mixed_pull C (resLocalHom (U := U) x h h') e =
+        invertibleLogIsoOnLocalTest M v.w v.p v.prime v.above C.Y C.P C.e X hx) :
+    mixed_good C U e := by
+  intro Z f hz
+  refine resExt C (Z := Z) (ht.map f.hom.continuous_toRingHom) h h' _ _ fun q ↦ ?_
+  obtain ⟨x, k, _⟩ := resFactor f q h h'
+  let X := resLocal (U := U) x h h'
+  let Q := resLocal (U := Z) q h h'
+  let j := resLocalHom (U := Z) q h h'
+  let i := resLocalHom (U := U) x h h'
+  have hn : Nontrivial Q.test.carrier := inferInstanceAs (Nontrivial q.CompletedResidueField)
+  have hq : IsUnit (evalIdealLog Q (Q.pt.coord 1)) :=
+    (mapLog j) ▸ hz.map j.hom.toRingHom
+  have hx : IsUnit (evalIdealLog X (X.pt.coord 1)) := by
+    have hf : IsField X.test.carrier := Field.toIsField x.CompletedResidueField
+    let := hf.toField
+    refine isUnit_iff_ne_zero.mpr fun h0 ↦ hq.ne_zero ?_
+    rw [← mapLog k, h0, map_zero]
+  rw [mixed_comp, mixed_hom (Q := Q) hu (mixed_join f j) (mixed_join i k),
+    ← mixed_comp, he x hx, pullLog C k hx hq hn, pullLog C j hz hq hn]
+
+-- The isomorphism scheme over a mixed chart, before any scalar extension.
+private structure ChartRep (U : LocalTestOverX M v.w) where
+  alg : CommAlgCat.FiniteEtale.{u} U.test.carrier
+  classify : ∀ (S : Type u) [CommRing S] [Algebra U.test.carrier S],
+    letI := U.instAlgebraH
+    (alg.obj →ₐ[U.test.carrier] S) ≃
+      ((S ⊗[U.test.carrier] (U.test.carrier ⊗[H] C.P.V.unop.obj)) ≃ₐ[S]
+        (S ⊗[U.test.carrier] (C.Y.cover.alg U.toTestOverX).obj))
+  natural : ∀ {S V : Type u} [CommRing S] [CommRing V]
+    [Algebra U.test.carrier S] [Algebra U.test.carrier V]
+    (φ : S →ₐ[U.test.carrier] V) (x : alg.obj →ₐ[U.test.carrier] S) (s : C.P.V.unop.obj),
+    letI := U.instAlgebraH
+    Algebra.TensorProduct.map φ (AlgHom.id _ (C.Y.cover.alg U.toTestOverX).obj)
+        (classify S x (1 ⊗ₜ[U.test.carrier] (1 ⊗ₜ[H] s))) =
+      classify V (φ.comp x) (1 ⊗ₜ[U.test.carrier] (1 ⊗ₜ[H] s))
+
+private theorem chartRep_exists (U : LocalTestOverX M v.w) : Nonempty (ChartRep C U) := by
+  let := U.instAlgebraH
+  obtain ⟨I, cI, aI, hI, eI, rep, nat⟩ := finiteEtale_isom_representable
+    (R := U.test.carrier) (U.test.carrier ⊗[H] C.P.V.unop.obj) (C.Y.cover.alg U.toTestOverX).obj
+  exact ⟨⟨CommAlgCat.FiniteEtale.of U.test.carrier I, rep, fun φ x s ↦ nat φ x (1 ⊗ₜ[H] s)⟩⟩
+
+private def chartDecode (J : ChartRep C U) (f : LocalTestOverX.Hom U Z) :
+    letI := Z.instAlgebraH
+    letI := f.hom.toRingHom.toAlgebra
+    (J.alg.obj →ₐ[U.test.carrier] Z.test.carrier) ≃
+      ((Z.test.carrier ⊗[H] C.P.V.unop.obj) ≃ₐ[Z.test.carrier] (C.Y.cover.alg Z.toTestOverX).obj) := by
+  let := U.instAlgebraH
+  let := Z.instAlgebraH
+  let := f.hom.toRingHom.toAlgebra
+  have : IsScalarTower H U.test.carrier Z.test.carrier :=
+    IsScalarTower.of_algebraMap_eq fun b ↦
+      (RingHom.congr_fun f.comm_toK (algebraMap H (v.w.adicCompletion H) b)).symm
+  exact (J.classify Z.test.carrier).trans (AlgEquiv.equivCongr
+    (Algebra.TensorProduct.cancelBaseChange H U.test.carrier Z.test.carrier
+      Z.test.carrier C.P.V.unop.obj) (mixed_coverBaseChange C.Y.cover f.toHom))
+
+private def chartGlobal (J : ChartRep C U) (s : J.alg.obj →ₐ[U.test.carrier] U.test.carrier) :
+    letI := U.instAlgebraH
+    (U.test.carrier ⊗[H] C.P.V.unop.obj) ≃ₐ[U.test.carrier] (C.Y.cover.alg U.toTestOverX).obj := by
+  let := U.instAlgebraH
+  exact ((Algebra.TensorProduct.lid U.test.carrier _).symm.trans
+    (J.classify U.test.carrier s)).trans (Algebra.TensorProduct.lid U.test.carrier _)
+
+private theorem chartGlobal_tensor (J : ChartRep C U) (s : J.alg.obj →ₐ[U.test.carrier] U.test.carrier)
+    (S : Type u) [CommRing S] [Algebra U.test.carrier S] (r : C.P.V.unop.obj) :
+    letI := U.instAlgebraH
+    J.classify S ((Algebra.ofId U.test.carrier S).comp s)
+      (1 ⊗ₜ[U.test.carrier] (1 ⊗ₜ[H] r)) =
+      (1 : S) ⊗ₜ[U.test.carrier] chartGlobal C J s (1 ⊗ₜ[H] r) := by
+  let := U.instAlgebraH
+  rw [← J.natural]
+  let e := Algebra.TensorProduct.lid U.test.carrier (C.Y.cover.alg U.toTestOverX).obj
+  have he : J.classify U.test.carrier s (1 ⊗ₜ[U.test.carrier] (1 ⊗ₜ[H] r)) =
+      (1 : U.test.carrier) ⊗ₜ[U.test.carrier] chartGlobal C J s (1 ⊗ₜ[H] r) :=
+    (e.symm_apply_apply _).symm
+  rw [he, Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply]
+
+private theorem chartGlobal_pull (J : ChartRep C U) (s : J.alg.obj →ₐ[U.test.carrier] U.test.carrier)
+    (f : LocalTestOverX.Hom U Z) :
+    letI := f.hom.toRingHom.toAlgebra
+    mixed_pull C f (chartGlobal C J s) =
+      chartDecode C J f ((Algebra.ofId U.test.carrier Z.test.carrier).comp s) := by
+  let := U.instAlgebraH
+  let := Z.instAlgebraH
+  let := f.hom.toRingHom.toAlgebra
+  refine mixed_scalarExtension_ext fun r ↦ ?_
+  rw [mixed_one]
+  exact (mixed_coverBaseChange_one C.Y.cover f.toHom _).symm.trans
+    (congrArg (mixed_coverBaseChange C.Y.cover f.toHom)
+      (chartGlobal_tensor C J s Z.test.carrier r).symm)
+
+private def logValue (J : ChartRep C U) (f : LocalTestOverX.Hom U W)
+    (hw : IsUnit (evalIdealLog W (W.pt.coord 1))) :
+    letI := f.hom.toRingHom.toAlgebra
+    J.alg.obj →ₐ[U.test.carrier] W.test.carrier :=
+  (chartDecode C J f).symm
+    (invertibleLogIsoOnLocalTest M v.w v.p v.prime v.above C.Y C.P C.e W hw)
+
+-- The partial section is evaluated only at residue fields with invertible log.
+private def logPoint (J : ChartRep C U) (x : RankOneSpectrum U.test t ρ)
+    (h : 0 < ρ) (h' : ρ < 1)
+    (hx : let X := resLocal (U := U) x h h'; IsUnit (evalIdealLog X (X.pt.coord 1))) :
+    letI := x.residueMap.toAlgebra
+    J.alg.obj →ₐ[U.test.carrier] x.CompletedResidueField :=
+  logValue C J (resLocalHom (U := U) x h h') hx
+
+open Filter Topology
+
+private def logDomain (U : LocalTestOverX M v.w) {t : U.test.carrier}
+    (h : 0 < ρ) (h' : ρ < 1) (x : RankOneSpectrum U.test t ρ) : Prop :=
+  let X := resLocal (U := U) x h h'
+  IsUnit (evalIdealLog X (X.pt.coord 1))
+
+private theorem logDomain_iff (h : 0 < ρ) (h' : ρ < 1) (x : RankOneSpectrum U.test t ρ) :
+    logDomain U h h' x ↔ x.seminorm (evalIdealLog U (U.pt.coord 1)) ≠ 0 := by
+  let i := resLocalHom (U := U) x h h'
+  let X := resLocal (U := U) x h h'
+  have hf : IsField X.test.carrier := Field.toIsField x.CompletedResidueField
+  let := hf.toField
+  have hn (a : U.test.carrier) : IsUnit (i.hom.toRingHom a) ↔ x.seminorm a ≠ 0 := by
+    rw [isUnit_iff_ne_zero, ← x.norm_residueMap, norm_ne_zero_iff]
+    exact Iff.rfl
+  exact (iff_of_eq (congrArg IsUnit (mapLog i).symm)).trans (hn _)
+
+private theorem logDomain_nonempty (hu : mixed_chart T U) (ht : Huber.IsPseudoUniformizer t)
+    (h : 0 < ρ) (h' : ρ < 1) : ∃ x : RankOneSpectrum U.test t ρ, logDomain U h h' x := by
+  obtain ⟨L, ⟨φ⟩⟩ := hu.2
+  have : Nontrivial L.toLocalTestOverX.test.carrier := L.nontrivial
+  let a := evalIdealLog U (U.pt.coord 1)
+  have ha : a ≠ 0 := fun ha ↦ L.isUnit_log_h.ne_zero
+    ((mapLog φ).symm.trans ((congrArg φ.hom.toRingHom ha).trans (map_zero _)))
+  obtain ⟨_, hn, _, _, _, _, hz, _⟩ :=
+    normalizedSpectralNorm_spec U.test t ht.isUnit ht.isTopologicallyNilpotent ρ h h'
+  by_contra he
+  apply ha
+  apply (hz a).mp
+  refine le_antisymm ?_ (hn a)
+  refine Real.sSup_le ?_ le_rfl
+  rintro _ ⟨x, rfl⟩
+  exact (not_ne_iff.mp fun hne ↦ he ⟨x, (logDomain_iff (U := U) h h' x).mpr hne⟩).le
+
+private def logGraph (J : ChartRep C U) (t : U.test.carrier) (h : 0 < ρ) (h' : ρ < 1) :
+    Set (RankOneSpectrumOver U.test t ρ J.alg.obj) :=
+  {y | ∃ (x : RankOneSpectrum U.test t ρ) (hx : logDomain U h h' x),
+    x.liftPoint (logPoint C J x h h' hx) = y}
+
+private theorem logGraph_fibre (J : ChartRep C U) (h : 0 < ρ) (h' : ρ < 1)
+    (x : RankOneSpectrum U.test t ρ) (hx : logDomain U h h' x)
+    (y : RankOneSpectrumOver U.test t ρ J.alg.obj) (hy : Torsion.overPoint y x) :
+    x.liftPoint (logPoint C J x h h' hx) = y ↔ y ∈ logGraph C J t h h' := by
+  refine ⟨fun he ↦ ⟨x, hx, he⟩, ?_⟩
+  rintro ⟨z, hz, rfl⟩
+  have he := Torsion.over_lift z (logPoint C J z h h' hz)
+  have : z = x := RankOneSpectrum.ext (MulRingSeminorm.ext fun a ↦ (he a).symm.trans (hy a))
+  subst z
+  rfl
+
+private def testMap (f : LocalTestOverX.Hom U W) (g : LocalTestOverX.Hom W Z) :
+    letI := f.hom.toRingHom.toAlgebra
+    letI := (mixed_join f g).hom.toRingHom.toAlgebra
+    W.test.carrier →ₐ[U.test.carrier] Z.test.carrier :=
+  letI := f.hom.toRingHom.toAlgebra
+  letI := (mixed_join f g).hom.toRingHom.toAlgebra
+  { g.hom.toRingHom with commutes' := fun _ ↦ rfl }
+
+private theorem decode_comp (J : ChartRep C U)
+    (f : LocalTestOverX.Hom U W) (g : LocalTestOverX.Hom W Z)
+    (a : letI := f.hom.toRingHom.toAlgebra; J.alg.obj →ₐ[U.test.carrier] W.test.carrier) :
+    letI := W.instAlgebraH
+    letI := Z.instAlgebraH
+    letI := f.hom.toRingHom.toAlgebra
+    letI := (mixed_join f g).hom.toRingHom.toAlgebra
+    mixed_pull C g (chartDecode C J f a) =
+      chartDecode C J (mixed_join f g) ((testMap f g).comp a) := by
+  let := U.instAlgebraH
+  let := W.instAlgebraH
+  let := Z.instAlgebraH
+  let := f.hom.toRingHom.toAlgebra
+  let := (mixed_join f g).hom.toRingHom.toAlgebra
+  refine mixed_scalarExtension_ext fun r ↦ ?_
+  rw [mixed_one]
+  suffices ∀ b : W.test.carrier ⊗[U.test.carrier] (C.Y.cover.alg U.toTestOverX).obj,
+      C.Y.cover.pullbackMap g.toHom (mixed_coverBaseChange C.Y.cover f.toHom b) =
+        mixed_coverBaseChange C.Y.cover (mixed_join f g).toHom
+          (Algebra.TensorProduct.map (testMap f g) (AlgHom.id _ _) b) by
+    have h := this (J.classify W.test.carrier a (1 ⊗ₜ[U.test.carrier] (1 ⊗ₜ[H] r)))
+    rw [J.natural] at h
+    exact h
+  intro b
+  induction b using TensorProduct.inductionOn with
+  | tmul b e =>
+    rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, mixed_coverBaseChange_tmul,
+      mixed_coverBaseChange_tmul, map_mul, mixed_cover_scalar_apply]
+    exact congrArg (fun z ↦ algebraMap _ _ (g.hom.toRingHom b) * z)
+      (mixed_cover_comp_apply C.Y.cover f.toHom g.toHom e).symm
+  | add b d hb hd => simp only [map_add, hb, hd]
+
+private theorem logValue_map (J : ChartRep C U) (f : LocalTestOverX.Hom U W)
+    (g : LocalTestOverX.Hom W Z)
+    (hw : IsUnit (evalIdealLog W (W.pt.coord 1)))
+    (hz : IsUnit (evalIdealLog Z (Z.pt.coord 1))) (hn : Nontrivial Z.test.carrier) (b : J.alg.obj) :
+    g.hom.toRingHom (logValue C J f hw b) = logValue C J (mixed_join f g) hz b := by
+  let := f.hom.toRingHom.toAlgebra
+  let := (mixed_join f g).hom.toRingHom.toAlgebra
+  suffices (testMap f g).comp (logValue C J f hw) = logValue C J (mixed_join f g) hz by
+    exact DFunLike.congr_fun this b
+  apply (chartDecode C J (mixed_join f g)).injective
+  rw [← decode_comp, logValue, logValue, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  exact pullLog C g hw hz hn
+
+private theorem logValue_res (hu : mixed_chart T U) (J : ChartRep C U)
+    (f : LocalTestOverX.Hom U W) (hw : IsUnit (evalIdealLog W (W.pt.coord 1)))
+    (h : 0 < ρ) (h' : ρ < 1) (q : RankOneSpectrum W.test (f.hom.toRingHom t) ρ) :
+    ∃ (x : RankOneSpectrum U.test t ρ) (hx : logDomain U h h' x)
+      (k : x.CompletedResidueField →+* q.CompletedResidueField), Isometry k ∧
+      (∀ a, k (x.residueMap a) = q.residueMap (f.hom.toRingHom a)) ∧
+      ∀ b : J.alg.obj, k (logPoint C J x h h' hx b) = q.residueMap (logValue C J f hw b) := by
+  obtain ⟨x, m, k, hm, hk, he⟩ := resFactor f q h h'
+  let X := resLocal (U := U) x h h'
+  let Q := resLocal (U := W) q h h'
+  let i := resLocalHom (U := U) x h h'
+  let j := resLocalHom (U := W) q h h'
+  have hn : Nontrivial Q.test.carrier := inferInstanceAs (Nontrivial q.CompletedResidueField)
+  have hq : IsUnit (evalIdealLog Q (Q.pt.coord 1)) :=
+    (mapLog j) ▸ hw.map j.hom.toRingHom
+  have hx : IsUnit (evalIdealLog X (X.pt.coord 1)) := by
+    have hf : IsField X.test.carrier := Field.toIsField x.CompletedResidueField
+    let := hf.toField
+    refine isUnit_iff_ne_zero.mpr fun h0 ↦ hq.ne_zero ?_
+    rw [← mapLog m, h0, map_zero]
+  refine ⟨x, hx, k, hk, he, fun b ↦ ?_⟩
+  have h1 := logValue_map C J i m hx hq hn b
+  rw [hm, mixed_hom (Q := Q) hu (mixed_join i m) (mixed_join f j)] at h1
+  exact h1.trans (logValue_map C J f j hw hq hn b).symm
+
+private theorem logGraph_image (hu : mixed_chart T U) (J : ChartRep C U)
+    (f : LocalTestOverX.Hom U W) (hw : IsUnit (evalIdealLog W (W.pt.coord 1)))
+    (h : 0 < ρ) (h' : ρ < 1) (q : RankOneSpectrum W.test (f.hom.toRingHom t) ρ) :
+    ∃ y ∈ logGraph C J t h h',
+      (∀ b, y.seminorm b = q.seminorm (logValue C J f hw b)) ∧
+      ∀ a, y.seminorm (algebraMap U.test.carrier J.alg.obj a) =
+        q.seminorm (f.hom.toRingHom a) := by
+  obtain ⟨x, hx, k, hk, he, hm⟩ := logValue_res C hu J f hw h h' q
+  let s := logPoint C J x h h' hx
+  refine ⟨x.liftPoint s, ⟨x, hx, rfl⟩, fun b ↦ ?_, fun a ↦ ?_⟩
+  · rw [x.liftPoint_seminorm, ← hk.norm_map_of_map_zero (map_zero k), hm, q.norm_residueMap]
+  · rw [over_lift x s a, ← x.norm_residueMap, ← hk.norm_map_of_map_zero (map_zero k),
+      he, q.norm_residueMap]
+
+-- The residue-field sections come from a single test on each closed
+-- subdomain with a positive lower bound for the absolute value of the log.
+private theorem logGraph_closed (hu : mixed_chart T U) (J : ChartRep C U)
+    (ht : Huber.IsPseudoUniformizer t) (h : 0 < ρ) (h' : ρ < 1) (δ : ℝ) (hδ : 0 < δ) :
+    IsClosed {y | y ∈ logGraph C J t h h' ∧
+      δ ≤ y.seminorm (algebraMap U.test.carrier J.alg.obj (evalIdealLog U (U.pt.coord 1)))} := by
+  let a := evalIdealLog U (U.pt.coord 1)
+  obtain ⟨A, f, ha, hf⟩ := bounded_product ht h h' a hδ
+  let W := changeTest U f (U.pt.map f)
+  let i : LocalTestOverX.Hom U W := ⟨⟨f, rfl⟩, rfl⟩
+  have hw : IsUnit (evalIdealLog W (W.pt.coord 1)) := (mapLog i) ▸ ha
+  let X := RankOneSpectrum W.test (i.hom.toRingHom t) ρ
+  have : CompactSpace X := RankOneSpectrum.compactSpace_rankOneSpectrum
+    (ht.map f.continuous_toRingHom) h h'
+  let Y := RankOneSpectrumOver U.test t ρ J.alg.obj
+  have : T2Space Y := by
+    let i : Y → J.alg.obj → ℝ := fun y b ↦ y.seminorm b
+    have hi : Topology.IsInducing i := ⟨rfl⟩
+    have hinj : Function.Injective i := fun _ _ e ↦ RankOneSpectrumOver.ext (DFunLike.coe_injective e)
+    exact (⟨hi, hinj⟩ : Topology.IsEmbedding i).t2Space
+  choose π hπ hv hb using logGraph_image C hu J i hw (t := t) h h'
+  have hc : Continuous π := by
+    refine continuous_induced_rng.mpr (continuous_pi fun b ↦ ?_)
+    exact ((continuous_apply (logValue C J i hw b)).comp continuous_induced_dom).congr
+      fun q ↦ (hv q b).symm
+  let b := algebraMap U.test.carrier J.alg.obj a
+  have hY : Continuous (fun y : Y ↦ y.seminorm b) := (continuous_apply b).comp continuous_induced_dom
+  suffices {y | y ∈ logGraph C J t h h' ∧ δ ≤ y.seminorm b} =
+      Set.range π ∩ {y | δ ≤ y.seminorm b} by
+    rw [this]
+    exact (isCompact_range hc).isClosed.inter (isClosed_le continuous_const hY)
+  ext y
+  constructor
+  · rintro ⟨⟨x, hx, rfl⟩, hle⟩
+    have hxa := over_lift x (logPoint C J x h h' hx) a
+    obtain ⟨q, hq⟩ := hf x (hle.trans_eq hxa)
+    have ho : overPoint (π q) x := fun z ↦ (hb q z).trans (hq z)
+    exact ⟨⟨q, ((logGraph_fibre C J h h' x hx _ ho).mpr (hπ q)).symm⟩, hle⟩
+  · rintro ⟨⟨q, rfl⟩, hle⟩
+    exact ⟨hπ q, hle⟩
+
+-- A logarithm zero has algebraic division coordinates. Under a Gauss
+-- motion each of them must therefore be unchanged. Naturality of the
+-- tower evaluation then forces the radius to be zero.
+private theorem mixed_avoids (hu : mixed_chart T U) (J : ChartRep C U)
+    (h : 0 < ρ) (h' : ρ < 1) :
+    Avoids U.test (mixed_coords hu) ρ J.alg.obj (evalIdealLog U (U.pt.coord 1)) := by
+  intro K _ _ _ f g y x hf hg m hr hz
+  let ι := algebraMap U.test.carrier J.alg.obj
+  let D := mixed_coords hu
+  have hc := cont_base (D := D) hf
+  have ht : ‖f (ι (D.t 0))‖ = ‖g (D.t 0)‖ :=
+    ((hf _).trans y.normalized).trans ((hg _).trans x.normalized).symm
+  have hg' (a) (ha : a ∈ U.test.plus) : ‖g a‖ ≤ 1 := (hg _).trans_le (x.le_one_on_plus a ha)
+  have hn : ‖g (D.t 0)‖ = ρ := (hg _).trans x.normalized
+  let A := normedFieldTest K (g (D.t 0)) (hn.trans_lt h')
+    (norm_pos_iff.mp (h.trans_eq hn.symm)) (g.comp U.test.algebraMapB)
+    (fun b ↦ hg' _ (U.test.map_mem_plus b))
+  let i : U.test ⟶ A := ⟨g, m.cont, hg', rfl⟩
+  have hbase : g.comp U.toK = (f.comp ι).comp U.toK := RingHom.ext m.base
+  let j : U.test ⟶ A :=
+    { toRingHom := f.comp ι
+      continuous_toRingHom := hc
+      map_mem_plus := fun a ha ↦ (hf _).trans_le (y.le_one_on_plus a ha)
+      commutes := by
+        show (f.comp ι).comp U.test.algebraMapB = g.comp U.test.algebraMapB
+        rw [← U.toK_comp_algebraMapB, ← RingHom.comp_assoc, ← hbase, RingHom.comp_assoc] }
+  let W := changeTest U i (U.pt.map i)
+  let p : LocalTestOverX.Hom U W := ⟨⟨i, rfl⟩, rfl⟩
+  have hzero : evalIdealLog W (W.pt.coord 1) = 0 := (mapLog p).symm.trans hz
+  have hp : U.pt.map j = W.pt := by
+    refine PuncturedTowerPoint.ext (funext fun n ↦ ?_)
+    exact (m.integral hc ht (U.pt.coord n)
+      (log_zero_algebraic v W (Field.toIsField K) hzero n)).symm
+  let q : LocalTestOverX.Hom U W := ⟨⟨j, hp⟩, hbase.symm⟩
+  have he : g (D.t 0) = f (ι (D.t 0)) := (mixed_root T p 0).trans (mixed_root T q 0).symm
+  exact (norm_pos_iff.mp hr) (sub_eq_zero.mpr he)
+
+-- Multiplication of the zeroth root by a unit of the plus ring preserves
+-- both rational inequalities of the band.
+private theorem mixed_change_factors {W Z : IntegralLocalTest M v.w}
+    {l r : ℚ} {hl : 0 < l} {hlr : l < r} (i : W.test ⟶ Z.test)
+    (hp : i.toRingHom (W.toV v.π) = Z.toV v.π)
+    {u z : Z.test.carrier} (hu : u ∈ Z.test.plus) (hz : z ∈ Z.test.plus)
+    (h₁ : i.toRingHom (T.root W 0) = T.root Z 0 * u)
+    (h₂ : T.root Z 0 = i.toRingHom (T.root W 0) * z)
+    (hf : Factors T W (.mixed l r hl hlr)) : Factors T Z (.mixed l r hl hlr) := by
+  obtain ⟨hπ, ⟨a, ha, h⟩, ⟨b, hb, h'⟩⟩ := hf
+  refine ⟨hp ▸ hπ.map i.toRingHom, ⟨u ^ l.num.toNat * i.toRingHom a,
+    Z.test.plus.mul_mem (Z.test.plus.pow_mem hu _) (i.map_mem_plus _ ha), ?_⟩,
+    ⟨i.toRingHom b * z ^ r.num.toNat,
+      Z.test.plus.mul_mem (i.map_mem_plus _ hb) (Z.test.plus.pow_mem hz _), ?_⟩⟩
+  · rw [← hp, ← map_pow, h, map_mul, map_pow, h₁, mul_pow, mul_assoc]
+  · rw [h₂, mul_pow, ← map_pow, h', map_mul, map_pow, hp, mul_assoc]
+
+-- Realize the new tower by a second map out of the same chart.
+private theorem mixed_lift (hu : mixed_chart T U) {A : UniformTateTest (𝓞 H)}
+    (i : U.test ⟶ A) (b : ℕ → A.carrier)
+    (hb : ∀ n, b (n + 1) ^ v.p = b n) (hb₀ : IsUnit (b 0)) (ht : IsTopologicallyNilpotent (b 0))
+    {u z : A.carrier} (h₁ : u ∈ A.plus) (h₂ : z ∈ A.plus)
+    (he : i.toRingHom (T.root U.integral 0) = b 0 * u)
+    (he' : b 0 = i.toRingHom (T.root U.integral 0) * z) :
+    ∃ j : U.test ⟶ A, (∀ n, j.toRingHom (T.root U.integral n) = b n) ∧
+      ∀ c, j.toRingHom (U.toK c) = i.toRingHom (U.toK c) := by
+  have hn (n) : IsTopologicallyNilpotent (b n) := by
+    induction n with
+    | zero => exact ht
+    | succ n ih => exact (isTopologicallyNilpotent_pow_iff v.prime.ne_zero).mp (hb n ▸ ih)
+  let φ := i.toRingHom.comp U.integral.toV
+  have hc : φ.comp (algebraMap (𝓞 H) (v.w.adicCompletionIntegers H)) = A.algebraMapB := by
+    exact RingHom.ext fun z ↦ (congrArg i.toRingHom (RingHom.congr_fun U.integral.commutes z)).trans
+      (RingHom.congr_fun i.commutes z)
+  obtain ⟨pt, hpt⟩ := lift_test_roots T A φ
+    (i.continuous_toRingHom.comp U.integral.continuous_toV)
+    (fun a ↦ i.map_mem_plus _ (U.integral.map_plus a)) hc b hb₀ hn hb
+  let W := changeTest U i pt
+  have ht' (n) : T.root W.integral n = b n := hpt n
+  obtain ⟨n, hn', A', x, hx⟩ := hu.1
+  have hf : Factors T U.integral (mixed_band n hn') := by rw [hx]; exact chart_factors x
+  have hf' : Factors T W.integral (mixed_band n hn') := by
+    refine mixed_change_factors (T := T) (W := U.integral) (Z := W.integral)
+      i rfl h₁ h₂ ?_ ?_ hf
+    · exact he.trans (congrArg (· * u) (ht' 0).symm)
+    · exact (ht' 0).trans he'
+  obtain ⟨j⟩ := mixed_factor x hx hf'
+  exact ⟨j.hom, fun m ↦ (mixed_root T j m).trans (ht' m), RingHom.congr_fun j.comm_toK⟩
+
+-- Normalize the displaced tower by the same zeroth norm as the original point.
+private theorem mixed_movable (hu : mixed_chart T U) (J : ChartRep C U)
+    (h : 0 < ρ) (h' : ρ < 1) : Movable U.test (mixed_coords hu) ρ J.alg.obj := by
+  intro y r hr hr'
+  let D := mixed_coords hu
+  let ι := algebraMap U.test.carrier J.alg.obj
+  have hn (n : ℕ) : y.seminorm n ≤ 1 := by
+    rw [← map_natCast ι]
+    exact y.le_one_on_plus _ (natCast_mem U.test.plus n)
+  have hy : y.seminorm (ι (D.t 0)) = ρ := y.normalized
+  obtain ⟨K, _, _, _, f, b, hf, hb, h₀, hd, hg⟩ :=
+    gaussTower y.seminorm hn D.pos (fun n ↦ ι (D.t n)) (fun n ↦ by rw [← map_pow, D.step])
+      (h.trans_eq hy.symm) (hy.trans_lt h') r hr.le (hr'.le.trans_eq hy.symm)
+  let a := f (ι (D.t 0))
+  have ha : ‖a‖ = ρ := (hf _).trans hy
+  have he : ‖b 0‖ = ρ := h₀.trans hy
+  have ha' : 0 < ‖a‖ := h.trans_eq ha.symm
+  have he' : 0 < ‖b 0‖ := h.trans_eq he.symm
+  let e := f.comp ι
+  have hep (a) (ha : a ∈ U.test.plus) : ‖e a‖ ≤ 1 :=
+    (hf _).trans_le (y.le_one_on_plus a ha)
+  let A := normedFieldTest K (b 0) (he.trans_lt h') (norm_pos_iff.mp he')
+    (e.comp U.test.algebraMapB) (fun b ↦ hep _ (U.test.map_mem_plus b))
+  let i : U.test ⟶ A := ⟨e, cont_base (K := K) (D := D) hf, hep, rfl⟩
+  obtain ⟨j, hj, hc⟩ := mixed_lift hu i b hb (norm_pos_iff.mp he').isUnit
+    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one (he.trans_lt h')) (u := a / b 0) (z := b 0 / a)
+    (quotient_norm_le_one he' (ha.trans he.symm).le)
+    (quotient_norm_le_one ha' (he.trans ha.symm).le)
+    (mul_div_cancel₀ a (norm_pos_iff.mp he')).symm (mul_div_cancel₀ (b 0) (norm_pos_iff.mp ha')).symm
+  let g : U.test.carrier →+* K := j.toRingHom
+  have hgt (n) : g (D.t n) = b n := hj n
+  let s : MulRingSeminorm U.test.carrier :=
+    { toFun := fun z ↦ ‖g z‖
+      map_zero' := by rw [map_zero, norm_zero]
+      map_one' := by rw [map_one, norm_one]
+      add_le' := fun a b ↦ by rw [map_add]; exact norm_add_le _ _
+      neg' := fun a ↦ by rw [map_neg, norm_neg]
+      map_mul' := fun a b ↦ by rw [map_mul, norm_mul] }
+  have cg : Continuous g := j.continuous_toRingHom
+  let x : RankOneSpectrum U.test (D.t 0) ρ :=
+    ⟨s, continuous_norm.comp cg, j.map_mem_plus, (congrArg (fun z : K ↦ ‖z‖) (hgt 0)).trans he⟩
+  refine ⟨K, inferInstance, inferInstance, inferInstance, f, g, x, hf, fun _ ↦ rfl,
+    ⟨hc, cg, fun n ↦ ?_⟩, ?_⟩
+  · rw [hgt]
+    exact hg n
+  · rw [hgt]
+    exact hd
+
+-- Extend the partial section on this chart, then read back the
+-- isomorphism using the representing finite étale algebra.
+private theorem mixed_extend (hu : mixed_chart T U) (J : ChartRep C U)
+    (h : 0 < ρ) (h' : ρ < 1) : ∃ e, mixed_good C U e := by
+  let D := mixed_coords hu
+  let t := D.t 0
+  have ht : Huber.IsPseudoUniformizer t := T.punctured U.integral
+  let a := evalIdealLog U (U.pt.coord 1)
+  have hg : PartialGraph U.test D ρ J.alg.obj a (logGraph C J t h h') := by
+    refine ⟨logGraph_closed C hu J ht h h', fun x hx ↦ ?_⟩
+    have hx' := (logDomain_iff (U := U) h h' x).mpr hx
+    exact ⟨logPoint C J x h h' hx', logGraph_fibre C J h h' x hx'⟩
+  obtain ⟨V, hV, he⟩ := extend_graph ht h h' hg (mixed_movable C hu J h h')
+    (mixed_avoids C hu J h h')
+  have : IsDomain U.test.carrier := by
+    obtain ⟨n, hn, A, x, hx⟩ := hu.1
+    suffices IsDomain U.integral.test.carrier from this
+    rw [hx]
+    exact A.domain
+  have hv (x : RankOneSpectrum U.test t ρ) (hx : logDomain U h h' x)
+      (y : RankOneSpectrumOver U.test t ρ J.alg.obj) (hy : overPoint y x) :
+      x.liftPoint (logPoint C J x h h' hx) = y ↔ y ∈ V :=
+    (logGraph_fibre C J h h' x hx y hy).trans
+      (he y (fun h0 ↦ (logDomain_iff (U := U) h h' x).mp hx ((hy _).symm.trans h0))).symm
+  obtain ⟨s, hs⟩ := partial_section ht h h' (logDomain U h h')
+    (logDomain_nonempty hu ht h h') (fun x hx ↦ logPoint C J x h h' hx) _ hV hv
+  refine ⟨chartGlobal C J s, resGood C hu ht h h' _ ?_⟩
+  intro x X hx
+  let f := resLocalHom (U := U) x h h'
+  let := f.hom.toRingHom.toAlgebra
+  refine (chartGlobal_pull C J s f).trans ?_
+  apply (chartDecode C J f).eq_symm_apply.mp
+  exact AlgHom.ext (hs x hx)
+
+end MixedGluing
+
 /-- Paper: Complete Lemma IV.1.4.2.1 (iv:tors), p. 386. The isomorphism
 constructed by successive multiples in IV.1.3.2 extends uniquely over the
 entire mixed-characteristic puncture at w. -/
 theorem existsUnique_mixedIso : ∃! f, C.ExtendsLog v f := by
-  sorry
+  obtain ⟨T⟩ := towerParameter_nonempty v M
+  apply mixed_reduce C (T := T)
+  intro U hu
+  obtain ⟨J⟩ := chartRep_exists C U
+  exact mixed_extend C hu J (ρ := 1/2) (by norm_num) (by norm_num)
 
 /-- The unique extension of the fixed specialization isomorphism. -/
 @[expose] def mixedIso : C.MixedFamily v := (C.existsUnique_mixedIso v).exists.choose

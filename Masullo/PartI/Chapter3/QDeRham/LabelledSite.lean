@@ -26,7 +26,7 @@ theorem smooth_open (Y : SmSch) (U : Y.obj.affineOpens) : smoothRings Γ(Y.obj, 
   convert h2 using 1
   exact Subsingleton.elim _ _
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. All indices of the ambient thickening,
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. All indices of the ambient thickening,
 including the chosen affine open in the base. -/
 structure Index (Y : SmSch) where
   U : Y.obj.affineOpens
@@ -35,11 +35,11 @@ structure Index (Y : SmSch) where
   m : ℕ+
   n : ℕ+
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. The algebraic stage belonging to this affine open. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The algebraic stage belonging to this affine open. -/
 @[expose] def Index.stage (i : Index Y) : Stage :=
   ⟨⟨_, smooth_open Y i.U⟩, i.V, i.a, i.m, i.n⟩
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. An arrow of ambient thickenings restricts
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. An arrow of ambient thickenings restricts
 the base, relabels all variables, acts on endpoints, and reduces both precisions. -/
 @[ext] structure Index.Hom (i j : Index Y) where
   inc : i.U.val ≤ j.U.val
@@ -48,7 +48,7 @@ the base, relabels all variables, acts on endpoints, and reduces both precisions
   parameterLE : i.m ≤ j.m
   factorialLE : i.n ≤ j.n
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Identities preserve labels. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Identities preserve labels. -/
 theorem Index.labels_id (i : Index Y) : ∀ v ∈ i.V.val,
     (Y.obj.presheaf.map (homOfLE (le_refl i.U.val)).op) v ∈ i.V.val := by
   intro v hv
@@ -56,7 +56,7 @@ theorem Index.labels_id (i : Index Y) : ∀ v ∈ i.V.val,
   rw [this, op_id, Y.obj.presheaf.map_id]
   exact hv
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Compatible label restrictions compose. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Compatible label restrictions compose. -/
 theorem Index.labels_comp {i j k : Index Y} (f : i.Hom j) (g : j.Hom k) :
     ∀ v ∈ k.V.val, (Y.obj.presheaf.map (homOfLE (f.inc.trans g.inc)).op) v ∈ i.V.val := by
   intro v hv
@@ -70,7 +70,7 @@ instance instCategoryIndexSec8 : Category (Index Y) where
   comp f g := ⟨f.inc.trans g.inc, Index.labels_comp f g, g.θ ≫ f.θ,
     f.parameterLE.trans g.parameterLE, f.factorialLE.trans g.factorialLE⟩
 
-/-- Paper: Complete Equation (I.2.1.1.4), p. 55. The ring substitution of an index morphism. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 55. The ring substitution of an index morphism. -/
 @[expose] def Index.subst {i j : Index Y} (f : i ⟶ j) : j.stage.Substitution i.stage :=
   ⟨ObjectProperty.homMk (Y.obj.presheaf.map (homOfLE f.inc).op), f.labels, f.θ,
     f.parameterLE, f.factorialLE⟩
@@ -85,7 +85,7 @@ private theorem stageMap_congr {A B : smoothRings.FullSubcategory} (f g : A ⟶ 
 
 end
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. The identity index map fixes the finite ring. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The identity index map fixes the finite ring. -/
 theorem Index.map_id (i : Index Y) : (subst (𝟙 i)).map = 𝟙 _ := by
   refine (Stage.exists_map _).unique (Stage.Substitution.map_projection _) ?_
   intro z
@@ -99,7 +99,7 @@ theorem Index.map_id (i : Index Y) : (subst (𝟙 i)).map = 𝟙 _ := by
     ConcreteCategory.id_apply, ConcreteCategory.id_apply]
   rfl
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Finite pullbacks compose in ring order. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Finite pullbacks compose in ring order. -/
 theorem Index.map_comp {i j k : Index Y} (f : i ⟶ j) (g : j ⟶ k) :
     (subst (f ≫ g)).map = (subst g).map ≫ (subst f).map := by
   refine ((Stage.exists_map _).unique ?_ (Stage.Substitution.map_projection _)).symm
@@ -127,47 +127,47 @@ theorem Index.map_comp {i j k : Index Y} (f : i ⟶ j) (g : j ⟶ k) :
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at key'
   rw [key']
 
-/-- Paper: Complete Equation (I.2.1.1.1), p. 54. The contravariant diagram of finite coefficient algebras. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The contravariant diagram of finite coefficient algebras. -/
 @[expose] def finiteDiagram (Y : SmSch) : (Index Y)ᵒᵖ ⥤ CommAlgCat.{0} Sh where
   obj i := i.unop.stage.algebra
   map f := (Index.subst f.unop).map
   map_id i := Index.map_id i.unop
   map_comp f g := Index.map_comp g.unop f.unop
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Taking spectra gives the ambient diagram of thickenings. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Taking spectra gives the ambient diagram of thickenings. -/
 @[expose] def thickening (Y : SmSch) : Index Y ⥤ Scheme :=
   ((finiteDiagram Y) ⋙ forget₂ _ CommRingCat).rightOp ⋙ Scheme.Spec
 
-/-- Paper: Complete Equation (I.2.1.1.2), p. 54. The marked closed immersion of the affine
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The marked closed immersion of the affine
 base into the indexed thickening. -/
 def Index.immersion (i : Index Y) : Spec i.stage.A.obj ⟶ (thickening Y).obj i :=
   Spec.map (CommRingCat.ofHom i.stage.augmentation)
 
-/-- Paper: Complete Equation (I.2.1.1.2), p. 54. Characterizing lemma: the marked immersion
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Characterizing lemma: the marked immersion
 is the spectrum of the finite augmentation. -/
 theorem Index.immersion_def (i : Index Y) :
     i.immersion = Spec.map (CommRingCat.ofHom i.stage.augmentation) := by rfl
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. An object is an arbitrary Zariski open of
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. An object is an arbitrary Zariski open of
 its specified thickening. -/
 structure Object (Y : SmSch) where
   index : Index Y
   W : ((thickening Y).obj index).Opens
 
-/-- Paper: Complete Equation (I.2.1.1.2), p. 54. The residue open is the inverse image of W
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The residue open is the inverse image of W
 along the augmentation immersion. -/
 @[expose] def Object.residue (X : Object Y) := X.index.immersion ⁻¹ᵁ X.W
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. The specified residue point takes values in Y. -/
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. The specified residue point takes values in Y. -/
 def Object.marking (X : Object Y) : X.residue.toScheme ⟶ Y.obj :=
   X.residue.ι ≫ X.index.U.property.fromSpec
 
-/-- Paper: Complete Definition I.2.1.1.1, p. 54. Characterizing lemma: the marking is the
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 54. Characterizing lemma: the marking is the
 residue inclusion followed by the affine-open structure map to Y. -/
 theorem Object.marking_def (X : Object Y) :
     X.marking = X.residue.ι ≫ X.index.U.property.fromSpec := by rfl
 
-/-- Paper: Complete Equation (I.2.1.1.4), p. 55. The open in the source must map into the
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 55. The open in the source must map into the
 open in the target under the specified ambient morphism. -/
 @[ext] structure Object.Hom (X Z : Object Y) where
   index : X.index ⟶ Z.index
@@ -180,7 +180,7 @@ instance instCategoryObjectSec8 : Category (Object Y) where
     rw [Functor.map_comp]
     exact fun _ hx => g.over (f.over hx)⟩
 
-/-- Paper: Complete Equation (I.2.1.1.4), p. 55. The geometric part of a site morphism is
+/-- Paper: ADII §8.1 (earlier-edition h-completed labelled Zariski site; not the current edition's Part I §2.1.1 definition), p. 55. The geometric part of a site morphism is
 the restriction of the ambient scheme map. -/
 @[expose] def middle (Y : SmSch) : Object Y ⥤ Scheme where
   obj X := X.W

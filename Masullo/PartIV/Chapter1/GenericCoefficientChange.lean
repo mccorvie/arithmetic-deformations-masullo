@@ -740,7 +740,7 @@ theorem geomCover_descends_iff_inertia_trivial_paper {g : Ground F H} {c : Coher
         Nonempty ((genericCoverBaseChange F H (AlgebraicClosure H)).obj E₀ ≅ E)) :=
   geomCover_descends_iff_inertia_trivial F H Ω r E
 
-/-- Paper: Complete Corollary IV.1.2.4.1, p. 382. The geometric image is the intersection of the images from all finite coefficient extensions.
+/-- Paper: Complete §IV.1.2.4 (remark after Corollary IV.1.2.4.1), p. 382. The geometric image is the intersection of the images from all finite coefficient extensions.
 Here `H` is the Hilbert class field and `M` fixes the integral formal module. -/
 theorem iInf_arithPi_range_eq_paper {g : Ground F H} {c : CoherentGenerators g}
     (_M : IntegralModel c)

@@ -1,0 +1,16 @@
+module
+
+public import Masullo.PartII.Chapter2.Globalisation.CupProducts
+public import Mathlib.RingTheory.Regular.Flat
+public import Masullo.PartII.Chapter3.Prismatic.UncompletedHodgeTate.Comparison_Alternate
+public import StacksFrontier.Homology.PseudoCoherent.Relative.Composition
+public import Masullo.PartI.Chapter3.HodgeTate.RationalComparison.PowerDescent.Nerve
+public import Mathlib.RingTheory.MvPolynomial.Localization
+public import Masullo.PartII.Chapter1.Factorial.GlobalPrismSupplements.Base
+public import Masullo.PartII.Chapter3.Prismatic.UncompletedHodgeTate.Comparison_Tangent
+public import Mathlib.Data.Nat.Factorization.Induction
+public import Masullo.PartI.Chapter3.HodgeTate.RationalComparison.PowerDescent.Cartesian
+public import Masullo.PartII.Chapter3.Prismatic.UncompletedHodgeTate.Comparison_Coordinates
+public import Masullo.PartII.Chapter3.Prismatic.UncompletedHodgeTate.Comparison_Generation
+public import Masullo.PartII.Chapter3.Prismatic.UncompletedHodgeTate.Comparison_Detection
+public import Masullo.PartII.Chapter3.Prismatic.UncompletedHodgeTate.Comparison_CoverEvaluation

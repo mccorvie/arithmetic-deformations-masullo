@@ -463,31 +463,15 @@ theorem ordinary_commute (i j : Fin T.vars) : Function.Commute (L.ordinaryPartia
 
 end AmbientLift
 
-/-- Paper: Complete Definition A.3.6.7, p. 503. On an affine object the envelope augmentation
-kills positive divided powers and restricts the ordinary polynomial and exterior
-parameters to their residues in the marked affine algebra. -/
-@[expose] def IsEnvelopeAugmentation {X : AffineChart} (T : PolynomialPresentation X.ring)
-    (hr : T.data.RegularEquations) {Ω : OrdinaryForms (fibre X)} (K : Over Ω.complex)
-    (V : (fibre X).AffineEtale) (L : AmbientLift T ((Scheme.AffineEtale.Spec _).obj V))
-    (θ : ((ADII.ToricPresentation.hCompletion.mapHomologicalComplex (.up ℕ)).obj (L.complex hr)) ≅
-      (eval ((Scheme.AffineEtale.Spec _).obj V)).obj K.left) : Prop :=
-  ∃ e : (L.B ⧸ T.ordinaryIdeal.map L.polynomial) ≃+* V.left.unop,
-    Spec.map (CommRingCat.ofHom e.toRingHom) = L.mark.hom ∧
-    ∀ r (J : Fin r ↪o Fin T.vars) (b : L.B) (ν : Fin T.data.arity → ℕ),
-      let red := fun z ↦ e (Ideal.Quotient.mk (T.ordinaryIdeal.map L.polynomial) z)
-      let f := θ.hom ≫ (eval ((Scheme.AffineEtale.Spec _).obj V)).map K.hom ≫ (Ω.atAffine V).hom
-      f.f r (AdicCompletion.of Ih ((L.complex hr).X r)
-        (fun I ↦ if I = J then L.elementary b (T.data.generator ν) else 0)) =
-        if ν = 0 then red b • exteriorPower.ιMulti V.left.unop r (fun j ↦
-          KaehlerDifferential.D ℤ V.left.unop (red (L.polynomial (MvPolynomial.X (J j))))) else 0
-
 /-- Paper: Complete Lemma A.3.6.8, p. 503. With the prolongation of Lemma 3.6.6 (p. 37), the transposition of two same-image
 parameters gives a homotopy of sheaf maps that reduces to zero under the ordinary
-augmentation. It compares the specified maps on global sections. On every affine
+augmentation. It compares the specified maps on global sections, and there it is the homotopy `D` of
+Proposition A.3.4.14 itself (`FramedPresentation.transpositionHomotopy`), whose coefficients have
+finite ordinary order by Lemma A.3.6.4 (`homotopy_finite_order`). On every affine
 neighborhood its source uses ordinary lifts and its target uses extended mixed powers. -/
 theorem sheaf_homotopy {X : AffineChart} (T : FramedPresentation X.chart)
     (l : ParameterLift T.toPolynomialPresentation T.toPolynomialPresentation (AlgHom.id S X.ring))
-    (i j : Fin T.vars) (_hne : i ≠ j) (_hβ : ∀ k, l.vars k = Equiv.swap i j k) :
+    (i j : Fin T.vars) (hne : i ≠ j) (hβ : ∀ k, l.vars k = Equiv.swap i j k) :
     let hat := ADII.ToricPresentation.hCompletion.mapHomologicalComplex (.up ℕ)
     let global := eval (Scheme.Etale.mk (𝟙 (fibre X)))
     ∃ (Ω : OrdinaryForms (fibre X)) (J K : Over Ω.complex) (k : J ⟶ K) (β : J ⟶ J)
@@ -495,7 +479,11 @@ theorem sheaf_homotopy {X : AffineChart} (T : FramedPresentation X.chart)
       (∀ a b, D.hom a b ≫ K.hom.f b = 0) ∧ (localize Ω).map (β ≫ k) = (localize Ω).map k ∧
       (∃ (e : global.obj J.left ≅ hat.obj T.ordinaryComplex) (f : global.obj K.left ≅ hat.obj T.complex),
         global.map β.left ≫ e.hom = e.hom ≫ hat.map l.map ∧
-        global.map k.left ≫ f.hom = e.hom ≫ hat.map T.k) ∧
+        global.map k.left ≫ f.hom = e.hom ≫ hat.map T.k ∧
+        ∀ a b, ((sheafSections (fibre X).smallEtaleTopology (ModuleCat.{0} (AdicCompletion Ih S))).obj
+            (Opposite.op (Scheme.Etale.mk (𝟙 (fibre X))))).map (D.hom a b) ≫ f.hom.f b =
+          e.hom.f a ≫ ADII.ToricPresentation.hCompletion.map
+            ((T.transpositionHomotopy l i j hne hβ).hom a b)) ∧
       ∀ V : (fibre X).AffineEtale, ∀ L : AmbientLift T.toPolynomialPresentation ((Scheme.AffineEtale.Spec _).obj V),
         let G := eval ((Scheme.AffineEtale.Spec _).obj V)
         Nonempty (hat.obj L.ordinaryComplex ≅ G.obj J.left) ∧

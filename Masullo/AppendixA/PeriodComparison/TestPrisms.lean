@@ -839,6 +839,43 @@ and `j = m + 1` is `x_i + t u_{i,m,0}`). -/
     prismVarX p B t R n F i 0 +
       prismNerveBaseMap p B t R r n t * prismVarU p B t R n i ⟨m, Nat.lt_of_succ_lt_succ hm⟩ 0
 
+/-- The prism nerve ring identified with the adic completion defining it. -/
+def prismNerveCompletionEquiv (r n : ℕ) :
+    prismNerveRing p B t R r n ≃+*
+      AdicCompletion (prismNerveIdeal p B t R r n) (MvPolynomial (PrismNerveVar r n) (B ⊗[ℤ] R)) :=
+  RingEquiv.refl _
+
+/-- The identification sends the polynomial inclusion to the completion map. -/
+theorem prismNerveCompletionEquiv_ofPoly (r n : ℕ) :
+    (prismNerveCompletionEquiv p B t R r n).toRingHom.comp (prismNerveOfPoly p B t R r n) =
+      algebraMap _ _ := by
+  rfl
+
+/-- The prism nerve base map is induced from the polynomial coefficient map. -/
+theorem prismNerveBaseMap_def (r n : ℕ) :
+    prismNerveBaseMap p B t R r n =
+      (prismNerveOfPoly p B t R r n).comp
+        (MvPolynomial.C.comp Algebra.TensorProduct.includeLeftRingHom) := by
+  rfl
+
+/-- The residue completion map preserves the two tensor factors. -/
+theorem baseModRing_presentation :
+    ∃ i : R ⊗[ℤ] (B ⧸ Ideal.span {t}) →+* baseModRing p B t R,
+      (∃ e : baseModRing p B t R ≃+*
+        AdicCompletion (baseModIdeal p B t R) (R ⊗[ℤ] (B ⧸ Ideal.span {t})),
+        e.toRingHom.comp i = algebraMap _ _) ∧
+      i.comp Algebra.TensorProduct.includeLeftRingHom = baseModRingOfR p B t R ∧
+      i.comp Algebra.TensorProduct.includeRight.toRingHom = baseModRingBaseMap p B t R := by
+  refine ⟨algebraMap _ (AdicCompletion (baseModIdeal p B t R) _), ⟨RingEquiv.refl _, ?_⟩, ?_, ?_⟩
+  all_goals rfl
+
+/-- The inclusion from R uses the right tensor factor of the polynomial coefficients. -/
+theorem prismNerveRingMap_def (r n : ℕ) :
+    prismNerveRingMap p B t R r n =
+      (prismNerveOfPoly p B t R r n).comp
+        (MvPolynomial.C.comp Algebra.TensorProduct.includeRight.toRingHom) := by
+  rfl
+
 end PrismChart
 
 section PeriodBaseModLink

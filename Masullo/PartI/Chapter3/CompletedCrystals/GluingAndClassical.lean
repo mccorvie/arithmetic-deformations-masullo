@@ -175,6 +175,63 @@ theorem classical_specialization (F : Frame) (Y : SmSch) (hY : Y.obj ≅ Spec F.
         ReducesClassically F Y hY H e C R Q.functor := by
   sorry
 
+section SpecialLineHelpers
+
+/-- Integral smooth schemes carry the crystalline situation with zero base ideal. -/
+private def integralSituation (Y : SmSch) : GlobalCris.Situation.{0} where
+  S := Crystalline.trivialDividedPowerScheme (Spec (CommRingCat.of ℤ))
+  X := Y.obj
+  f := specZIsTerminal.from Y.obj
+  extends_pd V U h := by
+    let A := (Crystalline.trivialDividedPowerScheme
+      (Spec (CommRingCat.of ℤ))).dividedPowers.toDividedPowerRing (op V.val)
+    let f : A →+* Γ(Y.obj, U.val) := ((specZIsTerminal.from Y.obj).appLE V.val U.val h).hom
+    have hA : A.ideal = ⊥ := SheafOfModules.Submodule.bot_obj _ _
+    have he : A.ideal.map f = ⊥ := (congrArg (Ideal.map f) hA).trans Ideal.map_bot
+    let δ : DividedPowers (A.ideal.map f) := he.symm ▸ dividedPowersBot _
+    change A.dividedPowers.Extends f
+    refine ⟨δ, ?_⟩
+    refine DividedPowers.IsDPMorphism.on_span _ _ (hA.trans Ideal.span_empty.symm) ?_ ?_
+    · exact fun x hx => (Set.notMem_empty x hx).elim
+    · intro n x hx
+      exact (Set.notMem_empty x hx).elim
+
+/-- A basis vector survives any scalar extension to a nontrivial ring. -/
+private theorem basisImage_ne_zero {A B : Type} [CommRing A] [CommRing B] [Nontrivial B]
+    (f : A →+* B) (M : ModuleCat.{0} A) (N : ModuleCat.{0} B)
+    (q : M ⟶ (ModuleCat.restrictScalars f).obj N)
+    (h : IsIso (((ModuleCat.extendRestrictScalarsAdj f).homEquiv M N).symm q))
+    (b : Module.Basis (Fin 2) A M) : q (b 0) ≠ 0 := by
+  let L := ModuleCat.of B B
+  let l : M ⟶ (ModuleCat.restrictScalars f).obj L :=
+    ModuleCat.ofHom (Y := ((ModuleCat.restrictScalars f).obj L))
+    { toFun := fun x => f (b.coord 0 x)
+      map_add' := fun x y => by
+        change f (b.coord 0 (x + y)) = f (b.coord 0 x) + f (b.coord 0 y)
+        rw [map_add, map_add]
+      map_smul' := fun a x => by
+        change f (b.coord 0 (a • x)) = f a * f (b.coord 0 x)
+        rw [map_smul, smul_eq_mul, map_mul] }
+  let adj := ModuleCat.extendRestrictScalarsAdj f
+  let u := (adj.homEquiv M N).symm q
+  have : IsIso u := h
+  let v : N ⟶ L := inv u ≫ (adj.homEquiv M L).symm l
+  have hv : q ≫ (ModuleCat.restrictScalars f).map v = l := by
+    rw [← (adj.homEquiv M N).apply_symm_apply q, ← adj.homEquiv_naturality_right]
+    change (adj.homEquiv M L) (u ≫ v) = l
+    rw [show u ≫ v = (adj.homEquiv M L).symm l from IsIso.hom_inv_id_assoc _ _,
+      Equiv.apply_symm_apply]
+  intro hz
+  have hl : (show B from l (b 0)) = 1 := by
+    change f (b.coord 0 (b 0)) = 1
+    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same, map_one]
+  have hw := congrArg (fun k : M ⟶ (ModuleCat.restrictScalars f).obj L =>
+    (show B from k (b 0))) hv
+  rw [ModuleCat.comp_apply, hz, map_zero, hl] at hw
+  exact (zero_ne_one : (0 : B) ≠ 1) hw
+
+end SpecialLineHelpers
+
 /-- Paper: Complete Theorem I.3.4.2.1, p. 92. On the line, smoothness of `H`, the
 classical comparison, scalar reduction, a braided framed equivalence `Q`
 reducing classically (`ReducesClassically`), and a nonzero ordinary operator
@@ -189,6 +246,23 @@ theorem special_line_witness : ∃ (F : Frame) (i : Fin F.dim) (Y : SmSch)
     ∃ (Q : Cart (Site.chartRings Y) ≌ F.Connection) (_ : Q.functor.Braided),
       H.S = Crystalline.trivialDividedPowerScheme (Spec (CommRingCat.of ℤ)) ∧
       ReducesClassically F Y hY H e C R Q.functor ∧
-      (R.reduce.obj M).nabla i (R.quotient M v) ≠ 0 := by sorry
+      (R.reduce.obj M).nabla i (R.quotient M v) ≠ 0 := by
+  obtain ⟨F, i, eR, M, b, -, -, -, hD, -, -⟩ := Frame.two_step_witness
+  have hY : smoothSchemes (Spec F.R.obj) := by
+    have hR : Algebra.Smooth ℤ F.R.obj := F.R.property
+    change Smooth (specZIsTerminal.from (Spec F.R.obj))
+    rw [show specZIsTerminal.from (Spec F.R.obj) =
+        Spec.map (CommRingCat.ofHom (algebraMap ℤ F.R.obj)) from specZIsTerminal.hom_ext _ _,
+      HasRingHomProperty.Spec_iff (P := @Smooth)]
+    exact RingHom.smooth_algebraMap.mpr hR
+  let Y : SmSch := ⟨_, hY⟩
+  let H := integralSituation Y
+  obtain ⟨hs, C, R, T, Q, hQ, hred⟩ :=
+    classical_specialization F Y (Iso.refl _) H rfl (Iso.refl _)
+  refine ⟨F, i, Y, eR, Iso.refl _, H, hs, Iso.refl _, C, R, T, M, b 1, Q, hQ,
+    rfl, hred, ?_⟩
+  rw [R.operators, hD]
+  have : Nontrivial F.R.obj := eR.symm.injective.nontrivial
+  exact basisImage_ne_zero _ M.M (R.reduce.obj M).M (R.quotient M) (R.baseChange M) b
 
 end Masullo.ADII.Site

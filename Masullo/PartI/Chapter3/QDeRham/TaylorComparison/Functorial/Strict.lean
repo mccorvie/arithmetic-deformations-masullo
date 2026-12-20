@@ -329,4 +329,51 @@ theorem cyclotomicCompletionComplex_isStrictlyGE (K : C) (b : ℤ) [K.IsStrictly
   exact (mappingCone f).isStrictlyGE_shift (b - 2) (-1) (b - 1) (by omega)
 
 end Bound
+section Regularity
+
+/-- Regularity transfers backwards along an isomorphism of modules. -/
+private theorem p28c3u_regular_of_iso {M N : ModuleCat.{0} Habiro} (e : M ≅ N) (r : Habiro)
+    (hN : IsSMulRegular N r) : IsSMulRegular M r :=
+  IsSMulRegular.of_injective e.toLinearEquiv e.toLinearEquiv.injective hN
+
+/-- A biproduct of `r`-regular modules is `r`-regular. -/
+private theorem p28c3u_biprod_regular {M N : ModuleCat.{0} Habiro} (r : Habiro)
+    (hM : IsSMulRegular M r) (hN : IsSMulRegular N r) : IsSMulRegular ((biprod M N : ModuleCat.{0} Habiro) : Type) r := by
+  refine p28c3u_regular_of_iso (ModuleCat.biprodIsoProd M N) r ?_
+  intro x y hxy
+  have h1 : r • x.1 = r • y.1 := congrArg Prod.fst hxy
+  have h2 : r • x.2 = r • y.2 := congrArg Prod.snd hxy
+  exact Prod.ext (hM h1) (hN h2)
+
+/-- The degree-`i` term of a countable product of complexes with `r`-regular degree-`i` terms is
+`r`-regular. -/
+private theorem p28c3u_product_regular (F : ℕᵒᵖ ⥤ CochainComplex (ModuleCat.{0} Habiro) ℤ) (r : Habiro) (i : ℤ)
+    (hF : ∀ n : ℕ, IsSMulRegular ((F.obj ⟨n⟩).X i) r) :
+    IsSMulRegular ((towerProductObj.{0, 0} F).X i) r := by
+  refine p28c3u_regular_of_iso
+    (PreservesProduct.iso (HomologicalComplex.eval _ _ i) (fun n : ℕ ↦ F.obj ⟨n⟩) ≪≫
+      ModuleCat.piIsoPi _) r ?_
+  exact IsSMulRegular.pi hF
+
+/-- The terms of a mapping cone of an endomorphism of `K` are `r`-regular when those of `K` are. -/
+private theorem p28c3u_cone_regular (K : CochainComplex (ModuleCat.{0} Habiro) ℤ) (r : Habiro) (hK : ∀ n : ℤ, IsSMulRegular (K.X n) r)
+    (m : ℕ) (n : ℤ) : IsSMulRegular ((mappingCone (ι (a m) • 𝟙 K)).X n) r :=
+  p28c3u_regular_of_iso (HomologicalComplex.homotopyCofiber.XIsoBiprod (ι (a m) • 𝟙 K) n (n + 1)
+    rfl) r (p28c3u_biprod_regular r (hK (n + 1)) (hK n))
+
+/-- Paper: Complete (I.1.6.1.2), p. 42. If every term of `K` is `r`-regular, so is every term of
+the strict Milnor model `cyclotomicCompletionComplex K`: the terms of the cones are biproducts of
+terms of `K`, the Milnor fibre is a cocone on a countable product, and products and biproducts
+preserve regularity. -/
+theorem cyclotomicCompletionComplex_regular (K : CochainComplex (ModuleCat.{0} Habiro) ℤ)
+    (r : Habiro) (hK : ∀ n : ℤ, IsSMulRegular (K.X n) r) (n : ℤ) :
+    IsSMulRegular ((cyclotomicCompletionComplex.obj K).X n) r := by
+  have hc : ∀ (m : ℕ) (j : ℤ), IsSMulRegular (((coneTower.obj K).obj ⟨m⟩).X j) r :=
+    fun m j => p28c3u_cone_regular K r hK m j
+  refine p28c3u_regular_of_iso (milnorDegreeIso (coneTower.obj K) n) r
+    (p28c3u_biprod_regular r (p28c3u_product_regular _ r n (fun m => hc m n))
+      (p28c3u_product_regular _ r (n + -1) (fun m => hc m (n + -1))))
+
+end Regularity
+
 end Masullo.ADII.Hab
