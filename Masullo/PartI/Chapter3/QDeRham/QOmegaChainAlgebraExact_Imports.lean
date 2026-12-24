@@ -8,3 +8,13 @@ public import Masullo.PartI.Chapter1.TaylorModel.Totalization.Completeness
 public import Masullo.PartI.Chapter3.QDeRham.CompletedSiteSections.PrecisionLimit.Tower
 public import StacksFrontier.Homology.DerivedComplete.PrincipalRecurrence
 public import Masullo.PartI.Chapter3.EtaleDescent.Affine.ChartRows
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_BaseChange
+public import Masullo.PartI.Chapter2.CrystallineSite.Comparison_Models
+public import Masullo.PartI.Chapter2.CrystallineSite.Comparison_Stages
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Regular
+public import Masullo.PartI.Chapter3.Periods.PeriodRing.Quotients.Taylor
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Affine
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Paired
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Discrete
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Paths
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Exchange

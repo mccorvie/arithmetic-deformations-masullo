@@ -1,0 +1,3 @@
+module
+
+public import Masullo.PartIII.Chapter4.FormalGroupDerivative_PrincipalQuotient

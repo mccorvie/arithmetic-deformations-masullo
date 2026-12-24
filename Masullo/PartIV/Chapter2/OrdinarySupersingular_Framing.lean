@@ -659,7 +659,8 @@ private theorem planeFromFraming (a : disc[ℓ]) (X : Shtuka.{0,0,0,0} M.G ℤ�
 
 /-- Paper: Complete IV.2.9.3.1, pp. 439–440. Normalize the cyclotomic coordinate,
 pull the comparison back to the specified untilt and identify the integral
-specialization of the given shtuka using the exchange of the two axes. -/
+specialization of the given shtuka using the exchange of the two axes.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 public theorem from_annulus (U : ShimuraUntilt ℓ) (a : disc[ℓ])
     (X : Shtuka.{0,0,0,0} M.G ℤ₀ 2) (e : Module.Basis (Fin 2) S₀ X.carrier)
     (h : EdgeMatrix (X := X) e x₁[ℓ]

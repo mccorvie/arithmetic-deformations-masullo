@@ -82,7 +82,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIV.CompletionBridge.etale_taylorEssSurj_witness`](../../Masullo/PartII/Chapter3/Crystals/EtaleTaylorEssSurj.lean#L1884) | No gap found |
 | [`ADIV.CompletionBridge.cyclotomicPrism_isICrystalline`](../../Masullo/PartII/Chapter3/Crystals/UncompletedTaylorBridge.lean#L501) | No gap found |
 | [`ADIV.CompletionBridge.uncompleted_taylorBridge_witness`](../../Masullo/PartII/Chapter3/Crystals/UncompletedTaylorBridge.lean#L591) | No gap found |
-| [`ADIV.PrimewiseComparisonUncompleted.frobenius_witness`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure.lean#L1880) | Depends on a gap |
+| [`ADIV.PrimewiseComparisonUncompleted.frobenius_witness`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure.lean#L1883) | Depends on a gap |
 
 <a id="lean-r-ii-1-2-2-2"></a>
 ### [II.1.2.2.2](II.1.md#r-ii-1-2-2-2)

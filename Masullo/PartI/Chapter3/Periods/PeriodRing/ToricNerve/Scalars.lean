@@ -142,4 +142,78 @@ theorem taylorCochainIso_natural (q : Equations U) (s : Equations V)
   exact ((CommSq.mk h₁).vert_comp
     (((moduleNormalization Sh).map_commSq (CommSq.mk h₂)).vert_comp (CommSq.mk h₃))).w
 
+/-- The scalar-restricted prime module isomorphism acts by `taylorEquiv`. -/
+theorem taylorModule_hom_apply (D : Chart)
+    (x : (prime p ⋙ modules Dp ⋙ restrictScalars (toPadicTaylor p.val)).obj D) :
+    (taylorModule p D).hom x = taylorEquiv p D x := by
+  rfl
+
+/-- On ambient terms, `taylorCochainIso` intertwines the normalized inclusion with
+`taylorModule`. -/
+theorem taylorCochainIso_inclusion (q : Equations U) (n : ℕ) :
+    ((taylorCochainIso p q).hom.f n) ≫
+        ModuleCat.ofHom
+          (X := (Affine.normalize (Affine.finiteCech U ⋙ primeCompletionFunctor p)).X n)
+          (Y := ((Affine.finiteCech U ⋙ primeCompletionFunctor p) ⋙
+            Affine.Comparison.underlying).obj (SimplexCategory.mk n))
+          (Affine.normalizedTerm (Affine.finiteCech U ⋙ primeCompletionFunctor p) n).subtype =
+      (restrictScalars (toPadicTaylor p.val)).map
+          (Hab.PeriodNormalization.inclusion (cech q ⋙ prime p ⋙ modules Dp) n) ≫
+        (taylorModule p ((cech q).obj (SimplexCategory.mk n))).hom := by
+  let D := Affine.finiteCech U ⋙ primeCompletionFunctor p
+  let a := (affineNormalizationIso (𝟭 (ModuleCat.{0} Sh))).app D
+  let m := (moduleNormalizationIso (restrictScalars (toPadicTaylor p.val))).hom.app
+    (cech q ⋙ prime p ⋙ modules Dp)
+  let t := (moduleNormalization Sh).map (taylorNerve p q).hom
+  have ha := affineNormalizationIso_inclusion D (𝟭 (ModuleCat.{0} Sh)) n
+  have hinv : a.inv.f n ≫ a.hom.f n = 𝟙 _ := HomologicalComplex.congr_hom a.inv_hom_id n
+  have h1 : (m.f n ≫ t.f n ≫ a.inv.f n) ≫
+      (a.hom.f n ≫ Hab.PeriodNormalization.inclusion ((D ⋙ Affine.Comparison.underlying) ⋙
+        𝟭 (ModuleCat.{0} Sh)) n) =
+      m.f n ≫ t.f n ≫ Hab.PeriodNormalization.inclusion (D ⋙ Affine.Comparison.underlying) n :=
+    (Category.assoc _ _ _).trans (congrArg (m.f n ≫ ·) ((Category.assoc _ _ _).trans
+      (congrArg (t.f n ≫ ·) (((Category.assoc _ _ _).symm.trans
+        (congrArg (· ≫ _) hinv)).trans (Category.id_comp _)))))
+  have h2 : m.f n ≫ t.f n ≫ Hab.PeriodNormalization.inclusion (D ⋙ Affine.Comparison.underlying) n =
+      (restrictScalars (toPadicTaylor p.val)).map
+          (Hab.PeriodNormalization.inclusion (cech q ⋙ prime p ⋙ modules Dp) n) ≫
+        (taylorModule p ((cech q).obj (SimplexCategory.mk n))).hom :=
+    (congrArg (m.f n ≫ ·) (normalizedMap_inclusion (taylorNerve p q).hom n)).trans
+      ((Category.assoc _ _ _).symm.trans
+        (congrArg (· ≫ (taylorModule p ((cech q).obj (SimplexCategory.mk n))).hom)
+          (moduleNormalizationIso_inclusion (restrictScalars (toPadicTaylor p.val))
+            (cech q ⋙ prime p ⋙ modules Dp) n)))
+  exact (congrArg (((taylorCochainIso p q).hom.f n) ≫ ·) ha.symm).trans (h1.trans h2)
+
+/-- Inverse form of `taylorCochainIso_inclusion` on ambient terms. -/
+theorem taylorCochainIso_inv_inclusion (q : Equations U) (n : ℕ) :
+    ((taylorCochainIso p q).inv.f n) ≫
+        (restrictScalars (toPadicTaylor p.val)).map
+          (Hab.PeriodNormalization.inclusion (cech q ⋙ prime p ⋙ modules Dp) n) =
+      ModuleCat.ofHom
+          (X := (Affine.normalize (Affine.finiteCech U ⋙ primeCompletionFunctor p)).X n)
+          (Y := ((Affine.finiteCech U ⋙ primeCompletionFunctor p) ⋙
+            Affine.Comparison.underlying).obj (SimplexCategory.mk n))
+          (Affine.normalizedTerm (Affine.finiteCech U ⋙ primeCompletionFunctor p) n).subtype ≫
+        (taylorModule p ((cech q).obj (SimplexCategory.mk n))).inv := by
+  let fi := ((taylorCochainIso p q).inv.f n)
+  let fh := ((taylorCochainIso p q).hom.f n)
+  let ti := (taylorModule p ((cech q).obj (SimplexCategory.mk n))).inv
+  let th := (taylorModule p ((cech q).obj (SimplexCategory.mk n))).hom
+  let inc := (restrictScalars (toPadicTaylor p.val)).map
+    (Hab.PeriodNormalization.inclusion (cech q ⋙ prime p ⋙ modules Dp) n)
+  let sub := ModuleCat.ofHom
+    (X := (Affine.normalize (Affine.finiteCech U ⋙ primeCompletionFunctor p)).X n)
+    (Y := ((Affine.finiteCech U ⋙ primeCompletionFunctor p) ⋙
+      Affine.Comparison.underlying).obj (SimplexCategory.mk n))
+    (Affine.normalizedTerm (Affine.finiteCech U ⋙ primeCompletionFunctor p) n).subtype
+  have hinv : fi ≫ fh = 𝟙 _ := HomologicalComplex.congr_hom (taylorCochainIso p q).inv_hom_id n
+  have h1 : fi ≫ (fh ≫ sub) ≫ ti = sub ≫ ti :=
+    (Category.assoc _ _ _).symm.trans (congrArg (· ≫ ti)
+      (((Category.assoc _ _ _).symm.trans (congrArg (· ≫ sub) hinv)).trans (Category.id_comp sub)))
+  have h2 : fi ≫ (inc ≫ th) ≫ ti = fi ≫ inc :=
+    congrArg (fi ≫ ·) ((Category.assoc _ _ _).trans
+      ((congrArg (inc ≫ ·) (Iso.hom_inv_id _)).trans (Category.comp_id inc)))
+  exact h2.symm.trans ((congrArg (fun f => fi ≫ f ≫ ti) (taylorCochainIso_inclusion p q n)).symm.trans h1)
+
 end Masullo.ADII.Scholze.ToricNerve

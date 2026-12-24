@@ -124,7 +124,7 @@ ordinary Ŝ-algebras S/(hˢ) with the finite Taylor action and the quotient maps
       letI := (AdicCompletion.evalₐ hI (n + 1)).toRingHom.toAlgebra
       let f : (S ⧸ hI ^ (n+1)) →ₐ[Sh] (S ⧸ hI ^ n) :=
         { toRingHom := Ideal.Quotient.factorPow hI (Nat.le_succ n)
-          commutes' := fun x => AdicCompletion.factor_evalₐ (Nat.le_succ n) x }
+          commutes' := fun x => AdicCompletion.factor_evalₐTC (Nat.le_succ n) x }
       exact CommAlgCat.ofHom f)
 
 end Scalars
@@ -742,6 +742,80 @@ private theorem quotientLimit {J : Type*} [Category* J] {Y : J ⥤ IAlgebra}
   erw [← Functor.map_comp, ← NatTrans.comp_app, ← q.naturality, Functor.const_obj_map,
     Category.id_comp]
 
+section SpanExtension
+
+/-- Paper: Complete Theorem I.1.6.4.3, p. 46, and Theorem I.3.5.1.1, p. 98.
+Reconstruction: for a single span B ← D → X of positive ℐ-algebras,
+resolve the right leg functorially by T → R over D → X and extend it
+to a square with B → Z. When D → B is weak, require T → D, R → X
+and R → Z to be weak. No universal property is required of Z. -/
+private theorem algebraSpanExtension : Nonempty (Roofs.Exchange (WH)) := by
+  sorry
+
+end SpanExtension
+
+section ScalarExtension
+
+variable (P : DiscreteModel) (J : Type 1) [Category.{0} J]
+
+local notation "Vt" => diagramEquivalences (diagramEquivalences (WH) J) ℕᵒᵖ
+local notation "Ct" => (coefficients ⋙ P.embed ⋙ Functor.const J) ⋙
+  Functor.obj (Functor.whiskeringRight J _ _) (ResA)
+
+/-- Paper: Complete Theorem I.3.5.1.1, p. 98.
+Reconstruction: strictification for the discrete scalar tower. Only objects
+and arrows under the scalars must lift, with no uniqueness of lifts. -/
+private theorem strictCoefficientActions : BaseChange.PresentsUnder (Vt) (Ct) :=
+  Roofs.tower algebraSpanExtension.some _
+
+private theorem restrictedScalar (n : ℕ) :
+    ScalarQuotient.IsScalar ((Ht)^n) ((ResA).obj (P.embed.obj (coefficients.obj (op n)))) := by
+  let M := P.presentation
+  let A := coefficients.obj (op n)
+  let B := M.embed.obj A
+  apply ScalarQuotient.of_iso (restrictTaylor.mapIso (P.embed_presentation.some.app A))
+  constructor
+  · intro I p hp
+    have hi := ModuleCat.isZero_iff_subsingleton.mp (M.zero_off A I p hp)
+    exact ModuleCat.isZero_iff_subsingleton.mpr hi
+  intro I
+  let v := (M.value A I).hom
+  have hi := (ConcreteCategory.bijective_of_isIso v).injective
+  have hv (r : Habiro) :
+      v (r • ScalarQuotient.unitAt (restrictObject B) I) = taylorLevel n r := by
+    change (M.value A I).hom (taylor r • unitAt B I) = _
+    rw [map_smul, unitAt, ← ModuleCat.comp_apply, M.injection, M.unit_value]
+    change taylor r • (1 : A) = _
+    rw [Algebra.smul_def, mul_one]
+    exact AdicCompletion.evalₐ_liftRingHom _ taylorLevel taylorLevel_compat n r
+  constructor
+  · intro x
+    obtain ⟨r, hr⟩ := taylorLevel_surjective n (v x)
+    exact ⟨r, hi (hr.symm.trans (hv r).symm)⟩
+  · intro r
+    rw [← map_pow, ← Ideal.mem_span_singleton, ← taylorLevel_ker, RingHom.mem_ker, ← hv]
+    exact ⟨fun h => (congrArg v h).trans (map_zero _), fun h => hi (h.trans (map_zero _).symm)⟩
+
+private theorem regularCoefficientModels : BaseChange.HasQuotientModels (Ct) :=
+  BaseChange.models _ (fun n _ => restrictedScalar P n.unop)
+
+end ScalarExtension
+
+private theorem exactTaylorProjection {A B : IAlgebra} (n : ℕ) (p : A ⟶ B)
+    (hr : ∀ i, IsSMulRegular ((underlying.obj A).X i) (hs))
+    (hp : ∀ i, let q := (underlying.map p).f i
+      Function.Surjective q ∧ ∀ x, q x = 0 ↔ ∃ y, x = (hs)^n • y) :
+    BaseChange.ExactQuotient ((Ht)^n) ((Ev).map ((ResA).map p)) := by
+  apply BaseChange.exact_of_quotient
+  · intro i
+    have hreg := (hr i).pow n
+    rw [← taylor_algebraMap, ← map_pow] at hreg
+    exact hreg
+  · intro i
+    have hq := hp i
+    rw [← taylor_algebraMap, ← map_pow] at hq
+    exact hq
+
 /-- Paper: Complete Theorem I.3.5.1.1, p. 98. Multiplicative base change.
 When the map induces equivalences on the polynomial tower and the target
 has h-regular terms, its strict quotients give the binary coproduct in
@@ -757,7 +831,16 @@ private theorem quotientCoproduct (P : DiscreteModel) {J : Type 1} [Category.{0}
     let left : (Functor.const ℕᵒᵖ).obj C ⟶ D ⋙ U :=
       (Functor.const ℕᵒᵖ).map η ≫ (Functor.constComp ℕᵒᵖ Z U).inv ≫ Functor.whiskerRight π U
     Nonempty (IsColimit (BinaryCofan.mk (Q.map left) (Q.map (Functor.whiskerRight s U)))) := by
-  sorry
+  intro U Q left
+  let f := (Functor.const ℕᵒᵖ).map η ≫ (Functor.constComp ℕᵒᵖ Z U).inv
+  refine BaseChange.tower (strictCoefficientActions P J) (regularCoefficientModels P J)
+    left (Functor.whiskerRight s U) f (Functor.whiskerRight π U) ((Category.assoc _ _ _).symm) ?_ ?_
+  · intro n j
+    change IsIso ((Poly).map ((EH).map (η.app j ≫ 𝟙 _)))
+    rw [Category.comp_id]
+    exact hη j
+  · intro n j
+    exact exactTaylorProjection n.unop ((π.app n).app j) (hr j) (hq j n.unop)
 
 /-- The completion test only needs the comparison at h. Propagate to all
 powers on complexes, then use the strict quotient tower with its canonical
@@ -794,6 +877,163 @@ private def AffineReduction (E : Schᵒᵖ ⥤ CA) : Prop :=
   ∃ (W : Sm ⥤ CA) (a : W ⟶ habiroAlgebraFunctor) (b : W ⟶ (Sp) ⋙ E),
     diagramEquivalences (WH) _ a ∧ ∀ A, IsIso ((redH).map ((EH).map (b.app A)))
 
+section SiteModels
+open Masullo.Complete.UncompletedCrystalline
+local notation "C₀" => Descent.smoothSchemes.ι.op ⋙ Comparison.globalAlgebra
+local notation "Z₀" => (C₀) ⋙ Ev
+local notation "ch(" X ")" => Descent.chartRings X ⋙ Sp
+local notation "ModH" => (ModuleCat Habiro : Type 1)
+
+private def siteAffine : habiroAlgebraFunctor ⟶ (Sp) ⋙ C₀ := Comparison.affineMap
+
+private theorem siteAffine_weak : diagramEquivalences (WH) Sm siteAffine :=
+  fun A => Comparison.affineMap_weak A
+
+private theorem siteCharts (X : Sch) : IsHomotopyLimitCone (WH) (chartCone (C₀) X) :=
+  Comparison.chart_limit X
+
+private theorem siteDiagram (X : Sch) :
+    IsHomotopyLimit (WH) (diagram X ⋙ (RelativeAlgebra.discrete Habiro).embed)
+      ((C₀).obj (op X)) := by
+  apply Comparison.finite_limit
+  exact (Comparison.transportCone (WH) (chartCone (C₀) X) (siteCharts X)
+    (Functor.whiskerLeft (Descent.chartRings X) siteAffine) (fun _ => siteAffine_weak _)).1
+
+private theorem siteInput : IsIso habiroAlgebraToCohomology := by
+  apply isIso_habiroAlgebraToCohomology
+  have h : IsIso (Functor.whiskerRight habiroCohomologyComplexUnit DerivedCategory.Q) :=
+    (NatTrans.isIso_iff_isIso_app _).mpr fun A =>
+      (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr (Comparison.actual_unit A)
+  have : IsIso (habiroCohomologyUnit ≫ strictIso.hom) := strictIso_fac.symm ▸ h
+  exact IsIso.of_isIso_comp_right habiroCohomologyUnit strictIso.hom
+
+private def siteChartsIso (X : Sch) :
+    (ch(X) ⋙ C₀) ⋙ EH ≅ chartRule X ⋙ DerivedCategory.Q := by
+  have : IsIso (Functor.whiskerRight siteAffine (EH)) :=
+    (NatTrans.isIso_iff_isIso_app _).mpr fun A =>
+      (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr (siteAffine_weak A)
+  have := siteInput
+  exact Functor.isoWhiskerLeft (Descent.chartRings X)
+    ((asIso (Functor.whiskerRight siteAffine (EH))).symm ≪≫
+      asIso habiroAlgebraToCohomology ≪≫ strictIso)
+
+private theorem siteChartsIso_fac (X : Sch) (U : X.obj.AffineEtaleᵒᵖ) :
+    let A := (Descent.chartRings X).obj U
+    (EH).map (siteAffine.app A) ≫ (siteChartsIso X).hom.app U =
+      habiroAlgebraToCohomology.app A ≫ strictIso.hom.app A := by
+  have : IsIso (Functor.whiskerRight siteAffine (EH)) :=
+    (NatTrans.isIso_iff_isIso_app _).mpr fun A =>
+      (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr (siteAffine_weak A)
+  intro A
+  exact (asIso (Functor.whiskerRight siteAffine (EH))).hom_inv_id_app_assoc A
+    (habiroAlgebraToCohomology.app A ≫ strictIso.hom.app A)
+
+private def sectionsLift (F : Schᵒᵖ ⥤ Cx) (X : Sch)
+    {V : X.obj.AffineEtaleᵒᵖ ⥤ Cx} (l : ch(X) ⋙ F ⟶ V) :
+    F.obj (op X) ⟶ limit V :=
+  limit.lift V ⟨_, chartCone F X ≫ l⟩
+
+private theorem sectionsLift_π (F : Schᵒᵖ ⥤ Cx) (X : Sch)
+    {V : X.obj.AffineEtaleᵒᵖ ⥤ Cx} (l : ch(X) ⋙ F ⟶ V) (U : X.obj.AffineEtaleᵒᵖ) :
+    sectionsLift F X l ≫ limit.π V U = F.map (chartArrow U).op ≫ l.app U :=
+  limit.lift_π _ _
+
+/-- Paper: Complete §I.2.3.1, p. 63, and Theorem I.3.2.1.4, p. 85.
+Reconstruction: replace the affine bar algebra on the smooth site by an
+étale hypersheaf of algebras. Test descent additively against injective
+models of the new values, independently of the paired-site comparison. -/
+private theorem etaleAlgebraReplacement :
+    ∃ (E : Schᵒᵖ ⥤ CA) (f : (C₀) ⟶ E), ∀ X : Sch,
+      IsLocalQuasiIso (Scheme.AffineEtale.topology X.obj)
+        (Functor.whiskerLeft ch(X) (Functor.whiskerRight f (Ev))) ∧
+      ∀ V : HyperModel (Scheme.AffineEtale.topology X.obj) (ch(X) ⋙ E ⋙ Ev),
+        (∀ U, QuasiIso (V.unit.app U)) ∧ QuasiIso (sectionsLift (E ⋙ Ev) X V.unit) := by
+  sorry
+
+/-- Paper: Complete (I.2.3.1.3), p. 63, and Theorem I.3.2.1.4, p. 85.
+Reconstruction: compare a local equivalence of presheaf complexes with
+the given paired injective models. The comparison is only additive.
+No descent of F or quasi-isomorphism on sections is assumed here. -/
+private theorem pairedUnit (N : PairedSite.NaturalComparison) (M : PairedSite.HabiroModel)
+    {F : Schᵒᵖ ⥤ Cx} (u : (Z₀) ⟶ F)
+    (hu : ∀ X : Sch, IsLocalQuasiIso (Scheme.AffineEtale.topology X.obj)
+      (Functor.whiskerLeft ch(X) u)) :
+    ∃ (c : ∀ X : Sch, (QH).obj ((Z₀).obj (op X)) ≅ (ιD).obj (cohomology X))
+      (l : ∀ X : Sch, ch(X) ⋙ F ⟶ (M.model X).val),
+      (∀ X, IsChartProjection X (fun U => (c X).inv ≫
+        (EH).map ((chartCone (C₀) X).app (op U)) ≫ (siteChartsIso X).hom.app (op U))) ∧
+      (∀ X U, (QH).map ((Functor.whiskerLeft ch(X) u).app U) ≫ (QH).map ((l X).app U) =
+        (siteChartsIso X).hom.app U ≫ (QH).map ((M.model X).unit.app U)) ∧
+      (∀ X, (QH).map (u.app (op X)) ≫ (QH).map (sectionsLift F X (l X)) =
+        (c X).hom ≫ PairedSite.siteToEtale N M X) ∧
+      (∀ {X Y : Sch} (g : X ⟶ Y), (QH).map (F.map g.op) ≫ (QH).map (sectionsLift F X (l X)) =
+        (QH).map (sectionsLift F Y (l Y)) ≫ M.pullback g) := by
+  refine Paired.comparison N M u hu siteChartsIso ?_
+  intro X U
+  refine (siteChartsIso_fac X U).trans ?_
+  let A := (Descent.chartRings X).obj U
+  have h := NatTrans.congr_app strictIso_fac A
+  rw [NatTrans.comp_app, Functor.whiskerRight_app] at h
+  erw [habiroAlgebraToCohomology, NatTrans.comp_app, Category.assoc, h, (QH).map_comp]
+  rfl
+
+private theorem local_factor {I : Type 1} [Category.{0} I] [EssentiallySmall.{0} I]
+    (J : GrothendieckTopology I) {F G H K : Iᵒᵖ ⥤ Cx} (u : F ⟶ G) (l : G ⟶ K) (v : H ⟶ K)
+    (b : F ⋙ QH ≅ H ⋙ QH) (hu : IsLocalQuasiIso J u) (hv : IsLocalQuasiIso J v)
+    (he : ∀ i, (QH).map (u.app i) ≫ (QH).map (l.app i) = b.hom.app i ≫ (QH).map (v.app i)) :
+    IsLocalQuasiIso J l := by
+  intro n
+  let T := (Functor.whiskeringRight Iᵒᵖ _ _).obj (DerivedCategory.homologyFunctor ModH n)
+  let Qw := (Functor.whiskeringRight Iᵒᵖ _ _).obj (QH)
+  have hl {A B : Iᵒᵖ ⥤ Cx} (w : A ⟶ B) :
+      J.W (T.map (Qw.map w)) ↔
+        J.W (Functor.whiskerRight w (HomologicalComplex.homologyFunctor ModH (.up ℤ) n)) := by
+    let a := DerivedCategory.homologyFunctorFactors ModH n
+    exact MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk
+      (Functor.isoWhiskerLeft A a) (Functor.isoWhiskerLeft B a)
+      (NatTrans.ext (funext fun i => (a.hom.naturality (w.app i)).symm)))
+  have e : Qw.map u ≫ Qw.map l = b.hom ≫ Qw.map v := NatTrans.ext (funext he)
+  have h := (J.W_iff _).mp ((hl u).mpr (hu n))
+  have h' := (J.W_iff _).mp ((hl v).mpr (hv n))
+  apply (hl l).mp
+  rw [J.W_iff, ← isIso_comp_left_iff ((presheafToSheaf J ModH).map (T.map (Qw.map u))),
+    ← Functor.map_comp, ← T.map_comp, e, T.map_comp, Functor.map_comp]
+  infer_instance
+
+private theorem etaleCharts (E : Schᵒᵖ ⥤ CA) (X : Sch)
+    (V : HyperModel (Scheme.AffineEtale.topology X.obj) (ch(X) ⋙ E ⋙ Ev))
+    (hv : ∀ U, QuasiIso (V.unit.app U)) (hd : QuasiIso (sectionsLift (E ⋙ Ev) X V.unit)) :
+    IsHomotopyLimitCone (WH) (chartCone E X) := by
+  let k := (equivSmallModel.{0} X.obj.AffineEtale).symm.op
+  obtain ⟨b, hb⟩ := V.bounded
+  apply Comparison.Replacement.of_test k _
+  exact (Comparison.Replacement.injective_iff k (chartCone E X) V.unit hv b hb
+    (fun n => (sheafificationAdjunction (Scheme.AffineEtale.topology X.obj) ModH).map_injective _ (V.injective n))
+    _ (limit.isLimit V.val) _ (fun i => sectionsLift_π (E ⋙ Ev) X V.unit i)).mpr hd
+
+private theorem site_mod_h (E : Schᵒᵖ ⥤ CA) (f : (C₀) ⟶ E)
+    (N : PairedSite.NaturalComparison) (M : PairedSite.HabiroModel)
+    (c : ∀ X : Sch, (EH).obj ((C₀).obj (op X)) ≅ (ιD).obj (cohomology X))
+    (e : ∀ X : Sch, (EH).obj (E.obj (op X)) ≅ M.sections X)
+    (hf : ∀ X, (EH).map (f.app (op X)) ≫ (e X).hom = (c X).hom ≫ PairedSite.siteToEtale N M X) :
+    AffineReduction E := by
+  refine ⟨habiroAlgebraFunctor, 𝟙 _, siteAffine ≫ Functor.whiskerLeft (Sp) f, ?_, ?_⟩
+  · intro A
+    change QuasiIso ((Ev).map (𝟙 _))
+    rw [(Ev).map_id]
+    infer_instance
+  intro A
+  let X := TaylorNatural.smoothSpec.obj (op A)
+  have : IsIso ((EH).map (siteAffine.app A)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr (siteAffine_weak A)
+  have := PairedSite.siteToEtale_reduction N M X
+  change IsIso ((redH).map ((EH).map (siteAffine.app A ≫ f.app (op X))))
+  rw [Functor.map_comp, Functor.map_comp, isIso_comp_left_iff,
+    ← isIso_comp_right_iff _ ((redH).map (e X).hom), ← Functor.map_comp, hf, Functor.map_comp]
+  infer_instance
+
+end SiteModels
+
 /-- Paper: Complete Theorem I.3.2.1.4, p. 85. Realize the unit of étale
 hypersheafification before completion by a strict map of Habiro diagrams.
 The étale diagram satisfies descent on affine charts, and the affine unit
@@ -809,7 +1049,209 @@ private theorem strictSiteModels :
       (∀ {X X' : Sch} (g : X ⟶ X'),
         (EH).map (E.map g.op) ≫ (e X).hom = (e X').hom ≫ M.pullback g) ∧
       (∀ X, IsHomotopyLimitCone (WH) (chartCone E X)) ∧ AffineReduction E := by
+  obtain ⟨N⟩ := PairedSite.nonempty_naturalComparison
+  obtain ⟨M⟩ := PairedSite.nonempty_habiroModel
+  obtain ⟨E, f, h⟩ := etaleAlgebraReplacement
+  obtain ⟨c, l, hc, hl, hf, hn⟩ := pairedUnit N M (Functor.whiskerRight f (Ev)) (fun X => (h X).1)
+  let V (X : Sch) : HyperModel (Scheme.AffineEtale.topology X.obj)
+      ((Descent.chartRings X ⋙ Sp) ⋙ E ⋙ Ev) :=
+    { val := (M.model X).val
+      isSheaf := (M.model X).isSheaf
+      injective := (M.model X).injective
+      bounded := (M.model X).bounded
+      unit := l X
+      isLocal := local_factor _ _ _ _ (siteChartsIso X) (h X).1 (M.model X).isLocal (hl X) }
+  have hd (X : Sch) := (h X).2 (V X)
+  have he (X : Sch) := etaleCharts E X (V X) (hd X).1 (hd X).2
+  let e (X : Sch) : (EH).obj (E.obj (op X)) ≅ M.sections X :=
+    @asIso _ _ _ _ ((QH).map (sectionsLift (E ⋙ Ev) X (l X)))
+      ((DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr (hd X).2)
+  refine ⟨N, M, _, E, f, c, e, ?_, hf, hn, he, site_mod_h E f N M c e hf⟩
+  intro X
+  let F := Descent.chartRings X ⋙ Sp
+  refine ⟨siteDiagram X, _, _, Functor.whiskerLeft (Descent.chartRings X) siteAffine,
+    Functor.whiskerLeft F f, chartCone _ X, chartCone E X, siteChartsIso X,
+    (M.model X).val, l X, 𝟙 _, fun _ => siteAffine_weak _, siteCharts X, he X, ?_,
+    (h X).1, hc X, ?_⟩
+  · exact NatTrans.ext (funext fun U => f.naturality (chartArrow U).op)
+  intro U
+  refine ⟨(hd X).1 U, quasiIso_of_isIso _, siteChartsIso_fac X U, ?_, ?_⟩
+  · erw [NatTrans.id_app, (QH).map_id, Category.comp_id]
+    exact hl X U
+  · erw [NatTrans.id_app, (QH).map_id, Category.comp_id]
+    exact ((QH).map_comp ((E ⋙ Ev).map (chartArrow U).op) ((l X).app U)).symm.trans ((congrArg (QH).map
+      (sectionsLift_π (E ⋙ Ev) X (l X) U).symm).trans ((QH).map_comp _ _))
+
+section Reductions
+
+variable {J : Type 1} [Category.{0} J]
+
+/-- An equivalence after derived reduction at h, at every object. -/
+private def ModEquiv {D E : J ⥤ CA} (u : D ⟶ E) : Prop :=
+  ∀ X, IsIso ((redH).map ((EH).map (u.app X)))
+
+private theorem modEquiv_of_weak {D E : J ⥤ CA} {u : D ⟶ E}
+    (hu : diagramEquivalences (WH) _ u) : ModEquiv u := by
+  intro X
+  have : IsIso ((EH).map (u.app X)) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ ((Ev).map (u.app X))).mpr (hu X)
+  exact (redH).map_isIso _
+
+private theorem modEquiv_restrict {D E : J ⥤ IAlgebra} {u : D ⟶ E}
+    (hu : diagramEquivalences weakEquivalences _ u) :
+    ModEquiv (Functor.whiskerRight u (ResA)) := by
+  apply modEquiv_of_weak
+  intro X
+  have : QuasiIso (underlying.map (u.app X)) := hu X
+  exact HomologicalComplex.quasiIso_map_of_preservesHomology (underlying.map (u.app X))
+    (ModuleCat.restrictScalars taylor)
+
+private theorem ModEquiv.comp {D E F : J ⥤ CA} {u : D ⟶ E} {v : E ⟶ F}
+    (hu : ModEquiv u) (hv : ModEquiv v) : ModEquiv (u ≫ v) := by
+  intro X
+  have := hu X
+  have := hv X
+  rw [NatTrans.comp_app, Functor.map_comp, Functor.map_comp]
+  infer_instance
+
+private theorem ModEquiv.cancel {D E F : J ⥤ CA} {u : D ⟶ E} {v : E ⟶ F}
+    (h : ModEquiv (u ≫ v)) (hv : ModEquiv v) : ModEquiv u := by
+  intro X
+  have := hv X
+  have e := h X
+  rwa [NatTrans.comp_app, Functor.map_comp, Functor.map_comp, isIso_comp_right_iff] at e
+
+/-- Zigzags of strict maps of diagrams, each invertible modulo h. -/
+private def ModZigzag : (J ⥤ CA) → (J ⥤ CA) → Prop :=
+  Relation.EqvGen fun D E => ∃ u : D ⟶ E, ModEquiv u
+
+/-- A map along which arrows lift after a weak replacement of their source. -/
+private def LiftsArrows {D E : J ⥤ CA} (j : D ⟶ E) : Prop :=
+  ∀ {C : J ⥤ CA} (f : C ⟶ E), ∃ (C' : J ⥤ CA) (i : C' ⟶ C) (g : C' ⟶ D),
+    diagramEquivalences (WH) _ i ∧ i ≫ f = g ≫ j
+
+/-- Paper: Complete Theorem I.3.2.1.4, p. 85.
+Reconstruction: locality of a complete algebra for a single arrow invertible
+modulo h. Represent the resulting morphism by a span with a weak left leg
+along which arrows lift. There are no descent or regularity conditions. -/
+private theorem extendToComplete {Y : J ⥤ IAlgebra}
+    (hc : ∀ X, IsDerivedCompleteAt ((Vg).obj (Y.obj X)) (Ht))
+    {D E : J ⥤ CA} (u : D ⟶ E) (θ : D ⟶ Y ⋙ ResA) (hu : ModEquiv u) (ht : ModEquiv θ) :
+    ∃ (F : J ⥤ CA) (j : F ⟶ E) (v : F ⟶ Y ⋙ ResA),
+      diagramEquivalences (WH) _ j ∧ LiftsArrows j ∧ ModEquiv v := by
+  refine Spans.extend Spans.squares u θ (fun X => ?_) hu ht
+  let e := (ModuleCat.restrictScalars taylor).mapDerivedCategoryFactors
+  exact (DerivedCompleteRecurrence.isDerivedCompleteAt_iff_of_iso
+    (e.app (underlying.obj (Y.obj X))) (Ht)).mp (hc X)
+
+private def ModSpan (Y : J ⥤ IAlgebra) (E : J ⥤ CA) : Prop :=
+  ∃ (D : J ⥤ CA) (u : D ⟶ E) (θ : D ⟶ Y ⋙ ResA), ModEquiv u ∧ ModEquiv θ
+
+private theorem modSpan_iff {Y : J ⥤ IAlgebra}
+    (hc : ∀ X, IsDerivedCompleteAt ((Vg).obj (Y.obj X)) (Ht))
+    {E F : J ⥤ CA} (h : ModZigzag E F) : ModSpan Y E ↔ ModSpan Y F := by
+  induction h with
+  | refl => rfl
+  | symm _ _ _ ih => exact ih.symm
+  | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
+  | rel E F h =>
+    obtain ⟨w, hw⟩ := h
+    constructor
+    · rintro ⟨D, u, θ, hu, ht⟩
+      exact ⟨D, u ≫ w, θ, hu.comp hw, ht⟩
+    · rintro ⟨D, u, θ, hu, ht⟩
+      obtain ⟨B, j, v, hj, hl, hv⟩ := extendToComplete hc u θ hu ht
+      obtain ⟨A, i, g, hi, e⟩ := hl w
+      have hi' := modEquiv_of_weak hi
+      have hg : ModEquiv (g ≫ j) := e ▸ hi'.comp hw
+      exact ⟨A, i, g ≫ v, hi', (hg.cancel (modEquiv_of_weak hj)).comp hv⟩
+
+section DiscreteComparison
+local notation "Coeff" => RelativeTotal.restrictAlgebras taylor
+
+private def moduleIso (A : CommAlgCat.{0} Sh) :
+    (ModuleCat.restrictScalars taylor).obj (ModuleCat.of Sh A) ≅
+      ModuleCat.of Habiro ((Coeff).obj A) :=
+  { hom := ModuleCat.homEquiv.symm
+      { toFun := fun x => x
+        map_add' := fun _ _ => rfl
+        map_smul' := fun r x => Algebra.smul_def (taylor r) (show A from x) }
+    inv := ModuleCat.homEquiv.symm
+      { toFun := fun x => x
+        map_add' := fun _ _ => rfl
+        map_smul' := fun r x => (Algebra.smul_def (taylor r) (show A from x)).symm }
+    hom_inv_id := rfl
+    inv_hom_id := rfl }
+
+private def restrictedDiscrete (P : DiscreteAlgebras (CommRingCat.of Sh)) : Totals.Discrete where
+  embed := P.embed ⋙ restrictTaylor
+  zero_off A I p hp := by
+    have hsub := ModuleCat.isZero_iff_subsingleton.mp (P.zero_off A I p hp)
+    exact ModuleCat.isZero_iff_subsingleton.mpr hsub
+  value A I := (ModuleCat.restrictScalars taylor).mapIso (P.value A I) ≪≫ moduleIso A
+  injection A {I J} u := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    exact ConcreteCategory.congr_hom (P.injection A u) x
+  map_value {A B} f I := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    exact ConcreteCategory.congr_hom (P.map_value f I) x
+  unit_value A := P.unit_value A
+  mul_value A I J x y := P.mul_value A I J x y
+
+private def restrictEmbed (P : DiscreteModel) :
+    (Coeff) ⋙ (RelativeAlgebra.discrete Habiro).embed ≅ P.embed ⋙ ResA :=
+  Totals.discreteIso (restrictedDiscrete P.presentation) ≪≫
+    Functor.isoWhiskerRight P.embed_presentation.some.symm restrictTaylor
+
+end DiscreteComparison
+
+/-- Paper: Complete Theorem I.1.6.4.3, p. 46, and Theorem I.3.2.1.4, p. 85.
+Reconstruction: compare the two orders of restricting scalars and taking
+the homotopy limit of the same cosimplicial algebra. Only a zigzag after
+reduction is needed. No comparison of the two affine nerves is assumed. -/
+private theorem totalizationRestriction {P : DiscreteModel} (T : Totalization P) :
+    let W := (Functor.whiskeringRight SimplexCategory _ _).obj
+      (RelativeTotal.restrictAlgebras taylor)
+    ModZigzag ((Affine.commonFunctor ⋙ W) ⋙ RelativeAlgebra.functor Habiro)
+      (algebraFunctor T ⋙ ResA) := by
+  obtain ⟨e⟩ := Totals.family T (ResA) rfl (restrictEmbed P) Affine.commonFunctor
+  obtain ⟨D, a, b, ha, hb⟩ := Spans.of_iso Spans.squares e
+  exact .trans _ D _ (.symm _ _ (.rel _ _ ⟨a, modEquiv_of_weak ha⟩))
+    (.rel _ _ ⟨b, modEquiv_of_weak hb⟩)
+
+private theorem affineTaylorReduction {P : DiscreteModel} (T : Totalization P) :
+    ModZigzag habiroAlgebraFunctor (algebraFunctor T ⋙ ResA) := by
+  obtain ⟨u, hu⟩ := AlgebraExpansion.exists_comparison
+  exact .trans _ _ _ (.rel _ _ ⟨u, hu⟩) (totalizationRestriction T)
+
+private theorem affineZigzag {P : DiscreteModel} {T : Totalization P} (G : Descent.GlobalModel T)
+    {E : Schᵒᵖ ⥤ CA} (ha : AffineReduction E) :
+    ModZigzag ((Sp) ⋙ E) ((Sp) ⋙ G.value ⋙ ResA) := by
+  obtain ⟨D, a, b, ha, hb⟩ := ha
+  obtain ⟨W, l, r, hl, hr⟩ := affineAgreement G
+  have hm : ModZigzag ((Sp) ⋙ E) habiroAlgebraFunctor :=
+    .trans _ D _ (.symm _ _ (.rel _ _ ⟨b, hb⟩)) (.rel _ _ ⟨a, modEquiv_of_weak ha⟩)
+  have hn : ModZigzag (algebraFunctor T ⋙ ResA) ((Sp) ⋙ G.value ⋙ ResA) :=
+    .trans _ (W ⋙ ResA) _ (.rel _ _ ⟨_, modEquiv_restrict hr⟩)
+      (.symm _ _ (.rel _ _ ⟨_, modEquiv_restrict hl⟩))
+  exact .trans _ _ _ hm (.trans _ _ _ (affineTaylorReduction T) hn)
+
+/-- Paper: Complete Theorem I.3.2.1.4, p. 85.
+Reconstruction: étale descent for the global model and extension of a
+zigzag modulo h from smooth affines to smooth schemes. This only compares
+objects up to zigzag, without choosing a direction for the comparison. -/
+private theorem chartGluing {P : DiscreteModel} (T : Totalization P) :
+    ∃ G : Descent.GlobalModel T,
+      (∀ X, IsHomotopyLimitCone weakEquivalences (chartCone G.value X)) ∧
+      ∀ E : Schᵒᵖ ⥤ CA, (∀ X, IsHomotopyLimitCone (WH) (chartCone E X)) →
+        ModZigzag ((Sp) ⋙ E) ((Sp) ⋙ G.value ⋙ ResA) → ModZigzag E (G.value ⋙ ResA) := by
   sorry
+
+end Reductions
 
 /-- Paper: Complete Theorem I.3.2.1.4, p. 85. Extend the affine Taylor
 comparison over étale charts. Resolve the incoming arrow together with
@@ -825,7 +1267,21 @@ private theorem liftAffineReduction {P : DiscreteModel} (T : Totalization P)
       (∀ X I n, IsSMulRegular (((presentation.functor.obj (Y.obj X)).level I).X n) (hs)) ∧
       diagramEquivalences (WH) _ i ∧ diagramEquivalences (WH) _ j ∧
       i ≫ f = f' ≫ j ∧ ∀ X, IsIso ((redH).map ((EH).map (θ.app X))) := by
-  sorry
+  obtain ⟨G, hg, he⟩ := chartGluing T
+  obtain ⟨Y, r, hr, hreg⟩ := RegularReplacement.cover G.value
+  have hc (X : Schᵒᵖ) : IsDerivedCompleteAt ((Vg).obj (Y.obj X)) (Ht) := by
+    have : IsIso ((Vg).map (r.app X)) := qca_r_isIso _ (hr X)
+    exact (DerivedCompleteRecurrence.isDerivedCompleteAt_iff_of_iso (asIso ((Vg).map (r.app X))) _).mpr
+      (valueComplete G X)
+  have h : ModSpan Y (G.value ⋙ ResA) := by
+    refine ⟨_, _, 𝟙 _, modEquiv_restrict hr, ?_⟩
+    intro X
+    rw [NatTrans.id_app, (EH).map_id, (redH).map_id]
+    infer_instance
+  obtain ⟨D, u, θ, hu, ht⟩ := (modSpan_iff hc (he E hlim (affineZigzag G ha))).mpr h
+  obtain ⟨E', j, v, hj, hl, hv⟩ := extendToComplete hc u θ hu ht
+  obtain ⟨C', i, g, hi, e⟩ := hl f
+  exact ⟨G, Y, r, C', E', g, i, j, v, hr, hg, hreg, hi, hj, e, hv⟩
 
 private def habiroIso {A B : CA} {i : A ⟶ B} (hi : (WH) i) :
     (EH).obj A ≅ (EH).obj B :=

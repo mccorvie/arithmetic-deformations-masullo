@@ -1852,7 +1852,7 @@ private theorem towerCompletionCover {S L : Type*} [CommRing S] [CommRing L]
     intro x
     change τ n (e (n + 1) (AdicCompletion.evalₐ I (n + 1) x)) =
       e n (AdicCompletion.evalₐ I n x)
-    rw [← AdicCompletion.factor_evalₐ (Nat.le_succ n) x]
+    rw [← AdicCompletion.factor_evalₐTC (Nat.le_succ n) x]
     obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ I (n + 1) x)
     rw [← hs, Ideal.Quotient.factor_mk, he]
   let d := limit.liftRingHom p hp

@@ -52,7 +52,8 @@ global model. -/
     DerivedCategory.homologyFunctor (ModuleCat.{0} S) a).map f.op).hom
 
 /-- Paper: Complete Theorem IV.2.5.3.1, p. 427. Geometric generic fibre for
-the finite étale coefficient systems. -/
+the finite étale coefficient systems.
+Deviation: Uses the accepted stand-in `GeometricEtale` (`Masullo.PartIV.Shtukas.GeometricEtale`, Ruling C) axiomatizing geometric étale cohomology `H^i_{\text{ét}}(X_{\overline{K}}, \mathbb{Q}_p)` and its comparison isomorphisms rather than constructing étale cohomology natively. -/
 @[expose] def geometricFibre (X : Sm) : Scheme :=
   pullback X.obj.hom (Scheme.Spec.map (CommRingCat.ofHom
     (algebraMap (𝓞 H) (AlgebraicClosure H))).op)
@@ -72,7 +73,8 @@ structure GeometricEtale (X : Sm) (v : HeightOneSpectrum (𝓞 F)) where
     ((derivedElemStage (canonicalLocalUniformizer v) E n).homology (i : ℤ)) ≃+ Sheaf.H V i
 
 /-- Paper: Complete (IV.2.5.3.8), p. 427. Geometric Betti number with
-L-coefficients. -/
+L-coefficients.
+Deviation: Uses the accepted stand-in `GeometricEtale` (`Masullo.PartIV.Shtukas.GeometricEtale`, Ruling C) axiomatizing geometric étale cohomology `H^i_{\text{ét}}(X_{\overline{K}}, \mathbb{Q}_p)` and its comparison isomorphisms rather than constructing étale cohomology natively. -/
 @[expose] def geometricBetti {X : Sm} {v : HeightOneSpectrum (𝓞 F)}
     (B : GeometricEtale X v) (i : ℕ) : ℕ :=
   Module.finrank (v.adicCompletion F)
@@ -176,9 +178,116 @@ structure StructureComparisons (C : DeformedDeRhamAlgebraModel G) where
       ∀ m, u (cohomologyUnit φ[x] ((prism Y k x).linear G) a m) =
         cohomologyUnit φ[x] ((prism X h x).linear G) a (u m)
 
+section Comparisons
+
+open DirectImage
+
+section PrimeComparison
+
+/-- Paper: Complete IV.2.5.3.1, p. 427. Finiteness on the algebraic geometric
+fibre for the single coefficient group ℤ/p in degree i. -/
+private theorem proper_mod_p_finite (X : Sm) (h : IsProper X.obj.hom)
+    (i p : ℕ) [Fact p.Prime] :
+    Finite (Sheaf.H ((constantSheaf (geometricFibre X).smallEtaleTopology
+      AddCommGrpCat.{1}).obj (AddCommGrpCat.of (ULift.{1} (ZMod p)))) i) := by sorry
+
+/-- Paper: Complete IV.2.5.3.1, p. 427, after (IV.2.5.3.9). The formal
+functions step for the completed forms. Compare their rank with that of
+algebraic de Rham cohomology extended to the completed coefficient ring. -/
+private theorem proper_forms_rank (X : Sm) (h : IsProper X.obj.hom)
+    (x : PlaceIndex F H) (i : ℕ) :
+    let V := x.w.adicCompletionIntegers H
+    Module.finrank (ULift.{1} V)
+      ((DerivedCategory.homologyFunctor (ModuleCat.{1} (ULift.{1} V)) (i : ℤ)).obj
+        (Eta.formsSections (g := g) x X)) =
+      Module.finrank V (V ⊗[𝓞 H] (@relDeRhamCoh (𝓞 H) _ X.obj.left X.obj.hom X.property i)) := by
+  sorry
+
+/-- Paper: Complete IV.2.5.3.1, p. 427. The rational dimension comparison
+for the algebraic de Rham group and the ordinary p-adic limit on the
+geometric fibre. The argument via BMS1 Theorem 1.8(ii),(iv) also requires
+identifying these groups after base change to the completed algebraic closure. -/
+private theorem proper_rational_rank (X : Sm) (h : IsProper X.obj.hom)
+    (i p : ℕ) [Fact p.Prime]
+    (hf : Module.Finite ℤ_[p] (Prime.integral (geometricFibre X).smallEtaleTopology i p)) :
+    Module.finrank H (H ⊗[𝓞 H] (@relDeRhamCoh (𝓞 H) _ X.obj.left X.obj.hom X.property i)) =
+      Module.finrank ℚ_[p] (ℚ_[p] ⊗[ℤ_[p]]
+        (Prime.integral (geometricFibre X).smallEtaleTopology i p)) := by
+  sorry
+
+end PrimeComparison
+
+/-- Paper: Complete IV.2.5.3.1, p. 427. Prime-power form of the numerical
+proper comparison. For completed forms the rank over the coefficient DVR
+is the growth rate of the orders of the geometric étale groups. This step
+uses formal functions and comparison after passage to the completed
+algebraic closure. -/
+private theorem proper_prime_growth (X : Sm) (h : IsProper X.obj.hom)
+    (x : PlaceIndex F H) (i : ℕ) :
+    let V := x.w.adicCompletionIntegers H
+    Prime.Growth (geometricFibre X) (residueChar x.v) i (Module.finrank (ULift.{1} V)
+      ((DerivedCategory.homologyFunctor (ModuleCat.{1} (ULift.{1} V)) (i : ℤ)).obj
+        (Eta.formsSections (g := g) x X))) := by
+  intro V
+  let p := residueChar x.v
+  have : Fact p.Prime := ⟨residueChar_prime x.v⟩
+  let J := (geometricFibre X).smallEtaleTopology
+  let M := @relDeRhamCoh (𝓞 H) _ X.obj.left X.obj.hom X.property i
+  have hf := proper_mod_p_finite X h i p
+  have hr := proper_rational_rank X h i p (Prime.integral_finite J i p hf)
+  rw [(TensorProduct.isBaseChange (𝓞 H) M H).finrank_eq,
+    (TensorProduct.isBaseChange ℤ_[p] (Prime.integral J i p) ℚ_[p]).finrank_eq] at hr
+  rw [proper_forms_rank (g := g) X h x i, (TensorProduct.isBaseChange (𝓞 H) M V).finrank_eq, hr]
+  exact Prime.growth_of_finite J i p hf
+
+private theorem geometric_comparison {X : Sm} (h : IsProper X.obj.hom) (x : PlaceIndex F H)
+    {K : DerivedCategory (ModuleCat.{0} S)} (L : PrismaticComparison G X x K) :
+    Nonempty (GeometricComparison G X x K L) := by
+  obtain ⟨A, _⟩ := fixedRank_witness G x
+  obtain ⟨T, hT⟩ := Laurent.realization A h L
+  obtain ⟨q, Φ, m, hq, fixed, acts, induced⟩ := Complete.fixed_model G x A K L T
+  obtain ⟨hc, hf, stage⟩ := Complete.integral_fibre G x A K L T q
+  change Laurent.FiniteComparison A (geometricFibre X) T.rings T.action.chain at hT
+  let red (n i : ℕ) := (stage n i).some.trans (hT q hq n i).some
+  let B : GeometricEtale X x.v :=
+    { E := CochainComplex.mappingCocone (q - 𝟙 _)
+      complete := hc
+      finite := fun i => by
+        have := Prime.residue_finite x.v (geometricFibre X) i _
+          (proper_prime_growth (g := g) X h x i)
+        exact hf i (Finite.of_injective (red 0 i) (red 0 i).injective)
+      reduction := red }
+  exact ⟨⟨A, B, Φ, fixed, m, acts, T, induced⟩⟩
+
+private theorem cup_of_roof {A B : Type} [CommRing A] [CommRing B] {f : A →+* B}
+    {C : ChainAlgebra (CommRingCat.of A)} {Y : SimplexCategory ⥤ CommAlgCat.{0} B}
+    {k : (bc f).obj (DerivedCategory.Q.obj (C.level (FintypeCat.of (Fin 1)))) ⟶
+      DerivedCategory.Q.obj (prismCochains Y)} (w : Nonempty (Cup.Roof f C Y k)) :
+    Nonempty (CupComparison f C Y k) := by
+  obtain ⟨⟨W, E, l, hl, t, h⟩⟩ := w
+  obtain ⟨D⟩ := Cup.change_exists W
+  refine ⟨⟨E, l, hl, fun I => t.app I ≫ D.right I, ?_, ?_, ?_, ?_⟩⟩
+  · intro I J u
+    rw [← Category.assoc, t.natural, Category.assoc, D.rename, Category.assoc]
+  · exact (congrArg ((D.right (FintypeCat.of (Fin 0))).f 0) t.unit).trans D.unit
+  · intro I J p q z w
+    exact (congrArg ((D.right (FintypeCat.of (I ⊕ J))).f (p+q)) (t.mul I J p q z w)).trans
+      (D.cup _ _ _ _ _ _)
+  · intro i r adj
+    rw [Category.assoc, ← D.square]
+    exact h
+
+end Comparisons
+
 /-- Paper: Complete IV.2.5.3, p. 425. The comparisons recalled from Part III
 can be chosen simultaneously on the structure complex. -/
-theorem structureComparisons_exist : ∃ C, Nonempty (StructureComparisons G C) := by sorry
+theorem structureComparisons_exist : ∃ C, Nonempty (StructureComparisons G C) := by
+  obtain ⟨C, L, roof, nat⟩ := DirectImage.Descent.comparisons G
+  refine ⟨C, ⟨⟨L, ?_, ?_, ?_, ?_⟩⟩⟩
+  · exact fun X h x => (geometric_comparison G h x (L X h x)).some
+  · exact fun X h x => (cup_of_roof (roof X h x)).some
+  · exact fun X h x => (cup_of_roof (DirectImage.Cup.frobenius G (L X h x))).some
+  · exact fun h k f x a => nat h k f x a
 
 section PullbackLinearAlgebra
 
@@ -846,7 +955,12 @@ theorem rankUpper_origin (h : IsProper X.obj.hom)
     let R := PullbackModule (x.w.adicCompletionIntegers H).subtype
       (coh (A := V) ((bc (PowerSeries.constantCoeff (R := V))).obj
         (localCompletion (g := g) x KX)) i)
-    Module.Finite E R ∧ Module.finrank E R = geometricBetti (P.period X h x).etale i := by sorry
+    Module.Finite E R ∧ Module.finrank E R = geometricBetti (P.period X h x).etale i := by
+  obtain ⟨D⟩ := sheafComparisons_exist G x X inferInstance inferInstance
+  obtain ⟨fin, hr⟩ := DirectImage.origin_rank G X i x KX hf (P.prism X h x) D
+  let B := (P.period X h x).etale
+  exact ⟨fin, hr.trans (DirectImage.Prime.rank_of_growth x.v (geometricFibre X) i _ B.E
+    B.finite (fun n => ⟨B.reduction n i⟩) (proper_prime_growth (g := g) X h x i)).symm⟩
 
 /-- Paper: Complete IV.2.5.3, p. 427. Upper bound from the origin. -/
 theorem rankUpper (h : IsProper X.obj.hom)
@@ -857,7 +971,11 @@ theorem rankUpper (h : IsProper X.obj.hom)
   exact lower.trans ((LinearMap.finrank_le_finrank_of_injective inj).trans dim.le)
 
 /-- Paper: Complete Theorem IV.2.5.3.1, p. 425. Equality with the geometric
-Betti number at every place. -/
+Betti number at every place.
+Deviation: Uses the accepted stand-in `GeometricEtale` (`Masullo.PartIV.Shtukas.GeometricEtale`,
+Ruling C) for geometric étale cohomology `H^i_{\text{ét}}(X_{\overline{K}}, \mathbb{Q}_p)` and its
+comparison isomorphisms with crystalline/de Rham cohomology rather than constructing étale
+cohomology of algebraic varieties natively. -/
 theorem directImage_rank (h : IsProper X.obj.hom)
     (hf : finiteThrough (A := S) KX i) (hp : Module.Projective S Mi) :
     Module.finrank S Mi = geometricBetti (P.period X h x).etale i := by
@@ -1696,7 +1814,11 @@ theorem hull_edge (h : IsProper X.obj.hom) (hf : finiteThrough (A := S) KX i)
 
 /-- Paper: Complete Corollary IV.2.5.3.4, p. 428. The edges on the hull
 agree with Frobenius through the evaluation map, which determines them
-after tensoring with P_j. Their rank is the geometric Betti number. -/
+after tensoring with P_j. Their rank is the geometric Betti number.
+Deviation: Uses the accepted stand-in `GeometricEtale` (`Masullo.PartIV.Shtukas.GeometricEtale`,
+Ruling C) for geometric étale cohomology `H^i_{\text{ét}}(X_{\overline{K}}, \mathbb{Q}_p)` and its
+comparison isomorphisms with crystalline/de Rham cohomology rather than constructing étale
+cohomology of algebraic varieties natively. -/
 theorem directImage_hull (h : IsProper X.obj.hom) (hf : finiteThrough (A := S) KX i) :
     let U := Module.Dual S (Module.Dual S Mi)
     ∃ (r : ℕ) (T : ShtukaOn G U r),

@@ -139,6 +139,56 @@ def habiroPeriodComparison (hε : IsRootSystem p.val C ε)
       ((B(hε)).comp taylor)).functor) ⋙ derivedCompletionFunctor Ainf J(hε)).obj A ≅ (periodCochains p C ε hε ⋙ Q(Ainf)).obj (cech q) :=
   (periodComparison p.val C ε hε).app A ≪≫ commonPeriodComparison p C ε q hε A φ
 
+section Exposed
+
+/-- Transport of an isomorphism of functors along an equality of its source. -/
+private theorem cast_iso_hom_app {D E : Type*} [Category* D] [Category* E] {F F' G : D ⥤ E}
+    (h : F = F') (e : F' ≅ G) (hT : (F' ≅ G) = (F ≅ G)) (Y : D) :
+    (cast hT e).hom.app Y = eqToHom (by rw [h]) ≫ e.hom.app Y := by
+  subst h
+  rw [cast_eq, eqToHom_refl, Category.id_comp]
+
+private theorem iterated_hom_app (hε : IsRootSystem p.val C ε)
+    (Y : DerivedCategory (ModuleCat.{0} Sh)) :
+    (iterated p C ε hε).hom.app Y =
+      eqToHom (congrArg (fun g => (totalDerivedExtensionScalars.{0,0,0} g).functor.obj Y)
+        (periodPadicBase_comp_toPadicTaylor p.val C ε hε).symm) ≫
+        (totalDerivedExtensionScalarsComp.{0,0} b β(hε)).inv.app Y := by
+  unfold iterated
+  rw [eq_mpr_eq_cast]
+  exact cast_iso_hom_app (congrArg (fun g => (totalDerivedExtensionScalars.{0,0,0} g).functor)
+    (periodPadicBase_comp_toPadicTaylor p.val C ε hε).symm) _ _ Y
+
+/-- Defining formula of `finitePeriodComparison` (additive, task 2486). -/
+theorem finitePeriodComparison_hom (hε : IsRootSystem p.val C ε) :
+    (finitePeriodComparison p C ε q hε).hom =
+      (derivedCompletionFunctor Ainf J(hε)).map
+          (eqToHom (congrArg (fun g => (totalDerivedExtensionScalars.{0,0,0} g).functor.obj
+              ((Q(Sh)).obj (Affine.normalize (Affine.finiteCech V))))
+            (periodPadicBase_comp_toPadicTaylor p.val C ε hε).symm) ≫
+            (totalDerivedExtensionScalarsComp.{0,0} b β(hε)).inv.app
+              ((Q(Sh)).obj (Affine.normalize (Affine.finiteCech V)))) ≫
+        (derivedCompletionFunctor Ainf J(hε)).map
+          ((totalDerivedExtensionScalars.{0,0,0} β(hε)).functor.map
+            ((nonnegativeExtensionIso b (padic_flat p)).hom.app
+              (Affine.normalize (Affine.finiteCech V)))) ≫
+        (derivedCompletionFunctor Ainf J(hε)).map
+          ((totalDerivedExtensionScalars.{0,0,0} β(hε)).functor.map ((Q(Dp)).map (toPrime p q))) ≫
+        (derivedComparison p C ε hε).hom.app (cech q) := by
+  rw [← iterated_hom_app]
+  rfl
+
+/-- Defining formula of `commonPeriodComparison` (additive, task 2486). -/
+theorem commonPeriodComparison_hom (hε : IsRootSystem p.val C ε)
+    (A : smoothRings.FullSubcategory) (φ : red(R) ≃+* A.obj) :
+    (commonPeriodComparison p C ε q hε A φ).hom =
+      ((totalDerivedExtensionScalars.{0,0,0} B(hε)).functor ⋙
+          derivedCompletionFunctor Ainf J(hε)).map (liftIso V A φ).inv ≫
+        (finitePeriodComparison p C ε q hε).hom := by
+  rfl
+
+end Exposed
+
 /-- The Habiro comparison is compatible with labelled substitutions. -/
 theorem habiroPeriodComparison_natural (hε : IsRootSystem p.val C ε)
     (hv : ∀ i, (ψ.symm.toRingHom.comp (g.hom.hom.comp φ.toRingHom))

@@ -2187,7 +2187,7 @@ private theorem pl349_factor_evalOne (A : Type) [CommRing A] [Algebra S A] (I : 
     (x : AdicCompletion I A) :
     Ideal.Quotient.factor (Ideal.pow_le_self hn.ne' : I ^ n ≤ I)
       (AdicCompletion.evalₐ I n x) = AdicCompletion.evalOneₐ I x := by
-  rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐ hn x,
+  rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐTC hn x,
     Ideal.Quotient.factor_comp_apply]
 
 /-- Elements of the kernel of `evalₐ n` on the completion are multiples of `h ^ n`. -/

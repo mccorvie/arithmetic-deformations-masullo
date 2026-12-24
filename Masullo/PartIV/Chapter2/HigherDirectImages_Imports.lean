@@ -1,6 +1,12 @@
 module
 
 public import Masullo.PartIV.Chapter2.ElementaryDivisors
+public import Masullo.PartIV.Chapter2.HigherDirectImages_Coefficients
+public import Masullo.PartIV.Chapter2.HigherDirectImages_Descent
+public import Masullo.PartIV.Chapter2.HigherDirectImages_Laurent
+public import Masullo.PartIV.Chapter2.HigherDirectImages_Origin
+public import Masullo.PartIV.Chapter2.HigherDirectImages_Prime
+public import Masullo.PartIV.Chapter2.HigherDirectImages_PrimeLimit
 public import Masullo.PartIV.Chapter2.SubobjectCancellation
 public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 public import Mathlib.LinearAlgebra.Dimension.Torsion.Basic

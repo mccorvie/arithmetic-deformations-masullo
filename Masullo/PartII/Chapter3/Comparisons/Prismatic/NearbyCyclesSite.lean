@@ -30,27 +30,38 @@ attribute [local instance] HasDerivedCategory.standard
 universe u
 variable {p : ℕ} [Fact p.Prime] {P : BP.{u} p} (X : PadicFormalTarget P)
 
-/-- The punctured arc topology on formal models over X. On each affine test
-one requires a finite subfamily lifting rank-one p-adic valuation points
-up to local extensions. These tests are used for descent only. -/
+/-- Paper: BS, *Prisms and prismatic cohomology*, arXiv:1905.08229v4, proof of
+Theorem 9.1, pp. 71–73. The finite affine presentation of the **punctured** arc
+topology on formal models over `X` (strictly finer than the unpunctured arc
+topology of BS Definition 8.7). On each complete affine test `t : m(T) ⟶ U`, a
+presieve `s` covers if there is a finite family of complete affine models
+`m(T' i) ⟶ m(T)` whose composites with `t` factor through `s` and which jointly
+lift every punctured rank-one complete `p`-adic valuation point `T ⟶ V` (`p ≠ 0`,
+`¬ IsUnit p`) up to injective local extension. These tests are used for descent
+only. -/
 @[expose] def nearbyArc : GrothendieckTopology (AsSmall.{u+1} (Over X)) :=
   Precoverage.toGrothendieck {
     coverings := fun U => {s |
       ∀ (T : CommAlgCat.{u} (P.obj.carrier ⧸ P.obj.prism.ideal)),
         IsAdicComplete (Ideal.span {(p : T)}) T →
         ∀ t : (models P).obj (op T) ⟶ (ULift.down U).left,
-        ∃ (n : ℕ) (D : Fin n → AsSmall.{u+1} (Over X)) (f : ∀ i, D i ⟶ U),
-          (∀ i, s (f i)) ∧
+        ∃ (n : ℕ)
+          (T' : Fin n → CommAlgCat.{u} (P.obj.carrier ⧸ P.obj.prism.ideal))
+          (_ : ∀ i, IsAdicComplete (Ideal.span {(p : T' i)}) (T' i))
+          (g : ∀ i, T ⟶ T' i),
+          (∀ i, ∃ (D : AsSmall.{u+1} (Over X)) (f : D ⟶ U)
+            (h : (models P).obj (op (T' i)) ⟶ (ULift.down D).left),
+            s f ∧ h ≫ f.down.left = (models P).map (g i).op ≫ t) ∧
           ∀ (V : CommAlgCat.{u} (P.obj.carrier ⧸ P.obj.prism.ideal))
             [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V],
             (p : V) ≠ 0 → ¬IsUnit (p : V) → IsAdicComplete (Ideal.span {(p : V)}) V →
             ∀ x : T ⟶ V, ∃ (i : Fin n)
               (W : CommAlgCat.{u} (P.obj.carrier ⧸ P.obj.prism.ideal)) (_ : IsDomain W)
               (_ : ValuationRing W) (_ : Ring.KrullDimLE 1 W) (e : V ⟶ W)
-              (y : (models P).obj (op W) ⟶ (ULift.down (D i)).left),
+              (y : T' i ⟶ W),
               Function.Injective e.hom ∧ IsLocalHom e.hom ∧
               IsAdicComplete (Ideal.span {(p : W)}) W ∧
-              y ≫ (f i).down.left = (models P).map (x ≫ e).op ≫ t} }
+              g i ≫ y = x ≫ e} }
 
 /-- Derived arc sheafification followed by derived inclusion. -/
 @[expose] def arcSections :=

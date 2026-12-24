@@ -60,4 +60,38 @@ def derivedComparison (hε : IsRootSystem p.val C ε) :
   exact Functor.isoWhiskerRight e (derivedCompletionFunctor Ainf J(hε)) ≪≫ d.choose ≪≫
     Functor.isoWhiskerRight (normalizedComparison p C ε hε) Q(Ainf)
 
+/-- Characterization of `derivedComparison` through the derived completion unit: after the
+unit it is the flat extension comparison, termwise completion and `normalizedComparison`
+(additive, task 2486). -/
+theorem derivedComparison_unit (hε : IsRootSystem p.val C ε) (X : CosimplicialObject Chart) :
+    (derivedCompletionUnit Ainf J(hε)).app
+        ((totalDerivedExtensionScalars.{0,0,0} β(hε)).functor.obj
+          ((Q(Dp)).obj ((primeCochains p).obj X))) ≫
+      (derivedComparison p C ε hε).hom.app X =
+    (nonnegativeExtensionIso β(hε) (PeriodEnvelope.padicBase_flat p C ε hε)).hom.app
+        ((primeCochains p).obj X) ≫
+      (Q(Ainf)).map ((NatTrans.mapHomologicalComplex (unit I(hε)) (ComplexShape.up ℕ)).app
+        ((K(hε)).obj ((primeCochains p).obj X))) ≫
+      (Q(Ainf)).map ((normalizedComparison p C ε hε).hom.app X) := by
+  have hf := PeriodEnvelope.padicBase_flat p C ε hε
+  have : (extendScalars.{0,0,0} β(hε)).IsLeftAdjoint :=
+    (extendRestrictScalarsAdj β(hε)).isLeftAdjoint
+  have : PreservesBinaryBiproducts (extendScalars.{0,0,0} β(hε)) :=
+    preservesBinaryBiproducts_of_preservesBinaryCoproducts _
+  have : (extendScalars.{0,0,0} β(hε)).Additive :=
+    Functor.additive_of_preservesBinaryBiproducts _
+  have hd := (derivedTermwise (p.val : Ainf) ξ(hε) (primeCochains p ⋙ K(hε))
+    (fun X n => regular_normalize _ _ G(hε) (X ⋙ prime p ⋙ modules Dp)
+      (fun i => (term_regular p C ε hε (X.obj ⦋i⦌)).1) n)
+    (fun X n => regular_normalize _ _ (G(hε) ⋙ complete I(hε)) (X ⋙ prime p ⋙ modules Dp)
+      (fun i => (term_regular p C ε hε (X.obj ⦋i⦌)).2) n)).choose_spec X
+  have hn := (derivedCompletionUnit Ainf J(hε)).naturality
+    ((nonnegativeExtensionIso β(hε) hf).hom.app ((primeCochains p).obj X))
+  dsimp only [Functor.id_obj, Functor.id_map] at hn
+  unfold derivedComparison
+  dsimp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
+  exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hn.symm)).trans
+    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((reassoc_of% hd) _)))
+
 end Masullo.ADII.Scholze.ToricNerve

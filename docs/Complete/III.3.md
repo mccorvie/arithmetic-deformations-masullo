@@ -321,10 +321,10 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.formalAdams_one`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L727) | No gap found |
-| [`ADIII.formalAdams_mul`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L735) | No gap found |
-| [`ADIII.formalAdams_frobenius`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L816) | No gap found |
-| [`ADIII.formalLambdaStructure_psi`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L840) | No gap found |
+| [`ADIII.formalAdams_one`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L729) | No gap found |
+| [`ADIII.formalAdams_mul`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L737) | No gap found |
+| [`ADIII.formalAdams_frobenius`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L818) | No gap found |
+| [`ADIII.formalLambdaStructure_psi`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L842) | No gap found |
 
 <a id="lean-r-iii-3-2-2-5"></a>
 ### [III.3.2.2.5](III.3.md#r-iii-3-2-2-5)
@@ -352,6 +352,18 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIII.genericFiber_baseChange`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/DivisionOrbits.lean#L1319) | No gap found |
 | [`ADIII.genericAlgebraComparison`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/DivisionOrbits.lean#L1360) | No gap found |
 | [`ADIII.genericAlgebraComparison_witness`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/DivisionOrbits.lean#L1547) | No gap found |
+| [`ADIII.deligneRibetRel_iff_borgerDeSmitDRRel`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1075) | No gap found |
+| [`ADIII.BorgerDeSmitDR.mk_eq_mk_iff`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1136) | No gap found |
+| [`ADIII.BorgerDeSmitDR.mk_surjective`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1142) | No gap found |
+| [`ADIII.deligneRibetEquivBorgerDeSmit_mk`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1153) | No gap found |
+| [`ADIII.BorgerDeSmitFramedPair.mul_ideal`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1194) | No gap found |
+| [`ADIII.BorgerDeSmitFramedPair.mul_value`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1199) | No gap found |
+| [`ADIII.BorgerDeSmitFramedPair.ofIdeal_ideal`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1216) | No gap found |
+| [`ADIII.BorgerDeSmitFramedPair.ofIdeal_value`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1221) | No gap found |
+| [`ADIII.BorgerDeSmitFramedPair.exists_integral`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1344) | No gap found |
+| [`ADIII.borgerDeSmitDRRel_iff_framedPairRel`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1374) | No gap found |
+| [`ADIII.BorgerDeSmitFramedDR.mk_eq_mk_iff`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1418) | No gap found |
+| [`ADIII.borgerDeSmitDREquivFramed_mk`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L1445) | No gap found |
 
 <a id="lean-r-iii-3-2-2-7"></a>
 ### [III.3.2.2.7](III.3.md#r-iii-3-2-2-7)

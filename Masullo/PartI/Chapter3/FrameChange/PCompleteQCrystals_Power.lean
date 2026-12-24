@@ -509,6 +509,7 @@ theorem PowerFrame.exists_frame (p : Nat.Primes) (F : ZFrame d R) :
         intro x hx
         apply (QCrys.mem_gammaIdeal _).mpr
         exact ⟨hx,by rw [hq']; exact C.T.pre hx,by rw [hq']; exact C.T.gamma _ hx⟩
+      ideal_complete := by rw [hq']; exact pd_idealComplete_qInt C.T
       special_regular := by rw [hh]; exact hU.2.1
       tor_amplitude := quotientTor (show IsLeftRegular (hElt p Z) from hh.symm ▸ hU.1) _
       point := (Ideal.Quotient.mk C.T.J).comp (u.comp ((algebraMap S Dp(p)).comp f))

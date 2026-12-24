@@ -35,6 +35,7 @@ public import StacksFrontier.Homology.Tor.DerivedExtensionScalarsTotalComp
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 public import Masullo.PartIII.Chapter4.FormalGroupDerivative_Arithmetic
+public import Masullo.PartIII.Chapter4.FormalGroupDerivative_FrameOperators
 public import Masullo.PartIII.Chapter4.FormalGroupDerivative_RationalGauge
 public import Mathlib.RingTheory.Smooth.Flat
 

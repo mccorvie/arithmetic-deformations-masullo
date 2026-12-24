@@ -164,7 +164,7 @@ private theorem exists_toricOperation :
     refine toric_ext_at U p (nil_residue_toric U p m).1
       ((hn n).map (Ideal.Quotient.factorPow I h)) (fun x => ?_)
     rw [RingHom.comp_apply, hg, hg]
-    exact AdicCompletion.factor_evalₐ h _
+    exact AdicCompletion.factor_evalₐTC h _
   refine ⟨AdicCompletion.liftRingHom I g hc, fun x => AdicCompletion.ext_evalₐ fun n => ?_⟩
   exact (AdicCompletion.evalₐ_liftRingHom I g hc n _).trans (hg n x)
 
@@ -384,7 +384,7 @@ public theorem toricOperationMod_factor {m n : ℕ} (hmn : m ≤ n) (x : Q(U,p,n
     r (toricOperationMod U p n x) = toricOperationMod U p m (r x) := by
   intro r
   have hr (z : PC(U,p)) : r (toricResidue U p n z) = toricResidue U p m z :=
-    AdicCompletion.factor_evalₐ hmn _
+    AdicCompletion.factor_evalₐTC hmn _
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
   change r (toricOperationMod U p n (toricResidue U p n (toricUnit U p b))) =
     toricOperationMod U p m (r (toricResidue U p n (toricUnit U p b)))

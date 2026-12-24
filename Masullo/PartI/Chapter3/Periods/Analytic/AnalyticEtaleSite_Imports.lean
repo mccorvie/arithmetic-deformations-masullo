@@ -1,0 +1,4 @@
+module
+
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.OpenMap
+public import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers

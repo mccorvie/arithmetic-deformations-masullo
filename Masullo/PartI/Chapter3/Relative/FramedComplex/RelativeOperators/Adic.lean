@@ -77,7 +77,7 @@ private theorem lift_additive {T : Type} [CommRing T] (I : Ideal T) (D : T →+ 
       apply hd
       apply Ideal.Quotient.eq.mp
       rw [hb]
-      exact (AdicCompletion.factor_evalₐ hmn x).symm.trans
+      exact (AdicCompletion.factor_evalₐTC hmn x).symm.trans
         (congrArg (Ideal.Quotient.factorPow I hmn) (hb n).symm)
     refine ⟨AdicCompletion.mk I T ⟨_, hc⟩, fun r a ha =>
       (AdicCompletion.evalₐ_mk I r ⟨_, hc⟩).trans ?_⟩

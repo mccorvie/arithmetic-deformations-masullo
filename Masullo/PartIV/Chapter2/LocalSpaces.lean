@@ -164,7 +164,8 @@ local notation "sumN" => Fin (v.asIdeal.inertiaDeg ℤ) →
 /-- Paper: Complete IV.2.8.1, p. 435. In a basis of the Tate module,
 the meromorphic identification is a framing of the replaced lattice
 exactly when the inverse image of the completed target lattice is Ξ.
-No bound has yet been imposed. -/
+No bound has yet been imposed.
+Deviation: Uses the accepted stand-in `FarguesPair` (`Masullo.PartIV.Shtukas.FarguesPair`, Ruling C) axiomatizing the Fargues–Fontaine curve pair `(B_dR^+, B_dR)` and period ring data rather than constructing the Fargues–Fontaine curve natively. -/
 @[expose] def FramesPair (C : PeriodPoint P) (Y : LegCurve p) (D : ShtukaDatum p n)
     (T : FarguesPair P (Fin n → ℤ_[p])) (β : GL (Fin n) (Y.M C.test)) : Prop :=
   map (Y.coeff C.test) D.b * map (Y.φ C.test).toRingHom β = β ∧
@@ -232,6 +233,33 @@ structure CyclicComparison (C : PeriodPoint P) (Y : LegCurve p)
                 (source (PullbackModule.tmul sections 1 x)) =
                   far ∘ ρ.frame (PullbackModule.tmul tail.ι 1 x)
 
+/-- Paper: Complete IV.2.8.1, p. 435, and IV.2.9.1, p. 438.
+The analytic input for the canonical sheafification of the chart quotient.
+The relative curve and its two ends must be chosen jointly. Geometric
+refinements of v-covers detect equality of orbit classes, geometric sections
+of the quotient sheaf admit charts, and that sheaf has spatial patches.
+Basic data of rank at least two require geometric bounded modifications.
+The comparison of cyclic modules uses the same analytic realization
+(Scholze–Weinstein, Theorem 23.1.4 and Propositions 23.3.1 and 24.1.2). -/
+private theorem localShtukaAnalyticData (p : ℕ) [Fact p.Prime] :
+    ∃ (Y : LegCurve p) (ES : LegEndSystem Y),
+      (∀ (W : LegTest p), W.Geometric → ∀ (V : Sieve W), V ∈ Y.v W →
+        ∃ (U : LegTest p) (_ : U.Geometric) (f : LegMap U W),
+          V f.arrow ∧ Function.Injective f.punct) ∧
+      (∀ (n : ℕ) (D : ShtukaDatum p n) (K : TateLevel p n),
+        (∀ Z, Z.Geometric → Function.Surjective ((orbitChartUnit Y D K).app (op Z))) ∧
+        LocallySpatialLegDiamond (orbitChartSheaf Y D K)) ∧
+      (∀ (n : ℕ) (D : ShtukaDatum p n), 2 ≤ n → D.IsBasic →
+        D.HasDegree (∑ i, D.μ i) → ∃ W : LegTest p,
+          W.Geometric ∧ Nonempty (LocalShtukaChart Y D W)) ∧
+      ∀ {F H : Type} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+        {g : Ground F H} {c : CoherentGenerators g} {G : IntegralModel c}
+        {v : HeightOneSpectrum (𝓞 F)} {w : HeightOneSpectrum (𝓞 H)}
+        {P : DeRhamPeriods p} {U : DivisionTower G v w p} {J : PeriodEvaluation P U}
+        {r : ℕ} {X : Shtuka.{0,0,0,0} G (𝓞 F) r} {a : AdicExtensionAt X v w U.hw}
+        {B : FrobeniusSpecialization J a} {L : CyclicFactors J}
+        (C : PeriodPoint P) (M : CyclicBKF L B), Nonempty (CyclicComparison C Y ES M) := by sorry
+
 /-- Paper: Complete IV.2.8.1, p. 435. One relative curve gives locally
 spatial diamonds at every level, including infinite level. Its fixed
 system of ends serves both the comparison for all cyclic specializations
@@ -252,10 +280,34 @@ theorem localShtukaSpaces (p : ℕ) [Fact p.Prime] :
         {P : DeRhamPeriods p} {U : DivisionTower G v w p} {J : PeriodEvaluation P U}
         {r : ℕ} {X : Shtuka.{0,0,0,0} G (𝓞 F) r} {a : AdicExtensionAt X v w U.hw}
         {B : FrobeniusSpecialization J a} {L : CyclicFactors J}
-        (C : PeriodPoint P) (M : CyclicBKF L B), Nonempty (CyclicComparison C Y ES M) := by sorry
+        (C : PeriodPoint P) (M : CyclicBKF L B), Nonempty (CyclicComparison C Y ES M) := by
+  obtain ⟨Y, ES, hrefine, hspace, hbasic, hcomp⟩ := localShtukaAnalyticData p
+  obtain ⟨P, _⟩ := deRhamPeriods_exist p
+  obtain ⟨C⟩ := complexPeriodPoint P
+  refine ⟨Y, ES, ?_, hcomp⟩
+  intro n D K
+  obtain ⟨hgeom, hspatial⟩ := hspace n D K
+  let hsep := orbitChartUnit_injective Y D K hrefine
+  let S := localShtukaSpaceOfOrbitSheaf Y D K hsep hgeom
+  refine ⟨S, ?_, ?_⟩
+  · change LocallySpatialLegDiamond (localShtukaSpaceOfOrbitSheaf Y D K hsep hgeom).sht
+    rw [localShtukaSpaceOfOrbitSheaf_sht]
+    exact hspatial
+  · intro hD hd
+    by_cases hzero : n = 0
+    · subst n
+      obtain ⟨x⟩ := rankZeroChart_exists Y C.test D
+      exact ⟨C.test, C.geometric, ⟨S.point x⟩⟩
+    by_cases hone : n = 1
+    · subst n
+      obtain ⟨x⟩ := rankOneChart_exists Y C.test C.geometric D hd
+      exact ⟨C.test, C.geometric, ⟨S.point x⟩⟩
+    obtain ⟨W, hW, ⟨x⟩⟩ := hbasic n D (by omega) (hD.resolve_left hone) hd
+    exact ⟨W, hW, ⟨S.point x⟩⟩
 
 /-- Paper: Complete IV.2.8.1, p. 435. The two descriptions are available
-on the same relative curve for each cyclic specialization at C. -/
+on the same relative curve for each cyclic specialization at C.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem cyclic_frame_comparison (C : PeriodPoint P) (M : CyclicBKF L B) :
     let Y := (localShtukaSpaces p).choose
     let ES := (localShtukaSpaces p).choose_spec.choose
@@ -290,341 +342,6 @@ theorem isocrystal_degree_one (p : ℕ) [Fact p.Prime] :
     rfl
   refine ⟨d, rfl, hd, ⟨1, ?_⟩, d.dominant, 0, fun _ => Or.inr rfl⟩
   rw [hd, zpow_neg_one, Units.val_one, map_one, mul_one]
-
-section ResidueConstants
-
-private theorem iterate_frobenius_fixed_mul {p : ℕ} [Fact p.Prime]
-    {R : Type*} [CommRing R] [CharP R p] {x : R} {n : ℕ}
-    (hx : iterateFrobenius R p n x = x) (m : ℕ) :
-    iterateFrobenius R p (n * m) x = x := by
-  rw [iterateFrobenius_mul_apply, Function.iterate_fixed hx]
-
-private theorem algebraic_closure_frobenius_period (p : ℕ) [Fact p.Prime]
-    (x : AlgebraicClosure (ZMod p)) :
-    ∃ n : ℕ, 0 < n ∧ iterateFrobenius _ p n x = x := by
-  let L := IntermediateField.adjoin (ZMod p) ({x} : Set (AlgebraicClosure (ZMod p)))
-  let y : L := ⟨x, IntermediateField.subset_adjoin _ _ (Set.mem_singleton _)⟩
-  let : FiniteDimensional (ZMod p) L :=
-    IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)
-  let : Finite L := Module.finite_of_finite (ZMod p)
-  let : Fintype L := Fintype.ofFinite L
-  let n := Module.finrank (ZMod p) L
-  have h := @Module.card_eq_pow_finrank (ZMod p) L _ _ _ _ _
-  rw [ZMod.card] at h
-  have hy : y ^ p ^ n = y := h ▸ FiniteField.pow_card y
-  have hy' : L.subtype y ^ p ^ n = L.subtype y := by
-    rw [← map_pow, hy]
-  exact ⟨n, Module.finrank_pos, hy'⟩
-
--- For a nil reduction kernel each residue element over the prime field has
--- a unique Frobenius-periodic lift. Periodicity is preserved by ring operations.
-private theorem lift_algebraic_residue {p : ℕ} [Fact p.Prime]
-    {R k : Type*} [CommRing R] [CharP R p] [Field k] [CharP k p] [IsAlgClosed k]
-    (red : R →+* k) (sur : Function.Surjective red)
-    (nil : ∀ x, red x = 0 → IsNilpotent x) :
-    Nonempty (AlgebraicClosure (ZMod p) →+* R) := by
-  let : Algebra (ZMod p) k := (ZMod.castHom dvd_rfl k).toAlgebra
-  let e : AlgebraicClosure (ZMod p) →ₐ[ZMod p] k := IsAlgClosed.lift
-  let Periodic (y : R) := ∃ n : ℕ, 0 < n ∧ iterateFrobenius R p n y = y
-  have unique {x y : R} (hx : Periodic x) (hy : Periodic y) (h : red x = red y) : x = y := by
-    obtain ⟨n, hn, hx⟩ := hx
-    obtain ⟨m, hm, hy⟩ := hy
-    have hxy : iterateFrobenius R p (n * m) (x - y) = x - y := by
-      rw [map_sub, iterate_frobenius_fixed_mul hx, Nat.mul_comm n m,
-        iterate_frobenius_fixed_mul hy]
-    obtain ⟨l, hl⟩ := nil (x - y) (by rw [map_sub, h, sub_self])
-    have hen : l ≤ p ^ (n * m * l) := calc
-      l ≤ n * m * l := Nat.le_mul_of_pos_left _ (Nat.mul_pos hn hm)
-      _ ≤ p ^ (n * m * l) := (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le
-    have he : iterateFrobenius R p (n * m * l) (x - y) = 0 :=
-      pow_eq_zero_of_le hen hl
-    exact sub_eq_zero.mp ((iterate_frobenius_fixed_mul hxy l).symm.trans he)
-  have ex (x : AlgebraicClosure (ZMod p)) : ∃ y : R, red y = e x ∧ Periodic y := by
-    obtain ⟨n, hn, hx⟩ := algebraic_closure_frobenius_period p x
-    obtain ⟨z, hz⟩ := sur (e x)
-    have hc : red (iterateFrobenius R p n z - z) = 0 := by
-      rw [map_sub, red.map_iterateFrobenius, hz]
-      exact sub_eq_zero.mpr ((e.toRingHom.map_iterateFrobenius p x n).symm.trans
-        (congrArg e hx))
-    obtain ⟨l, hl⟩ := nil _ hc
-    let y := iterateFrobenius R p (n * l) z
-    refine ⟨y, ?_, n, hn, ?_⟩
-    · dsimp only [y]
-      rw [red.map_iterateFrobenius, hz]
-      exact (e.toRingHom.map_iterateFrobenius p x (n * l)).symm.trans
-        (congrArg e (iterate_frobenius_fixed_mul hx l))
-    · have hle : l ≤ p ^ (n * l) :=
-        (Nat.le_mul_of_pos_left _ hn).trans ((Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le)
-      have he : iterateFrobenius R p (n * l) (iterateFrobenius R p n z - z) = 0 :=
-        pow_eq_zero_of_le hle hl
-      rw [map_sub, ← iterateFrobenius_add_apply, add_comm (n * l) n, iterateFrobenius_add_apply] at he
-      exact sub_eq_zero.mp he
-  choose lift hl hper using ex
-  refine ⟨{ toFun := lift
-            map_zero' := ?_
-            map_one' := ?_
-            map_add' := ?_
-            map_mul' := ?_ }⟩
-  · exact unique (hper 1) ⟨1, Nat.one_pos, map_one _⟩ (by rw [hl, map_one, map_one])
-  · intro x y
-    apply unique (hper _)
-    · obtain ⟨n, hn, hx⟩ := hper x
-      obtain ⟨m, hm, hy⟩ := hper y
-      refine ⟨n * m, Nat.mul_pos hn hm, ?_⟩
-      rw [map_mul, iterate_frobenius_fixed_mul hx, Nat.mul_comm n m,
-        iterate_frobenius_fixed_mul hy]
-    · rw [hl, map_mul e, map_mul red, hl, hl]
-  · exact unique (hper 0) ⟨1, Nat.one_pos, map_zero _⟩ (by rw [hl, map_zero, map_zero])
-  · intro x y
-    apply unique (hper _)
-    · obtain ⟨n, hn, hx⟩ := hper x
-      obtain ⟨m, hm, hy⟩ := hper y
-      refine ⟨n * m, Nat.mul_pos hn hm, ?_⟩
-      rw [map_add, iterate_frobenius_fixed_mul hx, Nat.mul_comm n m,
-        iterate_frobenius_fixed_mul hy]
-    · rw [hl, map_add e, map_add red, hl, hl]
-
-end ResidueConstants
-
-section PeriodPointConstruction
-
-open scoped nonZeroDivisors
-
-variable {p : ℕ} [Fact p.Prime]
-
-private theorem complexNormIntegers (p : ℕ) [Fact p.Prime] :
-    (NormedField.valuation (K := ℂ_[p])).Integers 𝓞_ℂ_[p] := by
-  have hn (x : ℂ_[p]) : x ∈ 𝓞_ℂ_[p] ↔ ‖x‖ ≤ 1 := by
-    rw [PadicComplex.norm_eq_norm, Valuation.norm_def, NNReal.coe_le_one, PadicComplexInt,
-      Valuation.mem_valuationSubring_iff, ← Valuation.restrict_le_one_iff,
-      ← map_one (Valuation.RankLeOne.hom' (PadicComplex.valued p).v)]
-    exact (Valuation.RankLeOne.strictMono' (v := (PadicComplex.valued p).v)).le_iff_le.symm
-  have h (x : ℂ_[p]) : x ∈ 𝓞_ℂ_[p] ↔ NormedField.valuation x ≤ 1 := by
-    rw [NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm]
-    exact hn x
-  exact ⟨Subtype.val_injective, fun x ↦ (h x).mp x.property,
-    fun {x} hx ↦ ⟨⟨x, (h x).mpr hx⟩, rfl⟩⟩
-
-private theorem complexResidueEmbedding (p : ℕ) [Fact p.Prime] :
-    letI := Fact.mk (period_prime_nonunit p)
-    Nonempty (AlgebraicClosure (ZMod p) →+* PreTilt 𝓞_ℂ_[p] p) := by
-  let O := 𝓞_ℂ_[p]
-  let : Fact (¬ IsUnit (p : O)) := ⟨period_prime_nonunit p⟩
-  let k := IsLocalRing.ResidueField O
-  have hspan : Ideal.span {(p : O)} ≤ IsLocalRing.maximalIdeal O :=
-    (Ideal.span_singleton_le_iff_mem _).mpr (show (p : O) ∈ IsLocalRing.maximalIdeal O from
-      period_prime_nonunit p)
-  let red : ModP O p →+* k := Ideal.Quotient.factor hspan
-  let : CharP k p := (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).mpr
-    (by
-      have hz : (p : ModP O p) = 0 := CharP.cast_eq_zero _ _
-      rw [← map_natCast red, hz, map_zero])
-  let : IsIntegrallyClosed O := (PadicComplexInt.integers p).isIntegrallyClosed
-  let : TauCeti.IsAbsolutelyIntegrallyClosed O :=
-    .of_isIntegrallyClosed_of_isAlgClosed ℂ_[p]
-  have hnil (x : ModP O p) (hx : red x = 0) : IsNilpotent x := by
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [show red (Ideal.Quotient.mk _ a) = IsLocalRing.residue O a from rfl,
-      IsLocalRing.residue_eq_zero_iff] at hx
-    have ha := (complexNormIntegers p).norm_algebraMap_lt_one_iff.mpr
-      ((IsLocalRing.mem_maximalIdeal a).mp hx)
-    obtain ⟨n, hn⟩ := (complexNormIntegers p).mem_radical_span_singleton_of_norm_lt_one ha
-      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero : (p : O) ≠ 0)
-    exact ⟨n, by rw [← map_pow]; exact Ideal.Quotient.eq_zero_iff_mem.mpr hn⟩
-  have hsur : Function.Surjective red := fun z => by
-    obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective (R := O) z
-    exact ⟨Ideal.Quotient.mk _ a, rfl⟩
-  obtain ⟨f⟩ := lift_algebraic_residue red hsur hnil
-  exact ⟨Perfection.lift p _ _ f⟩
-
-private theorem complexIntegralPerfectoid (P : DeRhamPeriods p) :
-    TauCeti.Perfectoid.IsIntegralPerfectoid p 𝓞_ℂ_[p] := by
-  let O := 𝓞_ℂ_[p]
-  let : IsIntegrallyClosed O := (PadicComplexInt.integers p).isIntegrallyClosed
-  let : TauCeti.IsAbsolutelyIntegrallyClosed O :=
-    .of_isIntegrallyClosed_of_isAlgClosed ℂ_[p]
-  have roots (a : O) : ∃ b : O, b ^ p = a :=
-    TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (Fact.out : p.Prime).pos
-  let : Fact (¬ IsUnit (p : O)) := ⟨period_prime_nonunit p⟩
-  let := P.complete
-  have hθ : RingHom.ker (WittVector.fontaineTheta O p) = Ideal.span {P.witt P.ξ} := by
-    ext x
-    obtain ⟨y, rfl⟩ := P.witt.surjective x
-    rw [RingHom.mem_ker, ← P.theta_spec, ← RingHom.mem_ker, P.ker_theta,
-      Ideal.mem_span_singleton, Ideal.mem_span_singleton, map_dvd_iff P.witt]
-  refine { exists_adic_element := ?_
-           frobenius_surjective := ?_
-           theta_kernel_principal := fun _ _ => ⟨⟨P.witt P.ξ, hθ⟩⟩ }
-  · obtain ⟨b, hb⟩ := roots (p : O)
-    refine ⟨b, by rw [hb], (complexNormIntegers p).isAdicComplete_span_singleton ?_⟩
-    apply (complexNormIntegers p).norm_algebraMap_lt_one_iff.mpr
-    intro h
-    apply period_prime_nonunit p
-    rw [← hb]
-    exact h.pow _
-  · intro x
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨b, hb⟩ := roots a
-    exact ⟨Ideal.Quotient.mk _ b, (map_pow _ _ _).symm.trans (congrArg (Ideal.Quotient.mk _) hb)⟩
-
-private theorem periodCompleteRegular (P : DeRhamPeriods p) :
-    IsAdicComplete (Ideal.span {P.inc P.ξ}) P.B ∧ IsRegular (P.inc P.ξ) := by
-  let L := Localization.Away (p : P.A)
-  let u := algebraMap P.A L
-  let J : Ideal L := Ideal.span {u P.ξ}
-  have hj : (Ideal.span {P.ξ}).map u = J := by
-    rw [Ideal.map_span, Set.image_singleton]
-  let t := u P.ξ
-  let : IsDomain P.A := P.witt_reduction.1
-  have hξ : P.ξ ≠ 0 := fun h => P.witt_reduction.2.2 (h ▸ Ideal.zero_mem _)
-  have ht : IsRegular t := isRegular_iff_mem_nonZeroDivisors.mpr
-    (IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : P.A)) L
-      (mem_nonZeroDivisors_iff_ne_zero.mpr hξ))
-  have h := P.completion
-  change ∃ e : AdicCompletion ((Ideal.span {P.ξ}).map u) L ≃+* P.B,
-    ∀ a : P.A, e (AdicCompletion.of ((Ideal.span {P.ξ}).map u) L (u a)) = P.inc a at h
-  rw [hj] at h
-  obtain ⟨e, he⟩ := h
-  have hp : e (algebraMap L (AdicCompletion J L) t) = P.inc P.ξ := he P.ξ
-  have hc := AdicCompletion.isAdicComplete_self J (Submodule.fg_span_singleton t)
-  have hd := (IsAdicComplete.congr_ringEquiv _ e).mpr hc
-  have hJ : J = Ideal.span {t} := rfl
-  have hjB : J.map (algebraMap L (AdicCompletion J L)) =
-      Ideal.span {algebraMap L (AdicCompletion J L) t} := by
-    exact (congrArg (Ideal.map (algebraMap L (AdicCompletion J L))) hJ).trans
-      (by rw [Ideal.map_span, Set.image_singleton])
-  rw [hjB, Ideal.map_span, Set.image_singleton] at hd
-  refine ⟨?_, ?_⟩
-  · exact hp ▸ hd
-  rw [← hp]
-  have hr : IsRegular (algebraMap L (AdicCompletion J L) t) := ht.adicCompletion
-  refine (Commute.isRegular_iff (fun b => Commute.all _ b)).mpr ?_
-  intro a b h
-  apply e.symm.injective
-  apply hr.left
-  simpa only [map_mul, RingEquiv.symm_apply_apply] using congrArg e.symm h
-
-private theorem complexPeriodPoint (P : DeRhamPeriods p) : Nonempty (PeriodPoint P) := by
-  let O := 𝓞_ℂ_[p]
-  let : Fact (¬ IsUnit (p : O)) := ⟨period_prime_nonunit p⟩
-  let : IsAdicComplete (Ideal.span {(p : O)}) O := P.complete
-  let : TauCeti.Perfectoid.IsIntegralPerfectoid p O := complexIntegralPerfectoid P
-  let : ValuationRing O := inferInstanceAs (ValuationRing 𝓞_ℂ_[p])
-  let : IsFractionRing O ℂ_[p] := (PadicComplexInt.integers p).isFractionRing
-  have hp : (p : O) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  let : IsIntegrallyClosed O := (PadicComplexInt.integers p).isIntegrallyClosed
-  let : IsLocalization.Away (p : O) ℂ_[p] :=
-    TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing hp _
-  let : IsFractionRing O (Localization.Away (p : O)) :=
-    IsLocalization.isLocalization_of_algEquiv _ (IsLocalization.algEquiv (Submonoid.powers (p : O))
-      ℂ_[p] (Localization.Away (p : O)))
-  let ξ := P.witt P.ξ
-  have hk : RingHom.ker (WittVector.fontaineTheta O p) = Ideal.span {ξ} := by
-    ext x
-    obtain ⟨a, rfl⟩ := P.witt.surjective x
-    rw [RingHom.mem_ker, ← P.theta_spec, ← RingHom.mem_ker, P.ker_theta,
-      Ideal.mem_span_singleton, Ideal.mem_span_singleton, map_dvd_iff P.witt]
-  let inc := P.inc.comp P.witt.symm.toRingHom
-  have hinc : inc ξ = P.inc P.ξ := congrArg P.inc (P.witt.symm_apply_apply P.ξ)
-  have hcomp : IsPeriodCompletion p (Ideal.span {ξ}) inc := by
-    obtain ⟨e, he⟩ := P.completion
-    let A := WittVector p (PreTilt O p)
-    let L₁ := Localization.Away (p : A)
-    let L₂ := Localization.Away (p : P.A)
-    have hs : (Submonoid.powers (p : A)).map P.witt.symm.toMonoidHom =
-        Submonoid.powers (p : P.A) := by
-      rw [Submonoid.map_powers]
-      exact congrArg Submonoid.powers (map_natCast P.witt.symm p)
-    let w := IsLocalization.ringEquivOfRingEquiv L₁ L₂ P.witt.symm hs
-    have hi (a : A) : w (algebraMap A L₁ a) = algebraMap P.A L₂ (P.witt.symm a) :=
-      IsLocalization.ringEquivOfRingEquiv_eq hs a
-    let : Algebra A L₂ := ((algebraMap P.A L₂).comp P.witt.symm.toRingHom).toAlgebra
-    let w' : L₁ ≃ₐ[A] L₂ := AlgEquiv.ofCommutes w hi
-    have hw : (Ideal.map (algebraMap A L₁) (Ideal.span {ξ})).map w' =
-        (Ideal.span {P.ξ}).map (algebraMap P.A L₂) := by
-      rw [Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton,
-        Ideal.map_span, Set.image_singleton]
-      apply congrArg (fun a => Ideal.span {a})
-      exact (hi ξ).trans (congrArg (algebraMap P.A L₂) (P.witt.symm_apply_apply P.ξ))
-    refine ⟨(AdicCompletion.congrₐ w' hw).toRingEquiv.trans e, fun a => ?_⟩
-    exact (congrArg e (AdicCompletion.congrₐ_of w' hw (algebraMap A L₁ a))).trans
-      ((congrArg (e ∘ AdicCompletion.of _ L₂) (hi a)).trans (he _))
-  obtain ⟨e⟩ := complexResidueEmbedding p
-  let W := WittVector p (AlgebraicClosure (ZMod p))
-  let Q := FractionRing W
-  have : IsLocalization.Away (p : W) Q :=
-    TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing
-      (WittVector.irreducible (k := AlgebraicClosure (ZMod p)) p).ne_zero _
-  let g := inc.comp (WittVector.map e)
-  have hg : IsUnit (g (p : W)) := by
-    simp only [g, inc, map_natCast]
-    have hh := IsUnit.map (algebraMap ℚ_[p] P.B) (isUnit_iff_ne_zero.mpr
-      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero : (p : ℚ_[p]) ≠ 0))
-    rw [map_natCast] at hh
-    exact hh
-  let unram : Q →+* P.B := IsLocalization.Away.lift (p : W) hg
-  let zp := P.inc.comp (algebraMap ℤ_[p] P.A)
-  let wZ := (WittVector.map (ZMod.castHom (dvd_refl p) (PreTilt O p))).comp
-    (WittVector.fromPadicInt p)
-  have : IsHausdorff (Ideal.span {(p : WittVector p (PreTilt O p))}) (WittVector p (PreTilt O p)) :=
-    inferInstance
-  have hφ := PadicInt.ringHom_eq_of_isHausdorff (WittVector.frobenius.comp wZ) wZ
-  have hzp : inc.comp wZ = zp := by
-    have h := PadicInt.ringHom_eq_of_isHausdorff wZ (P.witt.toRingHom.comp (algebraMap ℤ_[p] P.A))
-    rw [h]
-    exact RingHom.ext fun x => congrArg P.inc (P.witt.symm_apply_apply _)
-  let Z : LegTest p :=
-    { O := O
-      closed := (isIntegrallyClosed_iff_isIntegrallyClosedIn _).mp ‹IsIntegrallyClosed O›
-      regular := isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hp)
-      residue := e
-      ξ := ξ
-      kernel := hk
-      R := P.B
-      inc := inc
-      completion := hcomp
-      separated := hinc.symm ▸ (periodCompleteRegular P).1
-      parameter := hinc.symm ▸ (periodCompleteRegular P).2
-      K := P.K
-      away := hinc.symm ▸ P.away
-      unram := unram
-      unram_witt := fun a => IsLocalization.Away.lift_eq _ hg a
-      zp := zp
-      integral := fun a => by
-        refine ⟨wZ a, RingHom.congr_fun hzp a, RingHom.congr_fun hφ a, fun n => ?_⟩
-        let m := (PadicInt.toZModPow n a).val
-        have hm : (p : ℤ_[p]) ^ n ∣ a - m := by
-          rw [← Ideal.mem_span_singleton, ← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub, map_natCast,
-            ZMod.natCast_zmod_val, sub_self]
-        exact ⟨m, hm, by simpa only [map_pow, map_natCast, map_sub] using map_dvd wZ hm⟩ }
-  have geom : Z.Geometric := by
-    let eO := IsLocalization.algEquiv (nonZeroDivisors O) (FractionRing O) ℂ_[p]
-    refine ⟨inferInstanceAs (IsDomain O), ‹ValuationRing O›, IsAlgClosed.of_ringEquiv _ _ eO.symm.toRingEquiv, ?_⟩
-    have : IsLocalization.Away (p : O) (FractionRing O) :=
-      TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing hp _
-    intro x
-    obtain ⟨m, a, h⟩ := IsLocalization.Away.surj (p : O) x
-    refine ⟨m, a, ?_⟩
-    rw [mul_comm]
-    simpa only [map_natCast] using h
-  refine ⟨{ test := Z
-            geometric := geom
-            integers := RingEquiv.refl _
-            plus := RingEquiv.refl _
-            field := RingEquiv.refl _
-            witt := ?_
-            square := RingHom.id_comp _ |>.trans (RingHom.comp_id _).symm
-            zp := RingHom.id_comp _
-            embedding := P.res.toRingHom.comp unram
-            residue := by rfl }⟩
-  intro x
-  have hmap : PreTilt.map p (RingEquiv.refl O).toRingHom = RingHom.id _ :=
-    PreTilt.map_id p
-  change P.inc x = inc (WittVector.map (PreTilt.map p (RingEquiv.refl O).toRingHom) (P.witt x))
-  rw [hmap, WittVector.map_id, RingHom.id_apply]
-  exact congrArg P.inc (P.witt.symm_apply_apply x).symm
-
-end PeriodPointConstruction
 
 section LineWitness
 variable {p : ℕ} [Fact p.Prime]
@@ -679,13 +396,15 @@ private theorem pull_parameter_unit {Z W : LegTest p} (f : LegMap W Z) :
 
 -- The pullback of Fontaine's period has exponent one because the pulled
 -- back parameter generates the new leg ideal.
-private theorem degreeOneChart (Y : LegCurve p) (Z : LegTest p) (geom : Z.Geometric)
-    (D : ShtukaDatum p 1) (hb : D.b = GeneralLinearGroup.scalar _ uₚ⁻¹) (hμ : D.μ = fun _ => 1) :
-    ∃ (x : LocalShtukaChart Y D Z) (v : Z.Rˣ),
+private theorem degreeOneChartFromPeriod (Y : LegCurve p) (Z : LegTest p) (hn : n = 1)
+    (D : ShtukaDatum p n) (hb : D.b = GeneralLinearGroup.scalar _ uₚ⁻¹) (hμ : D.μ = fun _ => 1)
+    (t : (Y.M Z)ˣ) (v : Z.Rˣ) (ht : Y.φ Z t.val = Y.coeff Z (p : Q₀[p]) * t.val)
+    (hv : Y.expand Z t.val = algebraMap Z.R Z.K (v.val * Z.inc Z.ξ)) :
+    ∃ x : LocalShtukaChart Y D Z, x.β = GeneralLinearGroup.scalar _ t ∧
       map (Y.expand Z) x.β = GeneralLinearGroup.scalar _
         (Units.map (algebraMap Z.R Z.K).toMonoidHom v * Z.uniformizer) := by
-  obtain ⟨t, v, ht, hv⟩ := Y.fontaineT Z geom
-  refine ⟨⟨GeneralLinearGroup.scalar _ t, ?_, ?_⟩, v, ?_⟩
+  subst n
+  refine ⟨⟨GeneralLinearGroup.scalar _ t, ?_, ?_⟩, rfl, ?_⟩
   · rw [hb, GeneralLinearGroup.map_scalar, GeneralLinearGroup.map_scalar, ← map_mul]
     congr 1
     apply Units.ext
@@ -712,6 +431,24 @@ private theorem degreeOneChart (Y : LegCurve p) (Z : LegTest p) (geom : Z.Geomet
     change Y.expand Z t.val = algebraMap Z.R Z.K v.val * Z.uniformizer.val
     rw [hv, LegTest.uniformizer, IsUnit.unit_spec, map_mul]
 
+private theorem degreeOneChart (Y : LegCurve p) (Z : LegTest p) (geom : Z.Geometric)
+    (D : ShtukaDatum p 1) (hb : D.b = GeneralLinearGroup.scalar _ uₚ⁻¹) (hμ : D.μ = fun _ => 1) :
+    ∃ (x : LocalShtukaChart Y D Z) (v : Z.Rˣ),
+      map (Y.expand Z) x.β = GeneralLinearGroup.scalar _
+        (Units.map (algebraMap Z.R Z.K).toMonoidHom v * Z.uniformizer) := by
+  obtain ⟨t, v, ht, hv⟩ := Y.fontaineT Z geom
+  obtain ⟨x, _, hx⟩ := degreeOneChartFromPeriod Y Z rfl D hb hμ t v ht hv
+  exact ⟨x, v, hx⟩
+
+private theorem degreeOneChartN (Y : LegCurve p) (Z : LegTest p) (geom : Z.Geometric)
+    (hn : n = 1) (D : ShtukaDatum p n) (hb : D.b = GeneralLinearGroup.scalar _ uₚ⁻¹)
+    (hμ : D.μ = fun _ => 1) :
+    ∃ (x : LocalShtukaChart Y D Z) (v : Z.Rˣ),
+      map (Y.expand Z) x.β = GeneralLinearGroup.scalar _
+        (Units.map (algebraMap Z.R Z.K).toMonoidHom v * Z.uniformizer) := by
+  subst n
+  exact degreeOneChart Y Z geom D hb hμ
+
 
 private theorem scalar_action_one {R : Type} [CommRing R] (u : Rˣ) (v : Fin 1 → R) (i : Fin 1) :
     (GeneralLinearGroup.toLin (GeneralLinearGroup.scalar _ u)).toLinearEquiv v i = u.val * v i := by
@@ -729,6 +466,35 @@ private theorem period_parameter_nonunit {P : DeRhamPeriods p} (C : PeriodPoint 
   have : Nontrivial C.test.R := C.plus.injective.nontrivial
   have := C.test.separated
   exact IsAdicComplete.not_isUnit_of_mem (Ideal.mem_span_singleton_self _)
+
+private theorem periodPointParameter {P : DeRhamPeriods p} (C : PeriodPoint P) (d : P.A)
+    (hd : Ideal.span {d} = Ideal.span {P.ξ}) :
+    ∃ u : C.test.Rˣ, C.plus (P.inc d) = u.val * C.test.inc C.test.ξ := by
+  let : Fact (¬ IsUnit (p : 𝓞_ℂ_[p])) := ⟨period_prime_nonunit p⟩
+  let := P.complete
+  have hθ : (WittVector.fontaineTheta 𝓞_ℂ_[p] p).comp P.witt.toRingHom = P.θ :=
+    RingHom.ext fun a => (P.theta_spec a).symm
+  have hP : RingHom.ker (WittVector.fontaineTheta 𝓞_ℂ_[p] p) = Ideal.span {P.witt d} := by
+    have h := Ideal.map_comap_of_surjective P.witt.toRingHom P.witt.surjective
+      (RingHom.ker (WittVector.fontaineTheta 𝓞_ℂ_[p] p))
+    rw [RingHom.comap_ker, hθ, P.ker_theta, ← hd, Ideal.map_span, Set.image_singleton] at h
+    exact h.symm
+  have hk := WittVector.map_mapEquiv_ker_fontaineTheta (p := p) C.integers
+  rw [hP, C.test.kernel, Ideal.map_span, Set.image_singleton] at hk
+  have hmap : (PreTilt.mapEquiv p C.integers).toRingHom = PreTilt.map p C.integers.toRingHom :=
+    RingHom.ext (PreTilt.mapEquiv_apply C.integers)
+  simp only [RingEquiv.toRingHom_eq_coe] at hmap
+  have h : Ideal.span {C.plus (P.inc d)} = Ideal.span {C.test.inc C.test.ξ} := by
+    rw [C.witt d]
+    simpa only [Ideal.map_span, Set.image_singleton, WittVector.mapEquiv_apply, hmap,
+      RingEquiv.toRingHom_eq_coe] using
+      congrArg (Ideal.map C.test.inc) hk
+  obtain ⟨u, hu⟩ := Ideal.mem_span_singleton.mp (h ▸ Ideal.mem_span_singleton_self (C.plus (P.inc d)))
+  obtain ⟨v, hv⟩ := Ideal.mem_span_singleton.mp (h.symm ▸ Ideal.mem_span_singleton_self (C.test.inc C.test.ξ))
+  have hm : C.test.inc C.test.ξ * (u * v) = C.test.inc C.test.ξ * 1 := by
+    rw [mul_one, ← mul_assoc, ← hu, ← hv]
+  have huv : u * v = 1 := C.test.parameter.left hm
+  exact ⟨⟨u, v, huv, (mul_comm v u).trans huv⟩, hu.trans (mul_comm _ _)⟩
 
 -- Transport the integral line back through the scalar comparison.
 private theorem period_line_pair {P : DeRhamPeriods p} (C : PeriodPoint P)
@@ -942,7 +708,8 @@ end LegIdentities
 
 /-- Paper: Complete IV.2.8.1, p. 435. A nonzero Tate line with a genuine
 simple enlargement, at infinite and full integral level. Both signs and
-the non-constant uniformizer are tested on the same untilt. -/
+the non-constant uniformizer are tested on the same untilt.
+Deviation: Uses the accepted stand-in `FarguesPair` (`Masullo.PartIV.Shtukas.FarguesPair`, Ruling C) axiomatizing the Fargues–Fontaine curve pair `(B_dR^+, B_dR)` and period ring data rather than constructing the Fargues–Fontaine curve natively; accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem local_space_witness (p : ℕ) [Fact p.Prime] :
     ∃ (P : DeRhamPeriods p) (C : PeriodPoint P) (Y : LegCurve p)
       (D : ShtukaDatum p 1) (K K' : TateLevel p 1)
@@ -1106,7 +873,8 @@ end FixedWitness
 
 /-- Paper: Complete IV.2.8.2, p. 436. The rational cyclotomic test at the
 first division point has a nonzero comparison with exponent +1. Its
-parameter is neither zero nor a unit before puncturing. -/
+parameter is neither zero nor a unit before puncturing.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem fixed_space_witness (p : ℕ) [Fact p.Prime] :
     ∃ (g : Ground ℚ ℚ) (c : CoherentGenerators g) (G : IntegralModel c)
       (v : HeightOneSpectrum (𝓞 ℚ)) (P : DeRhamPeriods p)
@@ -1423,6 +1191,32 @@ private def lineExtension (u : DivisionTower G v v p) :
     AdicExtensionAt (X₀).toShtuka v v u.hw :=
   ⟨(X₀).adicComp v v u.hw, fun _ => rfl⟩
 
+/-- Paper: Complete Example IV.2.9.1.1, p. 438. The simple pole at the
+chosen rational prime, with the identity comparison at the other places. -/
+private def poleAdicLine (G : IntegralModel c) (v : HeightOneSpectrum (𝓞 ℚ)) :
+    AdicShtuka G (𝓞 ℚ) 1 :=
+  letI := Classical.decEq (HeightOneSpectrum (𝓞 ℚ))
+  divisionDivisorAdicLine G (fun x => if x.v = v ∧ x.w = v then -1 else 0)
+
+private def poleLineExtension (u : DivisionTower G v v p) :
+    AdicExtensionAt (poleAdicLine G v).toShtuka v v u.hw :=
+  ⟨(poleAdicLine G v).adicComp v v u.hw, fun _ => rfl⟩
+
+private theorem poleLineExtension_apply (u : DivisionTower G v v p) :
+    let j := fun k => legMap G (canonicalLocalGround g u.hw) (𝓞 ℚ)
+      (algebraMap (LocalDisc ℚ ℚ v (𝓞 ℚ)) (AdicLocalRing G v v (𝓞 ℚ))) k
+    let d := (IsLocalization.Away.algebraMap_isUnit (S := AdicLocalRing G v v (𝓞 ℚ)) t₁).unit
+    (poleLineExtension u).adicComp (PullbackModule.tmul (j 1) 1 (1 : GlobalDisc ℚ ℚ (𝓞 ℚ))) =
+      d⁻¹.val • PullbackModule.tmul (j 0) 1 (1 : GlobalDisc ℚ ℚ (𝓞 ℚ)) := by
+  classical
+  dsimp only [poleLineExtension, poleAdicLine, divisionDivisorAdicLine]
+  simp only [and_self, ite_true, zpow_neg_one]
+  apply (PullbackModule.selfEquiv _).injective
+  erw [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, LinearEquiv.trans_apply,
+    PullbackModule.selfEquiv_tmul, map_smul, PullbackModule.selfEquiv_tmul, map_one, mul_one]
+  simp only [LinearEquiv.smulOfUnit, DistribMulAction.toLinearEquiv_apply, Units.smul_def,
+    map_one, mul_one]
+
 private theorem compareFreeLine {R S : Type} [CommRing R] [CommRing S] (a b : R →+* S) :
     ((PullbackModule.piEquiv a 1).trans (PullbackModule.piEquiv b 1).symm)
       (PullbackModule.tmul a 1 (fun _ => 1)) = PullbackModule.tmul b 1 (fun _ => 1) := by
@@ -1502,6 +1296,122 @@ private theorem ordinaryLine (D : ShtukaDatum p dᵥ) (hb : D.b = 1)
   obtain ⟨ρ, _⟩ := trivialEndFrame D hb hn E.tail M.ordinary.linear l hl hfix
   exact ⟨⟨E.toCyclicEnd, ρ⟩⟩
 
+private theorem ordinaryPoleOnGenerator (B : FrobeniusSpecialization J (poleLineExtension U)) :
+    let l := loc[J.W.P,J.i 1 t₁]
+    let x := PullbackModule.tmul (J.i 1) 1
+      (PullbackModule.tmul δ₀ 1 (1 : GlobalDisc ℚ ℚ (𝓞 ℚ)))
+    l (J.i 1 t₁) • B.bkf.linear (PullbackModule.tmul (l.comp J.W.φ.toRingHom) 1 x) =
+      PullbackModule.tmul l 1 x := by
+  let l := loc[J.W.P,J.i 1 t₁]
+  let j := (IsLocalization.Away.algebraMap_isUnit (S := AdicLocalRing G v v (𝓞 ℚ)) t₁).unit
+  have hj : B.extend j.val = l (J.i 1 t₁) := by
+    rw [IsUnit.unit_spec]
+    exact RingHom.congr_fun B.extend_eq t₁
+  have hm := (B.matrix (1 : GlobalDisc ℚ ℚ (𝓞 ℚ))).trans
+    (congrArg B.target (poleLineExtension_apply U))
+  have htarget := B.target_tmul (1 : GlobalDisc ℚ ℚ (𝓞 ℚ))
+  dsimp only
+  erw [hm, B.target.map_smulₛₗ, htarget, smul_smul, ← hj, ← map_mul, Units.mul_inv, map_one, one_smul]
+  rfl
+
+private theorem ordinaryPoleCoordinate
+    {B : FrobeniusSpecialization J (poleLineExtension U)} (M : CyclicBKF L B) :
+    letI := M.action
+    ∃ d : P.A, J.W.base d = J.i 1 t₁ ∧ Ideal.span {d} = Ideal.span {P.ξ} ∧
+      HasClearedLineBasis (σ := P.φp) (ξ := P.ξ) M.ordinary.linear d := by
+  let := M.action
+  let := L.zpOL
+  let i : Fin fᵥ := ⟨0, L.positive⟩
+  obtain ⟨hf, hn⟩ := rationalIndices v
+  have hbase := splitLine (rationalCoefficients L) hf i J.W.base L.split (by
+    intro a
+    rw [L.factors, map_one, mul_one, show i.val = 0 from rfl, pow_zero]
+    rfl)
+  let δ := J.i 1 t₁
+  let b := RingEquiv.ofBijective J.W.base hbase
+  let d := b.symm δ
+  have hd : J.W.base d = δ := b.apply_symm_apply δ
+  have hparam : Ideal.span {d} = Ideal.span {P.ξ} := by
+    ext a
+    rw [← P.ker_theta, RingHom.mem_ker, ← J.W.theta_base, ← RingHom.mem_ker,
+      ← J.first_parameter]
+    change a ∈ Ideal.span {d} ↔ J.W.base a ∈ Ideal.span {δ}
+    rw [← hd, Ideal.mem_span_singleton, Ideal.mem_span_singleton]
+    exact (map_dvd_iff b).symm
+  let : IsDomain P.A := P.witt_reduction.1
+  have hne : P.ξ ≠ 0 := fun h => P.witt_reduction.2.2 (h ▸ Ideal.zero_mem _)
+  have hdne : d ≠ 0 := (Ideal.span_singleton_eq_span_singleton.mp hparam).ne_zero_iff.mpr hne
+  have hδ : δ ≠ 0 := hd ▸ (hbase.1.ne hdne).trans_eq J.W.base.map_zero
+  let l := loc[J.W.P,δ]
+  have hi : Function.Injective l := IsLocalization.injective _
+    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hδ))
+  let x := PullbackModule.tmul (J.i 1) 1 (PullbackModule.tmul δ₀ 1 (1 : GlobalDisc ℚ ℚ (𝓞 ℚ)))
+  let e := (PullbackModule.mapEquiv (J.i 1) (PullbackModule.selfEquiv δ₀)).trans
+    (PullbackModule.selfEquiv (J.i 1))
+  have he : e x = 1 := by
+    simp only [e, x, LinearEquiv.trans_apply, PullbackModule.mapEquiv_tmul,
+      PullbackModule.selfEquiv_tmul, map_one, mul_one]
+  have hs := fun a z => M.scalar a z i
+  simp only [i, pow_zero] at hs
+  obtain ⟨E, hE⟩ := cyclicCoordinate hf i J.W.base hbase hs e he
+  obtain ⟨k, y, hy, hF⟩ := M.last i hf.symm x
+  have hm : l δ • B.bkf.linear (PullbackModule.tmul (l.comp J.W.φ.toRingHom) 1 x) =
+      PullbackModule.tmul l 1 x := ordinaryPoleOnGenerator B
+  have h' := congrArg (fun z => l δ • z) hy
+  rw [smul_comm (l δ), hm] at h'
+  have hclear := lineClearedFrobenius hf i J.W.base hs e l hi M.ordinary.linear x y k
+    (by rw [hd]; exact h'.symm) hF
+  exact ⟨d, hd, hparam, E, Pi.single i x, hE, hclear⟩
+
+private theorem ordinaryPoleLattice {B : FrobeniusSpecialization J (poleLineExtension U)}
+    (M : CyclicBKF L B) (E : CyclicComparison C Y ES M) :
+    ∃ (d : P.B) (u : C.test.Rˣ), C.plus d = u.val * C.test.inc C.test.ξ ∧
+      E.pair.Ξ.map (d • LinearMap.id) = Submodule.span P.B
+        (Set.range (PullbackModule.toBase P.zp (Fin dᵥ → ℤ_[p]))) := by
+  let := M.action
+  let N := Fin fᵥ → PullbackModule (J.i 1) (PullbackModule δ₀ (poleAdicLine G v).toShtuka.carrier)
+  obtain ⟨d, _, hd, l, x, hx, hF⟩ := ordinaryPoleCoordinate M
+  obtain ⟨e, he⟩ := clearedFrobenius_generators M.ordinary.linear l hx hF
+  obtain ⟨u, hu⟩ := periodPointParameter C d hd
+  let ι := loc[P.A,P.ξ]
+  let coords := PullbackModule.piEquiv P.zp dᵥ
+  let completed := fun y : PullbackModule ι N => coords.symm
+    (C.field.symm ∘ Y.expand C.test ∘ E.source (PullbackModule.tmul E.sections 1 y))
+  have hscalar : C.field.symm (Y.expand C.test (E.sections (ι d))) = algebraMap P.B P.K (P.inc d) := by
+    apply C.field.injective
+    rw [C.field.apply_symm_apply]
+    let : Fact (¬ IsUnit (p : 𝓞_ℂ_[p])) := ⟨period_prime_nonunit p⟩
+    change Y.expand C.test (E.sections (loc[P.A,P.ξ] d)) = C.field (algebraMap P.B P.K (P.inc d))
+    rw [E.witt d, Y.mer_expand, ← C.witt d]
+    exact (RingHom.congr_fun C.square (P.inc d)).symm
+  have hscale (y : PullbackModule ι N) : P.inc d • completed y = completed (ι d • y) := by
+    apply coords.injective
+    funext i
+    rw [← algebraMap_smul P.K (P.inc d), map_smul, Pi.smul_apply, smul_eq_mul]
+    simp only [completed, LinearEquiv.apply_symm_apply, Function.comp_apply]
+    have hs : PullbackModule.tmul E.sections 1 (ι d • y) =
+      E.sections (ι d) • PullbackModule.tmul E.sections 1 y := by
+      simp only [PullbackModule.tmul_smul, PullbackModule.smul_tmul, one_mul, mul_one]
+    rw [hs, map_smul, Pi.smul_apply, smul_eq_mul, map_mul, map_mul, hscalar]
+  have hspan := span_cleared_generators (P.inc d)
+    (fun x : N => completed (M.ordinary.linear
+      (PullbackModule.tmul (ι.comp P.φp.toRingHom) 1 x)))
+    (fun x : N => completed (PullbackModule.tmul ι 1 x)) e
+    (fun x => (hscale _).trans (congrArg completed (he x)))
+  have hlat := E.lattices
+  dsimp only at hlat
+  exact ⟨P.inc d, u, hu, hlat.2 ▸ hlat.1 ▸ hspan⟩
+
+private theorem ordinaryPoleFrames (D : ShtukaDatum p dᵥ)
+    (hb : D.b = GeneralLinearGroup.scalar _
+      (Units.mk0 (p : Q₀[p]) (WittVector.FractionRing.p_ne_zero p _))⁻¹)
+    (hμ : D.μ = fun _ => 1) {B : FrobeniusSpecialization J (poleLineExtension U)}
+    (M : CyclicBKF L B) (E : CyclicComparison C Y ES M) : ∃ β, FramesPair C Y D E.pair β := by
+  have hn := (rationalIndices v).2
+  obtain ⟨x, v, hx⟩ := degreeOneChartN Y C.test C.geometric hn D hb hμ
+  obtain ⟨d, u, hu, hlat⟩ := ordinaryPoleLattice M E
+  exact ⟨x.β, x.descent, poleLine_lattice_iff C hn E.pair d u v hu hlat _ hx⟩
+
 -- The two identity pullback isomorphisms agree on the global generators.
 -- This gives the adic compatibility of the underlying shtuka isomorphism.
 private theorem adicUnit (u : DivisionTower G v v p) :
@@ -1579,6 +1489,80 @@ private theorem relativeInjective {b : LegMap C.test C.test} (B : RelativeWitt L
   apply (E.faithful.comp e.symm.injective)
   exact ((IsLocalization.Away.lift_eq (S := Localization.Away (B.base ξᵢ)) _ hu x).symm.trans
     (congrArg (IsLocalization.Away.lift _ hu) h)).trans (IsLocalization.Away.lift_eq _ hu y)
+
+private theorem relativePoleParameter {B : RelativeWitt L (𝟙 C.test)}
+    (u : FamilySubstitution B (𝓞 ℚ)) :
+    ∃ d : Aᵢ, B.base d = u.u t₁ ∧ Ideal.span {d} = Ideal.span {ξᵢ} := by
+  let b := RingEquiv.ofBijective B.base (relativeBase B)
+  let d := b.symm (u.u t₁)
+  have hd : B.base d = u.u t₁ := b.apply_symm_apply _
+  refine ⟨d, hd, ?_⟩
+  ext a
+  have ht := RingHom.congr_fun B.theta_base a
+  change B.θ (B.base a) = WittVector.fontaineTheta C.test.O p a at ht
+  rw [← C.test.kernel, RingHom.mem_ker, ← ht, ← RingHom.mem_ker, ← u.leg, ← hd,
+    Ideal.mem_span_singleton, Ideal.mem_span_singleton]
+  exact (map_dvd_iff b).symm
+
+private def periodWittAt (C : PeriodPoint P) : P.A →+* WittVector p (PreTilt C.test.O p) :=
+  letI := Fact.mk (period_prime_nonunit p)
+  (WittVector.map (PreTilt.map p C.integers.toRingHom)).comp P.witt.toRingHom
+
+private theorem relativePoleFromOrdinary {B : RelativeWitt L (𝟙 C.test)}
+    (u : FamilySubstitution B (𝓞 ℚ)) (d : P.A) (hd : J.W.base d = J.i 1 t₁) :
+    B.base (periodWittAt C d) = u.u t₁ := by
+  let : Fact (¬ IsUnit (p : 𝓞_ℂ_[p])) := ⟨period_prime_nonunit p⟩
+  have hu := u.restriction
+  rw [Algebra.ofId_self, LocalDisc.baseChange_id, RingHom.comp_id] at hu
+  rw [hu, RingHom.comp_apply, ← hd, B.extend_base]
+  change B.base (WittVector.map (PreTilt.map p C.integers.toRingHom) (P.witt d)) =
+    B.base (WittVector.map (PreTilt.map p ((𝟙 C.test : LegMap C.test C.test).plus.comp
+      C.integers.toRingHom)) (P.witt d))
+  rw [show (𝟙 C.test : LegMap C.test C.test).plus = RingHom.id _ from rfl,
+    RingHom.id_comp]
+
+private theorem familyPoleOnGenerator {B : RelativeWitt L (𝟙 C.test)}
+    {u : FamilySubstitution B (𝓞 ℚ)} (M : FamilyCyclic u (poleLineExtension U)) :
+    let l := loc[B.PZ,B.base ξᵢ]
+    l (u.u t₁) • M.target ((poleLineExtension U).adicComp (PullbackModule.tmul
+      (legMap G (canonicalLocalGround g U.hw) (𝓞 ℚ)
+        (algebraMap (LocalDisc ℚ ℚ v (𝓞 ℚ)) (AdicLocalRing G v v (𝓞 ℚ))) 1) 1
+      (1 : GlobalDisc ℚ ℚ (𝓞 ℚ)))) =
+      PullbackModule.tmul l 1 (PullbackModule.tmul (u.u.comp δ₀) 1 (1 : GlobalDisc ℚ ℚ (𝓞 ℚ))) := by
+  let l := loc[B.PZ,B.base ξᵢ]
+  let j := (IsLocalization.Away.algebraMap_isUnit (S := AdicLocalRing G v v (𝓞 ℚ)) t₁).unit
+  have hj : M.extend j.val = l (u.u t₁) := by
+    rw [IsUnit.unit_spec]
+    exact RingHom.congr_fun M.square t₁
+  have h := congrArg M.target (poleLineExtension_apply U)
+  have htarget := M.target_tmul (1 : GlobalDisc ℚ ℚ (𝓞 ℚ))
+  dsimp only
+  erw [h, M.target.map_smulₛₗ, htarget, smul_smul, ← hj, ← map_mul, Units.mul_inv, map_one, one_smul]
+  rfl
+
+private theorem familyPoleCoordinate {B : RelativeWitt L (𝟙 C.test)}
+    {u : FamilySubstitution B (𝓞 ℚ)} (M : FamilyCyclic u (poleLineExtension U))
+    (ES : LegEndSystem Y) (d : Aᵢ) (hd : B.base d = u.u t₁) :
+    letI := M.action
+    HasClearedLineBasis (σ := WittVector.frobeniusEquiv p (PreTilt C.test.O p)) (ξ := ξᵢ) M.linear d := by
+  let := M.action
+  let i : Fin fᵥ := ⟨0, L.positive⟩
+  obtain ⟨hf, hn⟩ := rationalIndices v
+  let f := u.u.comp δ₀
+  let e := PullbackModule.selfEquiv f
+  let x := PullbackModule.tmul f 1 (1 : GlobalDisc ℚ ℚ (𝓞 ℚ))
+  have he : e x = 1 := by simp only [e, x, PullbackModule.selfEquiv_tmul, map_one, mul_one]
+  have hs := fun a z => M.scalar a z i
+  simp only [i, pow_zero] at hs
+  obtain ⟨E, hE⟩ := cyclicCoordinate hf i B.base (relativeBase B) hs e he
+  obtain ⟨k, y, hy, hF⟩ := M.last i hf.symm 1 (1 : GlobalDisc ℚ ℚ (𝓞 ℚ))
+  simp only [map_one, mul_one] at hy
+  let l := loc[B.PZ,B.base ξᵢ]
+  have h' := congrArg (fun z => l (u.u t₁) • z) hy
+  erw [smul_comm (l (u.u t₁)), familyPoleOnGenerator M] at h'
+  have hc := lineClearedFrobenius hf i B.base hs e l (relativeInjective B ES) M.linear x y k
+    (by rw [hd]; exact h'.symm) hF
+  exact ⟨E, Pi.single i x, hE, hc⟩
 
 -- A source basis cannot vanish on every generator of every summand.
 private theorem columnSurvives {R S A B M : Type} [CommRing R] [CommRing S] [CommRing A]
@@ -1659,11 +1643,149 @@ private theorem familyLine {B : RelativeWitt (C := C) L (𝟙 C.test)}
     rw [hc, map_one, hρ]
     exact (congrArg E.toN (hS x j)).trans (RingHom.congr_fun E.far_eq _)
 
+/-- Scalar period data for the pole line on the two ends of the same curve.
+The meromorphic transition is Fontaine's period with weight one. -/
+private structure PoleLinePeriods (C : PeriodPoint P) (Y : LegCurve p) (ES : LegEndSystem Y)
+    (d : WittVector p (PreTilt C.test.O p)) where
+  t : (Y.M C.test)ˣ
+  v : C.test.Rˣ
+  nearBasis : (ES.comp C.test).integralˣ
+  sourceBasis : (Y.M C.test)ˣ
+  farBasis : (ES.comp C.test).far.Gˣ
+  t_weight : Y.φ C.test t.val = Y.coeff C.test (p : Q₀[p]) * t.val
+  t_expand : Y.expand C.test t.val = algebraMap C.test.R C.test.K (v.val * C.test.inc C.test.ξ)
+  near_frob : (ES.comp C.test).near (loc[WittVector p (PreTilt C.test.O p),C.test.ξ] d) *
+    (ES.comp C.test).σ nearBasis.val = nearBasis.val
+  south : (ES.comp C.test).toS sourceBasis.val = (ES.comp C.test).nearMap nearBasis.val
+  far_frob : (ES.comp C.test).far.ι (loc[WittVector p (PreTilt C.test.O p),C.test.ξ] d) *
+    (ES.comp C.test).far.coeff ((p : Q₀[p])⁻¹) * (ES.comp C.test).far.φ farBasis.val = farBasis.val
+  north : (ES.comp C.test).toN (t.val * sourceBasis.val) = (ES.comp C.test).farMap farBasis.val
+
+local notation "poleN" => Fin fᵥ → PullbackModule (J.i 1)
+  (PullbackModule δ₀ (Shtuka.carrier (AdicShtuka.toShtuka (poleAdicLine G v))))
+local notation "ιP" => loc[P.A,P.ξ]
+local notation "φP" => RingHom.comp ιP P.φp.toRingHom
+
+/-- The far-end period needed to continue the meromorphic coordinate supplied
+by an ordinary cyclic comparison. -/
+private structure PoleFarPeriods (C : PeriodPoint P) (Y : LegCurve p) (ES : LegEndSystem Y)
+    {B : FrobeniusSpecialization J (poleLineExtension U)} {M : CyclicBKF L B}
+    (E : CyclicComparison C Y ES M) (d : P.A) (x : poleN) where
+  t : (Y.M C.test)ˣ
+  v : C.test.Rˣ
+  farBasis : (ES.comp C.test).far.Gˣ
+  t_weight : Y.φ C.test t.val = Y.coeff C.test (p : Q₀[p]) * t.val
+  t_expand : Y.expand C.test t.val = algebraMap C.test.R C.test.K (v.val * C.test.inc C.test.ξ)
+  far_frob : (ES.comp C.test).far.ι (loc[WittVector p (PreTilt C.test.O p),C.test.ξ]
+    (periodWittAt C d)) * (ES.comp C.test).far.coeff ((p : Q₀[p])⁻¹) *
+      (ES.comp C.test).far.φ farBasis.val = farBasis.val
+  north : letI := M.action
+    ∀ i, (ES.comp C.test).toN (t.val * E.source
+      (PullbackModule.tmul E.sections 1 (PullbackModule.tmul ιP 1 x)) i) =
+        (ES.comp C.test).farMap farBasis.val
+
+/-- The ordinary comparison already supplies the horizontal integral basis
+and the meromorphic source basis of the pole line. -/
+private theorem poleLinePeriodsOfComparison {B : FrobeniusSpecialization J (poleLineExtension U)}
+    {M : CyclicBKF L B} (E : CyclicComparison C Y ES M) (d : P.A) (x : poleN)
+    (e : letI := M.action; poleN ≃ₗ[P.A] P.A) (hx : e x = 1)
+    (hF : letI := M.action; ιP d • M.ordinary.linear (PullbackModule.tmul φP 1 x) =
+      PullbackModule.tmul ιP 1 x) (a : PoleFarPeriods C Y ES E d x) :
+    Nonempty (PoleLinePeriods C Y ES (periodWittAt C d)) := by
+  let := M.action
+  have hn := (rationalIndices v).2
+  let i : Fin dᵥ := ⟨0, hn.symm ▸ Nat.zero_lt_one⟩
+  have hT := lineFrameCoordinate_isUnit hn e hx E.nearA E.T i
+  have hS := lineFrameCoordinate_isUnit hn e hx E.sections E.source i
+  refine ⟨⟨a.t, a.v, hT.unit, hS.unit, a.farBasis, a.t_weight, a.t_expand, ?_, ?_,
+    a.far_frob, ?_⟩⟩
+  · have h := congrArg (PullbackModule.tmul E.nearA 1) hF
+    have ht : E.nearA (ιP d) •
+        PullbackModule.tmul E.nearA 1 (M.ordinary.linear (PullbackModule.tmul φP 1 x)) =
+        PullbackModule.tmul E.nearA 1 (PullbackModule.tmul ιP 1 x) := by
+      simpa only [PullbackModule.tmul_smul, PullbackModule.smul_tmul, one_mul, mul_one] using h
+    have h' := congrArg E.T ht
+    rw [map_smul, E.T_horizontal x] at h'
+    have hi := congrFun h' i
+    change E.nearA (ιP d) * (ES.comp C.test).σ
+      (E.T (PullbackModule.tmul E.nearA 1 (PullbackModule.tmul ιP 1 x)) i) =
+        E.T (PullbackModule.tmul E.nearA 1 (PullbackModule.tmul ιP 1 x)) i at hi
+    let : Fact (¬ IsUnit (p : 𝓞_ℂ_[p])) := ⟨period_prime_nonunit p⟩
+    rw [E.nearA_witt d] at hi
+    rw [hT.unit_spec]
+    exact hi
+  · rw [hS.unit_spec, hT.unit_spec]
+    exact E.south x i
+  · rw [hS.unit_spec]
+    exact a.north i
+
+/-- Paper: Complete IV.2.8.1, p. 435, and Example IV.2.9.1.1, p. 438.
+For the rational pole line choose a common analytic realization of the local
+space and the ordinary comparison, with a far-end scalar frame compatible
+with the meromorphic source basis. The transition has Fontaine weight one
+and a simple zero at the leg. The far-end difference equation is for the
+multiplier d⁻¹.
+The analytic comparison is the one cited in IV.2.8.1 (Scholze–Weinstein,
+Theorem 23.1.4 and Proposition 23.3.1). -/
+private theorem poleLineAnalyticPeriods (C : PeriodPoint P) (L : CyclicFactors J)
+    (D : ShtukaDatum p dᵥ) (K : TateLevel p dᵥ)
+    {B : FrobeniusSpecialization J (poleLineExtension U)} (M : CyclicBKF L B)
+    (d : P.A) (hd : Ideal.span {d} = Ideal.span {P.ξ}) (x : poleN)
+    (e : letI := M.action; poleN ≃ₗ[P.A] P.A) (hx : e x = 1)
+    (hF : letI := M.action; ιP d • M.ordinary.linear (PullbackModule.tmul φP 1 x) =
+      PullbackModule.tmul ιP 1 x) :
+    ∃ (Y : LegCurve p) (ES : LegEndSystem Y),
+      Nonempty (LocalShtukaSpace Y D K) ∧ ∃ E : CyclicComparison C Y ES M,
+      Nonempty (PoleFarPeriods C Y ES E d x) := by sorry
+
+private theorem poleFamilyFrame {B : RelativeWitt (C := C) L (𝟙 C.test)}
+    {u : FamilySubstitution B (𝓞 ℚ)} (M : FamilyCyclic u (poleLineExtension U))
+    (D : ShtukaDatum p dᵥ) (hb : D.b = GeneralLinearGroup.scalar _
+      (Units.mk0 (p : Q₀[p]) (WittVector.FractionRing.p_ne_zero p _))⁻¹)
+    (hμ : D.μ = fun _ => 1) (d : Aᵢ) (hd : B.base d = u.u t₁)
+    (hparam : Ideal.span {d} = Ideal.span {ξᵢ}) (a : PoleLinePeriods C Y ES d) :
+    Nonempty (FramedFamilyCyclic M Y ES D) := by
+  let := M.action
+  let E := ES.comp C.test
+  let ι := loc[Aᵢ,ξᵢ]
+  have hn := (rationalIndices v).2
+  have hdu : IsUnit (ι d) := by
+    have hdiv : d ∣ ξᵢ := Ideal.mem_span_singleton.mp
+      (hparam.symm ▸ Ideal.mem_span_singleton_self ξᵢ)
+    exact isUnit_of_dvd_unit (map_dvd ι hdiv) (IsLocalization.Away.algebraMap_isUnit _)
+  obtain ⟨l, x, hx, hF⟩ := familyPoleCoordinate M ES d hd
+  obtain ⟨T, hT⟩ := scaledLineCoordinate hn l E.near a.nearBasis
+  obtain ⟨S, hS⟩ := scaledLineCoordinate hn l (Y.mer C.test) a.sourceBasis
+  obtain ⟨F, hF'⟩ := scaledLineCoordinate hn l E.far.ι a.farBasis
+  obtain ⟨chart, hchart, _⟩ := degreeOneChartFromPeriod Y C.test hn D hb hμ a.t a.v a.t_weight a.t_expand
+  refine ⟨⟨⟨F, ?_⟩, T, ?_, S, chart, ?_, ?_⟩⟩
+  · intro y
+    funext i
+    rw [hb, GeneralLinearGroup.map_scalar, scalarGL_apply]
+    change F (PullbackModule.tmul E.far.ι 1 (M.linear (PullbackModule.tmul _ 1 y))) i =
+      E.far.coeff ((p : Q₀[p])⁻¹) * E.far.φ (F (PullbackModule.tmul E.far.ι 1
+        (PullbackModule.tmul ι 1 y)) i)
+    exact poleCoordinate_frobenius M.linear l hx hF hdu E.far.ι E.far.φ E.far.frob
+      a.farBasis _ a.far_frob F hF' y i
+  · intro y
+    funext i
+    simpa only [one_mul] using poleCoordinate_frobenius M.linear l hx hF hdu E.near E.σ E.frob
+      a.nearBasis 1 (by rw [mul_one]; exact a.near_frob) T hT y i
+  · intro y i
+    dsimp only
+    rw [hS, hT, map_mul, map_mul, a.south]
+    exact congrArg ((E.nearMap a.nearBasis.val) * ·) (RingHom.congr_fun E.near_eq _)
+  · intro y i
+    dsimp only
+    rw [hchart, scalarGL_apply, hS, ← mul_assoc, map_mul, a.north, hF', map_mul]
+    exact congrArg ((E.farMap a.farBasis.val) * ·) (RingHom.congr_fun E.far_eq _)
+
 end AdicLines
 
 /-- Paper: Complete IV.2.8.3, p. 437. At R₀=A the trivial adic line
 has a genuine nonzero cyclic module. Both end framings exist and the
-identity change of coefficients preserves the resulting point. -/
+identity change of coefficients preserves the resulting point.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem adic_space_witness (p : ℕ) [Fact p.Prime] :
     ∃ (g : Ground ℚ ℚ) (c : CoherentGenerators g) (G : IntegralModel c)
       (v : HeightOneSpectrum (𝓞 ℚ)) (P : DeRhamPeriods p)
@@ -1806,7 +1928,46 @@ theorem adic_space_witness_nontrivial (p : ℕ) [Fact p.Prime] :
       (adicSpecialization C L ES (𝓞 ℚ) T full).app z =
         (adicSpecialization C L ES (𝓞 ℚ × 𝓞 ℚ) T full).app z' ∧
       ∃ (a : AdicExtensionAt z.X v v U.hw) (B : FrobeniusSpecialization J a) (M : CyclicBKF L B),
-        Nonempty (CyclicFraming C Y D M) ∧ Nonempty (CyclicComparison C Y ES M) := by sorry
+        Nonempty (CyclicFraming C Y D M) ∧ Nonempty (CyclicComparison C Y ES M) := by
+  obtain ⟨g, c, G, v, P, U, J, _⟩ := period_specialization_witness p
+  obtain ⟨C⟩ := complexPeriodPoint P
+  obtain ⟨L⟩ := cyclicFactors_exist J
+  let n := 1 * (v.asIdeal.ramificationIdx ℤ * v.asIdeal.inertiaDeg ℤ)
+  let D : ShtukaDatum p n := ⟨GeneralLinearGroup.scalar _
+    (Units.mk0 (p : Q₀[p]) (WittVector.FractionRing.p_ne_zero p _))⁻¹,
+    fun _ => 1, fun _ _ _ => le_rfl⟩
+  have hdegree : D.HasDegree 1 := by
+    refine ⟨1, ?_⟩
+    dsimp only [D]
+    have hn : n = 1 := (rationalIndices v).2
+    rw [GeneralLinearGroup.det_scalar, Fintype.card_fin, hn, pow_one,
+      zpow_neg_one, Units.val_one, map_one, mul_one]
+    rfl
+  have hmin : LegMinuscule D.μ := ⟨D.dominant, 0, fun _ => Or.inr rfl⟩
+  obtain ⟨K, full⟩ := integralLevel_exists p n
+  obtain ⟨W⟩ := relativeWitt_exists (C := C) L (𝟙 C.test)
+  obtain ⟨u, hu⟩ := familySubstitution_base W
+  obtain ⟨M⟩ := familyCyclic_exists u (poleLineExtension U)
+  obtain ⟨B⟩ := specializeFrobenius J (poleLineExtension U)
+  obtain ⟨N⟩ := specializeOrdinary L B
+  obtain ⟨d₀, hd₀, hparam₀, e, x, hx, hF⟩ := ordinaryPoleCoordinate N
+  let d := periodWittAt C d₀
+  have hd := relativePoleFromOrdinary u d₀ hd₀
+  obtain ⟨d', hd', hparam'⟩ := relativePoleParameter u
+  have hparam : Ideal.span {d} = Ideal.span {C.test.ξ} := by
+    have he : d = d' := (relativeBase W).1 (hd.trans hd'.symm)
+    rw [he]
+    exact hparam'
+  obtain ⟨Y, ES, ⟨T⟩, E, ⟨a⟩⟩ := poleLineAnalyticPeriods C L D K N d₀ hparam₀ x e hx hF
+  obtain ⟨a'⟩ := poleLinePeriodsOfComparison E d₀ x e hx hF a
+  obtain ⟨F⟩ := poleFamilyFrame M D rfl rfl d hd hparam a'
+  let z := AdicFrame.mk (𝟙 C.test) W (poleAdicLine G v).toShtuka (poleLineExtension U) u M F
+  have hpair := ordinaryPoleFrames D rfl rfl N E
+  obtain ⟨z', hz', hne, hsub, hnonzero, hweak, hproper, hcolumn, htransport, hpoint, hframe⟩ :=
+    degreeOneAdicOfFrames T full z rfl rfl E hpair
+  exact ⟨g, c, G, v, P, C, U, J, L, Y, ES, D, K, T, full, z, z', rfl, hdegree, rfl, hmin,
+    rfl, hz', hne, hsub, hnonzero, hweak, hproper, hcolumn, htransport, hpoint,
+    poleLineExtension U, B, N, hframe, ⟨E⟩⟩
 
 end Witnesses
 

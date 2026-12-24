@@ -1,5 +1,6 @@
 module
 
+public import Masullo.PartI.Chapter2.Globalisation.Topologies
 public import Masullo.PartI.Chapter3.CompletedCrystals.PairedSiteNaturalityExact_Charts
 import Masullo.PartI.Chapter3.CompletedCrystals.PairedSiteNaturalityExact_Joint_Imports
 
@@ -434,15 +435,14 @@ private theorem model_exists : Nonempty (HyperModel (topology f) (rule f)) := by
     exact ((cyclotomicCompletionComplex.obj K).isZero_of_isStrictlyGE (-1) n hn)
   exact bounded_injective_model (topology f) (rule f) hb
 
-/-- A single diagram of injectives computes étale hypercohomology on both branches.
-The unit is an equivalence modulo `h` at every object and target restriction is an
-isomorphism already on the ordinary limit of this resolution. -/
-public theorem modelData :
+/-- Paper: Complete Theorem I.2.3.3.1, p. 65. The joint resolution computes
+target sections. Both branches have invertible units modulo the chosen scalar. -/
+public theorem modelData_reduction {t : Polynomial ℤ} (ht : t ∈ primePowerScalars) :
     ∃ (P : JointChart f ⥤ Cx) (u : jointRings f ⋙ habiroCohomologyComplex ⟶ P),
       (∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n)) ∧
       (∀ n, Injective ((diagramComplex P).X n)) ∧
       (∀ n, Injective ((diagramComplex (targetCharts f ⋙ P)).X n)) ∧
-      (∀ c, IsIso ((derivedReduction H).map (DerivedCategory.Q.map (u.app c)))) ∧
+      (∀ c, IsIso ((derivedReduction (algebraMap (Polynomial ℤ) Habiro t)).map (DerivedCategory.Q.map (u.app c)))) ∧
       IsIso (limit.pre P (targetCharts f)) := by
   obtain ⟨P⟩ := model_exists f
   let T := restrictModel f (𝟙 Y) (fun A => Or.inl ⟨A, rfl⟩) P
@@ -459,8 +459,20 @@ public theorem modelData :
   · intro c
     change Chart Y ⊕ Chart X at c
     cases c with
-    | inl j => exact affine_unit_reduction_h T ((chartScheme Y).obj j)
-    | inr i => exact affine_unit_reduction_h S ((chartScheme X).obj i)
+    | inl j => exact affine_unit_reduction ht T ((chartScheme Y).obj j)
+    | inr i => exact affine_unit_reduction ht S ((chartScheme X).obj i)
+
+/-- A single diagram of injectives computes étale hypercohomology on both branches.
+The unit is an equivalence modulo `h` at every object and target restriction is an
+isomorphism already on the ordinary limit of this resolution. -/
+public theorem modelData :
+    ∃ (P : JointChart f ⥤ Cx) (u : jointRings f ⋙ habiroCohomologyComplex ⟶ P),
+      (∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n)) ∧
+      (∀ n, Injective ((diagramComplex P).X n)) ∧
+      (∀ n, Injective ((diagramComplex (targetCharts f ⋙ P)).X n)) ∧
+      (∀ c, IsIso ((derivedReduction H).map (DerivedCategory.Q.map (u.app c)))) ∧
+      IsIso (limit.pre P (targetCharts f)) :=
+  modelData_reduction f h_mem_primePowerScalars
 
 end JointDescent
 

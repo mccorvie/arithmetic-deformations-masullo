@@ -4,6 +4,7 @@ public import Masullo.PartIII.Chapter4.DecalageComparison.SpecialFibre
 public import Masullo.PartIII.Chapter4.DeformedDeRham
 public import Masullo.PartIII.Chapter4.RamifiedCrystallineSite.Coordinates
 import Masullo.PartIII.Chapter4.DecalageComparison_Imports
+import Masullo.PartIII.Chapter4.DecalageComparison.SpecialFibreEpsilon_Imports
 
 /-! Complete, Part III, Chapter 4, §III.4.5.1, p. 344. The comparison `ε_R : C_0(R) ⟶ Ω•_{R/B}` of
 (III.4.5.1.5) on the affine site: the functors `R ↦ C_0(R)` and `R ↦ Ω•_{R/B}`, the divided-difference
@@ -20,6 +21,88 @@ open NumberField IsDedekindDomain CategoryTheory Limits Opposite AlgebraicGeomet
 open Masullo.ADII.Higher Masullo.ADII.Scholze
 
 attribute [local instance] HasDerivedCategory.standard
+
+section RetractExtension
+
+/-- A natural family of maps on a collection of objects extends to the whole category
+if each object admits a retract through an object in that collection. -/
+private theorem natural_extension_from_retracts {C D : Type*} [Category* C] [Category* D]
+    {J : Type*} (obj : J → C) (F T : C ⥤ D)
+    (hcov : ∀ X : C, ∃ j : J, Nonempty (Retract X (obj j)))
+    (v : ∀ j : J, F.obj (obj j) ⟶ T.obj (obj j))
+    (hv : ∀ (j k : J) (u : obj j ⟶ obj k), F.map u ≫ v k = v j ≫ T.map u) :
+    ∃ ε : F ⟶ T, ∀ j : J, ε.app (obj j) = v j := by
+  classical
+  choose s hs using hcov
+  let r (X : C) : Retract X (obj (s X)) := (hs X).some
+  let ε (X : C) : F.obj X ⟶ T.obj X := F.map (r X).i ≫ v (s X) ≫ T.map (r X).r
+  have hi (X : C) : (r X).i ≫ (r X).r = 𝟙 _ := (r X).retract
+  have hnat (X Y : C) (u : X ⟶ Y) : F.map u ≫ ε Y = ε X ≫ T.map u := by
+    have h := hv (s X) (s Y) ((r X).r ≫ u ≫ (r Y).i)
+    have hF : F.map (r X).i ≫ F.map ((r X).r ≫ u ≫ (r Y).i) =
+        F.map u ≫ F.map (r Y).i := by
+      rw [← F.map_comp, ← Category.assoc, hi, Category.id_comp, F.map_comp]
+    have hT : T.map ((r X).r ≫ u ≫ (r Y).i) ≫ T.map (r Y).r =
+        T.map (r X).r ≫ T.map u := by
+      rw [← T.map_comp, Category.assoc, Category.assoc, hi, Category.comp_id, T.map_comp]
+    calc
+      F.map u ≫ ε Y =
+          (F.map u ≫ F.map (r Y).i) ≫ v (s Y) ≫ T.map (r Y).r := by
+        simp only [ε, Category.assoc]
+      _ = (F.map (r X).i ≫ F.map ((r X).r ≫ u ≫ (r Y).i)) ≫ v (s Y) ≫ T.map (r Y).r := by
+        rw [hF]
+      _ = F.map (r X).i ≫ v (s X) ≫ T.map ((r X).r ≫ u ≫ (r Y).i) ≫ T.map (r Y).r := by
+        simp only [Category.assoc, ← Category.assoc (F.map ((r X).r ≫ u ≫ (r Y).i)), h]
+      _ = ε X ≫ T.map u := by
+        simp only [ε, Category.assoc, hT]
+  refine ⟨⟨ε, hnat⟩, fun j ↦ ?_⟩
+  have h := hv j (s (obj j)) (r (obj j)).i
+  dsimp only [ε]
+  rw [← Category.assoc, h, Category.assoc, ← Functor.map_comp, hi, T.map_id, Category.comp_id]
+
+end RetractExtension
+
+section FramedRetracts
+variable {H : Type} [Field H] [NumberField H]
+
+/-- Stacks Tag 07CH supplies a standard smooth algebra retracting onto a given smooth
+algebra. Its standard smooth presentation supplies the étale frame. -/
+private theorem smooth_algebra_framed_retract (R : (smoothBAlgebras H).FullSubcategory) :
+    ∃ ch : FramedChart H, Nonempty (Retract R ch.ring) := by
+  classical
+  let : Algebra.Smooth (𝓞 H) R.obj := R.property
+  obtain ⟨A, hA, hRA, hBA, hTower, hSmooth, hStd, p, hp⟩ :=
+    Stacks.Smoothing.exists_smooth_isStandardSmooth_retraction (𝓞 H) R.obj
+  let : CommRing A := hA
+  let : Algebra R.obj A := hRA
+  let : Algebra (𝓞 H) A := hBA
+  let : IsScalarTower (𝓞 H) R.obj A := hTower
+  let : Algebra.Smooth R.obj A := hSmooth
+  let : Algebra.IsStandardSmooth (𝓞 H) A := hStd
+  let A' : (smoothBAlgebras H).FullSubcategory :=
+    ⟨CommAlgCat.of (𝓞 H) A, Algebra.Smooth.comp (𝓞 H) R.obj A⟩
+  obtain ⟨ι, σ, hσ, hι, ⟨P⟩⟩ := hStd.out
+  let : Finite σ := hσ
+  let : Finite ι := hι
+  let : Algebra.IsStandardSmoothOfRelativeDimension P.dimension (𝓞 H) A :=
+    P.isStandardSmoothOfRelativeDimension rfl
+  obtain ⟨f, hf⟩ :=
+    Algebra.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial P.dimension (𝓞 H) A
+  let ch : FramedChart H := ⟨P.dimension, A', f, (frameTaylor_existsUnique f hf).1.some⟩
+  let incl : R.obj →ₐ[𝓞 H] A := IsScalarTower.toAlgHom (𝓞 H) R.obj A
+  let proj : A →ₐ[𝓞 H] R.obj :=
+    { toRingHom := p
+      commutes' := fun b ↦ by
+        rw [IsScalarTower.algebraMap_apply (𝓞 H) R.obj A]
+        exact RingHom.congr_fun hp (algebraMap (𝓞 H) R.obj b) }
+  refine ⟨ch, ⟨⟨⟨CommAlgCat.ofHom incl⟩, ⟨CommAlgCat.ofHom proj⟩, ?_⟩⟩⟩
+  apply ObjectProperty.hom_ext
+  apply CommAlgCat.hom_ext
+  apply AlgHom.ext
+  intro x
+  exact RingHom.congr_fun hp x
+
+end FramedRetracts
 
 section LocalCriterion
 
@@ -179,6 +262,258 @@ theorem isLinearPartMap_def (ch : FramedChart H)
         ψ.f a (eqToHom (frameDividedComplex_X M ch a).symm u) = linearPart M ch.pres a u := by
   rfl
 
+section LinearPartFaces
+
+variable {l a : ℕ} {R : Type} [CommRing R]
+
+/-- In an alternating sum with symmetric coefficients, swapping two slots cancels
+the terms in pairs. Fixed points have a repeated entry, so no division is needed. -/
+private theorem sum_swap_wedge_zero {E : Type} [AddCommGroup E] [Module R E]
+    (v : Fin l → E) (w : (Fin a → Fin l) → R) (i j : Fin a) (hij : i ≠ j)
+    (hw : ∀ I, w (I ∘ Equiv.swap i j) = w I) :
+    ∑ I, w I • exteriorPower.ιMulti R a (v ∘ I) = 0 := by
+  refine Finset.sum_involution (fun I _ ↦ I ∘ Equiv.swap i j) ?_ ?_
+    (fun _ _ ↦ Finset.mem_univ _) ?_
+  · intro I _
+    rw [hw, ← Function.comp_assoc, AlternatingMap.map_swap _ _ hij, smul_neg, add_neg_cancel]
+  · intro I _ hne he
+    have h : I j = I i := by
+      simpa only [Function.comp_apply, Equiv.swap_apply_left] using congrFun he i
+    apply hne
+    rw [AlternatingMap.map_eq_zero_of_eq (exteriorPower.ιMulti R a) (v ∘ I)
+      (i := i) (j := j) (congrArg v h.symm) hij, smul_zero]
+  · intro I _
+    funext k
+    simp only [Function.comp_apply, Equiv.swap_apply_self]
+
+/-- The index at the merged slot of a middle face is the sum of two unit indices. -/
+private def joinUnits (i j : Fin l) : NonzeroMultiIndex l :=
+  ⟨(unitIndex i).1 + (unitIndex j).1, fun h ↦
+    (unitIndex i).2 (funext fun k ↦ (Nat.add_eq_zero_iff.mp (congrFun h k)).1)⟩
+
+private def mergedUnits (j : Fin a) (I : Fin (a + 1) → Fin l) (k : Fin a) :
+    NonzeroMultiIndex l :=
+  if _ : k.val < j.val then unitIndex (I k.castSucc)
+  else if _ : k.val = j.val then joinUnits (I j.castSucc) (I j.succ)
+  else unitIndex (I k.succ)
+
+private theorem mergedUnits_swap (j : Fin a) (I : Fin (a + 1) → Fin l) :
+    mergedUnits j (I ∘ Equiv.swap j.castSucc j.succ) = mergedUnits j I := by
+  funext k
+  rcases lt_trichotomy k.val j.val with h | h | h
+  · have e : Equiv.swap j.castSucc j.succ k.castSucc = k.castSucc :=
+      Equiv.swap_apply_of_ne_of_ne (ne_of_lt h)
+        (ne_of_lt (Nat.lt_succ_of_lt h))
+    simp only [mergedUnits, dite_eq_left h, Function.comp_apply, e]
+  · simp only [mergedUnits, dite_eq_right (not_lt_of_ge h.ge), dite_eq_left h,
+      Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
+    exact Subtype.ext (add_comm (unitIndex (I j.succ)).1 (unitIndex (I j.castSucc)).1)
+  · have e : Equiv.swap j.castSucc j.succ k.succ = k.succ :=
+      Equiv.swap_apply_of_ne_of_ne (ne_of_gt (Nat.lt_succ_of_lt h))
+        (ne_of_gt (Nat.succ_lt_succ h))
+    simp only [mergedUnits, dite_eq_right (not_lt_of_gt h), dite_eq_right (ne_of_gt h),
+      Function.comp_apply, e]
+
+private theorem addCoeff_swap (m n : ℕ) : ramifiedAddCoeff M m n = ramifiedAddCoeff M n m := by
+  apply mul_right_cancel₀ (scalarFactorial_ne_zero M (m + n))
+  rw [ramifiedAddCoeff_spec, add_comm, ramifiedAddCoeff_spec, Nat.choose_symm_add, add_comm]
+  ac_rfl
+
+variable [Algebra (𝓞 H) R]
+
+/-- Contribution of the face adding the two increments adjacent to `j`. -/
+private def mergedCoefficient (u : dividedDiffCochains M R l a) (j : Fin a)
+    (I : Fin (a + 1) → Fin l) : R :=
+  ((-1 : ℤ) ^ (j.val + 1)) •
+    ((∏ i, ramifiedAddCoeff M ((unitIndex (I j.castSucc)).1 i) ((unitIndex (I j.succ)).1 i)) •
+      dividedDiffCochainsCoeff M u (mergedUnits j I))
+
+private theorem mergedCoefficient_swap (u : dividedDiffCochains M R l a) (j : Fin a)
+    (I : Fin (a + 1) → Fin l) :
+    mergedCoefficient M u j (I ∘ Equiv.swap j.castSucc j.succ) = mergedCoefficient M u j I := by
+  rw [mergedCoefficient, mergedCoefficient, mergedUnits_swap]
+  simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
+  exact congrArg (fun r : 𝓞 H ↦ ((-1 : ℤ) ^ (j.val + 1)) •
+    (r • dividedDiffCochainsCoeff M u (mergedUnits j I)))
+      (Finset.prod_congr rfl fun _ _ ↦ addCoeff_swap M _ _)
+
+end LinearPartFaces
+
+section LinearPartTaylor
+
+open KaehlerDifferential
+
+variable {l a : ℕ} {R : Type} [CommRing R] [Algebra (𝓞 H) R]
+variable {f : MvPolynomial (Fin l) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f)
+
+/-- Only the first Taylor coefficient in direction `i` survives at the index `eᵢ`. -/
+private theorem taylor_unitIndex (i : Fin l) (x : R) :
+    (trivialConnectionOperators M t.ofFrameTaylor).op (unitIndex i).1 x =
+      PowerSeries.coeff 1 (t.lift i x) := by
+  -- Compare the two formulas for the degree-zero differential to identify the operator.
+  obtain ⟨u, hu⟩ := dividedDiffCochainsCoeff_deg0_surjective M (l := l) x
+  dsimp only at hu
+  have hc := dividedDiffDifferential_deg0 M t.ofFrameTaylor u (unitIndex i)
+  have hempty : (fun _ : Fin 0 ↦ unitIndex i) = Fin.elim0 := funext fun k ↦ Fin.elim0 k
+  rw [dividedDiffDifferential_coeff, Finset.univ_eq_empty, Finset.sum_empty, add_zero,
+    hempty, hu] at hc
+  -- In every other direction the zeroth Taylor coefficient acts as the identity.
+  let d := frameTaylorDir t.ofFrameTaylor
+  have hz (j : Fin l) (h : j ≠ i) : d j ((unitIndex i).1 j) = LinearMap.id := by
+    rw [unitIndex_val, Pi.single_eq_of_ne h]
+    exact LinearMap.ext fun y ↦ (PowerSeries.coeff_zero_eq_constantCoeff_apply _).trans (t.origin j y)
+  have he (s : List (Fin l)) (hs : s.Nodup) :
+      s.foldr (fun j acc ↦ (d j ((unitIndex i).1 j)).comp acc) LinearMap.id =
+        if i ∈ s then d i 1 else LinearMap.id := by
+    induction s with
+    | nil => simp only [List.foldr_nil, List.not_mem_nil, ite_false]
+    | cons j s ih =>
+      obtain ⟨hn, hs⟩ := List.nodup_cons.mp hs
+      rw [List.foldr_cons, ih hs]
+      by_cases h : j = i
+      · subst j
+        simp only [hn, ite_false, unitIndex_val, Pi.single_eq_same, LinearMap.comp_id,
+          List.mem_cons_self, ite_true]
+      · simp only [hz j h, LinearMap.id_comp, List.mem_cons, Ne.symm h, false_or]
+  have hfac : multiScalarFactorial M (unitIndex i).1 = 1 := by
+    apply Finset.prod_eq_one
+    intro j _
+    rw [unitIndex_val, Pi.single_apply]
+    split
+    · exact scalarFactorial_one M
+    · exact scalarFactorial_zero M
+  rw [hc, hfac, one_smul, frameTaylorPartial, he _ (List.nodup_finRange _),
+    ite_eq_left (List.mem_finRange _)]
+  rfl
+
+/-- The differentials of the étale coordinates are dual to the first Taylor coefficients. -/
+private theorem taylor_expansion_D (x : R) :
+    D (𝓞 H) R x = ∑ i, PowerSeries.coeff 1 (t.lift i x) • D (𝓞 H) R (f (MvPolynomial.X i)) := by
+  let A := MvPolynomial (Fin l) (𝓞 H)
+  let : Algebra A R := f.toRingHom.toAlgebra
+  let : IsScalarTower (𝓞 H) A R := IsScalarTower.of_algebraMap_eq fun b ↦ (f.commutes b).symm
+  let : Algebra.Etale A R := t.etale.toAlgebra
+  let b := ((mvPolynomialBasis (𝓞 H) (Fin l)).baseChange R).map
+    (tensorKaehlerEquivOfFormallyEtale (𝓞 H) A R)
+  have hb (i : Fin l) : b i = D (𝓞 H) R (f (MvPolynomial.X i)) := by
+    rw [Module.Basis.map_apply, Module.Basis.baseChange_apply, mvPolynomialBasis_apply,
+      tensorKaehlerEquivOfFormallyEtale_apply, mapBaseChange_tmul, one_smul, map_D]
+    rfl
+  refine (b.sum_repr (D (𝓞 H) R x)).symm.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
+  let δ : Derivation (𝓞 H) R R :=
+    { toLinearMap := frameTaylorDir t.ofFrameTaylor i 1
+      map_one_eq_zero' := by
+        change PowerSeries.coeff 1 (t.lift i 1) = 0
+        simp only [map_one, PowerSeries.coeff_one, ite_eq_right (by decide : (1 : ℕ) ≠ 0)]
+      leibniz' := fun y z ↦ by
+        change PowerSeries.coeff 1 (t.lift i (y * z)) =
+          y • PowerSeries.coeff 1 (t.lift i z) + z • PowerSeries.coeff 1 (t.lift i y)
+        rw [map_mul, PowerSeries.coeff_one_mul, t.origin, t.origin, smul_eq_mul, smul_eq_mul]
+        ac_rfl }
+  have hδ : b.coord i = δ.liftKaehlerDifferential := by
+    apply b.ext
+    intro j
+    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, hb,
+      Derivation.liftKaehlerDifferential_comp_D]
+    change _ = PowerSeries.coeff 1 (t.lift i (f (MvPolynomial.X j)))
+    rw [t.shift, map_add, PowerSeries.coeff_C, ite_eq_right (by decide : (1 : ℕ) ≠ 0), zero_add]
+    by_cases h : i = j
+    · subst j
+      simp only [ite_true, PowerSeries.coeff_one_X]
+    · simp only [ite_eq_right h, ite_eq_right (Ne.symm h), map_zero]
+  rw [← Module.Basis.coord_apply, hδ, Derivation.liftKaehlerDifferential_comp_D, hb]
+  rfl
+
+private theorem wedge_cons_sum {E : Type} [AddCommGroup E] [Module R E]
+    (r : Fin l → R) (v : Fin l → E) (y : Fin a → E) :
+    exteriorPower.ιMulti R (a + 1) (Fin.cons (∑ i, r i • v i) y) =
+      ∑ i, r i • exteriorPower.ιMulti R (a + 1) (Fin.cons (v i) y) := by
+  change (exteriorPower.ιMulti R (a + 1)).curryLeft (∑ i, r i • v i) y = _
+  simp only [map_sum, sum_apply, map_smul, smul_apply]
+  rfl
+
+/-- Applying the exterior derivative to one summand of the linear part inserts
+the first Taylor coefficients into the leading slot. -/
+private theorem d_wedge_coordinates (x : R) (I : Fin a → Fin l) :
+    deRhamDifferential (A := 𝓞 H) a (x • exteriorPower.ιMulti R a
+      (fun j ↦ D (𝓞 H) R (f (MvPolynomial.X (I j))))) =
+      ∑ i, (trivialConnectionOperators M t.ofFrameTaylor).op (unitIndex i).1 x •
+        exteriorPower.ιMulti R (a + 1)
+          (fun j ↦ D (𝓞 H) R (f (MvPolynomial.X ((Fin.cons i I : Fin (a + 1) → Fin l) j)))) := by
+  let y := fun i ↦ f (MvPolynomial.X i)
+  have hd := deRhamDifferential_smul_ιMulti_D (A := 𝓞 H) a (Fin.cons x (y ∘ I))
+  simp only [Fin.cons_zero, Fin.cons_succ] at hd
+  refine hd.trans ?_
+  change exteriorPower.ιMulti R (a + 1) (D (𝓞 H) R ∘ Fin.cons x (y ∘ I)) = _
+  rw [Fin.comp_cons, taylor_expansion_D t x, wedge_cons_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [taylor_unitIndex]
+  exact congrArg (fun z ↦ PowerSeries.coeff 1 (t.lift i x) • exteriorPower.ιMulti R (a + 1) z)
+    (Fin.comp_cons (D (𝓞 H) R ∘ y) i I).symm
+
+/-- Formula (III.4.2.3.6) evaluated on the unit multi-indices. -/
+private theorem coeff_diff_units (u : dividedDiffCochains M R l a) (I : Fin (a + 1) → Fin l) :
+    dividedDiffCochainsCoeff M
+        (dividedDiffDifferential M (trivialConnectionOperators M t.ofFrameTaylor) a u)
+        (fun j ↦ unitIndex (I j)) =
+      (trivialConnectionOperators M t.ofFrameTaylor).op (unitIndex (I 0)).1
+          (dividedDiffCochainsCoeff M u (fun k ↦ unitIndex (I k.succ))) +
+        ∑ j, mergedCoefficient M u j I :=
+  dividedDiffDifferential_coeff M _ u (fun j ↦ unitIndex (I j))
+
+/-- The first face gives the exterior derivative after reindexing by head and tail.
+Each middle face vanishes separately upon alternation. -/
+private theorem linearPart_d (u : dividedDiffCochains M R l a) :
+    linearPart M f (a + 1)
+        (dividedDiffDifferential M (trivialConnectionOperators M t.ofFrameTaylor) a u) =
+      deRhamDifferential (A := 𝓞 H) (B := R) a (linearPart M f a u) := by
+  rw [linearPart_def, linearPart_def]
+  simp only [coeff_diff_units, add_smul, Finset.sum_smul, Finset.sum_add_distrib,
+    map_sum, d_wedge_coordinates M t]
+  let v := fun i ↦ D (𝓞 H) R (f (MvPolynomial.X i))
+  have hz (j : Fin a) :
+      ∑ I, mergedCoefficient M u j I • exteriorPower.ιMulti R (a + 1) (v ∘ I) = 0 :=
+    sum_swap_wedge_zero v _ j.castSucc j.succ (ne_of_lt (Nat.lt_succ_self j.val))
+      (mergedCoefficient_swap M u j)
+  refine (congrArg₂ (· + ·) ?_ ?_).trans (add_zero _)
+  · rw [← (Fin.consEquiv (fun _ : Fin (a + 1) ↦ Fin l)).sum_comp, Fintype.sum_prod_type_right]
+    simp only [Fin.consEquiv_apply, Fin.cons_zero, Fin.cons_succ]
+  · rw [Finset.sum_comm]
+    exact Finset.sum_eq_zero (fun j _ ↦ hz j)
+
+private def linearPartLinear (f : MvPolynomial (Fin l) (𝓞 H) →ₐ[𝓞 H] R) (a : ℕ) :
+    dividedDiffCochains M R l a →ₗ[𝓞 H] ↥(⋀[R]^a Ω[R⁄𝓞 H]) where
+  toFun := linearPart M f a
+  map_add' := by
+    intro x y
+    obtain ⟨e, he⟩ := dividedDiffCochainsCoeff_equiv M (N := R) (l := l) (a := a)
+    simp only [linearPart_def, ← he, map_add, Submodule.coe_add, Pi.add_apply,
+      add_smul, Finset.sum_add_distrib]
+  map_smul' := by
+    intro b x
+    obtain ⟨e, he⟩ := dividedDiffCochainsCoeff_equiv M (N := R) (l := l) (a := a)
+    simp only [linearPart_def, ← he, map_smul, SetLike.val_smul, Pi.smul_apply,
+      smul_assoc, RingHom.id_apply, Finset.smul_sum]
+
+/-- Transport the coefficient computation to the terms of the two complexes. -/
+private theorem linearPart_comm (ch : FramedChart H) (a : ℕ) :
+    (eqToHom (frameDividedComplex_X M ch a) ≫ ModuleCat.ofHom (linearPartLinear M ch.pres a)) ≫
+        (KaehlerDifferential.deRhamComplex (𝓞 H) ch.ring.obj).d a (a + 1) =
+      (frameDividedComplex M ch).d a (a + 1) ≫
+        eqToHom (frameDividedComplex_X M ch (a + 1)) ≫
+        ModuleCat.ofHom (linearPartLinear M ch.pres (a + 1)) := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  rw [KaehlerDifferential.deRhamComplex_d]
+  refine (linearPart_d M ch.frame (eqToHom (frameDividedComplex_X M ch a) x)).symm.trans ?_
+  exact congrArg (linearPart M ch.pres (a + 1))
+    (dividedDiffComplexWithConn_d_apply M
+      (trivialConnectionOperators M ch.frame.ofFrameTaylor) a x).symm
+
+end LinearPartTaylor
+
 /-- Paper: Complete §III.4.5.1, (III.4.5.1.5), p. 344. The linear-part map of a framed chart
 exists: the linear part `linearPart` of a divided-difference cochain commutes with the divided
 differential and the exterior derivative. The proof is the computation of the differential in the
@@ -186,7 +521,19 @@ coordinates of Theorem III.4.2.3.2; at `h = 0` the derivative of `x^n` is `n x^{
 theorem exists_linearPartMap (ch : FramedChart H) :
     ∃ ψ : frameDividedComplex M ch ⟶ KaehlerDifferential.deRhamComplex (𝓞 H) ch.ring.obj,
       IsLinearPartMap M ch ψ := by
-  sorry
+  let ψ : frameDividedComplex M ch ⟶ KaehlerDifferential.deRhamComplex (𝓞 H) ch.ring.obj :=
+    { f := fun a ↦ eqToHom (frameDividedComplex_X M ch a) ≫
+        ModuleCat.ofHom (linearPartLinear M ch.pres a)
+      comm' := fun i j h ↦ by
+        obtain rfl : i + 1 = j := h
+        exact linearPart_comm M ch i }
+  refine ⟨ψ, (isLinearPartMap_def M ch ψ).mpr ?_⟩
+  intro a u
+  have hu : eqToHom (frameDividedComplex_X M ch a)
+      (eqToHom (frameDividedComplex_X M ch a).symm u) = u := by
+    rw [← ModuleCat.comp_apply, eqToHom_trans, eqToHom_refl]
+    rfl
+  exact congrArg (linearPart M ch.pres a) hu
 
 /-- The map `frameSpecialFibre M ch ⟶ Ω•_{R/B}` induced (after lifting universes and passing to the
 derived category) by a map of complexes `ψ : dividedDiffComplex M g ⟶ Ω•_{R/B}`. -/
@@ -501,7 +848,31 @@ Reference (not an input): Masullo, *Crystalline cohomology over general bases*, 
 smooth algebras, which is part of the content here. -/
 theorem exists_specialFibre_deRham_comparison (G : DeformedDeRhamAlgebraModel M) :
     fixedEpsilon M G (canonicalDiagonal M G) := by
-  sorry
+  classical
+  let δ := canonicalDiagonal M G
+  let A := siteOnAffines M G ⋙ derivedModHLift (𝓞 H)
+  let T := formsOnAffines (H := H)
+  choose ψ hψ using exists_linearPartMap M
+  have hδ := (isCanonicalDiagonal_def M G δ).mp (canonicalDiagonal_spec M G)
+  let v (ch : FramedChart H) : A.obj ch.ring ⟶ T.obj ch.ring :=
+    (diagonalIso M G δ ch).inv ≫ derivedLinearPart M ch (ψ ch)
+  have hv (ch ch' : FramedChart H) (u : ch.ring ⟶ ch'.ring) :
+      A.map u ≫ v ch' = v ch ≫ T.map u := by
+    simpa only [A, T, v, Category.assoc] using
+      hδ.2.2 ch ch' u (ψ ch) (ψ ch') (hψ ch) (hψ ch')
+  obtain ⟨ε, hε⟩ := natural_extension_from_retracts FramedChart.ring A T
+    smooth_algebra_framed_retract v hv
+  refine (fixedEpsilon_def M G δ).mpr ⟨ε, fun ch ↦ ⟨ψ ch, hψ ch, ?_⟩⟩
+  have hc : (diagonalIso M G δ ch).hom ≫ ε.app ch.ring = derivedLinearPart M ch (ψ ch) := by
+    rw [hε]
+    exact Iso.hom_inv_id_assoc _ _
+  have hd : (diagonalIso M G δ ch).hom =
+      (δ ch).hom ≫ (derivedModHLift (𝓞 H)).map (siteOnAffinesIso M G ch.ring).inv := by
+    rfl
+  rw [hd] at hc
+  have ha := Category.assoc (δ ch).hom
+    ((derivedModHLift (𝓞 H)).map (siteOnAffinesIso M G ch.ring).inv) (ε.app ch.ring)
+  exact ha.symm.trans (hc.trans (derivedLinearPart_def M ch (ψ ch)))
 
 /-- The chosen site model `G` of Theorem III.4.2.4.2 (`deformedDeRham_functorial`) on which `ε` is
 formed. -/

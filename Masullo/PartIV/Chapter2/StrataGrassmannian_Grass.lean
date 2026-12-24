@@ -685,6 +685,25 @@ theorem represent (k : Type u) [Field k] (ι : Type) [Fintype ι] :
     subst y
     exact hv
 
+/-- The graph charts before fixing a structure map. They work over any base
+ring and allow the rank to vary on an affine test. -/
+theorem representAll (k : CommRingCat.{u}) (ι : Type) [Fintype ι] :
+    ∃ (X : Scheme.{u}) (π : X ⟶ Spec k)
+      (e : ∀ R : CommRingCat.{u}, ((Spec R ⟶ Spec k) ×
+        {W : Submodule R (ι → R) // ∃ V, IsCompl W V}) ≃ (Spec R ⟶ X)),
+      LocallyOfFiniteType π ∧ QuasiCompact π ∧ (∀ R x, e R x ≫ π = x.1) ∧
+      ∀ (R S : CommRingCat.{u}) (f : R ⟶ S) x,
+        ((e S).symm (Spec.map f ≫ e R x)).2.val =
+          Submodule.span S ((fun z i => f.hom (z i)) '' (x.2.val : Set (ι → R))) := by
+  obtain ⟨X,π,e,ht,hq,hπ,hn⟩ := (atlas k ι).represent (descent _ _)
+  refine ⟨X,π,e,ht,hq,hπ,fun R S f x => ?_⟩
+  have h := (congrArg (e S).symm (hn R S (Spec.map f) x)).symm.trans ((e S).symm_apply_apply _)
+  refine Eq.trans (congrArg (fun y : (Spec S ⟶ Spec k) ×
+    {W : Submodule S (ι → S) // ∃ V, IsCompl W V} => y.2.val) h) ?_
+  dsimp only [tests]
+  rw [Spec.preimage_map]
+  rfl
+
 end Grass
 
 end Masullo.PartIV.Shtukas.SmithAux

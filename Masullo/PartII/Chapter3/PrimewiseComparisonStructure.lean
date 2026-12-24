@@ -861,7 +861,10 @@ private def pcs_initial (Z : Scheme.{u}) : IsInitial (wholeSpace Z) := by
     MorphismProperty.Over.homMk S.hom (Category.comp_id _)) (fun S g => ?_)
   exact MorphismProperty.Over.Hom.ext ((Category.comp_id _).symm.trans g.w)
 
-private theorem pcs_result :
+/-- Paper: Complete Theorem II.3.7.1.2, p. 202. For a normalized global prism, the
+derived Kan extension at the whole space is the totalization over all tests,
+compatibly with the scalar unit and the evaluation at each test. -/
+theorem testTotal_of_normalization :
     ∃ e : (prismaticSections f N p).obj Y ≅ (total B).obj (replacement D),
       prismaticUnit f N p Y ≫ e.hom = totalUnit (replacement D) ∧
       ∀ S : PrismTest f N p, e.hom ≫ testProjection S =
@@ -911,7 +914,7 @@ theorem testTotal_exists :
           (P).map (Quiver.Hom.op (MorphismProperty.Over.homMk S.space.hom
             (Category.comp_id _) : S.space ⟶ (wholeSpace X).unop)) ≫
           prismaticProjection (J.structureMap f) J.normalization p S := by
-  exact pcs_result (J.structureMap f) J.normalization p
+  exact testTotal_of_normalization (J.structureMap f) J.normalization p
 
 /-- Paper: Complete Theorem II.3.7.1.2, p. 202. The B-linear realization of
 Kₚ, before forgetting the multiplication of its cosimplicial algebra. -/

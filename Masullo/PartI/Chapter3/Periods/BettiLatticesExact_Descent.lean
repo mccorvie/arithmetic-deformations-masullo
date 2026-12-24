@@ -996,4 +996,107 @@ public theorem comparison_of_etale [Module.Finite L(N) Q]
     cancel_int ≪≫ₗ cancel_int.symm⟩
 
 end EtaleComparison
+
+/-! ### The actual projections and pullbacks on integral étale cohomology
+
+Paper: Complete, proof of Theorem I.3.5.3.2, p. 103. We work with the coordinates
+of the defining limit throughout. An arbitrary witness of `etaleCohomology_spec`
+could differ from these projections by an automorphism of the limit.
+-/
+
+namespace IntegralEtale
+
+attribute [local instance] HasExt.standard HasDerivedCategory.standard
+
+local notation "Base(" N ")" => Spec (CommRingCat.of B(N))
+local notation "padicSpec(" p "," N ")" => Spec.map (CommRingCat.ofHom
+  (RingHom.comp (algebraMap ℚ ℂ_[p]) (bettiToRat N)))
+
+/-- Constant-coefficient étale cohomology in the Ext universe of `etaleCohomology`. -/
+@[expose] public def etaleFunctor (U : Scheme.{0}) (n : ℕ) :
+    AddCommGrpCat.{1} ⥤ AddCommGrpCat.{2} :=
+  constantSheaf U.smallEtaleTopology _ ⋙ Sheaf.functorH.{2, 1} U.smallEtaleTopology n
+
+public instance etaleFunctor_additive (U : Scheme.{0}) (n : ℕ) :
+    (etaleFunctor U n).Additive := by
+  unfold etaleFunctor
+  infer_instance
+
+section Projections
+
+variable (p : Nat.Primes)
+
+/-- The finite coefficient group at level `k`, lifted to the universe of the site. -/
+@[expose] public def coefficients (k : ℕ) : AddCommGrpCat.{1} :=
+  AddCommGrpCat.of (ULift.{1} (ZMod (p.val ^ k)))
+
+/-- Reduction of coefficients from level `k + 1` to level `k`. -/
+@[expose] public def reduce (k : ℕ) : coefficients p (k + 1) ⟶ coefficients p k :=
+  AddCommGrpCat.ofHom ((ULift.ringEquiv.symm.toRingHom.comp
+    ((ZMod.castHom (pow_dvd_pow p.val k.le_succ) _).comp
+      ULift.ringEquiv.toRingHom)).toAddMonoidHom)
+
+variable [Fact p.val.Prime]
+
+/-- Multiplication by the reduction of a p-adic integer at level `k`. -/
+@[expose] public def scale (k : ℕ) (a : ℤ_[p.val]) : coefficients p k ⟶ coefficients p k :=
+  AddCommGrpCat.ofHom (AddMonoidHom.mulLeft (ULift.up (PadicInt.toZModPow k a) :
+    ULift.{1} (ZMod (p.val ^ k))))
+
+variable {N : ℕ+} {Y : Scheme.{0}} (g : Y ⟶ Base(N)) (n : ℕ)
+
+/-- The geometric generic fibre over ℂ_p used in the integral étale comparison. -/
+@[expose] public def padicFiber : Scheme.{0} :=
+  Limits.pullback g padicSpec(p.val, N)
+
+/-- Evaluation of an integral class at its actual `ℤ/p^k` coordinate. -/
+public def actualPi (k : ℕ) :
+    etaleCohomology p g n →+ (etaleFunctor (padicFiber p g) n).obj (coefficients p k) where
+  toFun x := x.val k
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+/-- Reduction carries each coordinate of an integral class to the preceding one. -/
+public theorem actualPi_reduce (k : ℕ) (x : etaleCohomology p g n) :
+    (etaleFunctor (padicFiber p g) n).map (reduce p k) (actualPi p g n (k + 1) x) =
+      actualPi p g n k x :=
+  x.property k
+
+/-- The p-adic action is computed by multiplication on the finite coefficients. -/
+public theorem actualPi_smul (k : ℕ) (a : ℤ_[p.val]) (x : etaleCohomology p g n) :
+    actualPi p g n k (a • x) =
+      (etaleFunctor (padicFiber p g) n).map (scale p k a) (actualPi p g n k x) := by
+  rfl
+
+/-- The projections jointly distinguish integral classes. -/
+public theorem actualPi_ext {x y : etaleCohomology p g n}
+    (hxy : ∀ k, actualPi p g n k x = actualPi p g n k y) : x = y :=
+  Subtype.ext (funext hxy)
+
+/-- Assemble a compatible family of finite classes into an integral class. -/
+public def ofCompatible
+    (y : ∀ k, (etaleFunctor (padicFiber p g) n).obj (coefficients p k))
+    (hy : ∀ k, (etaleFunctor (padicFiber p g) n).map (reduce p k) (y (k + 1)) = y k) :
+    etaleCohomology p g n :=
+  ⟨y, hy⟩
+
+/-- Evaluating an assembled class recovers its given coordinate. -/
+public theorem actualPi_ofCompatible
+    (y : ∀ k, (etaleFunctor (padicFiber p g) n).obj (coefficients p k))
+    (hy : ∀ k, (etaleFunctor (padicFiber p g) n).map (reduce p k) (y (k + 1)) = y k) (k : ℕ) :
+    actualPi p g n k (ofCompatible p g n y hy) = y k := by
+  rfl
+
+/-- The universal property of the inverse limit with the specified projections. -/
+public theorem actualPi_lift
+    (y : ∀ k, (etaleFunctor (padicFiber p g) n).obj (coefficients p k))
+    (hy : ∀ k, (etaleFunctor (padicFiber p g) n).map (reduce p k) (y (k + 1)) = y k) :
+    ∃! x, ∀ k, actualPi p g n k x = y k :=
+  ⟨ofCompatible p g n y hy, actualPi_ofCompatible p g n y hy,
+    fun _ hx => actualPi_ext p g n fun k => (hx k).trans (actualPi_ofCompatible p g n y hy k).symm⟩
+
+end Projections
+
+end IntegralEtale
+
 end Masullo.Complete.BettiLattices

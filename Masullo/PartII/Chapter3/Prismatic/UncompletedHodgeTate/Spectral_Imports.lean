@@ -19,3 +19,4 @@ public import StacksFrontier.Topology.Sheaves.Cohomology.ModuleComparison.Restri
 public import StacksFrontier.Topology.Sheaves.Cohomology.ModuleComparison.VanishingTransfer
 public import StacksFrontier.AlgebraicGeometry.Scheme.QuasiCoherent.PushforwardAffine
 public import Masullo.PartII.Chapter3.Comparisons.Interpolation.HodgeTateSpectral.Pullback
+public import Masullo.PartII.Chapter3.Prismatic.UncompletedHodgeTate.Spectral_Forms

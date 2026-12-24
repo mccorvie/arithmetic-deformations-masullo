@@ -290,16 +290,20 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`PartIV.Shtukas.adic_periodic_exact`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L465) | No gap found |
 | [`PartIV.Shtukas.adic_evaluation_exact`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L551) | No gap found |
 | [`PartIV.Shtukas.bounded_jet_substitution`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L612) | No gap found |
-| [`PartIV.Shtukas.bounded_presentation`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L2336) | Depends on a gap |
+| [`PartIV.Shtukas.bounded_presentation`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L2336) | No gap found |
 | [`PartIV.Shtukas.bounded_disc_product`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L2598) | No gap found |
-| [`PartIV.Shtukas.bounded_finite_place`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L2741) | Depends on a gap |
+| [`PartIV.Shtukas.bounded_finite_place`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L2741) | No gap found |
 | [`PartIV.Shtukas.bounded_complete`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L2859) | No gap found |
-| [`PartIV.Shtukas.bounded_witness`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L3419) | Depends on a gap |
+| [`PartIV.Shtukas.bounded_witness`](../../Masullo/PartIV/Chapter2/BoundedFormalStack.lean#L3419) | No gap found |
 | [`PartIV.Shtukas.BoundedLocalComparison.localized_maps`](../../Masullo/PartIV/Chapter2/BoundedFormalStackExact.lean#L45) | No gap found |
-| [`PartIV.Shtukas.boundedLocalComparison_reductions`](../../Masullo/PartIV/Chapter2/BoundedFormalStackExact.lean#L150) | Open here |
-| [`PartIV.Shtukas.boundedLocalComparison_effective`](../../Masullo/PartIV/Chapter2/BoundedFormalStackExact.lean#L157) | Open here |
-| [`PartIV.Shtukas.boundedPlace_reduction_equivalence`](../../Masullo/PartIV/Chapter2/BoundedFormalStackWave360Exact.lean#L81) | Open here |
-| [`PartIV.Shtukas.finite_window_atlas`](../../Masullo/PartIV/Chapter2/BoundedFormalStack_WindowGeometry.lean#L411) | Open here |
+| [`PartIV.Shtukas.boundedLocalComparison_reductions`](../../Masullo/PartIV/Chapter2/BoundedFormalStackExact.lean#L1191) | No gap found |
+| [`PartIV.Shtukas.boundedLocalComparison_effective`](../../Masullo/PartIV/Chapter2/BoundedFormalStackExact.lean#L1247) | No gap found |
+| [`PartIV.Shtukas.boundedPlace_reduction_equivalence`](../../Masullo/PartIV/Chapter2/BoundedFormalStackWave360Exact.lean#L571) | No gap found |
+| [`PartIV.Shtukas.windowFrame_graph_equiv`](../../Masullo/PartIV/Chapter2/BoundedFormalStack_WindowGeometry.lean#L967) | No gap found |
+| [`PartIV.Shtukas.finite_projective_relation_atlas`](../../Masullo/PartIV/Chapter2/BoundedFormalStack_WindowGeometry.lean#L1230) | No gap found |
+| [`PartIV.Shtukas.finite_window_relation_atlas`](../../Masullo/PartIV/Chapter2/BoundedFormalStack_WindowGeometry.lean#L1261) | No gap found |
+| [`PartIV.Shtukas.finite_window_atlas`](../../Masullo/PartIV/Chapter2/BoundedFormalStack_WindowGeometry.lean#L1353) | No gap found |
+| [`PartIV.Shtukas.WindowLocus.exactPairs_rep`](../../Masullo/PartIV/Chapter2/BoundedFormalStack_WindowTensor.lean#L1079) | No gap found |
 
 <a id="lean-r-iv-2-4-5-1"></a>
 ### [IV.2.4.5.1](IV.2.md#r-iv-2-4-5-1)
@@ -353,11 +357,17 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Shtukas.directImage_local`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L327) | No gap found |
-| [`PartIV.Shtukas.directImage_rank`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L859) | Depends on a gap |
-| [`PartIV.Shtukas.directImage_det`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L895) | Depends on a gap |
-| [`PartIV.Shtukas.directImage`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1319) | Depends on a gap |
-| [`PartIV.Shtukas.directImage_pullback`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1383) | No gap found |
+| [`PartIV.Shtukas.proper_mod_p_finite`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L187) | Open here |
+| [`PartIV.Shtukas.proper_forms_rank`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L194) | Open here |
+| [`PartIV.Shtukas.proper_rational_rank`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L206) | Open here |
+| [`PartIV.Shtukas.proper_prime_growth`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L220) | Depends on a gap |
+| [`PartIV.Shtukas.directImage_local`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L436) | No gap found |
+| [`PartIV.Shtukas.directImage_rank`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L973) | Depends on a gap |
+| [`PartIV.Shtukas.directImage_det`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1013) | Depends on a gap |
+| [`PartIV.Shtukas.directImage`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1437) | Depends on a gap |
+| [`PartIV.Shtukas.directImage_pullback`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1501) | No gap found |
+| [`PartIV.Shtukas.DirectImage.Descent.comparisons`](../../Masullo/PartIV/Chapter2/HigherDirectImages_Descent.lean#L1311) | Depends on a gap |
+| [`PartIV.Shtukas.DirectImage.Prime.growth_of_finite`](../../Masullo/PartIV/Chapter2/HigherDirectImages_PrimeLimit.lean#L468) | No gap found |
 
 <a id="lean-r-iv-2-5-3-2"></a>
 ### [IV.2.5.3.2](IV.2.md#r-iv-2-5-3-2)
@@ -367,32 +377,37 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`PartIV.Shtukas.witt_flat`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L357) | No gap found |
 | [`PartIV.Shtukas.perfect_truncation`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L507) | No gap found |
 | [`PartIV.Shtukas.localScalar_bijective`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1037) | No gap found |
-| [`PartIV.Shtukas.wittScalar_bijective`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1130) | Open here |
-| [`PartIV.Shtukas.wittScalar_equivariant`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1398) | Depends on a gap |
-| [`PartIV.Shtukas.structure_boundedBelow`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L302) | No gap found |
+| [`PartIV.Shtukas.wittScalar_bijective`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1410) | No gap found |
+| [`PartIV.Shtukas.wittScalar_equivariant`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1689) | No gap found |
+| [`PartIV.Shtukas.point_extension`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L2494) | Open here |
+| [`PartIV.Shtukas.FixedVectorCompletion.pairCompletion_range`](../../Masullo/PartIV/Chapter2/FixedVectorRank_Completion.lean#L685) | No gap found |
+| [`PartIV.Shtukas.FixedVectorCompletion.elemCompletion_isoAt_bounded`](../../Masullo/PartIV/Chapter2/FixedVectorRank_Completion.lean#L819) | No gap found |
+| [`PartIV.Shtukas.structure_boundedBelow`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L411) | No gap found |
+| [`PartIV.Shtukas.DirectImage.Laurent.completed_extension`](../../Masullo/PartIV/Chapter2/HigherDirectImages_Laurent.lean#L1191) | No gap found |
+| [`PartIV.Shtukas.DirectImage.Laurent.realization`](../../Masullo/PartIV/Chapter2/HigherDirectImages_Laurent.lean#L1212) | Depends on a gap |
 
 <a id="lean-r-iv-2-5-3-3"></a>
 ### [IV.2.5.3.3](IV.2.md#r-iv-2-5-3-3)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Shtukas.fixed_independent`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1465) | No gap found |
-| [`PartIV.Shtukas.one_sub_surjective`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1689) | No gap found |
-| [`PartIV.Shtukas.fixedVectors_finite`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1904) | No gap found |
+| [`PartIV.Shtukas.fixed_independent`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1773) | No gap found |
+| [`PartIV.Shtukas.one_sub_surjective`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L1997) | No gap found |
+| [`PartIV.Shtukas.fixedVectors_finite`](../../Masullo/PartIV/Chapter2/FixedVectorRank.lean#L2212) | No gap found |
 
 <a id="lean-r-iv-2-5-3-4"></a>
 ### [IV.2.5.3.4](IV.2.md#r-iv-2-5-3-4)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Shtukas.finiteDual_projective`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1478) | No gap found |
-| [`PartIV.Shtukas.localFrobenius_finite_flat`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1577) | No gap found |
-| [`PartIV.Shtukas.dual_finite_of_noetherian`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1595) | No gap found |
-| [`PartIV.Shtukas.hull_projective`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1603) | No gap found |
-| [`PartIV.Shtukas.hull_edge`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1673) | Depends on a gap |
-| [`PartIV.Shtukas.directImage_hull`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1697) | Depends on a gap |
-| [`PartIV.Shtukas.hull_pullback`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1806) | No gap found |
-| [`PartIV.Shtukas.fixed_mod_torsion`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1875) | No gap found |
+| [`PartIV.Shtukas.finiteDual_projective`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1596) | No gap found |
+| [`PartIV.Shtukas.localFrobenius_finite_flat`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1695) | No gap found |
+| [`PartIV.Shtukas.dual_finite_of_noetherian`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1713) | No gap found |
+| [`PartIV.Shtukas.hull_projective`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1721) | No gap found |
+| [`PartIV.Shtukas.hull_edge`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1791) | Depends on a gap |
+| [`PartIV.Shtukas.directImage_hull`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1815) | Depends on a gap |
+| [`PartIV.Shtukas.hull_pullback`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1928) | No gap found |
+| [`PartIV.Shtukas.fixed_mod_torsion`](../../Masullo/PartIV/Chapter2/HigherDirectImages.lean#L1997) | No gap found |
 
 <a id="lean-r-iv-2-5-4-1"></a>
 ### [IV.2.5.4.1](IV.2.md#r-iv-2-5-4-1)
@@ -477,13 +492,13 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`PartIV.Shtukas.mem_latticeFiltration`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L30) | No gap found |
 | [`PartIV.Shtukas.recover_minuscule`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L36) | No gap found |
 | [`PartIV.Shtukas.minuscule_quotient`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L57) | No gap found |
-| [`PartIV.Shtukas.hodgeReduction_exists`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L688) | No gap found |
-| [`PartIV.Shtukas.hodge_jumps`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L850) | No gap found |
-| [`PartIV.Shtukas.minuscule_bounds`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L885) | No gap found |
-| [`PartIV.Shtukas.HodgeReduction.recover`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L939) | No gap found |
-| [`PartIV.Shtukas.specializeHodge`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L1331) | No gap found |
-| [`PartIV.Shtukas.specializeHodge_natural`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L1529) | No gap found |
-| [`PartIV.Shtukas.hodge_specialization_witness`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L1798) | No gap found |
+| [`PartIV.Shtukas.hodgeReduction_exists`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L689) | No gap found |
+| [`PartIV.Shtukas.hodge_jumps`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L851) | No gap found |
+| [`PartIV.Shtukas.minuscule_bounds`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L886) | No gap found |
+| [`PartIV.Shtukas.HodgeReduction.recover`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L940) | No gap found |
+| [`PartIV.Shtukas.specializeHodge`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L1332) | No gap found |
+| [`PartIV.Shtukas.specializeHodge_natural`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L1533) | No gap found |
+| [`PartIV.Shtukas.hodge_specialization_witness`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecialization.lean#L1805) | No gap found |
 | [`PartIV.Shtukas.HodgeSpecialization.chosenFactor_eq_rees`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecializationExact.lean#L28) | No gap found |
 | [`PartIV.Shtukas.HodgeSpecialization.chosenFactor_relativePosition`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecializationExact.lean#L162) | No gap found |
 | [`PartIV.Shtukas.hodge_specialization_chosenFactor_witness`](../../Masullo/PartIV/Chapter2/HodgeFiltrationSpecializationExact.lean#L185) | No gap found |
@@ -494,12 +509,12 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`PartIV.Shtukas.LinearizedFrobenius.bounded`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L84) | No gap found |
-| [`PartIV.Shtukas.specializeFrobenius`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L190) | No gap found |
-| [`PartIV.Shtukas.frobenius_at_leg`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L237) | No gap found |
-| [`PartIV.Shtukas.frobenius_baseChange`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L314) | No gap found |
-| [`PartIV.Shtukas.first_parameter_isUnit`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L855) | No gap found |
-| [`PartIV.Shtukas.specializeOrdinary`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1213) | No gap found |
-| [`PartIV.Shtukas.frobenius_specialization_witness`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1244) | No gap found |
+| [`PartIV.Shtukas.specializeFrobenius`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L191) | No gap found |
+| [`PartIV.Shtukas.frobenius_at_leg`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L241) | No gap found |
+| [`PartIV.Shtukas.frobenius_baseChange`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L318) | No gap found |
+| [`PartIV.Shtukas.first_parameter_isUnit`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L859) | No gap found |
+| [`PartIV.Shtukas.specializeOrdinary`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1217) | No gap found |
+| [`PartIV.Shtukas.frobenius_specialization_witness`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1251) | No gap found |
 | [`PartIV.Shtukas.PeriodEvaluation.first_equivariant`](../../Masullo/PartIV/Chapter2/PeriodSpecialization.lean#L1485) | No gap found |
 
 <a id="lean-r-iv-2-7-3-2"></a>
@@ -507,20 +522,20 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Shtukas.cyclicFactors_exist`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L803) | No gap found |
-| [`PartIV.Shtukas.DeRhamPeriods.witt_reduction`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1272) | No gap found |
-| [`PartIV.Shtukas.DeRhamPeriods.xi_saturated`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1312) | No gap found |
-| [`PartIV.Shtukas.DeRhamPeriods.xi_separated`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1358) | No gap found |
-| [`PartIV.Shtukas.DeRhamPeriods.inc_injective`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1398) | No gap found |
-| [`PartIV.Shtukas.DeRhamPeriods.awayToDeRham_injective`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1426) | No gap found |
-| [`PartIV.Shtukas.DeRhamPeriods.p_nonunit_away`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1439) | No gap found |
-| [`PartIV.Shtukas.DeRhamPeriods.no_integral_line`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1447) | No gap found |
-| [`PartIV.Shtukas.unchanged_modification`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1745) | No gap found |
-| [`PartIV.Shtukas.rational_uniformizer_twist`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1793) | No gap found |
-| [`PartIV.Shtukas.prime_unit_punctured`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1824) | No gap found |
-| [`PartIV.Shtukas.primeTwistLine_scalar`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1847) | No gap found |
-| [`PartIV.Shtukas.primeTwistLine_trivial`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1906) | No gap found |
-| [`PartIV.Shtukas.nonextension_witness`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1929) | No gap found |
+| [`PartIV.Shtukas.cyclicFactors_exist`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L807) | No gap found |
+| [`PartIV.Shtukas.DeRhamPeriods.witt_reduction`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1279) | No gap found |
+| [`PartIV.Shtukas.DeRhamPeriods.xi_saturated`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1319) | No gap found |
+| [`PartIV.Shtukas.DeRhamPeriods.xi_separated`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1365) | No gap found |
+| [`PartIV.Shtukas.DeRhamPeriods.inc_injective`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1405) | No gap found |
+| [`PartIV.Shtukas.DeRhamPeriods.awayToDeRham_injective`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1433) | No gap found |
+| [`PartIV.Shtukas.DeRhamPeriods.p_nonunit_away`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1446) | No gap found |
+| [`PartIV.Shtukas.DeRhamPeriods.no_integral_line`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1454) | No gap found |
+| [`PartIV.Shtukas.unchanged_modification`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1752) | No gap found |
+| [`PartIV.Shtukas.rational_uniformizer_twist`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1800) | No gap found |
+| [`PartIV.Shtukas.prime_unit_punctured`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1831) | No gap found |
+| [`PartIV.Shtukas.primeTwistLine_scalar`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1854) | No gap found |
+| [`PartIV.Shtukas.primeTwistLine_trivial`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1913) | No gap found |
+| [`PartIV.Shtukas.nonextension_witness`](../../Masullo/PartIV/Chapter2/FrobeniusSpecialization.lean#L1936) | No gap found |
 
 <a id="lean-r-iv-2-8-2-1"></a>
 ### [IV.2.8.2.1](IV.2.md#r-iv-2-8-2-1)
@@ -528,48 +543,52 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`PartIV.Shtukas.specializes`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L493) | No gap found |
-| [`PartIV.Shtukas.specializes_level`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L509) | No gap found |
-| [`PartIV.Shtukas.specializes_geometric`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L716) | No gap found |
-| [`PartIV.Shtukas.minuscule_flag`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L735) | Open here |
-| [`PartIV.Shtukas.minuscule_lift`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L748) | Open here |
-| [`PartIV.Shtukas.specializes_minuscule`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L756) | Depends on a gap |
+| [`PartIV.Shtukas.specializes_level`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L510) | No gap found |
+| [`PartIV.Shtukas.specializes_geometric`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L718) | No gap found |
+| [`PartIV.Shtukas.minuscule_flag`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L751) | No gap found |
+| [`PartIV.Shtukas.minuscule_lift`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L772) | No gap found |
+| [`PartIV.Shtukas.specializes_minuscule`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L812) | No gap found |
+| [`PartIV.Shtukas.boundedModification_minuscule_factorization`](../../Masullo/PartIV/Chapter2/ModuliSpecialization_Minuscule.lean#L1059) | No gap found |
+| [`PartIV.Shtukas.boundedModification_minuscule_flag`](../../Masullo/PartIV/Chapter2/ModuliSpecialization_Minuscule.lean#L1227) | No gap found |
 
 <a id="lean-r-iv-2-8-2-2"></a>
 ### [IV.2.8.2.2](IV.2.md#r-iv-2-8-2-2)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Shtukas.simultaneous_space_witness`](../../Masullo/PartIV/Chapter2/LocalSpaces.lean#L1184) | Depends on a gap |
-| [`PartIV.Shtukas.MatrixParameters.evaluate`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L789) | No gap found |
-| [`PartIV.Shtukas.simultaneous_specialization`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L1045) | No gap found |
+| [`PartIV.Shtukas.simultaneous_space_witness`](../../Masullo/PartIV/Chapter2/LocalSpaces.lean#L952) | Depends on a gap |
+| [`PartIV.Shtukas.MatrixParameters.evaluate`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L846) | No gap found |
+| [`PartIV.Shtukas.simultaneous_specialization`](../../Masullo/PartIV/Chapter2/ModuliSpecialization.lean#L1102) | No gap found |
 
 <a id="lean-r-iv-2-8-3-1"></a>
 ### [IV.2.8.3.1](IV.2.md#r-iv-2-8-3-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Shtukas.FamilySubstitution.fixed`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L110) | No gap found |
-| [`PartIV.Shtukas.FamilySubstitution.leg`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L117) | No gap found |
-| [`PartIV.Shtukas.familySubstitution_base`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L222) | No gap found |
-| [`PartIV.Shtukas.FamilySubstitution.comp_frob`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L237) | No gap found |
-| [`PartIV.Shtukas.FamilySubstitution.restrict`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L246) | No gap found |
-| [`PartIV.Shtukas.familyCyclic_exists`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L313) | Open here |
-| [`PartIV.Shtukas.FamilyCyclic.bounded`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L371) | No gap found |
-| [`PartIV.Shtukas.family_framing_vLocal_exists`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L498) | Open here |
-| [`PartIV.Shtukas.AdicTransport.point`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L717) | No gap found |
-| [`PartIV.Shtukas.adic_specializes`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L748) | No gap found |
-| [`PartIV.Shtukas.adicSpecialization_apply`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L765) | No gap found |
-| [`PartIV.Shtukas.adic_change_exists`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L771) | Open here |
-| [`PartIV.Shtukas.adic_specializes_change`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L779) | No gap found |
-| [`PartIV.Shtukas.adic_space_witness_nontrivial`](../../Masullo/PartIV/Chapter2/LocalSpaces.lean#L1782) | Open here |
+| [`PartIV.Shtukas.FamilySubstitution.fixed`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L397) | No gap found |
+| [`PartIV.Shtukas.FamilySubstitution.leg`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L404) | No gap found |
+| [`PartIV.Shtukas.familySubstitution_base`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L509) | No gap found |
+| [`PartIV.Shtukas.FamilySubstitution.comp_frob`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L524) | No gap found |
+| [`PartIV.Shtukas.FamilySubstitution.restrict`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L533) | No gap found |
+| [`PartIV.Shtukas.familyCyclic_exists`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L772) | No gap found |
+| [`PartIV.Shtukas.FamilyCyclic.bounded`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L811) | No gap found |
+| [`PartIV.Shtukas.familyTestChange_exists`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L1003) | No gap found |
+| [`PartIV.Shtukas.familyFarFrame_change_exists`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L1431) | No gap found |
+| [`PartIV.Shtukas.family_framing_vLocal_exists`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L1487) | Open here |
+| [`PartIV.Shtukas.AdicTransport.point`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L1670) | No gap found |
+| [`PartIV.Shtukas.adic_specializes`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L1702) | No gap found |
+| [`PartIV.Shtukas.adicSpecialization_apply`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L1720) | No gap found |
+| [`PartIV.Shtukas.adic_change_exists`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L2056) | No gap found |
+| [`PartIV.Shtukas.adic_specializes_change`](../../Masullo/PartIV/Chapter2/AdicFamilySpecialization.lean#L2080) | No gap found |
+| [`PartIV.Shtukas.adic_space_witness_nontrivial`](../../Masullo/PartIV/Chapter2/LocalSpaces.lean#L1904) | Depends on a gap |
 
 <a id="lean-r-iv-2-9-1-1"></a>
 ### [IV.2.9.1.1](IV.2.md#r-iv-2-9-1-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Shtukas.adic_space_witness_nontrivial`](../../Masullo/PartIV/Chapter2/LocalSpaces.lean#L1782) | Open here |
-| [`PartIV.Shtukas.tate_line_and_dual`](../../Masullo/PartIV/Chapter2/MinusculeShimura.lean#L1146) | Open here |
+| [`PartIV.Shtukas.adic_space_witness_nontrivial`](../../Masullo/PartIV/Chapter2/LocalSpaces.lean#L1904) | Depends on a gap |
+| [`PartIV.Shtukas.tate_line_and_dual`](../../Masullo/PartIV/Chapter2/MinusculeShimura.lean#L1517) | Open here |
 
 <a id="lean-r-iv-2-9-2-1"></a>
 ### [IV.2.9.2.1](IV.2.md#r-iv-2-9-2-1)
@@ -584,10 +603,10 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Shtukas.firstPlane_specializes`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L712) | Depends on a gap |
-| [`PartIV.Shtukas.ordinary_iff_rational`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L1205) | No gap found |
-| [`PartIV.Shtukas.supersingular_iff_nonrational`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L1232) | No gap found |
-| [`PartIV.Shtukas.zero_and_q`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L1357) | No gap found |
+| [`PartIV.Shtukas.firstPlane_specializes`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L780) | Depends on a gap |
+| [`PartIV.Shtukas.ordinary_iff_rational`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L1273) | No gap found |
+| [`PartIV.Shtukas.supersingular_iff_nonrational`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L1300) | No gap found |
+| [`PartIV.Shtukas.zero_and_q`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L1425) | No gap found |
 | [`PartIV.Shtukas.PlaneFraming.from_annulus`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular_Framing.lean#L660) | No gap found |
 
 <a id="lean-r-iv-2-9-3-2"></a>
@@ -596,5 +615,5 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`PartIV.Shtukas.same_two_isogeny_classes`](../../Masullo/PartIV/Chapter2/IntegralLocalModels.lean#L186) | Open here |
-| [`PartIV.Shtukas.ordinary_frobenius`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L2100) | Depends on a gap |
-| [`PartIV.Shtukas.supersingular_frobenius`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L2129) | Depends on a gap |
+| [`PartIV.Shtukas.ordinary_frobenius`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L2168) | Depends on a gap |
+| [`PartIV.Shtukas.supersingular_frobenius`](../../Masullo/PartIV/Chapter2/OrdinarySupersingular.lean#L2197) | Depends on a gap |

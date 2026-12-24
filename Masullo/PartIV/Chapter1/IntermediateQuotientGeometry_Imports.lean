@@ -1,6 +1,7 @@
 module
 
 public import Masullo.PartIV.Chapter1.IntermediateQuotientGeometry_AtlasTools
+public import Masullo.PartIV.Chapter1.IntermediateQuotientGeometry_Compactness
 public import Masullo.PartIV.Chapter1.IntermediateQuotientGeometry_Connectedness
 public import Masullo.PartIV.Chapter1.IntermediateQuotientGeometry_GeometricConnectedness
 public import Masullo.PartIV.Chapter1.IntermediateQuotientGeometry_MixedCharts

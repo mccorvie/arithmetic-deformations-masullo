@@ -271,6 +271,7 @@ private def pqc_site (a : Lift p F) (U : PDTest p.val)
           intro x hx
           apply (QCrys.mem_gammaIdeal _).mpr
           exact ⟨hx,by rw [he]; exact U.pre hx,by rw [he]; exact U.gamma _ hx⟩
+        ideal_complete := by rw [he]; exact pd_idealComplete_qInt U
         special_regular := by rw [hh]; exact hU.2.1
         tor_amplitude := quotientTor (show IsLeftRegular (hElt p Z) from hh.symm ▸ hU.1) _
         point := pnt.comp a.T.pair.point
@@ -830,11 +831,6 @@ structure Mixed (a : Lift p F) (b : Lift p G) where
   leg₁ : ∀ m (hm : 1 ≤ m),
     (diagonalMap (T := T) E ring m hm).comp ρ(right) =
       π(b,p,R,m)
-
-/-- The mixed double q-PD envelope gives a site coproduct for every pair
-of lifts. This includes the identifications on the two ambient factors. -/
-theorem mixed_exists (a : Lift p F) (b : Lift p G) : Nonempty (Mixed a b) := by
-  sorry
 
 variable {a : Lift p F} {b : Lift p G} {c : Lift p H}
 
@@ -1893,92 +1889,4 @@ theorem comparison_integral (A : Associated p X) (P : Mixed A.source b)
     (pqc_reduce_surjective A.source m) (pqc_reduce_surjective b m) hm
     (pqc_factorial_unit p R hp) f.hom _ (comparison_horizontal A P m hm) he
 
-section Witness
-
-private theorem pqc347_nonzero_extension {U V : Type} [CommRing U] [CommRing V] [Nontrivial V]
-    (f : U →+* V) : Nontrivial ((extendScalars f).obj (ModuleCat.of U U)) := by
-  let M := ModuleCat.of U U
-  let N := ModuleCat.of V V
-  let u : M ⟶ (restrictScalars f).obj N :=
-    ModuleCat.ofHom (X := U) (Y := (restrictScalars f).obj N)
-      { toFun := f, map_add' := map_add f, map_smul' := fun a b ↦ map_mul f a b }
-  refine ⟨gen f M 1, gen f M 0, fun h ↦ ?_⟩
-  have eq := congrArg (TaylorCrystal.extension f u) h
-  rw [TaylorCrystal.extension_gen, TaylorCrystal.extension_gen] at eq
-  change f 1 = f 0 at eq
-  exact one_ne_zero ((map_one f).symm.trans (eq.trans (map_zero f)))
-
-local notation "plane" => MvPolynomial (Fin 2) ℤ
-
-private theorem pqc347_x_ne_zero :
-    algebraMap plane (AdicCompletion (Ideal.span {(5 : plane)}) plane) (MvPolynomial.X 0) ≠ 0 := by
-  let f : plane →+* ZMod 5 := MvPolynomial.eval₂Hom (Int.castRingHom _) (fun _ ↦ 1)
-  have hf : Ideal.span {(5 : plane)} ≤ RingHom.ker f := by
-    rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, map_ofNat]
-    decide
-  let g := (Ideal.Quotient.lift _ f hf).comp (AdicCompletion.evalOneₐ _).toRingHom
-  intro h
-  have eq := (congrArg g h).trans (map_zero g)
-  change Ideal.Quotient.lift _ f hf (AdicCompletion.evalOneₐ _
-    (AdicCompletion.of _ _ (MvPolynomial.X 0))) = 0 at eq
-  rw [AdicCompletion.evalOneₐ_of] at eq
-  change f (MvPolynomial.X 0) = 0 at eq
-  simp only [f, MvPolynomial.eval₂Hom_X'] at eq
-  exact (by decide : (1 : ZMod 5) ≠ 0) eq
-
-/-- The first coordinate of the standard plane really moves under dilation
-on the 5-completed lift. -/
-private theorem pqc347_moves :
-    let p : Nat.Primes := ⟨5, Nat.prime_five⟩
-    ∀ a : Lift p (ZFrame.polynomial 2), a.dilation 0 ≠ 𝟙 a.T := by
-  intro p a
-  let x : Rp(p,plane) := algebraMap plane Rp(p,plane) (MvPolynomial.X 0)
-  have hx : x ≠ 0 := pqc347_x_ne_zero
-  have hh : qElt p B(a.T) - 1 = a.chart PowerSeries.X := by
-    rw [a.parameter]
-    simp only [hElt, qElt, h, map_sub, map_one]
-  intro he
-  have eq := a.scale 0 0
-  rw [he, ite_eq_left rfl] at eq
-  change a.chart (PowerSeries.C x) = qElt p B(a.T) * a.chart (PowerSeries.C x) at eq
-  have hz : (qElt p B(a.T) - 1) * a.chart (PowerSeries.C x) = 0 := by
-    rw [sub_mul, one_mul, ← eq, sub_self]
-  rw [hh, ← map_mul, ← map_zero a.chart] at hz
-  have ht := a.chart.injective hz
-  exact hx (PowerSeries.C_injective (PowerSeries.X_mul_injective
-    (ht.trans (by simp only [map_zero, mul_zero]))))
-
-/-- A joint instance at p = 5 and m = 2 on the affine plane. The crystal of the unit
-object has nonzero evaluation, the first dilation moves a coordinate, and
-the second frame interchanges the two parameters. The same comparison
-is horizontal on the overlap and admits an integral horizontal lift. -/
-theorem plane_witness :
-    let p : Nat.Primes := ⟨5, Nat.prime_five⟩
-    let F := ZFrame.polynomial 2
-    ∃ (A : Associated p (QObj.unit F)) (G : ZFrame 2 plane) (b : Lift p G)
-      (P : Mixed A.source b),
-      G ≠ F ∧ A.source.dilation 0 ≠ 𝟙 A.source.T ∧
-      Nontrivial (value A.crystal A.source.T) ∧
-      Horizontal A.crystal A.source b 2 π(A.source,p,plane,2) π(b,p,plane,2)
-        (comparison A.crystal P 2 (by decide)).hom ∧
-      ∃ f : (extendScalars ι(b,2)).obj (value A.crystal b.T) ≅
-          (extendScalars ι(A.source,2)).obj (value A.crystal A.source.T),
-        Horizontal A.crystal A.source b 2 ι(A.source,2) ι(b,2) f.hom ∧
-        ∀ v, (comparison A.crystal P 2 (by decide)).hom
-          (changeScalars (diagonalInclusion p.val plane 2) (reduce_inclusion b 2) _ v) =
-          changeScalars (diagonalInclusion p.val plane 2) (reduce_inclusion A.source 2) _ (f.hom v) := by
-  intro p F
-  obtain ⟨G, _, hG, _⟩ := FramePermutation.swapped_plane
-  obtain ⟨A⟩ := crystal_exists p (QObj.unit F)
-  obtain ⟨b⟩ := lift_exists p G
-  obtain ⟨P⟩ := mixed_exists A.source b
-  refine ⟨A, G, b, P, hG, pqc347_moves A.source, ?_, comparison_horizontal A P 2 (by decide),
-    comparison_integral A P 2 (by decide) (by decide)⟩
-  let : Nontrivial Rp(p,plane) := ⟨_, _, pqc347_x_ne_zero⟩
-  let : Nontrivial B(A.source.T) := A.source.chart.injective.nontrivial
-  let : Nontrivial ((extendScalars A.source.includeBase).obj (QObj.unit F).M) :=
-    pqc347_nonzero_extension A.source.includeBase
-  exact (ConcreteCategory.bijective_of_isIso A.iso.hom).1.nontrivial
-
-end Witness
 end Masullo.ADII.Scholze.PComplete

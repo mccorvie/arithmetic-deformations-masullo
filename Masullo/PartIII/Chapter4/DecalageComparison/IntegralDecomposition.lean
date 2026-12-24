@@ -575,6 +575,139 @@ private theorem liftedFrameDividedModel_iso (M : IntegralModel c) (ch : FramedCh
   rw [frameSpecialFibre_def] at e
   exact e
 
+section
+
+private theorem chartTateOperators_exist (M : IntegralModel c) (sg : LocalGround g v w)
+    (π : V) (hπ : Irreducible π) (ch : FramedChart H) :
+    ∃ (D : Fin ch.dim × ℕ → Module.End V (ChartCompletion w π ch.ring.obj))
+      (lam : ℕ → V), IsChartTateOperators (v := v) π ch D lam := by
+  have hJ : chartUniformizerIdeal w π ch.ring.obj =
+      (Ideal.span {π}).map (algebraMap V (V ⊗[𝓞 H] ch.ring.obj)) := by
+    rw [chartUniformizerIdeal_def, Ideal.map_span, Set.image_singleton]
+  obtain ⟨Φ, hΦ⟩ := extendFrameEnd _ _ hJ
+  have : Module.IsTorsionFree (𝓞 H) ch.ring.obj := Module.Flat.isTorsionFree
+  obtain ⟨lam, hlam, hc, hp⟩ := scaledTaylorRelations M ch.frame sg π hπ Φ
+  let D (i : Fin ch.dim × ℕ) : Module.End V (ChartCompletion w π ch.ring.obj) :=
+    Φ (frameTaylorDir ch.frame.ofFrameTaylor i.1 (residueChar v ^ i.2))
+  exact ⟨D, lam, fun i j r => hΦ _ r, hlam, hc, hp⟩
+
+private def frameAtPlace (M : IntegralModel c) (ch : FramedChart H) (w : HeightOneSpectrum (𝓞 H)) :
+    CochainComplex (ModuleCat.{1} (ULift.{1} (w.adicCompletionIntegers H))) ℤ :=
+  ((ModuleCat.extendScalars.{1, 1, 1}
+    (uliftRingHom (algebraMap (𝓞 H) (w.adicCompletionIntegers H)))).mapHomologicalComplex
+      (ComplexShape.up ℤ)).obj (liftedFrameDividedModel M ch)
+
+private theorem flat_frame_term (M : IntegralModel c) (ch : FramedChart H) (n : ℤ) :
+    Module.Flat (𝓞 H)
+      (((frameDividedComplex M ch).extend ComplexShape.embeddingUpNat).X n) := by
+  let C := frameDividedComplex M ch
+  let E := ComplexShape.embeddingUpNat
+  by_cases h : ∃ i, E.f i = n
+  · obtain ⟨i,hi⟩ := h
+    rw [Module.Flat.equiv_iff (C.extendXIso E hi).toLinearEquiv]
+    dsimp only [C]
+    rw [frameDividedComplex_X]
+    change Module.Flat (𝓞 H) (dividedDiffCochains M ch.ring.obj ch.dim i)
+    obtain ⟨e,_⟩ := dividedDiffCochainsCoeff_equiv M (N := ch.ring.obj) (l := ch.dim) (a := i)
+    have : Module.IsTorsionFree (𝓞 H) ch.ring.obj := Module.Flat.isTorsionFree
+    exact Module.Flat.of_linearEquiv e
+  have := ModuleCat.subsingleton_of_isZero (C.isZero_extend_X E n (not_exists.mp h))
+  change Module.Flat (𝓞 H) ((C.extend E).X n)
+  infer_instance
+
+private theorem frameAtPlace_regular (M : IntegralModel c) (ch : FramedChart H)
+    (π : V) (hπ : Irreducible π) (n : ℤ) :
+    IsSMulRegular ((frameAtPlace M ch w).X n) (ULift.up π : LV) := by
+  have := flat_frame_term M ch n
+  exact regular_extension (algebraMap (𝓞 H) V) π hπ.ne_zero
+    (((frameDividedComplex M ch).extend ComplexShape.embeddingUpNat).X n)
+
+private theorem liftTateOperator_pow {R A : Type} [CommRing R] [AddCommGroup A] [Module R A]
+    (f : Module.End R A) (n : ℕ) :
+    liftTateOperator (f ^ n) = liftTateOperator f ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero]; rfl
+  | succ n ih => rw [pow_succ, pow_succ, ← ih]; rfl
+
+private theorem chartTate_reductions (π : V) (ch : FramedChart H)
+    (D : Fin ch.dim × ℕ → Module.End V (ChartCompletion w π ch.ring.obj)) (lam : ℕ → V)
+    (hOp : IsChartTateOperators (v := v) π ch D lam) :
+    ∃ P, Nonempty (TateReductions (ULift.up π) (residueChar v)
+      (fun i => liftTateOperator (chartTateX (v := v) π ch D i)) (ULift.up ∘ lam) P) := by
+  have hp := (residueChar_prime v).one_lt
+  refine tateReductions_exist _ _ _ _ hp (fun i j => congrArg liftTateOperator
+    (hOp.2.2.1 i j).eq) (fun i => ?_) ?_
+  · rw [← liftTateOperator_pow, hOp.2.2.2 i.1 i.2, liftTateOperator_smul]
+    rfl
+  intro r
+  obtain ⟨N,hN⟩ := tateUpperWeightGrowth v ((residueChar v - 1) * r)
+  refine ⟨placeIndexJ v + N, fun i hi a => ?_⟩
+  have hle : r ≤ placeOrderU v i.2 := by
+    have h := (hN N le_rfl).trans (Nat.sub_le _ _)
+    exact (Nat.le_of_mul_le_mul_left h (Nat.sub_pos_of_lt hp)).trans (placeOrderU_mono v hi)
+  obtain ⟨b,hb⟩ := pow_dvd_pow π hle
+  refine ⟨ULift.up (b • D i a.down),congrArg ULift.up ?_⟩
+  change chartTateX (v := v) π ch D i a.down = π ^ r • b • D i a.down
+  rw [chartTateX,LinearMap.smul_apply,hb,mul_smul]
+
+section AlgebraicComparison
+
+/-- Paper: Complete Proposition III.4.2.3.3, (III.4.2.3.13), pp. 320–321.
+The algebraic bar and Tate comparisons and the two homotopies, written
+as matrices in the distribution basis. Each fixed input and distribution
+can occur only at one output weight by homogeneity. All coefficient
+families here are unrestricted and the generators are the single-coordinate
+distributions themselves. -/
+private theorem barTate_matrices (M : IntegralModel c) (sg : LocalGround g v w)
+    {l : ℕ} {A : Type} [AddCommGroup A] [Module V A]
+    (Z : (Fin l → ℕ) → Module.End V A) (h0 : Z 0 = 1)
+    (hm : ∀ a b, Z a * Z b = algebraMap (𝓞 H) V (barMul M a b) • Z (a+b)) :
+    Nonempty (DistributionComparison (endUp ∘ Z)
+      (barRows (endUp ∘ Z) (fun a b => ULift.up (algebraMap (𝓞 H) V (barMul M a b))))
+      (tateRows (residueChar v)
+        (endUp ∘ fun i : Fin l × ℕ => Z (Pi.single i.1 (residueChar v ^ i.2)))
+        (fun j => ULift.up (algebraMap (𝓞 H) V (barLambda M (residueChar v) j))))) := by
+  sorry
+
+end AlgebraicComparison
+
+/-- Paper: Complete (III.4.5.2.3), p. 345. The homogeneous bar-to-Tate
+comparison of III.4.2.3.3 after extension to the place and reduction modulo
+each positive power of the uniformizer. The comparison maps are compatible
+with the transition maps of these finite-level complexes. -/
+private theorem frameTate_reductions (M : IntegralModel c) (sg : LocalGround g v w)
+    (π : V) (hπ : Irreducible π) (ch : FramedChart H)
+    (D : Fin ch.dim × ℕ → Module.End V (ChartCompletion w π ch.ring.obj)) (lam : ℕ → V)
+    (hOp : IsChartTateOperators (v := v) π ch D lam)
+    (P : ℕᵒᵖ ⥤ CV) (hP : TateReductions (ULift.up π) (residueChar v)
+      (fun i => liftTateOperator (chartTateX (v := v) π ch D i)) (ULift.up ∘ lam) P) :
+    ∃ f : quotientTower (ULift.up π) (frameAtPlace M ch w) ⟶ P,
+      ∀ r : ℕ, QuasiIso (f.app (op r)) := by
+  have hJ : chartUniformizerIdeal w π ch.ring.obj =
+      (Ideal.span {π}).map (algebraMap V (V ⊗[𝓞 H] ch.ring.obj)) := by
+    rw [chartUniformizerIdeal_def, Ideal.map_span, Set.image_singleton]
+  obtain ⟨Φ,hΦ⟩ := extendFrameEnd _ _ hJ
+  obtain ⟨e,he⟩ := extendedCompletion _ _ hJ
+  let Z := fun a => Φ ((trivialConnectionOperators M ch.frame.ofFrameTaylor).op a)
+  have hN (r : ℕ) : ∃ N : 𝓞 H, N ≠ 0 ∧ π ^ r ∣ algebraMap (𝓞 H) V N := by
+    have hp := (residueChar_prime v).ne_zero
+    have : NeZero (residueChar v) := ⟨hp⟩
+    refine ⟨(residueChar v : 𝓞 H) ^ r, pow_ne_zero _ (Nat.cast_ne_zero.mpr hp), ?_⟩
+    rw [map_pow,map_natCast]
+    exact pow_dvd_pow_of_dvd (placeDigitUnits sg π hπ).1 r
+  refine reductions_of_restricted M ch π hπ.ne_zero hN e Z ?_
+    (frameAtPlace_regular M ch π hπ) hP ?_
+  · intro a x
+    rw [he,he]
+    exact hΦ _ x
+  · intro C T hC hT
+    obtain ⟨h0,hm,⟨ht⟩⟩ := normalizeFrameTate M ch _ sg π hπ hJ Z (fun _ x => hΦ _ x)
+      D hOp.1 lam T hOp.2.2.2 hT
+    obtain ⟨cmp⟩ := barTate_matrices M sg Z h0 hm
+    exact restrictBarTate hC ht cmp
+
+end
+
 /-- Paper: Complete (III.4.5.2.3), p. 345. The completion of the framed divided-difference
 cochain model has the restricted Tate coordinates with the prescribed completed operators.
 This is the comparison of the restricted bar and Tate resolutions on the adic tower. -/
@@ -587,7 +720,19 @@ private theorem completedFrameTateModel (M : IntegralModel c) (sg : LocalGround 
         (fun i => liftTateOperator (chartTateX (v := v) π ch D i)) (ULift.up ∘ lam) K) ∧
       Nonempty (DerivedCategory.Q.obj (completedAtPlaceB w π (liftedFrameDividedModel M ch)) ≅
         DerivedCategory.Q.obj K) := by
-  sorry
+  obtain ⟨D, lam, hOp⟩ := chartTateOperators_exist M sg π hπ ch
+  obtain ⟨P, ⟨hP⟩⟩ := chartTate_reductions π ch D lam hOp
+  obtain ⟨f, hf⟩ := frameTate_reductions M sg π hπ ch D lam hOp P hP
+  obtain ⟨q,hq⟩ := derivedToQuotients _ _ (frameAtPlace_regular M ch π hπ)
+  have hc : IsAdicComplete (Ideal.span {π}) (ChartCompletion w π ch.ring.obj) :=
+    completeExtendedIdeal π _ (chartUniformizerIdeal_def w π ch.ring.obj)
+  have := completeUp π hc
+  obtain ⟨hK, e⟩ := ofTateReductions _ _ _ _ _ P hP (q ≫ f)
+    (fun r => by
+      have := hq r
+      have := hf r
+      exact quasiIso_comp (q.app (op r)) (f.app (op r)))
+  exact ⟨D, lam, limit P, hOp, hK, e⟩
 
 /-- Transport the Tate comparison from the framed representative to the specified completion. -/
 private theorem completedFrameTateModelAt (M : IntegralModel c) (sg : LocalGround g v w)
@@ -604,6 +749,56 @@ private theorem completedFrameTateModelAt (M : IntegralModel c) (sg : LocalGroun
   obtain ⟨eComp⟩ := completedAtPlaceB_iso w π (e₀ ≪≫ eF.symm)
   obtain ⟨D, lam, K, hOp, hK, ⟨eK⟩⟩ := completedFrameTateModel M sg π hπ ch
   exact ⟨D, lam, K, hOp, hK, ⟨eC.symm ≪≫ eComp ≪≫ eK⟩⟩
+
+section
+
+private theorem liftRegular {A B : Type} [CommRing A] [CommRing B] [Algebra A B]
+    (t : A) (h : Function.Injective (fun b : B => algebraMap A B t * b)) :
+    IsSMulRegular B t := by
+  intro b c hbc
+  exact h (by simpa only [Algebra.smul_def] using hbc)
+
+/-- Paper: Complete (III.4.5.2.4) and (III.4.5.2.7), pp. 345–346. Compute the completed
+Taylor maps on the monomial groups of the lift. This is the coefficient calculation with
+the substitution (x_i+Z)^(p^j) - x_i^(p^j), before introducing exterior variables. -/
+private theorem chartTaylor_digitAction
+    (sg : LocalGround g v w) (π : V) (hπ : Irreducible π) (ch : FramedChart H)
+    {RJ : Type} [CommRing RJ] [Algebra V RJ]
+    (coord : MvPolynomial (Fin ch.dim) V →ₐ[V] RJ)
+    (incl : RJ →ₐ[V] ChartCompletion w π ch.ring.obj)
+    (hJ : IsFrobeniusTwistLift π (residueChar v) (placeIndexJ v)
+      (chartCoordinates w π ch) coord incl)
+    (D : Fin ch.dim × ℕ → Module.End V (ChartCompletion w π ch.ring.obj))
+    (hD : ∀ i j (r : ch.ring.obj), D (i,j) (chartCompletionMap w π ch.ring.obj r) =
+      chartCompletionMap w π ch.ring.obj
+        (frameTaylorDir ch.frame.ofFrameTaylor i (residueChar v ^ j) r)) :
+    letI : NeZero (residueChar v) := ⟨(residueChar_prime v).ne_zero⟩
+    DigitAction (residueChar v) (placeIndexJ v) (chartCoordinates w π ch) incl
+      (fun j => π ^ placeOrderU v j) (chartTateX (v := v) π ch D) := by
+  have hp := residueChar_prime v
+  have : NeZero (residueChar v) := ⟨hp.ne_zero⟩
+  obtain ⟨hpt, hdigit⟩ := placeDigitUnits sg π hπ
+  have hr := liftRegular π hJ.torsionFree
+  have hc : IsAdicComplete (Ideal.span {π}) RJ := by
+    apply (IsAdicComplete.map_algebraMap_iff (Ideal.span {π}) _ (S := RJ)).mp
+    rw [Ideal.map_span, Set.image_singleton]
+    exact hJ.complete
+  let y (i : Fin ch.dim) := coord (MvPolynomial.X i)
+  have he : UnramifiedAt π y := by
+    refine ⟨reducedCoordinateMap π coord, hJ.etale, fun a => ?_, reducedCoordinateMap_X π coord⟩
+    rw [reducedCoordinateMap, MvPolynomial.eval₂Hom_C]
+    rfl
+  have hI : chartUniformizerIdeal w π ch.ring.obj =
+      (Ideal.span {π}).map (algebraMap V (V ⊗[𝓞 H] ch.ring.obj)) := by
+    rw [chartUniformizerIdeal_def, Ideal.map_span, Set.image_singleton]
+  have := completeExtendedIdeal π _ (chartUniformizerIdeal_def w π ch.ring.obj)
+  obtain ⟨d,hd,hd',_,_⟩ := completedTaylor π _ hI ch.frame (residueChar v) D hD
+  have hDeq : D = (fun s => d s.1 (residueChar v ^ s.2)) := funext fun s => hd' s.1 s.2
+  rw [hDeq]
+  exact digitAction_of_taylor π y (chartCoordinates w π ch) incl hr he _ _ hp hpt hdigit
+    hJ.incl_coord hJ.basis d hd _
+
+end
 
 /-- Paper: Complete Theorem III.4.5.2.1, p. 346. The successive decompositions into weights
 modulo p for the first J pairs in each direction. The retract has restricted Tate coordinates
@@ -630,7 +825,108 @@ private theorem completedTate_removeLowerWeights
         (fun i => liftTateOperator (Y i)) (fun j => ULift.up (lam (placeIndexJ v+j))) L) ∧
       Nonempty (K ≅ biprod L T) ∧
       Nonempty (Homotopy ((ULift.up (π ^ placeExponentC v) : LV) • 𝟙 T) 0) := by
-  sorry
+  have hp := residueChar_prime v
+  have : NeZero (residueChar v) := ⟨hp.ne_zero⟩
+  have hr := liftRegular π hJ.torsionFree
+  have ha := chartTaylor_digitAction sg π hπ ch coord incl hJ D hOp.1
+  refine lowerTateDecomposition (residueChar v) (placeIndexJ v) (chartCoordinates w π ch)
+    incl (chartTateX (v := v) π ch D) (fun j => π ^ placeOrderU v j) lam π
+    (π ^ placeExponentC v) hp.one_lt hJ.basis ha hOp.2.2.1 hOp.2.2.2
+    (fun j _ => hr.pow _) ?_ K ⟨hK⟩
+  intro j hj
+  obtain ⟨hlt, hle⟩ := hLower j hj
+  rw [← pow_mul, Nat.mul_comm (placeOrderU v j)]
+  exact ⟨pow_dvd_pow π hlt.le, (pow_dvd_pow π hle).trans (hOp.2.1 j).symm.dvd⟩
+
+section
+
+private theorem completedForms_coordinates {S A : Type} [CommRing S] [CommRing A] [Algebra S A]
+    {l : ℕ} (t c : S) [IsAdicComplete (Ideal.span {t}) A] (y : Fin l → A) (he : UnramifiedAt t y)
+    (δ : Fin l → Derivation S A A) (hδ : ∀ i j, δ i (y j) = if i = j then 1 else 0)
+    (U : Fin l → A ≃ₗ[S] A) (Z : Fin l → Module.End S A)
+    (hZ : ∀ i a, Z i a = c • U i (δ i a))
+    (hU : ∀ i j a, U i (U j a) = U j (U i a))
+    (hc : ∀ i j, i ≠ j → ∀ a, U i (Z j a) = Z j (U i a)) :
+    Nonempty (ExteriorCoordinates (fun i => liftTateOperator (Z i))
+      (scaledDifferentialComplex (ULift.up c) (completedDeRhamComplex t A))) := by
+  let C := KaehlerDifferential.deRhamComplex S A
+  let F := termCompletion (Ideal.span {t}) ⋙ moduleCatLift S
+  let E := ComplexShape.embeddingUpNat
+  let iso (n : ℕ) := F.mapIso (C.extendXIso E (i := n) (i' := (n : ℤ)) rfl)
+  refine liftedFormRows t y δ he hδ U Z c hZ hU hc _ ?_ (fun n => (iso n).toLinearEquiv) ?_
+  · intro n hn
+    exact ModuleCat.subsingleton_of_isZero (F.map_isZero (C.isZero_extend_X E n
+      (fun i => show (i : ℤ) ≠ n by omega)))
+  intro n x
+  have h : F.map ((C.extend E).d n ((n+1 : ℕ) : ℤ)) ≫ (iso (n+1)).hom =
+      (iso n).hom ≫ F.map (C.d n (n+1)) := by
+    rw [C.extend_d_eq E (i := n) (j := n+1) (i' := (n : ℤ)) (j' := ((n+1 : ℕ) : ℤ)) rfl rfl,
+      Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc]
+    change _ ≫ _ ≫ (iso (n+1)).inv ≫ (iso (n+1)).hom = _
+    rw [Iso.inv_hom_id, Category.comp_id]
+    rfl
+  change (iso (n+1)).hom ((ULift.up c : ULift.{1} S) •
+    F.map ((C.extend E).d n ((n+1 : ℕ) : ℤ)) x) = _
+  rw [map_smul]
+  have hx := congrArg (fun f => f x) h
+  change (iso (n+1)).hom (F.map ((C.extend E).d n ((n+1 : ℕ) : ℤ)) x) =
+    F.map (C.d n (n+1)) ((iso n).hom x) at hx
+  rw [hx, KaehlerDifferential.deRhamComplex_d]
+  rfl
+
+/-- Paper: Complete (III.4.5.2.7), pp. 346–347. Finite exterior coordinates
+on the completed differential forms of the lift. In direction i, change the
+basis by the unit U_{i,J} relating the restricted Taylor map of order p^J
+to the scaled partial derivative. -/
+private theorem completedForms_taylorCoordinates
+    (sg : LocalGround g v w) (π : V) (hπ : Irreducible π) (ch : FramedChart H)
+    {RJ : Type} [CommRing RJ] [Algebra V RJ]
+    (coord : MvPolynomial (Fin ch.dim) V →ₐ[V] RJ)
+    (incl : RJ →ₐ[V] ChartCompletion w π ch.ring.obj)
+    (hJ : IsFrobeniusTwistLift π (residueChar v) (placeIndexJ v)
+      (chartCoordinates w π ch) coord incl)
+    (D : Fin ch.dim × ℕ → Module.End V (ChartCompletion w π ch.ring.obj))
+    (hD : ∀ i j (r : ch.ring.obj), D (i,j) (chartCompletionMap w π ch.ring.obj r) =
+      chartCompletionMap w π ch.ring.obj
+        (frameTaylorDir ch.frame.ofFrameTaylor i (residueChar v ^ j) r))
+    (Z : Fin ch.dim → Module.End V RJ)
+    (hZ : ∀ i r, incl (Z i r) = chartTateX (v := v) π ch D (i,placeIndexJ v) (incl r)) :
+    Nonempty (ExteriorCoordinates (fun i => liftTateOperator (Z i))
+      (scaledDifferentialComplex (ULift.up (π ^ placeExponentS v)) (completedDeRhamComplex π RJ))) := by
+  have hp := residueChar_prime v
+  have : NeZero (residueChar v) := ⟨hp.ne_zero⟩
+  have hpt := (placeDigitUnits sg π hπ).1
+  have hr := liftRegular π hJ.torsionFree
+  have hc : IsAdicComplete (Ideal.span {π}) RJ := by
+    apply (IsAdicComplete.map_algebraMap_iff (Ideal.span {π}) _ (S := RJ)).mp
+    rw [Ideal.map_span, Set.image_singleton]
+    exact hJ.complete
+  let y (i : Fin ch.dim) := coord (MvPolynomial.X i)
+  have he : UnramifiedAt π y := by
+    refine ⟨reducedCoordinateMap π coord, hJ.etale, fun a => ?_, reducedCoordinateMap_X π coord⟩
+    rw [reducedCoordinateMap, MvPolynomial.eval₂Hom_C]
+    rfl
+  have hI : chartUniformizerIdeal w π ch.ring.obj =
+      (Ideal.span {π}).map (algebraMap V (V ⊗[𝓞 H] ch.ring.obj)) := by
+    rw [chartUniformizerIdeal_def, Ideal.map_span, Set.image_singleton]
+  have := completeExtendedIdeal π _ (chartUniformizerIdeal_def w π ch.ring.obj)
+  obtain ⟨d,hd,hd',hcomm,hfirst⟩ := completedTaylor π _ hI ch.frame (residueChar v) D hD
+  have hq : Associated (π ^ (v.asIdeal.ramificationIdx ℤ * placeIndexJ v))
+      ((residueChar v ^ placeIndexJ v : ℕ) : V) := by
+    rw [pow_mul,Nat.cast_pow]
+    obtain ⟨u,hu⟩ := residueChar_associated sg π hπ
+    exact ⟨u ^ placeIndexJ v,by rw [Units.val_pow_eq_pow_val,← mul_pow,hu]⟩
+  have hZ' (i : Fin ch.dim) (a : RJ) : incl (Z i a) =
+      π ^ placeExponentS v • d i (residueChar v ^ placeIndexJ v) (incl a) := by
+    rw [hZ, chartTateX, LinearMap.smul_apply, hd', placeExponentS_def, placeS_def]
+    rfl
+  obtain ⟨δ,U,hδ,hZU,hU,hcU⟩ := restrictedTaylorUnits π y _ (chartCoordinates w π ch) incl
+    hr he hJ.incl_coord _ hq (fun _ hn hlt =>
+      hpt.trans (Nat.cast_dvd_cast (hp.dvd_choose_pow hn.ne' hlt.ne))) hJ.basis d hd hcomm
+    hfirst _ Z hZ'
+  exact completedForms_coordinates π _ y he δ hδ U Z hZU hU hcU
+
+end
 
 /-- Paper: Complete Theorem III.4.5.2.1, pp. 346–347. The upper triangular substitution of the
 remaining exterior generators, followed by the units U_{i,J} of (III.4.5.2.7), identifies
@@ -658,7 +954,33 @@ private theorem completedTate_changeExterior
     let A := scaledDifferentialComplex (ULift.up (π ^ placeExponentS v)) (completedDeRhamComplex π RJ)
     Nonempty (L ≅ biprod A (tatePairComplement (ULift.up π)
       (fun i : Fin ch.dim × ℕ => ULift.up (lam (placeIndexJ v+i.2))) A)) := by
-  sorry
+  have hp := residueChar_prime v
+  have : NeZero (residueChar v) := ⟨hp.ne_zero⟩
+  have hr := liftRegular π hJ.torsionFree
+  obtain ⟨d⟩ := upperDivision_of_basis π hr (residueChar v) (placeIndexJ v) hp.one_lt
+    (chartCoordinates w π ch) incl hJ.basis D lam (placeOrderU v) (tateOrder v)
+    hOp.2.1 hUpper hGrowth Y hOp.2.2.1 hOp.2.2.2 hY
+  let A := fun i => liftTateOperator (d.A i)
+  have hd (i : Fin ch.dim × ℕ) :
+      (ULift.up (lam (placeIndexJ v+i.2)) : LV) • A i =
+        liftTateOperator (Y i) ^ (residueChar v - 1) := by
+    rw [← liftTateOperator_pow, ← d.division, liftTateOperator_smul]
+  have hn (i : Fin ch.dim × ℕ) : A i * liftTateOperator (Y i) =
+      liftTateOperator (Y (tateNext i)) := congrArg liftTateOperator (d.next i)
+  have hc (i j : Fin ch.dim × ℕ) : Commute (A i) (liftTateOperator (Y j)) :=
+    congrArg liftTateOperator (d.commute i j).eq
+  have hA (i j : Fin ch.dim × ℕ) : Commute (A i) (A j) :=
+    congrArg liftTateOperator (d.commuteA i j).eq
+  have ha (r : ℕ) : ∃ N : ℕ, ∀ i : Fin ch.dim × ℕ, N ≤ i.2 →
+      ∃ Z : Module.End LV (ULift.{1} RJ), A i = (ULift.up π : LV) ^ r • Z := by
+    obtain ⟨N,hN⟩ := d.decay r
+    refine ⟨N, fun i hi => ?_⟩
+    obtain ⟨Z,hZ⟩ := hN i hi
+    exact ⟨liftTateOperator Z, congrArg liftTateOperator hZ⟩
+  obtain ⟨eL⟩ := separateExterior A _ _ _ _ hd hn hc hA ha hL
+  obtain ⟨eA⟩ := completedForms_taylorCoordinates sg π hπ ch coord incl hJ D hOp.1
+    (fun i => Y (i,0)) (fun i => hY i 0)
+  exact SeparatedCoordinates.decomposition _ eL eA
 
 private theorem integralTateNormalForm (M : IntegralModel c) (sg : LocalGround g v w)
     (π : V) (hπ : Irreducible π) (ch : FramedChart H)

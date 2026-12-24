@@ -547,7 +547,7 @@ private theorem frobenius_topologicalClosure (B L : Type*) [Field B] [Fintype B]
   have hfix : fixedField (Subgroup.zpowers (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic B L)) = ⊥ := by
     apply eq_bot_iff.mpr
     intro x hx
-    rw [mem_fixedField_zpowers_iff, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic] at hx
+    rw [mem_fixedField_zpowers_iffTC, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic] at hx
     have hroot : ((X ^ Nat.card B - X : B[X]).map (algebraMap B L)).IsRoot x := by
       simp only [Polynomial.map_sub, Polynomial.map_pow, map_X, IsRoot.def, eval_sub, eval_pow,
         eval_X, Nat.card_eq_fintype_card, hx, sub_self]

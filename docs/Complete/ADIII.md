@@ -2,7 +2,7 @@
 
 [All chapters](README.md) · [Priorities](PRIORITIES.md)
 
-Source revision `496b03317417`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
+Source revision `a0dbf64ca2b1`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
 
 <a id="r-adiii-1-5"></a>
 
@@ -1003,10 +1003,10 @@ Complete · [III.3.2.2.3](III.3.md#r-iii-3-2-2-3)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADIII.formalAdams_one`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L727) | No gap found |
-| [`ADIII.formalAdams_mul`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L735) | No gap found |
-| [`ADIII.formalAdams_frobenius`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L816) | No gap found |
-| [`ADIII.formalLambdaStructure_psi`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L840) | No gap found |
+| [`ADIII.formalAdams_one`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L729) | No gap found |
+| [`ADIII.formalAdams_mul`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L737) | No gap found |
+| [`ADIII.formalAdams_frobenius`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L818) | No gap found |
+| [`ADIII.formalLambdaStructure_psi`](../../Masullo/PartIII/Chapter3/BorgerDeSmit/FormalLambda.lean#L842) | No gap found |
 
 <a id="r-adiii-11-26"></a>
 

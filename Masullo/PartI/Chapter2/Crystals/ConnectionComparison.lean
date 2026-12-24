@@ -6,6 +6,7 @@ import Masullo.PartI.Chapter2.Globalisation.EnvelopeMaps
 import Masullo.PartI.Chapter2.Crystals.DiagonalEvaluation
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Masullo.PartII.Chapter2.UncompletedCrystals.EdgeAlgebra
+import Masullo.PartI.Chapter2.Crystals.ConnectionComparison_Imports
 
 /-! The Taylor comparison in Complete Theorem I.2.2.3.3 (pp. 61–62).
 The scalar, differential and generator calculations construct the two comparison
@@ -275,6 +276,13 @@ identification in degree zero. -/
     pullMapIso (B := cosimp R c) i (cartIso cart.1 f.op)).hom.hom.toAddMonoidHom).comp
     (((extendRestrictScalarsAdj ((cosimpMap R f).app ⦋1⦌).hom).unit.app
       (pull (cosimp R c') i (M.obj (op c')))).hom.toAddMonoidHom)
+
+private theorem chartEdgeTrans_zero (cart : finiteCartesian (chartRings0 R) M)
+    {c c' : Chart R} (f : c ⟶ c') (z : powModule M c'.label 1 c'.r) :
+    chartEdgeTrans cart f 0 z = powChartTrans cart f 1 z := by
+  obtain ⟨ℓ₀, r₀⟩ := c
+  obtain ⟨ℓ₁, r₁⟩ := c'
+  rfl
 
 private theorem chartEdgeTrans_gen (cart : finiteCartesian (chartRings0 R) M)
     {c c' : Chart R} (f : c ⟶ c') (i : Fin 2) (v : M.obj (op c')) :
@@ -970,6 +978,76 @@ private theorem edge_taylor (nab : QConnection X.M ℓ) (h : differential_rule X
   exact (sw340_r39_powUnit_smul ℓ 0 r ν.b ((w ν).val r)).trans
     ((last_extract ht L _ ha.1 _ hY hb ν r).symm.trans (jet_recursion X ℓ nab L he hd ν v r))
 
+section
+open Masullo.ADII.Site
+
+private def jetAdd (L : LastOps M ℓ 0 0) (ν : Exps ℓ.generators.val.card) (r : ℕ+) :
+    (∀ s, powModule M ℓ 1 s) →+ powModule M ℓ 0 r :=
+  (L.ev r).comp ((Pi.evalAddMonoidHom (fun s => powModule M ℓ 1 s) r).comp
+    ((List.ofFn fun i => familyDiff ℓ L i ^ ν i).prod))
+
+private theorem jetAdd_apply (L : LastOps M ℓ 0 0) (ν : Exps ℓ.generators.val.card)
+    (y : ∀ s, powModule M ℓ 1 s) (r : ℕ+) :
+    jetAdd ℓ L ν r y = lastJet L ν y r := by
+  let Y := ∀ s, powModule M ℓ 1 s
+  let k : Fin ℓ.generators.val.card → Function.End Y := fun i w s => L.diff i s (w (s + 1))
+  have h := transfer_iterates id (fun i => familyDiff ℓ L i ^ ν i) (fun i => k i ^ ν i)
+    (fun i => transfer_powers id (familyDiff ℓ L i) (k i) (fun _ => rfl) (ν i)) y
+  exact congrArg (fun z : Y => L.ev r (z r)) h
+
+private theorem series_mixed_eval (hM : TowerAt M ℓ) (L : LastOps M ℓ 0 0)
+    (nab : QConnection M ℓ) (v : Mlim M ℓ)
+    (w : Exps ℓ.generators.val.card → Mlim M ℓ) (hw : SeriesCondition ℓ w)
+    (hd : ∀ ν, coeffScalar ℓ ν.b • w ν = nab.pow ν v)
+    (E : Finset (Fin ℓ.generators.val.card)) (r : ℕ+) :
+    L.ev r (((E.toList.map (familyDiff ℓ L)).prod (seriesAt ℓ w)) r) =
+      powUnit M ℓ 0 r (((E.toList.map nab.op).prod v).val r) := by
+  classical
+  let ν : Exps ℓ.generators.val.card :=
+    Finsupp.equivFunOnFinite.symm (fun i => if i ∈ E then 1 else 0)
+  have hν (i : Fin ℓ.generators.val.card) : ν i = if i ∈ E then 1 else 0 := rfl
+  have hc (i j : Fin ℓ.generators.val.card) : Commute (familyDiff ℓ L i) (familyDiff ℓ L j) :=
+    AddMonoidHom.ext fun z => funext fun s => last_diff_commute ℓ L i j s (z (s + 1 + 1))
+  have hn (i j : Fin ℓ.generators.val.card) : Commute (nab.op i) (nab.op j) :=
+    AddMonoidHom.ext (nab.commute i j)
+  have he := subset_product_exponents (familyDiff ℓ L) hc E ν hν
+  have hp := subset_product_exponents nab.op hn E ν hν
+  let y := seriesAt ℓ w
+  have h₁ : L.ev r (((E.toList.map (familyDiff ℓ L)).prod y) r) = lastJet L ν y r :=
+    (congrArg (fun k : AddMonoid.End (∀ s, powModule M ℓ 1 s) => L.ev r (k y r)) he).trans
+      (jetAdd_apply ℓ L ν y r)
+  have ha := (sw340_r39_lift_series_iff ℓ hM w).mpr hw
+  have hb := (sw340_r39_lift_series_expansion ℓ L w y hw).mpr (fun _ => rfl)
+  have hy : powCompat ℓ hM 1 y := seriesAt_compat ℓ hM w hw
+  have hj := last_extract hM L _ ha.1 y hy hb ν r
+  exact h₁.trans (hj.trans ((sw340_r39_powUnit_smul ℓ 0 r ν.b ((w ν).val r)).symm.trans
+    ((congrArg (fun x : Mlim M ℓ => powUnit M ℓ 0 r (x.val r)) (hd ν)).trans
+      (congrArg (fun k : AddMonoid.End (Mlim M ℓ) => powUnit M ℓ 0 r ((k v).val r)) hp.symm))))
+
+private def powUnitValue (ℓ : Label R) (r : ℕ+) : Mlim M ℓ →+ powModule M ℓ 0 r :=
+  let f := ((cosimp R (⟨ℓ, r⟩ : Chart R)).map (SimplexCategory.const ⦋0⦌ ⦋0⦌ 0)).hom
+  let u := ((extendRestrictScalarsAdj f).unit.app (systemModule M ℓ r)).hom
+  { toFun v := powUnit M ℓ 0 r (v.val r)
+    map_zero' := u.map_zero
+    map_add' v w := u.map_add (v.val r) (w.val r) }
+
+private theorem collision_powUnit {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁)
+    (nab : QConnection M ℓ₀) (i : Fin ℓ₁.generators.val.card) (v : Mlim M ℓ₀) (r : ℕ+) :
+    powUnit M ℓ₁ 0 r ((collisionSum nab g i v).val r) =
+      ∑ E ∈ (Finset.univ : Finset (Finset (Fin ℓ₀.generators.val.card))).filter
+        (fun E => E.Nonempty ∧ ∀ j ∈ E, labelFun g j = i),
+        (show (cosimp R (⟨ℓ₁, r⟩ : Chart R)).obj ⦋0⦌ from
+          coeffProj ℓ₁ r (coeffHX ℓ₁ i ^ (E.card - 1))) •
+          powUnit M ℓ₁ 0 r ((Mmap M g ((E.toList.map nab.op).prod v)).val r) := by
+  let u := powUnitValue (M := M) ℓ₁ r
+  change u (collisionSum nab g i v) = _
+  rw [collisionSum, map_sum u]
+  exact Finset.sum_congr rfl fun E _ =>
+    powUnit_zero_smul ℓ₁ r (coeffProj ℓ₁ r (coeffHX ℓ₁ i ^ (E.card - 1)))
+      ((Mmap M g ((E.toList.map nab.op).prod v)).val r)
+
+end
+
 /-- Paper: Complete Theorem I.2.2.3.3, equation (I.2.2.3.4), pp. 61–62.
 For a Newton series with divided iterates as its coefficients, the first diagonal
 jet after substitution of labels is the sum of the subsets of the collision fibre.
@@ -983,7 +1061,31 @@ theorem substituted_series_first_jet
     (L : LastOps M ℓ₁ 0 0) (i : Fin ℓ₁.generators.val.card) (r : ℕ+) :
     L.ev r (L.diff i r (chartEdgeTrans cart (labelChartHom g (r + 1)) 0 (seriesAt ℓ₀ w (r + 1)))) =
       powUnit M ℓ₁ 0 r ((collisionSum nab g i v).val r) := by
-  sorry
+  obtain ⟨K⟩ := lastOps_exists (M := M) (ℓ := ℓ₀) 0 0
+  let ht := TowerAt.of_finiteCartesian cart ℓ₀
+  let y := seriesAt ℓ₀ w
+  have hy : powCompat ℓ₀ ht 1 y := seriesAt_compat ℓ₀ ht w hw
+  have h := powChartTrans_diff cart g K L y hy i r
+  have hsum := congrArg (L.ev r) h
+  rw [map_sum] at hsum
+  have hterm (E : Finset (Fin ℓ₀.generators.val.card)) :
+      L.ev r (((cosimp R (⟨ℓ₁, r⟩ : Chart R)).map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 1)).hom
+          (coeffProj ℓ₁ r (coeffHX ℓ₁ i ^ (E.card - 1))) •
+        powChartTrans cart (labelChartHom g r) 1 (((E.toList.map (familyDiff ℓ₀ K)).prod y) r)) =
+      (show (cosimp R (⟨ℓ₁, r⟩ : Chart R)).obj ⦋0⦌ from
+        coeffProj ℓ₁ r (coeffHX ℓ₁ i ^ (E.card - 1))) •
+        powUnit M ℓ₁ 0 r ((Mmap M g ((E.toList.map nab.op).prod v)).val r) := by
+    let a : (cosimp R (⟨ℓ₁, r⟩ : Chart R)).obj ⦋0⦌ := coeffProj ℓ₁ r (coeffHX ℓ₁ i ^ (E.card - 1))
+    let z := ((E.toList.map (familyDiff ℓ₀ K)).prod y) r
+    have he := (powChartTrans_eval cart g K L r z).trans
+      ((congrArg (powChartTrans cart (labelChartHom g r) 0)
+        (series_mixed_eval ℓ₀ ht K nab v w hw hd E r)).trans
+        (powChartTrans_unit cart (labelChartHom g r) 0 (((E.toList.map nab.op).prod v).val r)))
+    exact (last_eval_position_smul ℓ₁ L r a _).trans (congrArg (a • ·) he)
+  exact (congrArg (fun z => L.ev r (L.diff i r z))
+      (chartEdgeTrans_zero cart (labelChartHom g (r + 1)) (y (r + 1)))).trans
+    (hsum.trans ((Finset.sum_congr rfl fun E _ => hterm E).trans
+      (collision_powUnit g nab i v r).symm))
 
 private theorem edgeValue_chart_compat {ℓ' : Label R} (g : ℓ ⟶ ℓ') (v : Mlim X.M ℓ) (r : ℕ+) :
     chartEdgeTrans X.cart (labelChartHom g r) 0 (edgeValue X ℓ v r) =
@@ -1367,7 +1469,9 @@ theorem taylor_edge_cocycle_hom
     (he : ∀ (r : ℕ+) (v : Mlim T.M ℓ), (e r).hom (pullUnitOne T.M ℓ r (v.val r)) =
       taylorValue ℓ T v r) :
     ∀ r, EdgeHomCocycle (e r) := by
-  sorry
+  obtain ⟨L⟩ := lastOps_exists (M := T.M) (ℓ := ℓ) 0 0
+  exact edge_family_cocycle ℓ (TowerAt.of_finiteCartesian T.cart ℓ) (fun i x => (T.nab ℓ).D i x)
+    (taylorValue ℓ T) hlift hcompat L (hderiv L) (heval L) e he
 
 /-- Paper: Complete Theorem I.2.2.3.3, p. 62. The normalized Taylor cocycle is invertible
 by the two finite-set substitutions identifying the first and last positions. -/
@@ -1413,6 +1517,270 @@ private theorem taylor_edge_coherence (hlift : TowerLifts R)
       ((congrArg (L.ev r) (he r v)).trans (taylorValue_evaluation ℓ T L v r))
   exact ⟨fun r => ⟨ε r, hn r, hc r⟩, hε⟩
 
+section
+private def scaleFamily (a : coeffA ℓ) (y : ∀ r, powModule T.M ℓ 1 r) :
+    ∀ r, powModule T.M ℓ 1 r :=
+  fun r => ((cosimp R (⟨ℓ, r⟩ : Chart R)).map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 1)).hom
+    (coeffProj ℓ r a) • y r
+
+private theorem scaleFamily_one (y : ∀ r, powModule T.M ℓ 1 r) :
+    scaleFamily ℓ T 1 y = y := by
+  funext r
+  let p := ((cosimp R (⟨ℓ, r⟩ : Chart R)).map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 1)).hom
+  have h : p (coeffProj ℓ r 1) = 1 :=
+    (congrArg p (map_one (coeffProj ℓ r))).trans (map_one p)
+  exact (congrArg (fun t => t • y r) h).trans (one_smul _ _)
+
+private theorem scaleFamily_sum {I : Type} (a : coeffA ℓ) (s : Finset I)
+    (y : I → ∀ r, powModule T.M ℓ 1 r) :
+    scaleFamily ℓ T a (∑ j ∈ s, y j) = ∑ j ∈ s, scaleFamily ℓ T a (y j) := by
+  funext r
+  simp only [scaleFamily, Finset.sum_apply, Finset.smul_sum]
+
+private theorem scaleFamily_mul (a b : coeffA ℓ) (y : ∀ r, powModule T.M ℓ 1 r) :
+    scaleFamily ℓ T a (scaleFamily ℓ T b y) = scaleFamily ℓ T (a * b) y := by
+  funext r
+  let p := ((cosimp R (⟨ℓ, r⟩ : Chart R)).map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 1)).hom
+  have h : p (coeffProj ℓ r (a * b)) = p (coeffProj ℓ r a) * p (coeffProj ℓ r b) :=
+    (congrArg p ((coeffProj ℓ r).map_mul a b)).trans (p.map_mul _ _)
+  exact (smul_smul _ _ _).trans (congrArg (fun t => t • y r) h.symm)
+
+private theorem scaleFamily_derivative (K : LastOps T.M ℓ 0 0)
+    (y : ∀ r, powModule T.M ℓ 1 r)
+    (hy : powCompat ℓ (TowerAt.of_finiteCartesian T.cart ℓ) 1 y)
+    (i : Fin ℓ.generators.val.card) (a : coeffA ℓ) :
+    familyDiff ℓ K i (scaleFamily ℓ T a y) =
+      scaleFamily ℓ T (coeffPartial ℓ i a) y +
+      scaleFamily ℓ T (coeffSigma ℓ i a) (familyDiff ℓ K i y) := by
+  funext r
+  let p := ((cosimp R (⟨ℓ, r⟩ : Chart R)).map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 1)).hom
+  have h := last_diff_position_smul ℓ (TowerAt.of_finiteCartesian T.cart ℓ) K i r a (y (r + 1))
+  exact h.trans (congrArg₂ (· + ·)
+    (congrArg (p (coeffProj ℓ r (coeffPartial ℓ i a)) • ·)
+      (hy (show r ≤ r + 1 from Nat.le_succ r.val)).symm) rfl)
+
+private theorem scaled_derivative {V I : Type} (K : LastOps T.M ℓ 0 0)
+    (F : V → ∀ r, powModule T.M ℓ 1 r)
+    (hf : ∀ x, powCompat ℓ (TowerAt.of_finiteCartesian T.cart ℓ) 1 (F x))
+    (s : Fin ℓ.generators.val.card → Finset I) (b : Fin ℓ.generators.val.card → I → coeffA ℓ)
+    (D : Fin ℓ.generators.val.card → I → V → V)
+    (hd : ∀ i x, familyDiff ℓ K i (F x) = ∑ j ∈ s i, scaleFamily ℓ T (b i j) (F (D i j x)))
+    (i : Fin ℓ.generators.val.card) (a : coeffA ℓ) (x : V) :
+    familyDiff ℓ K i (scaleFamily ℓ T a (F x)) =
+      scaleFamily ℓ T (coeffPartial ℓ i a) (F x) +
+      ∑ j ∈ s i, scaleFamily ℓ T (coeffSigma ℓ i a * b i j) (F (D i j x)) := by
+  rw [scaleFamily_derivative ℓ T K (F x) (hf x), hd, scaleFamily_sum]
+  exact congrArg (scaleFamily ℓ T (coeffPartial ℓ i a) (F x) + ·)
+    (Finset.sum_congr rfl fun j _ => scaleFamily_mul ℓ T (coeffSigma ℓ i a) (b i j) (F (D i j x)))
+
+private theorem scaled_jet_ext {V I : Type} (K : LastOps T.M ℓ 0 0)
+    (F G : V → ∀ r, powModule T.M ℓ 1 r)
+    (hf : ∀ x, powCompat ℓ (TowerAt.of_finiteCartesian T.cart ℓ) 1 (F x))
+    (hg : ∀ x, powCompat ℓ (TowerAt.of_finiteCartesian T.cart ℓ) 1 (G x))
+    (he : ∀ x r, K.ev r (F x r) = K.ev r (G x r))
+    (s : Fin ℓ.generators.val.card → Finset I) (b : Fin ℓ.generators.val.card → I → coeffA ℓ)
+    (D : Fin ℓ.generators.val.card → I → V → V)
+    (hFd : ∀ i x, familyDiff ℓ K i (F x) = ∑ j ∈ s i, scaleFamily ℓ T (b i j) (F (D i j x)))
+    (hGd : ∀ i x, familyDiff ℓ K i (G x) = ∑ j ∈ s i, scaleFamily ℓ T (b i j) (G (D i j x)))
+    (x : V) : F x = G x := by
+  let ht := TowerAt.of_finiteCartesian T.cart ℓ
+  let J := jetAdd (M := T.M) ℓ K
+  have hj : ∀ (ν : Exps ℓ.generators.val.card) (a : coeffA ℓ) (x : V) (r : ℕ+),
+      J ν r (scaleFamily ℓ T a (F x)) = J ν r (scaleFamily ℓ T a (G x)) := by
+    intro ν
+    refine (measure (fun ν : Exps ℓ.generators.val.card => ν.deg)).wf.induction
+      (C := fun ν => ∀ a x r, J ν r (scaleFamily ℓ T a (F x)) = J ν r (scaleFamily ℓ T a (G x))) ν ?_
+    intro ν ih a x r
+    by_cases hν : ν = 0
+    · subst ν
+      change jetAdd ℓ K 0 r _ = jetAdd ℓ K 0 r _
+      rw [jetAdd_apply, jetAdd_apply, lastJet_zero, lastJet_zero]
+      let b₀ : (cosimp R (⟨ℓ, r⟩ : Chart R)).obj ⦋0⦌ := coeffProj ℓ r a
+      exact (last_eval_position_smul ℓ K r b₀ (F x r)).trans
+        ((congrArg (b₀ • ·) (he x r)).trans
+          (last_eval_position_smul ℓ K r b₀ (G x r)).symm)
+    have hi : ∃ i : Fin ℓ.generators.val.card, ν i ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hν (DFunLike.ext _ _ h)
+    obtain ⟨i, hi⟩ := hi
+    let μ : Exps ℓ.generators.val.card := ν.dec i
+    have hν' : ν = μ + unitExponent i := by
+      refine DFunLike.ext _ _ fun j => ?_
+      change ν j = μ j + (unitExponent i) j
+      by_cases hj : j = i
+      · subst j
+        rw [show μ i = ν i - 1 by rw [Exps.dec_apply, ite_eq_left rfl],
+          show unitExponent i i = 1 from Finsupp.single_eq_same]
+        omega
+      · rw [show μ j = ν j by rw [Exps.dec_apply, ite_eq_right hj],
+          show (unitExponent i) j = 0 from Finsupp.single_eq_of_ne hj, add_zero]
+    have hlt : μ.deg < ν.deg := by
+      have he : ν.deg = μ.deg + 1 := by
+        rw [hν', Exps.deg_def, Exps.deg_def]
+        change (∑ j : Fin ℓ.generators.val.card, (μ j + (unitExponent i) j)) = _
+        rw [Finset.sum_add_distrib]
+        congr 1
+        exact (Finset.sum_eq_single i (fun j _ hj => Finsupp.single_eq_of_ne hj)
+          (fun h => (h (Finset.mem_univ _)).elim)).trans Finsupp.single_eq_same
+      omega
+    have hstep (y : ∀ r, powModule T.M ℓ 1 r) : J ν r y = J μ r (familyDiff ℓ K i y) :=
+      (jetAdd_apply ℓ K ν y r).trans
+        ((congrArg (fun n => lastJet K n y r) hν').trans
+          ((lastJet_step ℓ T K i μ y r).trans (jetAdd_apply ℓ K μ _ r).symm))
+    rw [hstep, hstep,
+      scaled_derivative ℓ T K F hf s b D hFd i a x, scaled_derivative ℓ T K G hg s b D hGd i a x,
+      map_add, map_add, map_sum, map_sum]
+    exact congrArg₂ (· + ·) (ih μ hlt (coeffPartial ℓ i a) x r)
+      (Finset.sum_congr rfl fun j _ => ih μ hlt (coeffSigma ℓ i a * b i j) (D i j x) r)
+  apply last_ext ht K _ _ (hf x) (hg x)
+  intro ν r
+  have h := hj ν 1 x r
+  rw [scaleFamily_one, scaleFamily_one] at h
+  exact (jetAdd_apply ℓ K ν (F x) r).symm.trans (h.trans (jetAdd_apply ℓ K ν (G x) r))
+
+private theorem taylor_mixed_family (K : LastOps T.M ℓ 0 0)
+    (l : List (Fin ℓ.generators.val.card)) (v : Mlim T.M ℓ) :
+    (l.map (familyDiff ℓ K)).prod (taylorValue ℓ T v) =
+      taylorValue ℓ T ((l.map (T.nab ℓ).op).prod v) := by
+  induction l with
+  | nil => rfl
+  | cons i l ih =>
+    rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons]
+    exact (congrArg (familyDiff ℓ K i) ih).trans (funext (taylorValue_derivative ℓ T K i _))
+
+private def taylorFamilyAdd : Mlim T.M ℓ →+ (∀ r, powModule T.M ℓ 1 r) :=
+  AddMonoidHom.mk' (taylorValue ℓ T) (fun v w => funext (taylorValue_add ℓ T v w))
+
+private def labelTaylor {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁) (x : Mlim T.M ℓ₀) :
+    ∀ r, powModule T.M ℓ₁ 1 r :=
+  fun r => powChartTrans T.cart (labelChartHom g r) 1 (taylorValue ℓ₀ T x r)
+
+private def mappedTaylor {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁) (x : Mlim T.M ℓ₀) :
+    ∀ r, powModule T.M ℓ₁ 1 r :=
+  taylorValue ℓ₁ T (Mmap T.M g x)
+
+private def collisionIndices {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁) (i : Fin ℓ₁.generators.val.card) :
+    Finset (Finset (Fin ℓ₀.generators.val.card)) :=
+  Finset.univ.filter (fun E => E.Nonempty ∧ ∀ j ∈ E, labelFun g j = i)
+
+private def collisionWeight {ℓ₀ ℓ₁ : Label R} (i : Fin ℓ₁.generators.val.card)
+    (E : Finset (Fin ℓ₀.generators.val.card)) : coeffA ℓ₁ :=
+  coeffHX ℓ₁ i ^ (E.card - 1)
+
+private def collisionProduct (ℓ₀ : Label R) (E : Finset (Fin ℓ₀.generators.val.card))
+    (x : Mlim T.M ℓ₀) : Mlim T.M ℓ₀ :=
+  (E.toList.map (T.nab ℓ₀).op).prod x
+
+private theorem labelTaylor_compat {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁) (x : Mlim T.M ℓ₀) :
+    powCompat ℓ₁ (TowerAt.of_finiteCartesian T.cart ℓ₁) 1 (labelTaylor T g x) :=
+  powChartTrans_compat T.cart g 1 (taylorValue ℓ₀ T x) (taylor_section ℓ₀ T x)
+
+private theorem labelTaylor_eval {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁)
+    (L : LastOps T.M ℓ₀ 0 0) (K : LastOps T.M ℓ₁ 0 0) (x : Mlim T.M ℓ₀) (r : ℕ+) :
+    K.ev r (labelTaylor T g x r) = K.ev r (mappedTaylor T g x r) :=
+  (powChartTrans_eval T.cart g L K r (taylorValue ℓ₀ T x r)).trans
+    ((congrArg (powChartTrans T.cart (labelChartHom g r) 0) (taylorValue_evaluation ℓ₀ T L x r)).trans
+      ((powChartTrans_unit T.cart (labelChartHom g r) 0 (x.val r)).trans
+        (taylorValue_evaluation ℓ₁ T K (Mmap T.M g x) r).symm))
+
+private theorem labelTaylor_mixedTerm {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁)
+    (L : LastOps T.M ℓ₀ 0 0) (i : Fin ℓ₁.generators.val.card)
+    (E : Finset (Fin ℓ₀.generators.val.card)) (x : Mlim T.M ℓ₀) (r : ℕ+) :
+    ((cosimp R (⟨ℓ₁, r⟩ : Chart R)).map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 1)).hom
+      (coeffProj ℓ₁ r (collisionWeight i E)) •
+      powChartTrans T.cart (labelChartHom g r) 1 (((E.toList.map (familyDiff ℓ₀ L)).prod (taylorValue ℓ₀ T x)) r) =
+        scaleFamily ℓ₁ T (collisionWeight i E) (labelTaylor T g (collisionProduct T ℓ₀ E x)) r := by
+  let p := ((cosimp R (⟨ℓ₁, r⟩ : Chart R)).map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 1)).hom
+  exact congrArg (fun z : powModule T.M ℓ₀ 1 r =>
+    p (coeffProj ℓ₁ r (collisionWeight i E)) • powChartTrans T.cart (labelChartHom g r) 1 z)
+    (congrFun (taylor_mixed_family ℓ₀ T L E.toList x) r)
+
+private theorem labelTaylor_diff_at {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁)
+    (L : LastOps T.M ℓ₀ 0 0) (K : LastOps T.M ℓ₁ 0 0) (i : Fin ℓ₁.generators.val.card)
+    (x : Mlim T.M ℓ₀) (r : ℕ+) :
+    K.diff i r (labelTaylor T g x (r + 1)) =
+      ∑ E ∈ collisionIndices g i,
+        scaleFamily ℓ₁ T (collisionWeight i E) (labelTaylor T g (collisionProduct T ℓ₀ E x)) r :=
+  (powChartTrans_diff T.cart g L K (taylorValue ℓ₀ T x) (taylor_section ℓ₀ T x) i r).trans
+    (Finset.sum_congr rfl fun E _ => labelTaylor_mixedTerm T g L i E x r)
+
+private theorem labelTaylor_diff {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁)
+    (L : LastOps T.M ℓ₀ 0 0) (K : LastOps T.M ℓ₁ 0 0) (i : Fin ℓ₁.generators.val.card)
+    (x : Mlim T.M ℓ₀) :
+    familyDiff ℓ₁ K i (labelTaylor T g x) = ∑ E ∈ collisionIndices g i,
+      scaleFamily ℓ₁ T (collisionWeight i E) (labelTaylor T g (collisionProduct T ℓ₀ E x)) := by
+  funext r
+  exact (labelTaylor_diff_at T g L K i x r).trans
+    (Finset.sum_apply r (collisionIndices g i)
+      (fun E => scaleFamily ℓ₁ T (collisionWeight i E) (labelTaylor T g (collisionProduct T ℓ₀ E x)))).symm
+
+private theorem taylor_collision_expansion {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁)
+    (i : Fin ℓ₁.generators.val.card) (x : Mlim T.M ℓ₀) :
+    taylorValue ℓ₁ T (collisionSum (T.nab ℓ₀) g i x) = ∑ E ∈ collisionIndices g i,
+      scaleFamily ℓ₁ T (collisionWeight i E) (mappedTaylor T g (collisionProduct T ℓ₀ E x)) := by
+  let u := taylorFamilyAdd ℓ₁ T
+  have h : u (collisionSum (T.nab ℓ₀) g i x) =
+      ∑ E ∈ collisionIndices g i, u (collisionWeight i E • Mmap T.M g (collisionProduct T ℓ₀ E x)) :=
+    map_sum u _ _
+  exact h.trans (Finset.sum_congr rfl fun E _ => funext
+    (taylorValue_smul ℓ₁ T (collisionWeight i E) (Mmap T.M g (collisionProduct T ℓ₀ E x))))
+
+private theorem mappedTaylor_diff {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁)
+    (K : LastOps T.M ℓ₁ 0 0) (i : Fin ℓ₁.generators.val.card) (x : Mlim T.M ℓ₀) :
+    familyDiff ℓ₁ K i (mappedTaylor T g x) = ∑ E ∈ collisionIndices g i,
+      scaleFamily ℓ₁ T (collisionWeight i E) (mappedTaylor T g (collisionProduct T ℓ₀ E x)) :=
+  (funext (taylorValue_derivative ℓ₁ T K i (Mmap T.M g x))).trans
+    ((congrArg (taylorValue ℓ₁ T) (T.collision g i x)).trans (taylor_collision_expansion T g i x))
+
+private theorem taylor_label_section {ℓ₀ ℓ₁ : Label R} (g : ℓ₀ ⟶ ℓ₁)
+    (v : Mlim T.M ℓ₀) (r : ℕ+) :
+    powChartTrans T.cart (labelChartHom g r) 1 (taylorValue ℓ₀ T v r) =
+      taylorValue ℓ₁ T (Mmap T.M g v) r := by
+  obtain ⟨L⟩ := lastOps_exists (M := T.M) (ℓ := ℓ₀) 0 0
+  obtain ⟨K⟩ := lastOps_exists (M := T.M) (ℓ := ℓ₁) 0 0
+  have h := scaled_jet_ext ℓ₁ T K (labelTaylor T g) (mappedTaylor T g)
+    (labelTaylor_compat T g) (fun x => taylor_section ℓ₁ T (Mmap T.M g x))
+    (labelTaylor_eval T g L K) (collisionIndices g) collisionWeight
+    (fun _ E x => collisionProduct T ℓ₀ E x) (labelTaylor_diff T g L K) (mappedTaylor_diff T g K) v
+  exact congrFun h r
+
+end
+
+section
+private theorem chart_label_factor {ℓ₀ ℓ₁ : Label R} {r₀ r₁ : ℕ+}
+    (f : (⟨ℓ₁, r₁⟩ : Chart R) ⟶ ⟨ℓ₀, r₀⟩) :
+    labelChartHom f.hom r₁ ≫ precisionHom ℓ₀ f.precision = f :=
+  Chart.Hom.ext (Category.id_comp _)
+
+private theorem presheaf_comp_value {D : Type} [SmallCategory D] {B : Dᵒᵖ ⥤ CommRingCat.{0}}
+    (N : PresheafOfModulesOfCommRing.{0} B) {c c' c'' : D}
+    (f : c ⟶ c') (g : c' ⟶ c'') (k : c ⟶ c'') (hk : f ≫ g = k)
+    (x : N.obj (op c'')) :
+    (N.map f.op).hom ((N.map g.op).hom x) = (N.map k.op).hom x := by
+  have h : g.op ≫ f.op = k.op := by rw [← op_comp, hk]
+  exact (PresheafOfModules.map_comp_apply N g.op f.op x).symm.trans
+    (N.congr_map_apply h x)
+
+private theorem Mmap_chart_value {ℓ₀ ℓ₁ : Label R} {r₀ r₁ : ℕ+}
+    (f : (⟨ℓ₁, r₁⟩ : Chart R) ⟶ ⟨ℓ₀, r₀⟩) (v : Mlim T.M ℓ₀) :
+    (Mmap T.M f.hom v).val r₁ = (T.M.map f.op).hom (v.val r₀) := by
+  let a := labelChartHom f.hom r₁
+  let b := precisionHom ℓ₀ f.precision
+  have h₁ : (Mmap T.M f.hom v).val r₁ =
+      (T.M.map a.op).hom ((T.M.map b.op).hom (v.val r₀)) :=
+    congrArg (T.M.map a.op).hom (v.property f.precision)
+  exact h₁.trans (presheaf_comp_value T.M a b f (chart_label_factor f) (v.val r₀))
+
+private theorem taylor_chart_transport {ℓ₀ ℓ₁ : Label R} {r₀ r₁ : ℕ+}
+    (f : (⟨ℓ₁, r₁⟩ : Chart R) ⟶ ⟨ℓ₀, r₀⟩) (v : Mlim T.M ℓ₀) :
+    powChartTrans T.cart f 1 (taylorValue ℓ₀ T v r₀) =
+      taylorValue ℓ₁ T (Mmap T.M f.hom v) r₁ := by
+  have h := powChartTrans_factor T.cart f 1 (taylorValue ℓ₀ T v) (taylor_section ℓ₀ T v)
+  exact h.trans (taylor_label_section T f.hom v r₁)
+
+end
+
 /-- Paper: Complete Theorem I.2.2.3.3, equation (I.2.2.3.4), pp. 61–62.
 The Taylor series evaluated at the image of a section agrees with the section
 obtained by substituting the generators and reducing precision. The coefficient
@@ -1424,7 +1792,11 @@ theorem taylor_chart_section
     (v : Mlim T.M c'.label) (w : Mlim T.M c.label)
     (hw : w.val c.r = (T.M.map f.op).hom (v.val c'.r)) :
     chartEdgeTrans T.cart f 0 (taylorValue c'.label T v c'.r) = taylorValue c.label T w c.r := by
-  sorry
+  obtain ⟨ℓ₁, r₁⟩ := c
+  obtain ⟨ℓ₀, r₀⟩ := c'
+  exact (chartEdgeTrans_zero T.cart f (taylorValue ℓ₀ T v r₀)).trans
+    ((taylor_chart_transport T f v).trans
+      (hdesc ℓ₁ (Mmap T.M f.hom v) w r₁ ((Mmap_chart_value T f v).trans hw.symm)))
 
 /-- Paper: Complete Theorem I.2.2.3.3, pp. 61–62. Compatibility of the Taylor
 stratifications for all chart arrows follows from the substitution identity on

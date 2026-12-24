@@ -1,0 +1,4 @@
+module
+
+public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
+public import StacksFrontier.AlgebraicGeometry.Etale.Morphisms.DescentFullyFaithful

@@ -160,4 +160,14 @@ def globalReduction : M ⟶ (ModuleCat.restrictScalars (constAug R)).obj N :=
 theorem globalReduction_apply (x : M) : globalReduction F f j x = specializeGlobal F f j x := by
   rfl
 
+
+/-- Characterizing equation for `ordinaryOperator` in terms of the roof inverse and
+`chartConnecting`. -/
+theorem ordinaryOperator_def (i : Fin d) :
+    haveI := chart_forms_iso F f j
+    ordinaryOperator F f j i = (deRham_identification F f j).val.hom ≫
+      inv ((H).map ((U).map (chartMap f (specialToForms F)))) ≫
+        (H).map (chartConnecting F f i) ≫ (deRham_identification F f j).val.inv := by
+  rfl
+
 end Masullo.ADII.Scholze.SpecialComparison.GaussManin

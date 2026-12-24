@@ -186,5 +186,37 @@ theorem factorialChartMap_unique (i : ℭ × SimplexCategory) (m : ℕ)
   exact (hq (T.S.of x)).trans ((congrArg ULift.up (T.eval m (T.S.of x))).trans
     ((chartReduction f N k p J M i m).hq (Ideal.Quotient.mk _ x)).symm)
 
+/-- The comparison `T.t` sends the extended joint ideal `(p, I)` of the factorial limit into
+the extended joint ideal of the joint completion. -/
+theorem joint_le_comap (i : ℭ × SimplexCategory)
+    (T : FactorialChartMap F(i) (fun r => G₀(i,r)) H(i) p) :
+    (H(i)).map T.S.of ≤
+      ((H(i)).map (algebraMap F(i) (AdicCompletion H(i) F(i)))).comap T.t := by
+  rw [Ideal.map_le_iff_le_comap]
+  intro x hx
+  rw [Ideal.mem_comap, Ideal.mem_comap, T.of]
+  exact Ideal.mem_map_of_mem _ hx
+
+/-- Paper: Complete Lemma II.3.7.1.1, p. 201. The map from the factorial limit to the
+joint `(p, I)`-completion induces a bijection modulo the extended joint ideal `(p, I)`. -/
+theorem joint_residue_bijective (i : ℭ × SimplexCategory)
+    (T : FactorialChartMap F(i) (fun r => G₀(i,r)) H(i) p) :
+    Function.Bijective (Ideal.quotientMap (I := (H(i)).map T.S.of)
+      ((H(i)).map (algebraMap F(i) (AdicCompletion H(i) F(i)))) T.t
+      (joint_le_comap f N k p i T)) := by
+  have := N.noetherian
+  have hfg : (H(i)).FG := Ideal.FG.map (Ideal.fg_of_isNoetherianRing _) _
+  refine ⟨Ideal.quotientMap_injective' ?_, fun y => ?_⟩
+  · have hker : RingHom.ker (AdicCompletion.evalₐ H(i) 1).toRingHom =
+        (H(i)).map (algebraMap F(i) (AdicCompletion H(i) F(i))) :=
+      (AdicCompletion.ker_evalₐ_eq_map_powTC hfg 1).trans (congrArg (Ideal.map _) (pow_one H(i)))
+    rw [← hker, RingHom.comap_ker, T.kernel, pow_one]
+  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+    obtain ⟨a, ha⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow hfg 1 x
+    rw [pow_one] at ha
+    refine ⟨Ideal.Quotient.mk _ (T.S.of a), ?_⟩
+    rw [Ideal.quotientMap_mk, T.of]
+    exact (Ideal.Quotient.eq.mpr ha).symm
+
 end
 end Masullo.ADIV.PrimewiseComparisonUncompleted

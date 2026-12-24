@@ -7,7 +7,7 @@ public import Masullo.AppendixA.Primewise.LastAlgebraComparison
 
 Complete Corollary I.3.3.2.1, p. 90.
 
-Assembles `ADII.Scholze.primeJackson_term` into a natural `S`-linear isomorphism of cochain
+Assembles `ADII.Scholze.primeJackson_term` into an `S`-linear isomorphism of cochain
 complexes between the direct degreewise `(p, h)`-adic completion
 `(ADI.Primewise.phCompletion p).mapHomologicalComplex (.up ℕ)` applied to `E.L` and the iterated
 completion `ADII.Scholze.primeJackson p E` after scalar restriction to `S`.

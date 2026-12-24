@@ -3414,6 +3414,19 @@ theorem factorialCompletion_adicCompletion_wh {R ι : Type} [CommRing R] [Algebr
     exact derived_map_larger_ideal (hle m) _
       (factorialCompletion_derivedMod_divisionFactor_pow M hR u hu v 1 m hm).1
 
+/-- Paper: Complete Lemma III.4.2.1.2, p. 312. The colon condition by `h`
+for the factorial filtration of a smooth affine presentation. -/
+theorem hFactorialSystem_colonShrinks_h {R ι : Type} [CommRing R] [Algebra (𝓞 H) R] [Finite ι]
+    (hR : Algebra.Smooth (𝓞 H) R) (u : ι → R) (hu : Function.Surjective (presentationMap H u)) :
+    let K := RingHom.ker (presentationMap H u)
+    let hh := presentationMap_ker_mem_h (H := H) u
+    ∀ r, ∃ r', r ≤ r' ∧ ∀ x : adamsEnvelope M K,
+      algebraMap S (adamsEnvelope M K) PowerSeries.X * x ∈ (hFactorialSystem M K hh).level r' →
+        x ∈ (hFactorialSystem M K hh).level r := by
+  intro K hh
+  let : Module.Flat (𝓞 H) (specialFibreEnvelope M K) := specialFibreEnvelope_flat M hR u hu
+  exact fibre_colon M K hh
+
 end DerivedReductionStatements
 
 /-! #### Functoriality of Adams envelopes and completions under variable reindexing -/
@@ -3927,6 +3940,89 @@ theorem specialFactorialCompletionRename_comp {ι κ μ : Type} {K : Ideal P[ι]
     specialFibreEnvelopeMap M ψ hLN (specialFibreEnvelopeMap M φ hKL (toSpecialFibreEnvelope M K a))
   rw [specialFibreEnvelopeMap_toSpecialFibreEnvelope, specialFibreEnvelopeMap_toSpecialFibreEnvelope,
     specialFibreEnvelopeMap_toSpecialFibreEnvelope, adamsEnvelopeMap_comp_apply]
+
+/-- Paper: Complete §§III.4.2.1–III.4.2.2, pp. 311–313. A reindexing of
+special-fibre completions is the levelwise map of the special-fibre envelopes,
+whose action on polynomials is ordinary variable reindexing. -/
+theorem specialFactorialCompletionRename_map_spec {ι κ : Type} (φ : ι → κ)
+    {K : Ideal P[ι]} {L : Ideal P[κ]} (hKL : K.map (MvPolynomial.rename φ).toRingHom ≤ L) :
+    ∃ (ψ : specialFibreEnvelope M K →ₐ[𝓞 H] specialFibreEnvelope M L)
+      (hle : ∀ r, (specialFactorialSystem M K).level r ≤
+        ((specialFactorialSystem M L).level r).comap ψ.toRingHom),
+      (∀ p : P[ι], ψ (polyToSpecialFibreEnvelope M K (toSpecialFibrePoly H ι p)) =
+        polyToSpecialFibreEnvelope M L (toSpecialFibrePoly H κ (MvPolynomial.rename φ p))) ∧
+      (specialFactorialCompletionRename M φ hKL).toRingHom =
+        (specialFactorialSystem M K).map (specialFactorialSystem M L) ψ.toRingHom id monotone_id hle := by
+  refine ⟨specialFibreEnvelopeMap M φ hKL, specialFibreEnvelopeMap_level_le M φ hKL, ?_, rfl⟩
+  intro p
+  rw [show polyToSpecialFibreEnvelope M K (toSpecialFibrePoly H ι p) =
+    toSpecialFibreEnvelope M K (algebraMap P[ι] (adamsEnvelope M K) p) from
+      RingHom.congr_fun (polyToSpecialFibreEnvelope_comp M K) p,
+    specialFibreEnvelopeMap_toSpecialFibreEnvelope, adamsEnvelopeMap_algebraMap]
+  exact (RingHom.congr_fun (polyToSpecialFibreEnvelope_comp M L) (MvPolynomial.rename φ p)).symm
+
+/-- Paper: Complete §§III.4.2.1–III.4.2.2, pp. 310–312. The substitution of completed
+Adams envelopes commutes with every quotient projection. The envelope map `ρ` is characterized
+by the corresponding substitution of the ambient localizations. -/
+theorem factorialCompletionRename_projection {ι κ : Type} (φ : ι → κ)
+    {K : Ideal P[ι]} {L : Ideal P[κ]}
+    (hh : MvPolynomial.C PowerSeries.X ∈ K) (hh' : MvPolynomial.C PowerSeries.X ∈ L)
+    (hKL : K.map (MvPolynomial.rename φ).toRingHom ≤ L)
+    (ρ : adamsEnvelope M K →ₐ[S] adamsEnvelope M L)
+    (hd : allDenoms M ι ≤ (allDenoms M κ).comap (MvPolynomial.rename φ).toRingHom)
+    (hval : ∀ y : adamsEnvelope M K,
+      (ρ y).val = IsLocalization.map _ (MvPolynomial.rename φ).toRingHom hd y.val)
+    (hG : ∀ n, (hFactorialSystem M K hh).level n ≤
+      ((hFactorialSystem M L hh').level n).comap ρ.toRingHom)
+    (x : factorialCompletion M K hh) (n : ℕ) :
+    (factorialCompletionRename M φ hh hh' hKL x).val n =
+      Ideal.quotientMap ((hFactorialSystem M L hh').level n) ρ.toRingHom (hG n) (x.val n) := by
+  have he : ρ = adamsEnvelopeMap M φ hKL := by
+    apply AlgHom.ext
+    intro y
+    exact Subtype.ext (hval y)
+  subst ρ
+  rfl
+
+/-- Paper: Complete Theorem III.4.2.2.1, pp. 312–313. On compatible families,
+reindexing commutes with reduction to the special fibre in each coordinate. -/
+theorem factorialCompletionRename_reduce_spec {ι κ : Type} (φ : ι → κ)
+    {K : Ideal P[ι]} {L : Ideal P[κ]} (hh : MvPolynomial.C PowerSeries.X ∈ K)
+    (hh' : MvPolynomial.C PowerSeries.X ∈ L) (hKL : K.map (MvPolynomial.rename φ).toRingHom ≤ L)
+    (hK : ∀ n, (hFactorialSystem M K hh).level n ≤
+      ((specialFactorialSystem M K).level n).comap (toSpecialFibreEnvelope M K))
+    (hL : ∀ n, (hFactorialSystem M L hh').level n ≤
+      ((specialFactorialSystem M L).level n).comap (toSpecialFibreEnvelope M L))
+    (x : factorialCompletion M K hh) :
+    (hFactorialSystem M L hh').map (specialFactorialSystem M L) (toSpecialFibreEnvelope M L)
+      id monotone_id hL (factorialCompletionRename M φ hh hh' hKL x) =
+    specialFactorialCompletionRename M φ hKL
+      ((hFactorialSystem M K hh).map (specialFactorialSystem M K) (toSpecialFibreEnvelope M K)
+        id monotone_id hK x) := by
+  apply Subtype.ext
+  funext n
+  change Ideal.quotientMap _ _ (hL n)
+      (Ideal.quotientMap _ _ (adamsEnvelopeMap_hFactorial_le M φ hh hh' hKL n) (x.val n)) =
+    Ideal.quotientMap _ _ (specialFibreEnvelopeMap_level_le M φ hKL n)
+      (Ideal.quotientMap _ _ (hK n) (x.val n))
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x.val n)
+  rw [← ha, Ideal.quotientMap_mk, Ideal.quotientMap_mk, Ideal.quotientMap_mk, Ideal.quotientMap_mk]
+  rfl
+
+/-- Paper: Complete §§III.4.2.1–III.4.2.2, pp. 310–312. Reindexing a factorial
+completion applies the localized polynomial reindexing at each quotient level. -/
+theorem factorialCompletionRename_map_spec {ι κ : Type} (φ : ι → κ)
+    {K : Ideal P[ι]} {L : Ideal P[κ]} (hh : MvPolynomial.C PowerSeries.X ∈ K)
+    (hh' : MvPolynomial.C PowerSeries.X ∈ L) (hKL : K.map (MvPolynomial.rename φ).toRingHom ≤ L) :
+    ∃ (ρ : adamsEnvelope M K →ₐ[S] adamsEnvelope M L)
+      (hle : ∀ n, (hFactorialSystem M K hh).level n ≤
+        ((hFactorialSystem M L hh').level n).comap ρ.toRingHom)
+      (hd : allDenoms M ι ≤ (allDenoms M κ).comap (MvPolynomial.rename φ).toRingHom),
+      (∀ x, (ρ x).val = IsLocalization.map _ (MvPolynomial.rename φ).toRingHom hd x.val) ∧
+      (factorialCompletionRename M φ hh hh' hKL).toRingHom =
+        (hFactorialSystem M K hh).map (hFactorialSystem M L hh') ρ.toRingHom id monotone_id hle :=
+  ⟨adamsEnvelopeMap M φ hKL, adamsEnvelopeMap_hFactorial_le M φ hh hh' hKL,
+    rename_allDenoms_le M φ, fun _ ↦ rfl, rfl⟩
 
 end RenameFunctoriality
 

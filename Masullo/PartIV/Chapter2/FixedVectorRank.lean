@@ -1127,6 +1127,286 @@ is induced by the Frobenius on the localized completed cosimplicial terms. -/
     let u := (DerivedCategory.homologyFunctor (ModuleCat.{0} A.W) a).map T.compare.hom
     ∀ z, u (Φ z) = cohomologyUnit A.varphi.toRingHom T.action.derived a (u z)
 
+section WittScalar
+
+open CochainComplex.DerivedExtensionScalars RingTheory.TorIndependence
+open CategoryTheory.Limits DerivedCompleteRecurrence FixedVectorCompletion
+attribute [local instance] Stacks.DerivedProducts.hasProductsOfShape_derivedCategory
+
+private theorem inc_flat : A.inc.Flat := by
+  apply principalLocalFlat A.inc A.inj (A.base (canonicalLocalUniformizer x.v))
+  · rw [show A.inc (A.base (canonicalLocalUniformizer x.v)) =
+      A.coeff (canonicalLocalUniformizer x.v) from DFunLike.congr_fun A.extendsBase _]
+    exact A.uniformizer
+  · exact A.integralTilt
+
+private theorem u_flat : A.u.Flat := by
+  let V := x.w.adicCompletionIntegers H
+  let D := D[x]
+  let p : D := PowerSeries.C π[x]
+  let t := A.base (canonicalLocalUniformizer x.v)
+  let : Algebra D A.P := A.u.toAlgebra
+  let I : Ideal D := Ideal.span {p}
+  let J := I.map (algebraMap D A.P)
+  have ht : algebraMap D A.P p = t := A.coefficients _
+  have hJ : J = Ideal.span {t} := by
+    change (Ideal.span {p}).map (algebraMap D A.P) = _
+    rw [Ideal.map_span, Set.image_singleton, ht]
+  have hcomplete : IsAdicComplete I A.P :=
+    (IsAdicComplete.map_algebraMap_iff («S» := A.P) I A.P).mp
+      (show IsAdicComplete J A.P by rw [hJ]; exact A.completeP)
+  have hreg : IsSMulRegular A.P p := by
+    rw [← isSMulRegular_algebraMap_iff A.P, ht]
+    refine mul_right_injective₀ ?_
+    intro h
+    have e : A.inc t = A.coeff (canonicalLocalUniformizer x.v) :=
+      DFunLike.congr_fun A.extendsBase _
+    exact (canonicalLocalUniformizer_irreducible x.v).ne_zero
+      (A.faithful (e.symm.trans ((congrArg A.inc h).trans ((map_zero A.inc).trans (map_zero A.coeff).symm))))
+  have hI : I = (Ideal.span {π[x]} : Ideal V).map PowerSeries.C := by
+    rw [Ideal.map_span, Set.image_singleton]
+  let e := (Ideal.quotEquivOfEq hI).trans
+    (PowerSeries.quotientMapCEquiv (Ideal.span {π[x]} : Ideal V) (Submodule.fg_span_singleton _))
+  have hmax : (Ideal.span {π[x]} : Ideal V).IsMaximal :=
+    (localUniformizer_span_eq_maximalIdeal (canonicalLocalGround g x.liesOver)
+      _ (canonicalLocalUniformizer_irreducible x.v)) ▸ inferInstance
+  let : Field (V ⧸ Ideal.span {π[x]}) := Ideal.Quotient.field _
+  have hD : IsDomain (D ⧸ I) := e.toMulEquiv.isDomain
+  have hP : IsPrincipalIdealRing (D ⧸ I) :=
+    .of_surjective e.symm.toRingHom e.symm.surjective
+  have hJker : J = RingHom.ker ((IsLocalRing.residue A.W).comp A.inc) :=
+    hJ.trans A.integralTilt.symm
+  have hJprime : J.IsPrime := hJker ▸ RingHom.ker_isPrime _
+  have : IsDomain (A.P ⧸ J) := Ideal.Quotient.isDomain J
+  have hinj : Function.Injective (algebraMap (D ⧸ I) (A.P ⧸ J)) := by
+    rw [RingHom.injective_iff_ker_eq_bot]
+    apply le_antisymm ?_ bot_le
+    intro a ha
+    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective a
+    rw [RingHom.mem_ker, Ideal.Quotient.algebraMap_quotient_map_quotient,
+      Ideal.Quotient.eq_zero_iff_mem] at ha
+    change algebraMap D A.P s ∈ J at ha
+    rw [hJker] at ha
+    have hs : s ∈ RingHom.ker (((IsLocalRing.residue A.W).comp A.inc).comp A.u) := ha
+    rw [A.modPi] at hs
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hs
+  have : Module.IsTorsionFree (D ⧸ I) (A.P ⧸ J) :=
+    Module.isTorsionFree_iff_algebraMap_injective.mpr hinj
+  have : Module.Flat (D ⧸ I) (A.P ⧸ J) := inferInstance
+  have := flatReduction (T := A.P) p
+  exact RingHom.flat_algebraMap_iff.mpr (Module.Flat.of_flat_quotSMulTop_of_isAdicComplete hreg)
+
+
+-- Modulo the uniformizer, the tilt coordinates make every element of the
+-- pair ideal nilpotent at each finite coordinate. Lift the resulting
+-- compatible solutions of the scalar recurrence using uniformizer-adic
+-- completeness.
+private theorem period_complete : IsDerivedCompleteModule
+    (Ideal.span {A.base (canonicalLocalUniformizer x.v), A.xi}) (ModuleCat.of A.P A.P) := by
+  classical
+  let p := A.base (canonicalLocalUniformizer x.v)
+  let I := Ideal.span {A.theta p}
+  let B := A.OC ⧸ I
+  let r (k : ℕ) : A.P →+* B :=
+    (Ideal.Quotient.mk I).comp (A.theta.comp ((A.frob.symm ^ k).toRingHom))
+  let Q := x.v.asIdeal.absNorm
+  have htilt := A.tilt
+  change (∀ z, (∀ n, r n z = 0) ↔ z ∈ Ideal.span {p}) ∧
+    ∀ a : ℕ → B, (∀ n, a (n+1) ^ Q = a n) ↔ ∃ z, (fun n => r n z) = a at htilt
+  have hpow (z : A.P) (n : ℕ) : r (n+1) z ^ Q = r n z :=
+    ((htilt.2 (fun k => r k z)).mpr ⟨z, rfl⟩) n
+  have hr0 : r 0 = (Ideal.Quotient.mk I).comp A.theta := by
+    ext z
+    simp only [r, pow_zero]
+    rfl
+  have hr1 : Function.Surjective (r 1) :=
+    Ideal.Quotient.mk_surjective.comp (A.surj.comp ((A.frob.symm ^ 1).surjective))
+  have hsub (a b : B) : (a - b) ^ Q = a ^ Q - b ^ Q := by
+    obtain ⟨a, rfl⟩ := hr1 a
+    obtain ⟨b, rfl⟩ := hr1 b
+    rw [← map_sub, hpow, hpow, hpow, map_sub]
+  have hzeroP (z : A.P) : (∀ n, r n z = 0) ↔ p ∣ z :=
+    (htilt.1 z).trans Ideal.mem_span_singleton
+  have hp : p ≠ 0 := by
+    intro h
+    have e : A.inc p = A.coeff (canonicalLocalUniformizer x.v) :=
+      DFunLike.congr_fun A.extendsBase _
+    exact (canonicalLocalUniformizer_irreducible x.v).ne_zero
+      (A.faithful (e.symm.trans ((congrArg A.inc h).trans ((map_zero A.inc).trans (map_zero A.coeff).symm))))
+  rw [isDerivedCompleteModule_iff_forall_bijective_recurrence]
+  intro t ht
+  have ht0 : r 0 t = 0 := by
+    apply (show Ideal.span {p, A.xi} ≤ RingHom.ker (r 0) from ?_) ht
+    rw [Ideal.span_le]
+    intro z hz
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+    obtain rfl | rfl := hz
+    · change r 0 p = 0
+      rw [hr0, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
+      exact Ideal.mem_span_singleton_self _
+    · have hxi : A.theta A.xi = 0 := by
+        change A.xi ∈ RingHom.ker A.theta
+        rw [A.kernel]
+        exact Ideal.mem_span_singleton_self _
+      change r 0 A.xi = 0
+      rw [hr0, RingHom.comp_apply, hxi, map_zero]
+  have htq (k : ℕ) : (r k t) ^ (Q ^ k) = 0 := by
+    induction k with
+    | zero => simpa only [pow_zero, pow_one] using ht0
+    | succ k ih => rw [pow_succ', pow_mul, hpow, ih]
+  have hc (k : ℕ) := recurrence_nilpotent (r k t) (Q ^ k) (htq k)
+  have : IsAdicComplete (Ideal.span {p}) A.P := A.completeP
+  apply recurrence_lift p t hp
+  · intro b hb n
+    apply (hzeroP _).mp
+    intro k
+    have he : recurrence (r k t) (fun m => r k (b m)) = 0 := by
+      funext m
+      have hz := (hzeroP _).mpr (hb m) k
+      rw [recurrence_apply, map_sub, smul_eq_mul, map_mul] at hz
+      exact hz
+    have hz := (hc k).1 (he.trans (map_zero _).symm)
+    exact congrFun hz n
+  · intro b
+    choose a ha using fun k => (hc k).2 (fun m => r k (b m))
+    have hcompat (n k : ℕ) : (a (k+1) n) ^ Q = a k n := by
+      have he : recurrence (r k t) (fun m => a (k+1) m ^ Q) = recurrence (r k t) (a k) := by
+        rw [ha k]
+        funext m
+        have hh := congrArg (fun z : B => z ^ Q) (congrFun (ha (k+1)) m)
+        simp only [recurrence_apply, smul_eq_mul, hsub, mul_pow, hpow] at hh
+        exact hh
+      exact congrFun ((hc k).1 he) n
+    choose z hz using fun n => (htilt.2 (fun k => a k n)).mp (hcompat n)
+    refine ⟨z, fun n => (hzeroP _).mp (fun k => ?_)⟩
+    simp only [recurrence_apply, smul_eq_mul, map_sub, map_mul, congrFun (hz n) k,
+      congrFun (hz (n+1)) k]
+    exact sub_eq_zero.mpr (congrFun (ha k) n)
+
+private theorem linearize_comp_bijective {R P W : Type} [CommRing R] [CommRing P] [CommRing W]
+    {M N L : Type} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module P N]
+    [AddCommGroup L] [Module W L] (f : R →+* P) (g : P →+* W)
+    (u : M →ₛₗ[f] N) (v : N →ₛₗ[g] L)
+    (hu : Function.Bijective (linearizeCoh u)) (hv : Function.Bijective (linearizeCoh v)) :
+    letI : RingHomCompTriple f g (g.comp f) := ⟨rfl⟩
+    Function.Bijective (linearizeCoh (v.comp u : M →ₛₗ[g.comp f] L)) := by
+  let : RingHomCompTriple f g (g.comp f) := ⟨rfl⟩
+  let eu := LinearEquiv.ofBijective (linearizeCoh u) hu
+  let ev := LinearEquiv.ofBijective (linearizeCoh v) hv
+  let e := ((PullbackModule.compEquiv f g M).symm.trans (PullbackModule.mapEquiv g eu)).trans ev
+  have he : linearizeCoh (v.comp u : M →ₛₗ[g.comp f] L) = e.toLinearMap := by
+    apply PullbackModule.semilinear_ext
+    intro m
+    simp only [linearizeCoh_one, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, e,
+      PullbackModule.compEquiv_symm_tmul, PullbackModule.mapEquiv_tmul, eu, ev,
+      LinearEquiv.ofBijective_apply]
+    rfl
+  rw [he]
+  exact e.bijective
+
+-- Apply the two completion bounds to the actual maps used by toGeometric.
+-- Flatness over P lets us use the first bound before the W-linear base change.
+private theorem geometricScalar_bijective (K : DerivedCategory (ModuleCat.{0} S))
+    (i : ℕ) (hf : finiteThrough (A := S) K i) (j : ℤ) (hj : j ≤ i) :
+    Function.Bijective (linearizeCoh (toGeometric G x A K j)) := by
+  let f := A.u.comp (localDiscMap x.w)
+  let p := A.base (canonicalLocalUniformizer x.v)
+  let t := A.coeff (canonicalLocalUniformizer x.v)
+  let I := Ideal.span {p, A.xi}
+  let J := Ideal.span {t}
+  let N := (bc f).obj K
+  let U := DerivedCategory.Q.objPreimage N
+  let L := geometricComplex G x A K
+  let B := (bc A.inc).obj L
+  let V := DerivedCategory.Q.objPreimage B
+  let HP := DerivedCategory.homologyFunctor (ModuleCat.{0} A.P)
+  let HW := DerivedCategory.homologyFunctor (ModuleCat.{0} A.W)
+  have hflat : f.Flat := (localDiscFlat x.w).comp (u_flat G x A)
+  have hflat' : A.inc.Flat := inc_flat G x A
+  have hP := period_complete G x A
+  have hp : p ∈ I := Ideal.subset_span (Set.mem_insert _ _)
+  have hxi : A.xi ∈ I := Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _))
+  have ht : t ∈ J := Ideal.mem_span_singleton_self _
+  have hpt : A.inc p = t := DFunLike.congr_fun A.extendsBase _
+  let eP (n : ℤ) : coh (DerivedCategory.Q.obj U) n ≅
+      ModuleCat.of A.P (PullbackModule f (coh K n)) :=
+    (HP n).mapIso (DerivedCategory.Q.objObjPreimageIso N) ≪≫ (flatDerivedHomologyIso f hflat n).app K
+  have hPfin (n : ℤ) (hn : n ≤ (i : ℤ)+2) :
+      Module.Finite A.P (coh (DerivedCategory.Q.obj U) n) := by
+    have : Module.Finite S (coh K n) := hf n hn
+    have h := Module.Finite.base_change S (ScalarTarget f) (coh K n)
+    exact (Module.Finite.equiv_iff (eP n).symm.toLinearEquiv).mp h
+  have hPcomplete (n : ℤ) (hn : n ≤ (i : ℤ)+2) :
+      IsDerivedCompleteModule I (coh (DerivedCategory.Q.obj U) n) := by
+    have : Module.Finite S (coh K n) := hf n hn
+    exact (pullback_complete f I hP (coh K n)).of_iso (eP n).symm
+  have hRange (n : ℤ) (hn : n ≤ i) :=
+    pairCompletion_range U I p A.xi hp hxi n (fun m hm => hPcomplete m (by omega))
+  let eW (n : ℤ) : coh (DerivedCategory.Q.obj V) n ≅
+      ModuleCat.of A.W (PullbackModule A.inc (coh L n)) :=
+    (HW n).mapIso (DerivedCategory.Q.objObjPreimageIso B) ≪≫
+      (flatDerivedHomologyIso A.inc hflat' n).app L
+  have hWfin (n : ℤ) (hn : n ≤ j) : Module.Finite A.W (coh (DerivedCategory.Q.obj V) n) := by
+    have : Module.Finite A.P (coh (DerivedCategory.Q.obj U) n) := hPfin n (by omega)
+    have hci : IsIso ((HP n).map (DerivedCategory.Q.map (derivedPairCompletionMap p A.xi U))) :=
+      (hRange n (by omega)).1
+    let e : coh (DerivedCategory.Q.obj U) n ≅ coh L n :=
+      @asIso _ _ _ _ ((HP n).map (DerivedCategory.Q.map (derivedPairCompletionMap p A.xi U))) hci
+    have : Module.Finite A.P (coh L n) := Module.Finite.equiv e.toLinearEquiv
+    have h := Module.Finite.base_change A.P (ScalarTarget A.inc) (coh L n)
+    exact (Module.Finite.equiv_iff (eW n).symm.toLinearEquiv).mp h
+  have hWcomplete (n : ℤ) (hn : n < j+1) :
+      IsDerivedCompleteModule J (coh (DerivedCategory.Q.obj V) n) := by
+    have : IsAdicComplete J A.W := by rw [show J = IsLocalRing.maximalIdeal A.W from A.uniformizer]; exact A.complete
+    have : Module.Finite A.W (coh (DerivedCategory.Q.obj V) n) := hWfin n (by omega)
+    exact (isDerivedCompleteModule_of_isAdicComplete_and_adicCompletion_surjective
+      A.W J (coh (DerivedCategory.Q.obj V) n)).1
+        (AdicCompletion.isAdicComplete_of_finite_of_isNoetherianRing J (coh (DerivedCategory.Q.obj V) n))
+  have hWbound : ∃ r : ℕ, ∀ (m : coh (DerivedCategory.Q.obj V) (j+1)) (n : ℕ),
+      t ^ (r+n) • m = 0 → t ^ r • m = 0 := by
+    obtain ⟨M, Q, u, v, ⟨eM⟩, hex, hreg⟩ := (hRange j hj).2
+    have : Module.Finite A.P (coh (DerivedCategory.Q.obj U) (j+1)) :=
+      hPfin (j+1) (by omega)
+    have : Module.Finite A.P M := Module.Finite.equiv eM.symm.toLinearEquiv
+    have : Module.Finite A.W (PullbackModule A.inc M) :=
+      Module.Finite.base_change A.P (ScalarTarget A.inc) M
+    obtain ⟨r, hr⟩ := pullback_torsion_bound A.inc hflat' p u v hex hreg
+    refine ⟨r, fun m n hm => ?_⟩
+    let E : coh (DerivedCategory.Q.obj V) (j+1) ≃ₗ[A.W]
+        PullbackModule A.inc (coh L (j+1)) := (eW (j+1)).toLinearEquiv
+    apply E.injective
+    have hz : t ^ (r+n) • E m = 0 := by rw [← map_smul, hm, map_zero]
+    let z : ScalarTarget A.inc ⊗[A.P] (coh L (j+1)) := E m
+    have hz' : (algebraMap A.P (ScalarTarget A.inc) p) ^ (r+n) • z = 0 := by
+      have h : algebraMap A.P (ScalarTarget A.inc) p = t := hpt
+      rw [h]
+      exact hz
+    have hw : (A.inc p) ^ r • E m = 0 := hr z n hz'
+    rw [hpt] at hw
+    rw [map_smul, map_zero]
+    exact hw
+  let c : N ⟶ L := (DerivedCategory.Q.objObjPreimageIso N).inv ≫
+    DerivedCategory.Q.map (derivedPairCompletionMap p A.xi U)
+  let d : B ⟶ geometricLaurent G x A K :=
+    (DerivedCategory.Q.objObjPreimageIso B).inv ≫
+      DerivedCategory.Q.map (derivedElemCompletionMap t V)
+  have hc : IsIso ((HP j).map c) := by
+    change IsIso ((HP j).map ((DerivedCategory.Q.objObjPreimageIso N).inv ≫
+      DerivedCategory.Q.map (derivedPairCompletionMap p A.xi U)))
+    rw [(HP j).map_comp]
+    exact IsIso.comp_isIso' ((HP j).mapIso (DerivedCategory.Q.objObjPreimageIso N)).isIso_inv
+      (hRange j hj).1
+  have hd : IsIso ((HW j).map d) := by
+    change IsIso ((HW j).map ((DerivedCategory.Q.objObjPreimageIso B).inv ≫
+      DerivedCategory.Q.map (derivedElemCompletionMap t V)))
+    rw [(HW j).map_comp]
+    exact IsIso.comp_isIso' ((HW j).mapIso (DerivedCategory.Q.objObjPreimageIso B)).isIso_inv
+      (elemCompletion_isoAt_bounded V J t ht j hWcomplete hWbound)
+  exact linearize_comp_bijective f A.inc (cohomologyUnit f c j) (cohomologyUnit A.inc d j)
+    (flatScalar_bijective f hflat K L c j hc) (flatScalar_bijective A.inc hflat' L _ d j hd)
+
+end WittScalar
+
 /-- Paper: Complete Lemma IV.2.5.3.2, (IV.2.5.3.5), p. 426. The natural scalar-extension map
 `𝒲 ⊗_{D, u} Hᵃ(K_w) → Hᵃ(J_C)` (characterized via `toGeometric` and `localScalarMap`) is bijective. -/
 theorem wittScalar_bijective (K : DerivedCategory (ModuleCat.{0} S))
@@ -1139,7 +1419,18 @@ theorem wittScalar_bijective (K : DerivedCategory (ModuleCat.{0} S))
     ∃ e : PullbackModule f H ≃ₗ[A.W] J,
       ∀ m : coh (A := S) K a,
         e (PullbackModule.tmul f 1 (localScalarMap (g := g) x K a (PullbackModule.tmul _ 1 m))) =
-          toGeometric G x A K a m := by sorry
+          toGeometric G x A K a m := by
+  let h := geometricScalar_bijective G x A K i hf a (by omega)
+  let l := LinearEquiv.ofBijective _ (localScalar_bijective (g := g) x K i hb hf a ha)
+  let f := A.inc.comp A.u
+  let r := PullbackModule.compEquiv (localDiscMap x.w) f (coh K a)
+  let w := LinearEquiv.ofBijective _ h
+  refine ⟨((PullbackModule.mapEquiv f l.symm).trans r).trans w, ?_⟩
+  intro m
+  have hl (y) : l.symm (localScalarMap (g := g) x K a y) = y := l.symm_apply_apply y
+  simp only [LinearEquiv.trans_apply, PullbackModule.mapEquiv_tmul, hl, r, f,
+    PullbackModule.compEquiv_tmul, map_one, one_mul]
+  exact linearizeCoh_one (toGeometric G x A K a) m
 
 section Equivariance
 
@@ -1427,6 +1718,23 @@ theorem wittScalar_equivariant {X : Sm} (K : DerivedCategory (ModuleCat.{0} S))
     rw [← map_smul, PullbackModule.smul_tmul, mul_one]
   rw [he r, he (A.varphi r), map_smulₛₗ, hone]
   rfl
+
+/-- Unfold the scalar map before applying the tensor-product adjunction. -/
+theorem localScalarMap_eq (K : DerivedCategory (ModuleCat.{0} S)) (a : ℤ) :
+    localScalarMap (g := g) x K a =
+      linearizeCoh (cohomologyUnit (K := K) (J := localCompletion (g := g) x K)
+        (localDiscMap x.w) (toLocalCompletion (g := g) x K) a) := by rfl
+
+/-- The image of a class under the two specified completion units. -/
+theorem toGeometric_apply (K : DerivedCategory (ModuleCat.{0} S)) (a : ℤ) (m : coh K a) :
+    let f := A.u.comp (localDiscMap x.w)
+    let c : (bc f).obj K ⟶ geometricComplex G x A K :=
+      (DerivedCategory.Q.objObjPreimageIso _).inv ≫ DerivedCategory.Q.map
+        (derivedPairCompletionMap (A.base (canonicalLocalUniformizer x.v)) A.xi _)
+    let d : (bc A.inc).obj (geometricComplex G x A K) ⟶ geometricLaurent G x A K :=
+      (DerivedCategory.Q.objObjPreimageIso _).inv ≫ DerivedCategory.Q.map
+        (derivedElemCompletionMap (A.coeff (canonicalLocalUniformizer x.v)) _)
+    toGeometric G x A K a m = cohomologyUnit A.inc d a (cohomologyUnit f c a m) := by rfl
 
 end Extensions
 
@@ -1949,6 +2257,251 @@ theorem reducedRank_le [Module.Finite A.W N] [Module.Free A.W N] :
 
 end Counting
 
+section Point
+
+open FixedVectorLine Limits Masullo.ADII.Scholze
+open scoped Simplicial
+
+-- In degree zero there are no boundaries. If cohomology is nonzero,
+-- the unit of the cosimplicial algebra gives a nonzero fixed class.
+private theorem normalized_fixed_unit {B : Type} [CommRing B]
+    {Y : SimplexCategory ⥤ CommAlgCat.{0} B} {τ : B →+* B}
+    {t : ∀ a, Y.obj a →+* Y.obj a} (U : NormalizedMap τ Y Y t)
+    [Nontrivial (coh (DerivedCategory.Q.obj (prismCochains Y)) 0)] :
+    ∃ z, z ≠ 0 ∧ cohomologyUnit τ U.derived 0 z = z := by
+  let P := prismCochains Y
+  have hi : Function.Injective (P.iCycles 0) :=
+    (ModuleCat.mono_iff_injective _).mp inferInstance
+  have h0 : readTerm Y 0 0 = 0 := by
+    dsimp only [readTerm]
+    erw [map_zero, map_zero]
+    rfl
+  obtain ⟨c, hc⟩ := unit_cycle Y
+  have hu : readTerm Y 0 (P.iCycles 0 c) = 1 := hc
+  have hn : c ≠ 0 := by
+    intro h
+    have he : (0 : Y.obj ⦋0⦌) = 1 := h0.symm.trans (by rw [← hu, h, map_zero])
+    have : Subsingleton (Y.obj ⦋0⦌) := subsingleton_of_zero_eq_one he
+    obtain ⟨z, hz⟩ := exists_ne (0 : coh (DerivedCategory.Q.obj P) 0)
+    obtain ⟨w, rfl⟩ := classSurj P 0 z
+    have hw : w = 0 := hi (readTerm_inj (X := Y) 0 (Subsingleton.elim _ _))
+    exact hz (hw ▸ map_zero (cycleClass P 0).hom)
+  have hx : IsZero (P.X (-1)) :=
+    HomologicalComplex.isZero_extend_X _ _ _ (fun n => by rw [ComplexShape.embeddingUpNat_f]; omega)
+  have := P.isIso_homologyπ (-1) 0 (by simp) (hx.eq_of_src _ _)
+  have hj : Function.Injective (cycleClass P 0) :=
+    ((DerivedCategory.homologyFunctorFactors _ 0).symm.app P).toLinearEquiv.injective.comp
+      (asIso (P.homologyπ 0)).toLinearEquiv.injective
+  refine ⟨cycleClass P 0 c, fun h => hn (hj (h.trans (map_zero (cycleClass P 0).hom).symm)), ?_⟩
+  obtain ⟨w, hw, he⟩ := cycleAction τ P P U.chain U.derived U.adjoint 0 c
+  refine he.trans (congrArg (cycleClass P 0) (hi (readTerm_inj (X := Y) 0 ?_)))
+  rw [hw]
+  exact (readTerm_map U 0 _).trans ((congrArg (t ⦋0⦌) hu).trans ((map_one _).trans hu.symm))
+
+private theorem geometric_point {X : ObjectProperty.FullSubcategory (smoothBSchemes H)}
+    (x : PlaceIndex F H) (A : WittPeriod G x) (K : DerivedCategory (ModuleCat.{0} S))
+    (hf : finiteThrough K 0) (L : PrismaticComparison G X x K)
+    (T : LaurentResolution G x A K L)
+    [Nontrivial (coh (geometricLaurent G x A K) 0)] :
+    ∃ Φ : coh (geometricLaurent G x A K) 0 →ₛₗ[A.varphi.toRingHom]
+        coh (geometricLaurent G x A K) 0,
+      InducesGeometricFrobenius G x A K L Φ ∧
+        ∃ m, toGeometric G x A K 0 m ≠ 0 ∧ Φ (toGeometric G x A K 0 m) ≠ 0 := by
+  let H := DerivedCategory.homologyFunctor (ModuleCat.{0} A.W) 0
+  let e : coh (geometricLaurent G x A K) 0 ≃ₗ[A.W]
+      coh (DerivedCategory.Q.obj (prismCochains T.rings)) 0 := (H.mapIso T.compare).toLinearEquiv
+  have : Nontrivial (coh (DerivedCategory.Q.obj (prismCochains T.rings)) 0) :=
+    e.injective.nontrivial
+  let q := cohomologyUnit A.varphi.toRingHom T.action.derived 0
+  let Φ := e.symm.toLinearMap.comp (q.comp e.toLinearMap)
+  refine ⟨Φ, ⟨T, fun z => e.apply_symm_apply (q (e z))⟩, ?_⟩
+  obtain ⟨z, hz, hfix⟩ := normalized_fixed_unit T.action
+  have he : Φ (e.symm z) = e.symm z := by
+    change e.symm (q (e (e.symm z))) = _
+    rw [e.apply_symm_apply, show q z = z from hfix]
+  let u := toGeometric G x A K 0
+  by_contra! h
+  have hzero (m) : Φ (u m) = 0 := by
+    by_cases hm : u m = 0
+    · rw [hm, map_zero]
+    · exact h m hm
+  have hall (y) : Φ (linearizeCoh u y) = 0 := by
+    induction y using PullbackModule.inductionOn with
+    | tmul b m =>
+      rw [← mul_one b, ← PullbackModule.smul_tmul, map_smul, linearizeCoh_one, map_smulₛₗ,
+        hzero, smul_zero]
+    | add a b ha hb => rw [map_add, map_add, ha, hb, add_zero]
+  obtain ⟨y, hy⟩ := (geometricScalar_bijective G x A K 0 hf 0 le_rfl).2 (e.symm z)
+  have h' := hall y
+  rw [show linearizeCoh u y = e.symm z from hy, he] at h'
+  exact hz (e.symm.injective (h'.trans (map_zero e.symm).symm))
+
+private theorem tail_of_zero (x : PlaceIndex F H) (A : WittPeriod G x)
+    (K : DerivedCategory (ModuleCat.{0} S)) (h : IsZero K) :
+    IsZero (coh (periodTail G x A K) 0) := by
+  let f := A.u.comp (localDiscMap x.w)
+  let U := DerivedCategory.Q.objPreimage ((bc f).obj K)
+  have : (bc f).IsLeftAdjoint :=
+    (CochainComplex.DerivedExtensionScalars.derivedExtensionScalarsGeneral.{0,0,0} f).adjunction.isLeftAdjoint
+  have hu : IsZero (DerivedCategory.Q.obj U) :=
+    ((bc f).map_isZero h).of_iso
+      (DerivedCategory.Q.objObjPreimageIso _)
+  exact (DerivedCategory.homologyFunctor _ 0).map_isZero
+    (zero_tail (A.base (canonicalLocalUniformizer x.v)) A.xi U hu)
+
+private theorem pullback_rank_of_injective {R T M : Type} [CommRing R] [CommRing T] [IsDomain T]
+    [AddCommGroup M] [Module R M] (f : R →+* T) (hf : Function.Injective f) :
+    Module.finrank T (PullbackModule f M) = Module.finrank R M := by
+  let : Algebra R T := f.toAlgebra
+  have : FaithfulSMul R T := (faithfulSMul_iff_algebraMap_injective R T).mpr hf
+  have hb : IsBaseChange T (TensorProduct.mk R T M 1) :=
+    IsBaseChange.of_equiv (LinearEquiv.refl T _) fun _ => rfl
+  exact hb.finrank_eq
+
+private theorem fixedRank_eq_finrank {v : HeightOneSpectrum (𝓞 F)} (A : WittDVR v)
+    {N : Type} [AddCommGroup N] [Module A.W N] (ψ : N →ₛₗ[A.varphi.toRingHom] N) :
+    letI : Module (v.adicCompletionIntegers F) N := Module.compHom N A.coeff
+    fixedRank A ψ = Module.finrank (v.adicCompletionIntegers F) (fixedVectors A ψ) :=
+  letI : Module (v.adicCompletionIntegers F) N := Module.compHom N A.coeff
+  pullback_rank_of_injective (M := fixedVectors A ψ) (v.adicCompletionIntegers F).subtype
+    Subtype.val_injective
+
+private theorem lineRanks {v : HeightOneSpectrum (𝓞 F)} (A : WittDVR v) :
+    ∃ ψ : A.W →ₛₗ[A.varphi.toRingHom] A.W, ψ 1 = 1 ∧ ψ 0 ≠ ψ 1 ∧
+      fixedRank A ψ = 1 ∧ reducedRank A ψ = 1 := by
+  let ψ : A.W →ₛₗ[A.varphi.toRingHom] A.W :=
+    { toFun := A.varphi
+      map_add' := map_add A.varphi
+      map_smul' := map_mul A.varphi }
+  have h1 : ψ 1 = 1 := map_one A.varphi
+  refine ⟨ψ, h1, by rw [map_zero, h1]; exact zero_ne_one, ?_⟩
+  have hle := fixedRank_le A ψ
+  have hup := reducedRank_le A ψ
+  rw [Module.finrank_self] at hup
+  have hlo : 1 ≤ fixedRank A ψ := by
+    let O := v.adicCompletionIntegers F
+    let : Module O A.W := Module.compHom A.W A.coeff
+    let M := fixedVectors A ψ
+    have : Module.Finite O M := fixedVectors_finite A ψ
+    let j := LinearMap.toSpanSingleton O M (⟨1, h1⟩ : M)
+    have hj : Function.Injective j := by
+      intro a b h
+      have hab : A.coeff a * 1 = A.coeff b * 1 := congrArg Subtype.val h
+      rw [mul_one, mul_one] at hab
+      exact A.faithful hab
+    have hdim := LinearMap.finrank_le_finrank_of_injective hj
+    rw [Module.finrank_self] at hdim
+    rw [fixedRank_eq_finrank]
+    exact hdim
+  omega
+
+/-- Paper: Complete (IV.2.5.3.4), p. 425. The integral and Laurent
+ramified Witt rings with the first-division-point map for the specified place. -/
+private theorem point_witt_period (x : PlaceIndex F H) : Nonempty (WittPeriod G x) := by
+  let p := residueChar x.v
+  have : Fact p.Prime := ⟨residueChar_prime x.v⟩
+  obtain ⟨R, _⟩ := deRhamPeriods_exist p
+  obtain ⟨U⟩ := divisionTower_exists G x.liesOver (p := p) rfl
+  obtain ⟨J⟩ := periodEvaluation_exists R U
+  obtain ⟨W, comm, dom, dvr, j, φ, hj, hu, hc, hclosed, hf, hq, hk, hv, hpos, hi, hmod⟩ :=
+    FixedVectorPeriod.laurent_ring J
+  obtain ⟨e, hd, ht, he⟩ := FixedVectorPeriod.embedding U
+  let b := LocalDisc.fromBase F H x.w (𝓞 F)
+  have hX : b PowerSeries.X = familyDivisionFactor G x.v x.w (𝓞 F) 0 :=
+    congrArg b (show G.localDivisionFactor x.v x.w 0 = PowerSeries.X from PowerSeries.map_X _).symm
+  refine ⟨{
+    W := W
+    coeff := j.comp J.W.ol
+    faithful := hj.comp J.W.faithful
+    uniformizer := hu
+    complete := hc
+    closed := hclosed
+    varphi := φ
+    fixes := fun z => (hf (J.W.ol z)).symm.trans (congrArg j (J.W.phi_ol z))
+    liftQ := hq
+    P := J.W.P
+    inc := j
+    inj := hj
+    base := J.W.ol
+    extendsBase := rfl
+    frob := J.W.φ
+    commute := hf
+    completeP := J.W.complete
+    C := ℂ_[p]
+    embed := e
+    dense := hd
+    topology := ht
+    OC := 𝓞_ℂ_[p]
+    integers := algebraMap 𝓞_ℂ_[p] ℂ_[p]
+    faithfulOC := Subtype.val_injective
+    unitBall := ?_
+    theta := J.W.θL
+    surj := FixedVectorPeriod.theta_surjective J
+    xi := J.i 1 (familyDivisionFactor G x.v x.w (𝓞 F) 1)
+    kernel := J.first_parameter.symm
+    u := (J.i 1).comp b
+    eta := (J.i 0).comp b
+    untwist := ?_
+    equivariant := FixedVectorPeriod.untwisted_frob J
+    coefficients := FixedVectorPeriod.untwisted_coeff J
+    specializes := ?_
+    origin := ?_
+    primitive := ?_
+    tilt := FixedVectorPeriod.tilt_coordinates J.W
+    division := rfl
+    integralTilt := hk
+    tiltValuation := hv
+    positive := hpos
+    invert := hi
+    modPi := hmod
+  }⟩
+  · exact Set.ext fun z => ⟨fun ⟨a, ha⟩ => ha ▸ (FixedVectorPeriod.complex_integer _).mp a.property,
+      fun hz => ⟨⟨z, (FixedVectorPeriod.complex_integer z).mpr hz⟩, rfl⟩⟩
+  · rw [PeriodEvaluation.i, pow_one]
+    rfl
+  · intro a
+    rw [RingHom.comp_apply, ← RingHom.comp_apply J.W.θL (J.i 0), J.theta_i, U.constants, he]
+    rfl
+  · rw [RingHom.comp_apply, hX, ← RingHom.comp_apply J.W.θL (J.i 0), J.theta_i]
+    exact U.point_zero
+  · rw [RingHom.comp_apply, hX, ← RingHom.comp_apply J.W.θL (J.i 1), J.theta_i]
+    exact U.point_one_ne_zero
+
+private theorem complete_finite (x : PlaceIndex F H) (K : DerivedCategory (ModuleCat.{0} S))
+    (hf : ∀ a, Module.Finite S (coh K a)) :
+    IsIso (toLocalCompletion (g := g) x K) := by
+  refine (DerivedCategory.isIso_iff _ _).mpr fun j => ?_
+  exact localCompletion_isoAt (g := g) x K j.toNat (fun a _ => hf a) j (by omega)
+
+/-- Paper: Complete IV.2.5.2 (2), p. 424. Use the point comparison of
+the structure crystal on the free line itself. -/
+private theorem point_comparison (x : PlaceIndex F H) :
+    let K := (DerivedCategory.singleFunctor (ModuleCat.{0} S) 0).obj (ModuleCat.of S S)
+    ∃ X : ObjectProperty.FullSubcategory (smoothBSchemes H),
+      IsIso X.obj.hom ∧ Nonempty (PrismaticComparison G X x K) := by
+  intro K
+  obtain ⟨X, C, _, L, hX, _, _, ⟨e⟩, _⟩ := crystal_criterion_witness G
+  have : IsIso (toLocalCompletion (g := g) x K) :=
+    complete_finite x K FixedVectorLine.finite_line
+  have : IsIso (toLocalCompletion (g := g) x C.M) := by
+    refine complete_finite x C.M fun a => ?_
+    let u := (DerivedCategory.homologyFunctor (ModuleCat.{0} S) a).mapIso e
+    exact (Module.Finite.equiv_iff u.toLinearEquiv).mpr (FixedVectorLine.finite_line a)
+  let j := (asIso (toLocalCompletion (g := g) x K)).symm ≪≫
+    (bc (localDiscMap x.w)).mapIso e.symm ≪≫ asIso (toLocalCompletion (g := g) x C.M)
+  exact ⟨X, hX, FixedVectorLine.transport_comparison G (L x) j⟩
+
+/-- Paper: Complete Lemma IV.2.5.3.2, p. 426. The base point case of
+Laurent extension of a given prismatic resolution, including compatibility
+of the comparison with global sections in each degree. -/
+private theorem point_extension (x : PlaceIndex F H) (A : WittPeriod G x)
+    {X : ObjectProperty.FullSubcategory (smoothBSchemes H)} (hX : IsIso X.obj.hom) :
+    let K := (DerivedCategory.singleFunctor (ModuleCat.{0} S) 0).obj (ModuleCat.of S S)
+    ∀ L : PrismaticComparison G X x K, Nonempty (LaurentResolution G x A K L) := by
+  sorry
+
+end Point
+
 /-- Paper: Complete IV.2.5.3, p. 427. Joint witness with a nonconstant
 semilinear endomorphism on the Witt line, and i=0 on the free S-line. -/
 theorem fixedRank_witness (x : PlaceIndex F H) :
@@ -1963,6 +2516,18 @@ theorem fixedRank_witness (x : PlaceIndex F H) :
         IsIso X.obj.hom ∧ InducesGeometricFrobenius G x A K L Φ ∧
           ∃ m, toGeometric G x A K 0 m ≠ 0 ∧ Φ (toGeometric G x A K 0 m) ≠ 0) ∧
       Nontrivial (coh (A := A.W) (geometricLaurent G x A K) 0) ∧ Limits.IsZero (coh (periodTail G x A
-        (((DerivedCategory.TStructure.t (C := ModuleCat.{0} S)).truncGE 3).obj K)) 0) := by sorry
+        (((DerivedCategory.TStructure.t (C := ModuleCat.{0} S)).truncGE 3).obj K)) 0) := by
+  obtain ⟨A⟩ := point_witt_period G x
+  obtain ⟨ψ, h1, hne, hr, hred⟩ := lineRanks A.toWittDVR
+  let K := (DerivedCategory.singleFunctor (ModuleCat.{0} S) 0).obj (ModuleCat.of S S)
+  have hf : finiteThrough K 0 := fun a _ => FixedVectorLine.finite_line a
+  have := FixedVectorLine.nontrivial_line (A.inc.comp (A.u.comp (localDiscMap x.w)))
+  have hn : Nontrivial (coh (geometricLaurent G x A K) 0) :=
+    (geometricScalar_bijective G x A K 0 hf 0 le_rfl).1.nontrivial
+  obtain ⟨X, hX, ⟨L⟩⟩ := point_comparison G x
+  obtain ⟨T⟩ := point_extension G x A hX L
+  obtain ⟨Φ, hΦ⟩ := geometric_point G x A K hf L T
+  exact ⟨A, ψ, h1, hne, hr, hred, hf, ⟨X, L, Φ, hX, hΦ⟩, hn,
+    tail_of_zero G x A _ FixedVectorLine.trunc_line⟩
 
 end Masullo.PartIV.Shtukas

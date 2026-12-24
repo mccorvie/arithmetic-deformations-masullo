@@ -1389,14 +1389,198 @@ theorem orbit_connected (Q : OrbitAtlas a T B)
 
 end
 
+section CompactQuotient
+
+open AtlasTools
+
+private theorem root_value_pow (U : X M B) (x : spa U.test.plus) (j : ℕ) :
+    x.val.valuation (T.root (translate D (a.localScalar ^ j) U.toIntegralLocalTest) 0) =
+      x.val.valuation (T.root U.toIntegralLocalTest 0) ^ (D.q ^ j) := by
+  obtain ⟨ε, he⟩ := iterated_root_multiple a T U.toIntegralLocalTest j
+  have hε : x.val.valuation (ε.val : U.test.carrier) = 1 :=
+    valuation_units_eq_one_of_mem_spa x.property (ε.map U.test.plus.subtype.toMonoidHom)
+      ε.val.property ε⁻¹.val.property
+  rw [he, map_mul, map_pow, hε, mul_one]
+
+-- Work with the reciprocal radius, so the fundamental band is |π| ≤ |t| and |t|^q ≤ |π|.
+private theorem fundamental_band (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (U : X M B) (x : spa U.test.plus) :
+    ∃ n : ℤ, pointBand T (translatedTest (a.localScalar ^ n) U) 1 D.q x := by
+  let v := x.val.valuation
+  let π := U.toV D.w.π
+  let W (n : ℤ) := translatedTest (a.localScalar ^ n) U
+  let y (n : ℤ) : U.test.carrier := T.root (W n).toIntegralLocalTest 0
+  have hv := (ValuationSpectrum.isContinuous_def x.val).mp
+    ((mem_spa_iff U.test.plus x.val).mp x.property).1
+  have hπ := uniformizer_nilpotent U.toIntegralLocalTest
+  have hπ₀ : 0 < v π := pos_iff_ne_zero.mpr ((generic_uniformizer_unit U hB).map v).ne_zero
+  have hy (n : ℤ) : 0 < v (y n) ∧ v (y n) < 1 := by
+    have ht := T.punctured (W n).toIntegralLocalTest
+    exact ⟨pos_iff_ne_zero.mpr (ht.isUnit.map v).ne_zero,
+      hv.lt_one_of_isTopologicallyNilpotent ht.isTopologicallyNilpotent⟩
+  have step (n : ℤ) : v (y (n + 1)) = v (y n) ^ D.q := by
+    have he : W (n + 1) = translatedTest (a.localScalar ^ (1 : ℕ)) (W n) := by
+      simp only [W, zpow_add_one, pow_one, ← translatedTest_mul, mul_comm]
+    have hy' : y (n + 1) =
+        T.root (translate D (a.localScalar ^ (1 : ℕ)) (W n).toIntegralLocalTest) 0 :=
+      eq_of_heq (root_congr T (congrArg X.toIntegralLocalTest he))
+    rw [hy']
+    have h := root_value_pow a T (W n) x 1
+    rw [pow_one D.q] at h
+    exact h
+  have small {b c : U.test.carrier} (hb : IsTopologicallyNilpotent b) (hc : 0 < v c) :
+      ∃ m : ℕ, v b ^ m < v c := by
+    have ho : IsOpen {d | v d < v c} := Valuation.isContinuous_def.mp hv c
+    exact Valuation.exists_pow_lt_of_isTopologicallyNilpotent
+      (ho.mem_nhds (show v 0 < v c by rwa [map_zero])) hb
+  obtain ⟨n, hn⟩ := power_orbit_band D.q_spec.1 hπ₀
+    (hv.lt_one_of_isTopologicallyNilpotent hπ) (fun n ↦ v (y n)) hy step
+    (small hπ (hy 0).1) (small (T.punctured (W 0).toIntegralLocalTest).isTopologicallyNilpotent hπ₀)
+  refine ⟨n, ?_⟩
+  simp only [pointBand, map_pow, Rat.den_one, Rat.num_one, Int.toNat_one, Rat.den_natCast,
+    Rat.num_natCast, Int.toNat_natCast, pow_one]
+  exact hn
+
+-- Restrict the translated test to the two inequalities and use representability
+-- to lift the point to the given chart, without changing its orbit.
+private theorem proj_mem_of_translated_band (Q : OrbitAtlas a T B)
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    {l r : ℚ} {hl : 0 < l} {hr : l < r} {C : X M B}
+    (hC : ∀ W : X M B, LocalChart.Factors T W.toIntegralLocalTest (.mixed l r hl hr) ↔
+      Nonempty (Arrow ⟨B, ⊥⟩ C W))
+    (U : X M B) (x : spa U.test.plus) {d : Eˣ} (hd : d ∈ (cyclic a B).scalars)
+    (hx : pointBand T (translatedTest d U) l r x) :
+    Q.proj U x ∈ Set.range (Q.proj C) := by
+  obtain ⟨Z, f, hZ, _, hR⟩ := refine_mixed T hB (translatedTest d U) hl hr
+  obtain ⟨z, hz⟩ := (show x ∈ Set.range (testComap f.φ) by rw [hR]; exact hx)
+  obtain ⟨g⟩ := (hC Z).mp hZ
+  refine ⟨testComap g.φ z, ?_⟩
+  have he := orbit_proj_arrow a T Q (includeIdentity (cyclic a B) f) z
+  have hs := orbit_proj_arrow a T Q (scalarArrow (cyclic a B) d hd U) x
+  have hz' := hz.trans (scalarArrow_comap (cyclic a B) d hd U x).symm
+  exact (orbit_proj_arrow a T Q (includeIdentity (cyclic a B) g) z).trans
+    (he.symm.trans ((congrArg (Q.proj (translatedTest d U)) hz').trans hs))
+
 /-- Paper: Complete IV.1.8.2, p. 398. Quasi-compactness of the annular quotient. -/
 theorem orbit_compact (Q : OrbitAtlas a T B)
-    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) : CompactSpace Q.space := by sorry
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) : CompactSpace Q.space := by
+  have hq : (1 : ℚ) < D.q := by exact_mod_cast D.q_spec.1
+  obtain ⟨C, hC, _⟩ := mixed_chart_represents T hB 1 D.q zero_lt_one hq
+  have := test_spa_compact C.test
+  apply Function.Surjective.compactSpace (Q.proj C).continuous
+  intro y
+  obtain ⟨A, x, rfl⟩ := Q.cover y
+  obtain ⟨n, hn⟩ := fundamental_band a T hB A.chart x
+  exact proj_mem_of_translated_band a T Q hB hC A.chart x (Subgroup.zpow_mem_zpowers _ n) hn
+
+end CompactQuotient
+
+section ChartIntersections
+
+open AtlasTools
+
+-- Only finitely many forward translates of A can meet C. The reverse direction
+-- is covered by exchanging the two charts.
+private def forwardOverlap (Q : OrbitAtlas a T B) (A C : Annulus T B) : Set Q.space :=
+  ⋃ j ∈ Finset.range (A.r.num.toNat * C.l.den), Q.proj A.chart ''
+    {x | pointBand T (translatedTest (a.localScalar ^ j) A.chart) C.l C.r x}
+
+private theorem forwardOverlap_compact (Q : OrbitAtlas a T B)
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) (A C : Annulus T B) :
+    IsCompact (forwardOverlap a T Q A C) := by
+  apply Finset.isCompact_biUnion
+  intro j _
+  obtain ⟨Z, f, _, _, hR⟩ := refine_mixed T hB
+    (translatedTest (a.localScalar ^ j) A.chart) C.pos C.lt
+  have := test_spa_compact Z.test
+  have h := isCompact_range (continuous_testComap f.φ)
+  rw [hR] at h
+  exact h.image (Q.proj A.chart).continuous
+
+private theorem forwardOverlap_subset (Q : OrbitAtlas a T B)
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) (A C : Annulus T B) :
+    forwardOverlap a T Q A C ⊆ Set.range (Q.proj A.chart) ∩ Set.range (Q.proj C.chart) := by
+  intro y hy
+  obtain ⟨j, _, x, hx, rfl⟩ := Set.mem_iUnion₂.mp hy
+  exact ⟨Set.mem_range_self _, proj_mem_of_translated_band a T Q hB C.represents A.chart x
+    (Subgroup.npow_mem_zpowers _ j) hx⟩
+
+private theorem forwardOverlap_bound (A C : Annulus T B)
+    (x : spa A.chart.test.plus) {j : ℕ}
+    (hx : pointBand T (translatedTest (a.localScalar ^ j) A.chart) C.l C.r x) :
+    j < A.r.num.toNat * C.l.den := by
+  let v := x.val.valuation
+  let π := A.chart.toV D.w.π
+  let τ := T.root A.chart.toIntegralLocalTest 0
+  let τ' : A.chart.test.carrier :=
+    T.root (translate D (a.localScalar ^ j) A.chart.toIntegralLocalTest) 0
+  have hv := (ValuationSpectrum.isContinuous_def x.val).mp
+    ((mem_spa_iff A.chart.test.plus x.val).mp x.property).1
+  have ht := T.punctured A.chart.toIntegralLocalTest
+  obtain ⟨idA, _⟩ := (arrow_laws (Q := ⟨B, ⊥⟩) A.chart).1
+  have hA := factors_pointBand T A.chart ((A.represents _).mpr ⟨idA⟩) x
+  have he : v τ' = v τ ^ (D.q ^ j) := root_value_pow a T A.chart x j
+  have hL : v (π ^ C.l.den) ≤ v (τ' ^ C.l.num.toNat) := hx.1
+  have hR : v (τ ^ A.r.num.toNat) ≤ v (π ^ A.r.den) := hA.2
+  rw [map_pow, map_pow, he] at hL
+  rw [map_pow, map_pow] at hR
+  exact overlap_exponent_lt D.q_spec.1 C.pos (r := A.r)
+    (pos_iff_ne_zero.mpr (ht.isUnit.map v).ne_zero)
+    (hv.lt_one_of_isTopologicallyNilpotent ht.isTopologicallyNilpotent) hL hR
+
+-- Absorb the relative scalar into A and pull back the bounds of C along
+-- the resulting scalar-one arrow to the common refinement.
+private theorem mem_forwardOverlap (Q : OrbitAtlas a T B) (A C : Annulus T B)
+    {Z : X M B} (f : Arrow (cyclic a B) A.chart Z) (g : Arrow (cyclic a B) C.chart Z)
+    (z : spa Z.test.plus) {j : ℕ} (hj : a.localScalar ^ j * f.a = g.a) :
+    Q.proj A.chart (testComap f.φ z) ∈ forwardOverlap a T Q A C := by
+  let W := translatedTest g.a Z
+  let k := translateArrowToIdentity f (a.localScalar ^ j) g.a hj
+  have hC := factors_pointBand T W ((C.represents W).mpr ⟨arrowAsIdentity g⟩) z
+  have hx : pointBand T (translatedTest (a.localScalar ^ j) A.chart) C.l C.r
+      (testComap f.φ z) :=
+    (pointBand_arrow T k C.l C.r z).mpr
+      ((pointBand_translate_one T W C.l C.r z).mpr hC)
+  exact Set.mem_iUnion₂.mpr ⟨j, Finset.mem_range.mpr (forwardOverlap_bound a T A C _ hx),
+    testComap f.φ z, hx, rfl⟩
+
+private theorem cyclic_comparable {G : Type*} [Group G] {b u v : G}
+    (hu : u ∈ Subgroup.zpowers b) (hv : v ∈ Subgroup.zpowers b) :
+    (∃ j : ℕ, b ^ j * u = v) ∨ ∃ j : ℕ, b ^ j * v = u := by
+  obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hu
+  obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hv
+  rcases le_total m n with h | h
+  · exact Or.inl ⟨(n - m).toNat, by rw [← zpow_natCast, ← zpow_add, Int.toNat_of_nonneg
+      (sub_nonneg.mpr h), sub_add_cancel]⟩
+  · exact Or.inr ⟨(m - n).toNat, by rw [← zpow_natCast, ← zpow_add, Int.toNat_of_nonneg
+      (sub_nonneg.mpr h), sub_add_cancel]⟩
+
+private theorem chart_inter_compact (Q : OrbitAtlas a T B)
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) (A C : Annulus T B) :
+    IsCompact (Set.range (Q.proj A.chart) ∩ Set.range (Q.proj C.chart)) := by
+  have he : Set.range (Q.proj A.chart) ∩ Set.range (Q.proj C.chart) =
+      forwardOverlap a T Q A C ∪ forwardOverlap a T Q C A := by
+    refine Set.Subset.antisymm ?_ (Set.union_subset (forwardOverlap_subset a T Q hB A C)
+      (by rw [Set.inter_comm]; exact forwardOverlap_subset a T Q hB C A))
+    rintro _ ⟨⟨x, rfl⟩, y, hy⟩
+    obtain ⟨Z, f, g, z, hfx, hgy⟩ := (Q.orbit _ _ _ _).mp hy.symm
+    have hx : testComap f.φ z = x := Subtype.ext hfx
+    have hy' : testComap g.φ z = y := Subtype.ext hgy
+    rcases cyclic_comparable f.allowed g.allowed with ⟨j, hj⟩ | ⟨j, hj⟩
+    · exact Or.inl (hx ▸ mem_forwardOverlap a T Q A C f g z hj)
+    · rw [← hy, ← hy']
+      exact Or.inr (mem_forwardOverlap a T Q C A g f z hj)
+  rw [he]
+  exact (forwardOverlap_compact a T Q hB A C).union (forwardOverlap_compact a T Q hB C A)
 
 /-- Paper: Complete IV.1.8.2, p. 398. Quasi-separatedness includes the higher-rank points. -/
 theorem orbit_separated (Q : OrbitAtlas a T B)
     (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A) :
-    QuasiSeparatedSpace Q.space := by sorry
+    QuasiSeparatedSpace Q.space := by
+  exact quasiSeparated_of_test_cover (fun A : Annulus T B ↦ A.chart.test)
+    (fun A ↦ Q.proj A.chart) Q.charts Q.cover (chart_inter_compact a T Q hB)
+
+end ChartIntersections
 
 /-- Paper: Complete IV.1.8.2, p. 398. Translation by any local unit over the same coefficients. -/
 @[expose] def shift (u : D.units) (U : X M B) : X M B :=

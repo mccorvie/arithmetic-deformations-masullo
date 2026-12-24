@@ -484,6 +484,24 @@ structure HTBar (O : Type) [CommRing O] (π : O) (Q l : ℕ) where
       ∑ j : Fin b.len, if f.toOrderHom i.1.castSucc ≤ j.castSucc ∧
         j.castSucc < f.toOrderHom i.1.succ then MvPolynomial.X (j, i.2) else 0) (embed a u)
 
+section BarGenerator
+
+private theorem htUniformizer_associated (x : PlaceIndex F H)
+    (e : htFibreRing G x.v x.w ≃+*
+      (PowerSeries (x.w.adicCompletionIntegers H) ⧸ Ideal.span {G.localDivisionFactor x.v x.w 1}))
+    (he : ∀ z : S, e (toHtFibreRing G x.v x.w z) =
+      Ideal.Quotient.mk _ (localDiscMap x.w z)) :
+    Associated (e (htFibreUniformizer G x.v x.w))
+      (Ideal.Quotient.mk _ (PowerSeries.C
+        ((canonicalLocalGround g x.liesOver).intMap (canonicalLocalUniformizer x.v)))) := by
+  rw [htFibreUniformizer, he, localDiscMap, PowerSeries.map_C]
+  have ha := Ideal.span_singleton_eq_span_singleton.mp
+    (localUniformizer_span_eq_pi (c := c) (canonicalLocalGround g x.liesOver)
+      (canonicalLocalUniformizer x.v) (canonicalLocalUniformizer_irreducible x.v))
+  exact (ha.map PowerSeries.C).map (Ideal.Quotient.mk (Ideal.span {G.localDivisionFactor x.v x.w 1}))
+
+end BarGenerator
+
 /-- Paper: Complete IV.2.5.2 (3), p. 424. Twisted framed chart and the
 h-completed cochains on the bar construction. -/
 theorem hodgeTate_bar (x : PlaceIndex F H) (R : (smoothBAlgebras H).FullSubcategory)
@@ -508,7 +526,16 @@ theorem hodgeTate_bar (x : PlaceIndex F H) (R : (smoothBAlgebras H).FullSubcateg
         (DerivedCategory.Q.obj (derivedElemCompletion (PowerSeries.X : S)
           ((adamsComplexExtFunctor G).obj R.obj))) ≅
         DerivedCategory.Q.obj (derivedElemCompletion (q PowerSeries.X)
-          (DerivedCategory.Q.objPreimage Z))) := by sorry
+          (DerivedCategory.Q.objPreimage Z))) := by
+  intro q O σ b T i
+  obtain ⟨_, _, e, he⟩ := htFibreRing_equiv_localDiscQuotient G x.v x.liesOver
+  obtain ⟨V, hV⟩ := framedBarOverEquiv G x R frame et (q.comp (localDiscMap x.w)) e he _
+    (htUniformizer_associated G x e he)
+  have hX : (q.comp (localDiscMap x.w)) PowerSeries.X = q PowerSeries.X := by
+    rw [RingHom.comp_apply, localDiscMap, PowerSeries.map_X]
+  dsimp only at hV
+  rw [hX] at hV
+  exact ⟨⟨V.bar, V.embed, V.inj, V.lattice, V.subdivision⟩, hV⟩
 
 /-- Paper: Complete IV.2.5.2 (3), p. 424. Sheaf-level comparison interface
 for III.4.5.3.1 and III.4.5.5.1. Supply the décalage functors on the formal
@@ -575,6 +602,69 @@ completed forms, tensoring with the line V h̄ᵐ for the second deformation. -/
         (ComplexShape.up ℤ)).obj formsC))
     (x.v.asIdeal.ramificationIdx ℤ) (residueChar x.v) x.v.asIdeal.absNorm
 
+section Exponents
+
+private theorem comparisonExponents (v : HeightOneSpectrum (𝓞 F)) :
+    let p := residueChar v
+    let Q := v.asIdeal.absNorm
+    let e := v.asIdeal.ramificationIdx ℤ
+    let J := placeIndexJ v
+    let s := placeExponentS v
+    let N := placeExponentN v
+    let delta := placeDeltaV v
+    let c := if Q = p then e - 1 else e
+    let u (j : ℕ) := qFactorialVal Q (p ^ j)
+    (p-1) * u J ≥ c ∧ (∀ j < J, (p-1) * u j < c) ∧
+      s = u J ∧ N = max c s ∧ delta + s = e * J := by
+  dsimp only
+  rw [absNorm_eq_residueChar_pow_inertiaDeg]
+  have hp := residueChar_prime v
+  have he := v.asIdeal.ramificationIdx_pos ℤ
+  have hf := v.asIdeal.inertiaDeg_pos ℤ
+  have hc : (residueChar v ^ v.asIdeal.inertiaDeg ℤ = residueChar v) ↔
+      v.asIdeal.inertiaDeg ℤ = 1 := by
+    have hpow : residueChar v ^ v.asIdeal.inertiaDeg ℤ = residueChar v ^ 1 ↔
+        v.asIdeal.inertiaDeg ℤ = 1 := (Nat.pow_right_injective hp.two_le).eq_iff
+    simpa only [pow_one] using hpow
+  simp only [hc, placeIndexJ_def, placeExponentS_def, placeExponentN_def, placeDeltaV_def,
+    ← placeC_def, ← placeU_def]
+  refine ⟨placeJ_spec hp hf _, ?_, placeS_def _ _ _, placeN_def _ _ _, ?_⟩
+  · intro j hj
+    by_contra! h
+    apply (not_le_of_gt hj)
+    rw [placeJ_def]
+    exact Nat.sInf_le h
+  · rw [placeDelta_def]
+    exact Nat.sub_add_cancel (placeS_le hp he hf)
+
+end Exponents
+
+section FormsComparison
+
+/-- Paper: Complete IV.2.5.2 (3), p. 424, and III.4.5.3.1, pp. 348–351.
+Identify the continuous forms used by the Part III comparisons with the derived
+completion of the lifted étale forms at the common target exponent. Include
+tensoring by the free coefficient line in each grade as in III.4.5.5.1, p. 354.
+This needs compatibility of the comparison on overlaps. The separate chart
+isomorphisms of `formsSheaf_spec` alone do not supply such compatibility. -/
+private theorem completedFormsAfterDecalage (x : PlaceIndex F H) (X : Sm)
+    (qc : QuasiCompact X.obj.hom) (sep : IsSeparated X.obj.hom)
+    (L : DerivedCategory (Sheaf (formalSiteFibre x.w X).smallEtaleTopology
+        (ModuleCat.{1} (ULift.{1} (x.w.adicCompletionIntegers H)))) ⥤
+      DerivedCategory (Sheaf (formalSiteFibre x.w X).smallEtaleTopology
+        (ModuleCat.{1} (ULift.{1} (x.w.adicCompletionIntegers H)))))
+    (hL : computesEta (ULift.up.{1} (π[x] ^ (placeExponentN x.v + placeDeltaV x.v))) L) :
+    let Ω := formsSheaf x.w π[x] X
+    let K := formsC (g := g) x X
+    let T (m : ℕ) := (sheafTensorHBarPow (X := formalSiteFibre x.w X) x.w m).mapHomologicalComplex
+      (ComplexShape.up ℤ)
+    Nonempty (L.obj (DerivedCategory.Q.obj Ω) ≅ L.obj (DerivedCategory.Q.obj K)) ∧
+      ∀ m, Nonempty (L.obj (DerivedCategory.Q.obj ((T m).obj Ω)) ≅
+        L.obj (DerivedCategory.Q.obj ((T m).obj K))) := by
+  sorry
+
+end FormsComparison
+
 /-- Paper: Complete IV.2.5.2 (3), p. 424. The two décalage comparisons
 on the formal site of X, before taking derived sections. The hypotheses `qc`, `sep` are the
 printed standing hypotheses "smooth quasi-compact separated X over B" under which (IV.2.5.2.1)
@@ -583,7 +673,42 @@ are kept because the existence of the comparison is not known to be local on the
 (see `.agent/REPORT.md`). -/
 theorem sheafComparisons_exist (x : PlaceIndex F H) (X : Sm)
     (qc : QuasiCompact X.obj.hom) (sep : IsSeparated X.obj.hom) :
-    Nonempty (sheafComparisons G x X (formsC (g := g) x X)) := by sorry
+    Nonempty (sheafComparisons G x X (formsC (g := g) x X)) := by
+  let sg := canonicalLocalGround g x.liesOver
+  have hp : Irreducible π[x] :=
+    localUniformizer_irreducible sg _ (canonicalLocalUniformizer_irreducible x.v)
+  have family (a : x.w.adicCompletionIntegers H) :
+      ∃ L : DerivedCategory (Sheaf (formalSiteFibre x.w X).smallEtaleTopology
+            (ModuleCat.{1} (ULift.{1} (x.w.adicCompletionIntegers H)))) ⥤
+          DerivedCategory (Sheaf (formalSiteFibre x.w X).smallEtaleTopology
+            (ModuleCat.{1} (ULift.{1} (x.w.adicCompletionIntegers H)))),
+        a ≠ 0 → computesEta (ULift.up.{1} a) L := by
+    by_cases ha : a = 0
+    · exact ⟨𝟭 _, fun h => (h ha).elim⟩
+    obtain ⟨L, hL⟩ := existsEtaleDecalage (Y := formalSiteFibre x.w X)
+      (ULift.up.{1} a) (fun e => ha (congrArg ULift.down e))
+    exact ⟨L, fun _ => hL⟩
+  choose L hL using family
+  have h := generalComparison_sheaf G sg x.liesOver π[x] hp X L hL
+  rw [atX_def] at h
+  obtain ⟨_, _, ⟨a⟩, ⟨b⟩, _, _⟩ := h
+  have h' := gradedComparison_sheaf G sg x.liesOver π[x] hp X L hL
+  rw [gradedAtX_def] at h'
+  obtain ⟨_, _, hd, e, _⟩ := h'
+  obtain ⟨⟨u⟩, v⟩ := completedFormsAfterDecalage x X qc sep _ hd
+  have exp := comparisonExponents x.v
+  have eq : placeExponentN x.v - placeExponentS x.v +
+      x.v.asIdeal.ramificationIdx ℤ * placeIndexJ x.v = placeExponentN x.v + placeDeltaV x.v := by
+    have hN := exp.2.2.2.1
+    have hδ := exp.2.2.2.2
+    omega
+  rw [← eq] at u
+  refine ⟨⟨placeExponentN x.v, placeExponentS x.v, placeIndexJ x.v, placeDeltaV x.v,
+    exp, fun n => L (π[x] ^ n), ?_, a ≪≫ b ≪≫ u, fun m => e m ≪≫ (v m).some⟩⟩
+  intro n K
+  have hn := pow_ne_zero n hp.ne_zero
+  exact etaleDecalageModel (ULift.up.{1} (π[x] ^ n))
+    (fun h => hn (congrArg ULift.down h)) _ (hL _ hn) K
 
 /-- Paper: Complete IV.2.5.2 (4), p. 424. Unit of the localization
 followed by the completion map. -/

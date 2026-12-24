@@ -823,6 +823,140 @@ section ArithmeticComparison
 open FormalGroupDerivativeAux
 open scoped Pointwise
 
+section PrimeWeights
+
+local notation "Pr" => {p : ℕ // p.Prime}
+local notation "emb" => ComplexShape.embeddingUpNat
+local notation "PS" => PowerSeries (𝓞 H)
+
+private def weightFactor (p : Pr) (a : ℕ) : PowerSeries (𝓞 H) :=
+  M.scalarQuotient ((p.val ^ a : ℕ) : 𝓞 F)
+
+private theorem weightFactor_constant (p : Pr) (a : ℕ) :
+    ∃ m : ℕ, m ≠ 0 ∧ (PowerSeries.X : PS) ∣ weightFactor M p a - m := by
+  refine ⟨p.val ^ a, pow_ne_zero a p.property.ne_zero, PowerSeries.X_dvd_iff.mpr ?_⟩
+  rw [map_sub, map_natCast, weightFactor, (M.scalarQuotient_spec _).2, map_natCast, sub_self]
+
+private def slotScalar (j r : ℕ) : PowerSeries (𝓞 H) :=
+  ((r-1).factorial : PS) * (PowerSeries.C (M.newtonCoeff j r) * (-1) ^ (r-1))
+
+/-- Paper: Complete (III.4.1.2.3–4), pp. 305–306. In the slot of a
+differential, a zero weight means coefficient exponent `-1` modulo `p^a`.
+The falling factorial in that exponent is thus congruent to its value at
+`-1`. This describes both composites with the zero-weight projection. -/
+private def TaylorDivisible {d : ℕ} {R : Type u} [CommRing R] [Algebra (𝓞 H) R]
+    {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f) (p : Pr)
+    (P : WeightTower (weightFactor M p) (primeComplex p ((M.framedComplex t).extend emb))) :
+    Prop :=
+  ∀ (a k : ℕ) (l : Fin k) (j r : ℕ),
+    let e := (M.framedComplex t).extendXIso emb (i := k) rfl
+    let C := primeFunctor (PS) p
+    let u := (P.proj a).f (k : ℤ) ≫ C.map e.hom
+    let v := C.map e.inv ≫ (P.proj a).f (k : ℤ)
+    let W := C.map (slotTaylor M t k l j r)
+    DivCong ((p.val : PS)^a) (((r-1).factorial : PS) • (u ≫ W)) (slotScalar M j r • u) ∧
+    DivCong ((p.val : PS)^a) (((r-1).factorial : PS) • (W ≫ v)) (slotScalar M j r • v)
+
+section FrameDirections
+
+variable {d : ℕ} {R : Type u} [CommRing R] [Algebra (𝓞 H) R]
+    {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f)
+
+local notation "V" => ModuleCat.of (PS) (PowerSeries R)
+
+private def frameDirection (i : Fin d) : (V) ⟶ (V) :=
+  ModuleCat.ofHom ((M.exists_framedLinear t).choose i)
+
+private def frameCoordinates (k : ℕ) :
+    (M.framedComplex t).X k ≅ ModuleCat.of (PS) ((Fin k ↪o Fin d) → (V)) := Iso.refl _
+
+private theorem frameCoordinates_diff (k : ℕ) (I : Fin (k+1) ↪o Fin d) :
+    let K := M.framedComplex t
+    let e := frameCoordinates M t
+    K.d k (k+1) ≫ coord K e I =
+      ∑ j : Fin (k+1), ((-1 : ℤ)^j.val) •
+        (coord K e (j.succAboveOrderEmb.trans I) ≫ frameDirection M t (I j)) := by
+  have hd : (M.framedComplex t).d k (k+1) = ModuleCat.ofHom (M.framedDifferential t k) :=
+    CochainComplex.of_d (fun n ↦ ModuleCat.of _ ((Fin n ↪o Fin d) → PowerSeries R))
+      (fun n ↦ ModuleCat.ofHom (M.framedDifferential t n)) k
+  dsimp only
+  rw [hd]
+  apply ModuleCat.hom_ext
+  rw [ModuleCat.hom_sum]
+  simp only [ModuleCat.hom_smul]
+  rfl
+
+end FrameDirections
+
+/-- Paper: Complete (III.4.1.2.3–5), pp. 305–306. For one frame and one
+rational prime, split off the simultaneous weights divisible by `p^a` and
+contract the next complement for the differential divided by `s_{p^a}`. -/
+private theorem IntegralModel.formalGroupDerivative_weightTower
+    {d : ℕ} {R : Type u} [CommRing R] [Algebra (𝓞 H) R]
+    {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f) (p : Pr)
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R)) :
+    ∃ P : WeightTower (weightFactor M p) (primeComplex p ((M.framedComplex t).extend emb)),
+      TaylorDivisible M t p P := by
+  obtain ⟨W,hw⟩ := framed_weights M t p hR
+  let K := M.framedComplex t
+  let e := frameCoordinates M t
+  obtain ⟨C,hc⟩ := prime_coordinates p K e (frameDirection M t) (frameCoordinates_diff M t)
+  obtain ⟨P,hp⟩ := C.tower W
+  refine ⟨P,fun a k l j r ↦ ?_⟩
+  exact projected_slot p K e W C hc a l (hp a k)
+    (u := slotTaylor M t k l j r) (v := fun i ↦ directionTaylor M t i j r)
+    (fun I ↦ slotTaylor_proj M t l j r I) (hw a j r)
+
+/-- Paper: Complete (III.4.1.2.6), p. 306. Extend the rational gauge comparison
+to a single prime completion. On the two projected terms its degreewise
+matrix has integral coefficients below order `max (a+1) (p-1)`. The scalar
+part of each directional gauge is common to both frames in equal degree.
+This estimate involves no homotopy or compatibility of approximations. -/
+private theorem IntegralModel.formalGroupDerivative_projectedGauge
+    {d d' : ℕ} {R R' : Type u} [CommRing R] [CommRing R'] [Algebra (𝓞 H) R] [Algebra (𝓞 H) R']
+    [Algebra.Smooth (𝓞 H) R] [Algebra.Smooth (𝓞 H) R']
+    {f : MvPolynomial (Fin d) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f)
+    {f' : MvPolynomial (Fin d') (𝓞 H) →ₐ[𝓞 H] R'} (t' : FrameTaylor f')
+    (α : let E := ModuleCat.extendScalars.{u,u,u} (PowerSeries.constantCoeff (R := 𝓞 H))
+      let Eℤ := E.mapHomologicalComplex (ComplexShape.up ℤ)
+      Eℤ.obj ((M.framedComplex t).extend ComplexShape.embeddingUpNat) ⟶
+        Eℤ.obj ((M.framedComplex t').extend ComplexShape.embeddingUpNat))
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    (hR' : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R' (n : R'))
+    (p : Pr)
+    (P : WeightTower (weightFactor M p) (primeComplex p ((M.framedComplex t).extend emb)))
+    (T : WeightTower (weightFactor M p) (primeComplex p ((M.framedComplex t').extend emb)))
+    (hc : ∀ i, ComparisonLattice (PowerSeries.X (R := 𝓞 H))
+      (((M.framedComplex t').extend emb).X i))
+    (hP : TaylorDivisible M t p P) (hT : TaylorDivisible M t' p T) :
+    let K := (M.framedComplex t).extend emb
+    let h := PowerSeries.X (R := 𝓞 H)
+    PrimeEstimate h p P T (arithmeticToRational h K ≫ rationalComparison M t t' α hR hR') := by
+  let K := (M.framedComplex t).extend emb
+  let h : PS := PowerSeries.X
+  apply primeEstimate_of_numerators p P T _ hc
+  intro i a
+  by_cases hi : 0 ≤ i
+  · obtain ⟨k,rfl⟩ := Int.eq_ofNat_of_zero_le hi
+    exact projected_numerator h
+      ((M.framedComplex t).extendXIso emb (i := k) rfl).hom
+      ((M.framedComplex t').extendXIso emb (i := k) rfl).inv
+      (slotTaylor M t k) (slotTaylor M t' k) p a
+      ((P.proj a).f k) ((T.proj a).f k) (slotScalar M)
+      (fun l j r _ _ ↦ (hP a k l j r).1)
+      (fun l j r _ _ ↦ (hT a k l j r).2)
+      _ (rationalComparison_presentation M t t' α hR hR' k)
+  · have hz : Limits.IsZero (K.X i) :=
+      (M.framedComplex t).isZero_extend_X emb i (fun n hn ↦ hi (hn ▸ Int.natCast_nonneg n))
+    refine ⟨1,0,one_ne_zero,?_,?_⟩
+    · rw [HasNumerator, SModEq.sub_mem]
+      rw [hz.eq_of_src (_ - _) 0]
+      exact Submodule.zero_mem _
+    · rw [Nat.cast_one]
+      exact ⟨_,(one_smul _ _).symm⟩
+
+end PrimeWeights
+
 /-- Paper: Complete (III.4.1.2.3–8), pp. 305–307.
 At every finite parameter precision construct the cone map with the specified
 rational component (the characteristic-zero gauge comparison). These cone maps
@@ -861,7 +995,28 @@ private theorem IntegralModel.formalGroupDerivative_finiteIntegralComparison
       (∀ n, a n ≫ powQuotientComplexMap I n (arithmeticCoconeRationalProjection h L) =
         aQ ≫ powQuotientComplexUnit I n (arithmeticRational h L)) ∧
       (Eℤ.map (a 1) = α ≫ Eℤ.map (arithmeticCoconeUnit h L ≫ powQuotientComplexUnit I 1 W)) := by
-  sorry
+  let K := (M.framedComplex t).extend ComplexShape.embeddingUpNat
+  let L := (M.framedComplex t').extend ComplexShape.embeddingUpNat
+  let h := PowerSeries.X (R := 𝓞 H)
+  let q := PowerSeries.constantCoeff (R := 𝓞 H)
+  have hs : Function.Surjective q := fun a ↦ ⟨PowerSeries.C a, PowerSeries.constantCoeff_C a⟩
+  have hk : RingHom.ker q = Ideal.span {h} := by
+    ext a
+    exact PowerSeries.X_dvd_iff.symm.trans Ideal.mem_span_singleton.symm
+  have hc (i : ℤ) : ComparisonLattice h (L.X i) := by
+    refine ⟨framedComplex_term_complete M t' i, framedComplex_X_regular M t' i, ?_⟩
+    intro n m hm
+    rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
+    apply framed_term_div M t' (m : PowerSeries (𝓞 H)) _ i n
+    rw [map_natCast, map_natCast]
+    exact hR' m hm
+  apply finite_of_prime_estimates h q hs hk hc α
+    (arithmeticToRational h K ≫ rationalComparison M t t' α hR hR') hQ
+    (weightFactor M) (weightFactor_constant M)
+  intro p
+  obtain ⟨P,hP⟩ := M.formalGroupDerivative_weightTower t p hR
+  obtain ⟨T,hT⟩ := M.formalGroupDerivative_weightTower t' p hR'
+  exact ⟨P,T,M.formalGroupDerivative_projectedGauge t t' α hR hR' p P T hc hP hT⟩
 
 private theorem coefficient_integer_regular
     {R : Type u} [CommRing R] [Algebra (𝓞 H) R] [Algebra.Smooth (𝓞 H) R]

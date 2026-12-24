@@ -580,6 +580,360 @@ private theorem test_transfer (X : SmSch) {P Q : Scheme.{0}ᵒᵖ ⥤ Cx}
 
 end
 
+/-! ### Restriction to the affine opens of each smooth chart -/
+
+section OpenCharts
+local notation "U₀" => Descent.SmallCharts.U
+variable {Y : SmSch}
+
+private def openSource (Y : SmSch) : AffOpens Y ⥤ C :=
+  ((openChart Y).op ⋙ Descent.chartRings Y ⋙ equiv.leftOp.inverse).unop
+
+private def openInclusion (A : AffOpens Y) :
+    (U₀).obj ((openSource Y).obj A) ⟶ Y.obj :=
+  (specIso ((Descent.chartRings Y).obj (op (openChartObj A)))).hom ≫ A.2.fromSpec
+
+private theorem openInclusion_info (A : AffOpens Y) :
+    IsOpenImmersion (openInclusion A) ∧ Set.range (openInclusion A) = (A.1 : Set Y.obj) := by
+  have h {Z : Scheme.{0}} (e : Z ≅ Spec Γ(Y.obj, A.1)) :
+      IsOpenImmersion (e.hom ≫ A.2.fromSpec) ∧
+      Set.range (e.hom ≫ A.2.fromSpec) = (A.1 : Set Y.obj) := by
+    have := A.2.isOpenImmersion_fromSpec
+    exact ⟨inferInstance, congrArg (fun W : Y.obj.Opens => (W : Set Y.obj))
+      ((Scheme.Hom.opensRange_comp_of_isIso e.hom A.2.fromSpec).trans A.2.opensRange_fromSpec)⟩
+  exact h (specIso ((Descent.chartRings Y).obj (op (openChartObj A))))
+
+private instance openInclusion_open (A : AffOpens Y) : IsOpenImmersion (openInclusion A) :=
+  (openInclusion_info A).1
+
+private theorem openInclusion_range (A : AffOpens Y) :
+    Set.range (openInclusion A) = (A.1 : Set Y.obj) := (openInclusion_info A).2
+
+private theorem openInclusion_comm {A B : AffOpens Y} (i : A ⟶ B) :
+    (U₀).map ((openSource Y).map i) ≫ openInclusion B = openInclusion A := by
+  unfold openInclusion
+  erw [← Category.assoc, specIso_hom_naturality ((Descent.chartRings Y).map ((openChart Y).op.map i.op)),
+    Category.assoc, openRes_fromSpec i]
+  rfl
+
+private instance openSource_open {A B : AffOpens Y} (i : A ⟶ B) :
+    IsOpenImmersion ((U₀).map ((openSource Y).map i)) := by
+  have : IsOpenImmersion ((U₀).map ((openSource Y).map i) ≫ openInclusion B) := by
+    rw [openInclusion_comm]; infer_instance
+  exact IsOpenImmersion.of_comp _ (openInclusion B)
+
+private instance openSource_mono {A B : AffOpens Y} (i : A ⟶ B) : Mono ((openSource Y).map i) :=
+  (U₀).mono_of_mono_map (f := (openSource Y).map i) inferInstance
+
+private theorem openSource_ext {A : AffOpens Y} {T : C} {i j : T ⟶ (openSource Y).obj A}
+    (h : (U₀).map i ≫ openInclusion A = (U₀).map j ≫ openInclusion A) : i = j :=
+  (U₀).map_injective ((cancel_mono (openInclusion A)).mp h)
+
+private theorem openLeg {A B : AffOpens Y} {T : C} (i : T ⟶ (openSource Y).obj A)
+    (j : A ⟶ B) :
+    (U₀).map (i ≫ (openSource Y).map j) ≫ openInclusion B = (U₀).map i ≫ openInclusion A := by
+  rw [Functor.map_comp, Category.assoc, openInclusion_comm]
+
+private theorem range_leg {A : AffOpens Y} {T : C} (i : T ⟶ (openSource Y).obj A) :
+    Set.range ((U₀).map i ≫ openInclusion A) ⊆ (A.1 : Set Y.obj) := by
+  rw [← openInclusion_range]
+  rintro y ⟨x, rfl⟩
+  exact ⟨(U₀).map i x, rfl⟩
+
+private theorem openSource_pullback (s : Square (AffOpens Y))
+    (hs : s.X₁.1 = s.X₂.1 ⊓ s.X₃.1) : (s.map (openSource Y)).IsPullback := by
+  refine IsPullback.mk' (s.map (openSource Y)).fac (fun _ _ _ h _ => ?_) ?_
+  · exact (cancel_mono ((openSource Y).map s.f₁₂)).mp h
+  intro T i j h
+  change T ⟶ (openSource Y).obj s.X₂ at i
+  change T ⟶ (openSource Y).obj s.X₃ at j
+  change i ≫ (openSource Y).map s.f₂₄ = j ≫ (openSource Y).map s.f₃₄ at h
+  have he : (U₀).map i ≫ openInclusion s.X₂ = (U₀).map j ≫ openInclusion s.X₃ := by
+    rw [← openLeg i s.f₂₄, ← openLeg j s.f₃₄, h]
+  have hr : Set.range ((U₀).map i ≫ openInclusion s.X₂) ⊆ Set.range (openInclusion s.X₁) := by
+    rw [openInclusion_range, hs]
+    exact Set.subset_inter (range_leg i) (by rw [he]; exact range_leg j)
+  let k := (U₀).preimage (IsOpenImmersion.lift _ _ hr)
+  have hk : (U₀).map k ≫ openInclusion s.X₁ = (U₀).map i ≫ openInclusion s.X₂ :=
+    (congrArg (· ≫ openInclusion s.X₁) ((U₀).map_preimage _)).trans
+      (IsOpenImmersion.lift_fac _ _ hr)
+  exact ⟨k, openSource_ext ((openLeg k s.f₁₂).trans hk),
+    openSource_ext ((openLeg k s.f₁₃).trans (hk.trans he))⟩
+
+private theorem in_openSource {A B : AffOpens Y} (i : A ⟶ B)
+    (x : (U₀).obj ((openSource Y).obj B)) (h : openInclusion B x ∈ A.1) :
+    x ∈ Set.range ((U₀).map ((openSource Y).map i)) := by
+  obtain ⟨y, hy⟩ := (show openInclusion B x ∈ Set.range (openInclusion A) by
+    rw [openInclusion_range]; exact h)
+  refine ⟨y, (openInclusion B).isOpenEmbedding.injective ?_⟩
+  rw [← Scheme.Hom.comp_apply, openInclusion_comm, hy]
+
+private theorem openSource_cover (s : Square (AffOpens Y))
+    (h : s.X₄.1 ≤ s.X₂.1 ⊔ s.X₃.1) :
+    Sieve.ofTwoArrows ((openSource Y).map s.f₂₄) ((openSource Y).map s.f₃₄) ∈
+      nonemptyZariski ((openSource Y).obj s.X₄) := by
+  rw [mem_nonemptyZariski]
+  refine ⟨⟨_, _, Sieve.ofArrows_mk _ _ WalkingPair.left⟩, fun x => ?_⟩
+  have hx : openInclusion s.X₄ x ∈ s.X₄.1 := by
+    rw [← SetLike.mem_coe, ← openInclusion_range]; exact Set.mem_range_self _
+  rcases (show openInclusion s.X₄ x ∈ s.X₂.1 ∨ openInclusion s.X₄ x ∈ s.X₃.1 from h hx) with l | r
+  · exact ⟨_, _, Sieve.ofArrows_mk _ _ WalkingPair.left, openSource_open s.f₂₄, in_openSource s.f₂₄ x l⟩
+  · exact ⟨_, _, Sieve.ofArrows_mk _ _ WalkingPair.right, openSource_open s.f₃₄, in_openSource s.f₃₄ x r⟩
+
+private theorem openSource_lift {A : AffOpens Y} {S : Sieve ((openSource Y).obj A)}
+    {T : C} (f : T ⟶ (openSource Y).obj A) (hf : S f)
+    (ho : IsOpenImmersion ((U₀).map f)) :
+    ∃ (B : AffOpens Y) (i : B ⟶ A), S ((openSource Y).map i) ∧
+      (B.1 : Set Y.obj) = Set.range ((U₀).map f ≫ openInclusion A) := by
+  let g := (U₀).map f ≫ openInclusion A
+  let B : AffOpens Y := ⟨g.opensRange, isAffineOpen_opensRange g⟩
+  let i : B ⟶ A := homOfLE (show B.1 ≤ A.1 from range_leg f)
+  have eq : Set.range (openInclusion B) = Set.range g := openInclusion_range B
+  let j := (U₀).preimage (IsOpenImmersion.lift g (openInclusion B) eq.subset)
+  have hj : j ≫ f = (openSource Y).map i := by
+    apply openSource_ext
+    rw [openInclusion_comm, Functor.map_comp, Category.assoc]
+    exact (congrArg (· ≫ g) ((U₀).map_preimage _)).trans (IsOpenImmersion.lift_fac _ _ _)
+  exact ⟨B, i, hj ▸ S.downward_closed hf j, rfl⟩
+
+private instance openSource_cocontinuous (Y : SmSch) :
+    (openSource Y).IsCocontinuous (OpenDescent.topology Y) nonemptyZariski where
+  cover_lift := by
+    intro A S hS
+    rw [OpenDescent.mem_topology]
+    obtain ⟨⟨T, f, hf⟩, h⟩ := (mem_nonemptyZariski _).mp hS
+    constructor
+    · let B : AffOpens Y := ⟨⊥, isAffineOpen_bot _⟩
+      let i : B ⟶ A := homOfLE (show B.1 ≤ A.1 from bot_le)
+      have he : IsEmpty ((U₀).obj ((openSource Y).obj B)) := by
+        constructor
+        intro x
+        have hx : openInclusion B x ∈ (B.1 : Set Y.obj) := by
+          rw [← openInclusion_range]; exact Set.mem_range_self x
+        exact hx
+      let t := isInitialOfIsEmpty (X := (U₀).obj ((openSource Y).obj B))
+      let j := (U₀).preimage (t.to ((U₀).obj T))
+      have e : (openSource Y).map i = j ≫ f := (U₀).map_injective (t.hom_ext _ _)
+      refine ⟨B, i, ?_⟩
+      change S ((openSource Y).map i)
+      rw [e]
+      exact S.downward_closed hf j
+    · intro x hx
+      obtain ⟨z, rfl⟩ := (show x ∈ Set.range (openInclusion A) by
+        rw [openInclusion_range]; exact hx)
+      obtain ⟨V, g, hg, ho, y, hy⟩ := h z
+      obtain ⟨B, i, hi, hr⟩ := openSource_lift g hg ho
+      refine ⟨B, i, hi, ?_⟩
+      rw [← SetLike.mem_coe, hr]
+      exact ⟨y, by rw [Scheme.Hom.comp_apply, hy]⟩
+
+local notation "F₁" => (equiv.leftOp.functor ⋙ habiroCohomologyComplex)
+
+private def openRuleIso (Y : SmSch) : openRule Y ≅ (openSource Y).op ⋙ F₁ :=
+  Functor.isoWhiskerLeft ((openChart Y).op ⋙ Descent.chartRings Y)
+    (Functor.isoWhiskerRight equiv.leftOp.counitIso.symm habiroCohomologyComplex)
+
+private theorem openUnit_local (M : HyperModel nonemptyZariski F₁) (Y : SmSch) :
+    IsLocalQuasiIso (OpenDescent.topology Y) ((openRuleIso Y).hom ≫
+      Functor.whiskerLeft (openSource Y).op M.unit) := by
+  intro n
+  let H := HomologicalComplex.homologyFunctor ModH (ComplexShape.up ℤ) n
+  let a := Functor.whiskerRight M.unit H
+  let J := OpenDescent.topology Y
+  let u := openSource Y
+  let : Presheaf.IsLocallyInjective nonemptyZariski a := (M.isLocal n).isLocallyInjective
+  let : Presheaf.IsLocallySurjective nonemptyZariski a := (M.isLocal n).isLocallySurjective
+  have h : J.W (Functor.whiskerLeft u.op a) := (J.W_iff_isLocallyBijective _).mpr
+    ⟨Presheaf.isLocallyInjective_whisker J nonemptyZariski u a,
+      Presheaf.isLocallySurjective_whisker J nonemptyZariski u a⟩
+  rw [Functor.whiskerRight_comp]
+  exact J.W.comp_mem _ _ (J.W.of_isIso (Functor.whiskerRight (openRuleIso Y).hom H)) h
+
+private theorem openUnit (M : HyperModel nonemptyZariski F₁) (Y : SmSch) (W : AffOpens Y) :
+    QuasiIso (M.unit.app (op ((openSource Y).obj W))) := by
+  let G := (openSource Y).op ⋙ M.val
+  have he (n : ℤ) ⦃A B : AffOpens Y⦄ (i : B ⟶ A) : Epi ((termPresheaf G n).map i.op) := by
+    have hinj : Injective (termPresheaf M.val n) :=
+      (sheafificationAdjunction nonemptyZariski ModH).map_injective _ (M.injective n)
+    exact OpenDescent.injective_epi ((openSource Y).map i) _ hinj
+  have hs (s : Square (AffOpens Y)) (h : OpenDescent.Pair s) (n : ℤ) :
+      (s.op.map (termPresheaf G n)).IsPullback := by
+    have : Mono (s.map (openSource Y)).f₂₄ := openSource_mono s.f₂₄
+    have : Mono (s.map (openSource Y)).f₃₄ := openSource_mono s.f₃₄
+    let d := GrothendieckTopology.MayerVietorisSquare.mk_of_isPullback
+      (s.map (openSource Y)) (openSource_pullback s h.1) (openSource_cover s h.2)
+    exact d.sheafCondition_of_sheaf ⟨termPresheaf M.val n, M.isSheaf n⟩
+  obtain ⟨b, hb⟩ := M.bounded
+  have h := OpenDescent.of_local (G := G) _ (openUnit_local M Y) he hs
+    ⟨b, fun n hn A => hb n hn ((openSource Y).op.obj A)⟩ (op W)
+  rw [NatTrans.comp_app, quasiIso_iff_comp_left] at h
+  exact h
+
+private theorem chartUnit (M : HyperModel nonemptyZariski F₁) (c : Cᵒᵖ) :
+    QuasiIso (M.unit.app c) := by
+  let Y : SmSch := ⟨(U₀).obj c.unop, smooth_U _⟩
+  let W : AffOpens Y := ⟨⊤, isAffineOpen_top ((U₀).obj c.unop)⟩
+  let e : (U₀).obj ((openSource Y).obj W) ⟶ (U₀).obj c.unop := openInclusion W
+  have ho : IsOpenImmersion e := openInclusion_open W
+  have : IsIso e := isIso_of_isOpenImmersion_of_opensRange_eq_top e
+    (TopologicalSpace.Opens.ext (openInclusion_range W))
+  let f := (U₀).preimageIso (asIso e)
+  have h := openUnit M Y W
+  rw [← quasiIso_iff_comp_right _ (M.val.map f.hom.op), ← M.unit.naturality]
+  exact quasiIso_comp _ _ (hφ' := h)
+
+end OpenCharts
+
+section Neighbourhoods
+local notation "U₀" => Descent.SmallCharts.U
+
+/-- The usual neighbourhood filters detect open covers. On the empty
+chart the identity still has to lift locally, detecting nonemptiness. -/
+private theorem enoughPoints :
+    (⊤ : ObjectProperty (GrothendieckTopology.Point.{0}
+      nonemptyZariski)).IsConservativeFamilyOfPoints := by
+  apply ObjectProperty.IsConservativeFamilyOfPoints.mk'
+  intro A S hs
+  have h (x : (U₀).obj A) : ∃ (B : C) (f : B ⟶ A),
+      S f ∧ IsOpenImmersion ((U₀).map f) ∧ x ∈ Set.range ((U₀).map f) := by
+    refine Presentation.neighbourhood hs
+      (fun _ f => IsOpenImmersion ((U₀).map f) ∧ x ∈ Set.range ((U₀).map f)) ?_ ?_ ?_ ?_
+    · rw [(U₀).map_id]
+      exact ⟨inferInstance, x, rfl⟩
+    · rintro B f ⟨hf, _⟩
+      exact (U₀).mono_of_mono_map (f := f) inferInstance
+    · rintro B T f g ⟨hf, y, hy⟩ ⟨hg, z, hz⟩
+      obtain ⟨E, a, b, e, ha, w, hw⟩ := open_refinement f g hg y z (hy.trans hz.symm)
+      refine ⟨E, a, b, e, ?_⟩
+      rw [(U₀).map_comp]
+      exact ⟨inferInstance, w, by rw [Scheme.Hom.comp_apply, hw, hy]⟩
+    · rintro B f ⟨hf, y, hy⟩ R hR
+      obtain ⟨T, a, ha, ho, z, hz⟩ := ((mem_nonemptyZariski R).mp hR).2 y
+      refine ⟨T, a, ha, ?_⟩
+      rw [(U₀).map_comp]
+      exact ⟨inferInstance, z, by rw [Scheme.Hom.comp_apply, hz, hy]⟩
+  refine (mem_nonemptyZariski S).mpr ⟨?_, h⟩
+  cases isEmpty_or_nonempty ((U₀).obj A) with
+  | inr he =>
+    obtain ⟨B, f, hf, _⟩ := h he.some
+    exact ⟨B, f, hf⟩
+  | inl he =>
+    have hm {B : C} (f : B ⟶ A) (_ : True) : Mono f := by
+      have : IsEmpty ((U₀).obj B) := ⟨fun x => he.false ((U₀).map f x)⟩
+      have : IsOpenImmersion ((U₀).map f) := isOpenImmersion_of_isEmpty _
+      exact (U₀).mono_of_mono_map (f := f) inferInstance
+    obtain ⟨B, f, hf, _⟩ := Presentation.neighbourhood hs (fun _ _ => True) trivial hm
+      (fun f g _ _ => by
+        obtain ⟨E, a, b, e⟩ := chartRightOre f g
+        exact ⟨E, a, b, e, trivial⟩)
+      (fun _ _ R hR => by
+        obtain ⟨T, a, ha⟩ := ((mem_nonemptyZariski R).mp hR).1
+        exact ⟨T, a, ha, trivial⟩)
+    exact ⟨B, f, hf⟩
+
+end Neighbourhoods
+
+section Presentations
+local notation "U₀" => Descent.SmallCharts.U
+variable {I : Type} [SmallCategory I] {J : Type*} [Category.{0} J]
+  {Y : Scheme.{0}} {q : I ⥤ C} {V : J ⥤ Scheme.{0}}
+
+/-- Reindexing the presentation by an equivalent small category and
+choosing representatives for its charts preserve the local cone property. -/
+private theorem reindexLocal {F : I ⥤ Scheme.{0}} (e : I ≌ J) (i : F ≅ e.functor ⋙ V)
+    (p : V ⟶ (Functor.const J).obj Y) (hp : HasLocalCones p) :
+    HasLocalCones (V := F) (Y := Y) (i.hom ≫ Functor.whiskerLeft e.functor p) := by
+  intro A f K _ _ d l hl
+  let l' : (Functor.const K).obj ((U₀).obj A) ⟶ (d ⋙ e.functor) ⋙ V :=
+    l ≫ Functor.whiskerLeft d i.hom
+  have hl' (k : K) : l'.app k ≫ p.app ((d ⋙ e.functor).obj k) = f := by
+    exact (Category.assoc _ _ _).trans (hl k)
+  refine nonemptyZariski.superset_covering ?_ (hp A f K (d ⋙ e.functor) l' hl')
+  intro B b hb
+  obtain ⟨c, r, hr, hr'⟩ := hb
+  let j := e.functor.objPreimage c.pt
+  let w : e.functor.obj j ≅ c.pt := e.functor.objObjPreimageIso c.pt
+  let t (k : K) : j ⟶ d.obj k := e.functor.preimage (w.hom ≫ c.π.app k)
+  have ht (k : K) : e.functor.map (t k) = w.hom ≫ c.π.app k := e.functor.map_preimage _
+  let c' : Cone d := {
+    pt := j
+    π := {
+      app := t
+      naturality := by
+        intro k m u
+        erw [Functor.const_obj_map, Category.id_comp]
+        apply e.functor.map_injective
+        rw [Functor.map_comp, ht, ht, Category.assoc]
+        exact congrArg (w.hom ≫ ·) (c.w u).symm } }
+  refine ⟨c', r ≫ V.map w.inv ≫ i.inv.app j, ?_, ?_⟩
+  · have h : V.map w.inv ≫ p.app (e.functor.obj j) = p.app c.pt :=
+      (p.naturality w.inv).trans (Category.comp_id _)
+    change (r ≫ V.map w.inv ≫ i.inv.app j) ≫ i.hom.app j ≫ p.app (e.functor.obj j) = _
+    rw [Category.assoc, Category.assoc, ← Category.assoc (i.inv.app j), i.inv_hom_id_app,
+      Category.id_comp, h, hr]
+  · intro k
+    have h : i.inv.app j ≫ F.map (t k) =
+        V.map (e.functor.map (t k)) ≫ i.inv.app (d.obj k) := (i.inv.naturality (t k)).symm
+    have h' : V.map w.inv ≫ V.map (e.functor.map (t k)) = V.map (c.π.app k) := by
+      rw [← V.map_comp, ht, w.inv_hom_id_assoc]
+    have he : l'.app k ≫ i.inv.app (d.obj k) = l.app k := by
+      change (l.app k ≫ i.hom.app (d.obj k)) ≫ i.inv.app (d.obj k) = _
+      erw [Category.assoc, i.hom_inv_id_app, Category.comp_id]
+    change (r ≫ V.map w.inv ≫ i.inv.app j) ≫ F.map (t k) = _
+    rw [Category.assoc, Category.assoc, h, ← Category.assoc (V.map w.inv), h',
+      ← Category.assoc, hr', Category.assoc, he]
+
+/-- Use the three finite indexing shapes needed to glue sections and
+to refine cospans and equalize parallel arrows in the fibres. -/
+private theorem localShapes (p : q ⋙ U₀ ⟶ (Functor.const I).obj Y)
+    (hp : HasLocalCones p) : Presentation.Local nonemptyZariski U₀ q p where
+  cover {A} f := by
+    let d : Discrete (Fin 0) ⥤ I := Discrete.functor (fun k => Fin.elim0 k)
+    let l : (Functor.const _).obj ((U₀).obj A) ⟶ d ⋙ q ⋙ U₀ :=
+      Discrete.natTrans (fun k => Fin.elim0 k.as)
+    refine ⟨_, hp A f _ d l (fun k => Fin.elim0 k.as), ?_⟩
+    rintro B b ⟨c, r, hr, _⟩
+    exact ⟨c.pt, (U₀).preimage r, by rw [(U₀).map_preimage]; exact hr⟩
+  pair {A i j} f g h := by
+    let d : Discrete Bool ⥤ I := Discrete.functor (fun x => if x then i else j)
+    let l : (Functor.const _).obj ((U₀).obj A) ⟶ d ⋙ q ⋙ U₀ :=
+      Discrete.natTrans (by rintro ⟨_ | _⟩; exacts [(U₀).map g, (U₀).map f])
+    have hl (k) : l.app k ≫ p.app (d.obj k) = (U₀).map f ≫ p.app i := by
+      rcases k with ⟨_ | _⟩
+      · exact h.symm
+      · rfl
+    refine ⟨_, hp A _ _ d l hl, ?_⟩
+    rintro B b ⟨c, r, _, hc⟩
+    refine ⟨c.pt, c.π.app ⟨true⟩, c.π.app ⟨false⟩, (U₀).preimage r, ?_, ?_⟩
+    · apply (U₀).map_injective
+      rw [(U₀).map_comp, (U₀).map_comp, (U₀).map_preimage]
+      exact hc ⟨true⟩
+    · apply (U₀).map_injective
+      rw [(U₀).map_comp, (U₀).map_comp, (U₀).map_preimage]
+      exact hc ⟨false⟩
+  parallel {A i j} u v f h := by
+    let d := parallelPair u v
+    let l : (Functor.const WalkingParallelPair).obj ((U₀).obj A) ⟶ d ⋙ q ⋙ U₀ :=
+      parallelPairHomMk ((U₀).map f) ((U₀).map (f ≫ q.map u))
+        (by erw [Functor.const_obj_map, Category.id_comp, (U₀).map_comp]; rfl)
+        (by erw [Functor.const_obj_map, Category.id_comp, h, (U₀).map_comp]; rfl)
+    have hl (k) : l.app k ≫ p.app (d.obj k) = (U₀).map f ≫ p.app i := by
+      cases k
+      · rfl
+      · change (U₀).map (f ≫ q.map u) ≫ p.app j = _
+        have hu : (U₀).map (q.map u) ≫ p.app j = p.app i :=
+          (p.naturality u).trans (Category.comp_id _)
+        rw [(U₀).map_comp, Category.assoc, hu]
+    refine ⟨_, hp A _ _ d l hl, ?_⟩
+    rintro B b ⟨c, r, _, hc⟩
+    refine ⟨c.pt, c.π.app .zero, (U₀).preimage r,
+      (c.w WalkingParallelPairHom.left).trans (c.w WalkingParallelPairHom.right).symm, ?_⟩
+    apply (U₀).map_injective
+    rw [(U₀).map_comp, (U₀).map_comp, (U₀).map_preimage]
+    exact hc .zero
+
+end Presentations
+
 section
 open Weighted
 attribute [local instance] Replacement.complexProducts
@@ -593,7 +947,7 @@ all smooth affines. The principal-cover calculation is extended to
 disconnected affines by retaining every intersection and the empty affine. -/
 theorem affine_rule_nonemptyZariski (M : HyperModel nonemptyZariski F) (c : Cᵒᵖ) :
     QuasiIso (M.unit.app c) := by
-  sorry
+  exact chartUnit M c
 
 /-- Pullback along the structure maps of a diagram of smooth affines. -/
 @[expose] def restrictCone {J : Type*} [Category.{0} J]
@@ -610,8 +964,9 @@ theorem affine_rule_nonemptyZariski (M : HyperModel nonemptyZariski F) (c : Cᵒ
 /-- Paper: Complete I.2.1.2.1, p. 56, and I.2.3.1, p. 63.
 Reconstruction: the restriction comparison for an injective sheaf complex
 follows from the local existence of cones over finite diagrams of affine
-factorizations. The required homological argument uses the free sheaf
-complex of the nerve of factorizations and the finite support of cycles. -/
+factorizations. At each point the opposite category of lifts has exact
+colimits, so restriction preserves injectives. Gluing identifies the
+ordinary limit and the bar comparison computes its derived version. -/
 theorem bar_descent_of_local_cones {J : Type*} [Category.{0} J] [EssentiallySmall.{0} J]
     {Y : Scheme.{0}} {V : Jᵒᵖ ⥤ Scheme.{0}ᵒᵖ}
     (p : V.unop ⟶ (Functor.const J).obj Y)
@@ -622,7 +977,30 @@ theorem bar_descent_of_local_cones {J : Type*} [Category.{0} J] [EssentiallySmal
     (hb : ∃ b : ℤ, ∀ n < b, ∀ c, IsZero ((G.obj c).X n)) :
     QuasiIso (Replacement.test (equivSmallModel.{0} J).symm.op
       (restrictCone p (Descent.AffineBar.bar U₀ G ⋙ Tot))) := by
-  sorry
+  let e := (equivSmallModel.{0} J).symm
+  let W := e.functor ⋙ V.unop
+  have hW (k) : (U₀).essImage (W.obj k) := hV _
+  let q := Functor.essImage.liftFunctor W U₀ hW
+  let i : q ⋙ U₀ ≅ W := Functor.essImage.liftFunctorCompIso W U₀ hW
+  let p' : q ⋙ U₀ ⟶ (Functor.const _).obj Y := i.hom ≫ Functor.whiskerLeft e.functor p
+  have hp' : HasLocalCones p' := reindexLocal e i p hlocal
+  obtain ⟨s, a, d, hs, ha, hd, he⟩ := Presentation.comparison U₀
+    (localShapes p' hp') enoughPoints G hG hi hb
+  let P := Descent.AffineBar.bar U₀ G ⋙ Tot
+  let t : q.op ⋙ (U₀).op ⋙ P ≅ e.op.functor ⋙ V ⋙ P :=
+    Functor.isoWhiskerRight (NatIso.op i).symm P
+  let τ : q.op ⋙ G ⟶ e.op.functor ⋙ V ⋙ P := Functor.whiskerLeft q.op a ≫ t.hom
+  let g := Functor.whiskerLeft e.op.functor (restrictCone p P)
+  have hτ (k) : QuasiIso (τ.app k) :=
+    quasiIso_comp _ (t.hom.app k) (hφ := ha (q.op.obj k))
+  refine (replicate_transfer yoneda τ s.π g d hd hτ ?_ _).mp hs
+  intro k
+  change s.π.app k ≫ a.app (q.op.obj k) ≫ P.map (i.inv.app k.unop).op =
+    d ≫ P.map (p.app (e.functor.obj k.unop)).op
+  rw [← Category.assoc, he, Category.assoc]
+  change d ≫ P.map (p'.app k.unop).op ≫ P.map (i.inv.app k.unop).op = _
+  erw [← P.map_comp, ← op_comp, NatTrans.comp_app, i.inv_hom_id_app_assoc]
+  rfl
 
 /-- Paper: Complete I.2.1.2.1, p. 56, and I.2.3.1, p. 63.
 For a bounded-below diagram of injective nonempty-Zariski sheaves the

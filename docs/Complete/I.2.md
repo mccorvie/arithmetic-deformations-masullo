@@ -63,22 +63,54 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.CrystallineSite.labelProjection_isIso`](../../Masullo/PartI/Chapter2/CrystallineSite/Cohomology.lean#L1103) | No gap found |
 | [`Complete.CrystallineSite.cohomology_affine`](../../Masullo/PartI/Chapter2/CrystallineSite/Cohomology.lean#L1118) | No gap found |
 | [`Complete.CrystallineSite.specZ_joint`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison.lean#L42) | No gap found |
-| [`Complete.CrystallineSite.comparison_natural_mul`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison.lean#L60) | Depends on a gap |
+| [`Complete.CrystallineSite.comparison_natural_mul`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison.lean#L60) | No gap found |
 | [`Complete.CrystallineSite.exists_chartProjection`](../../Masullo/PartI/Chapter2/CrystallineSite/ComparisonExact.lean#L210) | No gap found |
-| [`Complete.CrystallineSite.comparison_natural_pullback`](../../Masullo/PartI/Chapter2/CrystallineSite/ComparisonExact.lean#L266) | Depends on a gap |
-| [`Complete.CrystallineSite.comparison_natural_affine`](../../Masullo/PartI/Chapter2/CrystallineSite/ComparisonExact.lean#L355) | Depends on a gap |
+| [`Complete.CrystallineSite.comparison_natural_pullback`](../../Masullo/PartI/Chapter2/CrystallineSite/ComparisonExact.lean#L266) | No gap found |
+| [`Complete.CrystallineSite.comparison_natural_affine`](../../Masullo/PartI/Chapter2/CrystallineSite/ComparisonExact.lean#L355) | No gap found |
 | [`Complete.CrystallineSite.chartPair_line_witness`](../../Masullo/PartI/Chapter2/CrystallineSite/ComparisonExact.lean#L423) | No gap found |
 | [`Complete.CrystallineSite.Comparison.projection_pair`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L112) | No gap found |
-| [`Complete.CrystallineSite.Comparison.bar_descent_of_local_cones`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L610) | Open here |
-| [`Complete.CrystallineSite.Comparison.bar_descent_of_injective_sheaves`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L627) | Depends on a gap |
-| [`Complete.CrystallineSite.Comparison.nonaffine_descent`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L664) | Depends on a gap |
-| [`Complete.CrystallineSite.Comparison.model_map`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L737) | No gap found |
-| [`Complete.CrystallineSite.Comparison.sections_iso`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L766) | No gap found |
-| [`Complete.CrystallineSite.Comparison.affine_descent`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L802) | No gap found |
+| [`Complete.CrystallineSite.Comparison.bar_descent_of_local_cones`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L964) | No gap found |
+| [`Complete.CrystallineSite.Comparison.bar_descent_of_injective_sheaves`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L1005) | No gap found |
+| [`Complete.CrystallineSite.Comparison.nonaffine_descent`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L1042) | No gap found |
+| [`Complete.CrystallineSite.Comparison.model_map`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L1115) | No gap found |
+| [`Complete.CrystallineSite.Comparison.sections_iso`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L1144) | No gap found |
+| [`Complete.CrystallineSite.Comparison.affine_descent`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L1180) | No gap found |
+| [`Complete.CrystallineSite.Comparison.Presentation.comparison`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models_Bar.lean#L402) | No gap found |
+| [`Complete.CrystallineSite.Comparison.Presentation.injective`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models_Points.lean#L178) | No gap found |
 | [`Complete.CrystallineSite.Comparison.finite_limit`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Stages.lean#L750) | No gap found |
 | [`Complete.Crystals.chartAlgebras_surjectivePrecision`](../../Masullo/PartI/Chapter2/CrystallineSite/Diagram.lean#L142) | No gap found |
 | [`Foundations.ChartSite.module_isZariskiModel`](../../Masullo/PartI/Chapter2/CrystallineSite/QuasiCoherent.lean#L132) | No gap found |
 | [`Complete.CrystallineSite.cohomology_iso_zariski`](../../Masullo/PartI/Chapter2/CrystallineSite/Zariski.lean#L86) | No gap found |
+| [`Complete.CrystallineSite.allAffineSectionsIso_π`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L227) | No gap found |
+| [`Complete.CrystallineSite.labelToRule_quasiIso`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L947) | No gap found |
+| [`Complete.CrystallineSite.rawChartProjection_label`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1009) | No gap found |
+| [`Complete.CrystallineSite.rawChartProjection_unit`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1018) | No gap found |
+| [`Complete.CrystallineSite.isChartProjection_rawChartProjection`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1036) | No gap found |
+| [`Complete.CrystallineSite.rawPB_chartProjection_pair`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1103) | No gap found |
+| [`Complete.CrystallineSite.rawPB_chartAffine`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1156) | No gap found |
+| [`Complete.CrystallineSite.affineIso_nerveUnit`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1185) | No gap found |
+| [`Complete.CrystallineSite.rawSectionsPullback_comp`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1222) | No gap found |
+| [`Complete.CrystallineSite.rawSectionsPullback_pair`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1246) | No gap found |
+| [`Complete.CrystallineSite.rawPB_sections`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1604) | No gap found |
+| [`Complete.CrystallineSite.rawPB_sections_pair`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1615) | No gap found |
+| [`Complete.CrystallineSite.rawIso_sections`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1661) | No gap found |
+| [`Complete.CrystallineSite.rawIso_spec`](../../Masullo/PartI/Chapter2/Crystals/RawChartProjection.lean#L1672) | No gap found |
+| [`Complete.CrystallineSite.RawSitePullback.rawPB_id`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1598) | No gap found |
+| [`Complete.CrystallineSite.RawSitePullback.rawPB_comp`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1604) | No gap found |
+| [`Complete.CrystallineSite.RawSitePullback.raw_square`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1618) | No gap found |
+| [`Complete.CrystallineSite.RawSitePullback.rawPB_joint`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1781) | No gap found |
+| [`Complete.CrystallineSite.RawSitePullback.rawPB_affine`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1867) | No gap found |
+| [`Complete.CrystallineSite.RawSitePullback.rawPB_chartPair`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1923) | No gap found |
+| [`Complete.CrystallineSite.RawSitePullback.rawPB_pair`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1938) | No gap found |
+| [`Complete.CrystallineSite.RawSiteRestriction.tests_iso`](../../Masullo/PartI/Chapter2/Crystals/RawSiteRestriction.lean#L1053) | No gap found |
+| [`Complete.CrystallineSite.SiteMultiplication.site_limit`](../../Masullo/PartI/Chapter2/Crystals/SiteMultiplication.lean#L922) | No gap found |
+| [`Complete.CrystallineSite.SiteMultiplication.comparison_sections`](../../Masullo/PartI/Chapter2/Crystals/SiteMultiplication.lean#L1073) | No gap found |
+| [`Complete.CrystallineSite.SiteMultiplication.chartRealize_resolution`](../../Masullo/PartI/Chapter2/Crystals/SiteMultiplication.lean#L1092) | No gap found |
+| [`Complete.CrystallineSite.SiteMultiplication.comparison_bar`](../../Masullo/PartI/Chapter2/Crystals/SiteMultiplication.lean#L1139) | No gap found |
+| [`Complete.CrystallineSite.SiteMultiplication.chartRealize_resolution_split`](../../Masullo/PartI/Chapter2/Crystals/SiteMultiplication.lean#L1187) | No gap found |
+| [`Complete.CrystallineSite.SiteMultiplication.comparison_cup`](../../Masullo/PartI/Chapter2/Crystals/SiteMultiplication.lean#L1268) | No gap found |
+| [`Complete.CrystallineSite.SiteMultiplication.comparison_unit`](../../Masullo/PartI/Chapter2/Crystals/SiteMultiplication.lean#L1274) | No gap found |
+| [`Complete.CrystallineSite.SiteMultiplication.comparison_natural`](../../Masullo/PartI/Chapter2/Crystals/SiteMultiplication.lean#L1475) | No gap found |
 | [`Complete.Globalisation.ThreeValues.site_iso_crystalline`](../../Masullo/PartI/Chapter2/Globalisation/ThreeValues.lean#L905) | Open here |
 | [`Complete.Globalisation.site_sections_H`](../../Masullo/PartI/Chapter2/Globalisation/ThreeValues.lean#L1075) | No gap found |
 | [`Complete.Globalisation.exists_labelComparison`](../../Masullo/PartI/Chapter2/Globalisation/ThreeValues_LabelComparison.lean#L687) | No gap found |
@@ -88,6 +120,29 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Site.ChartLabels.etale_initial`](../../Masullo/PartI/Chapter2/LabelledSite/ChartLabels.lean#L116) | No gap found |
 | [`ADII.Site.ChartLabels.etale_limit_iff`](../../Masullo/PartI/Chapter2/LabelledSite/ChartLabels.lean#L124) | No gap found |
 | [`Complete.CrystallineSite.PairedSite.HabiroModel.sectionsToLabels_isIso`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact_Charts.lean#L1683) | No gap found |
+| [`Complete.EInfinity.CAlgEndpoint.siteCup`](../../Masullo/PartI/Chapter3/EtaleFrames/BEAlgebraToDerivedCAlg_Global.lean#L42) | No gap found |
+| [`Complete.EInfinity.CAlgEndpoint.chartAffine`](../../Masullo/PartI/Chapter3/EtaleFrames/BEAlgebraToDerivedCAlg_Global.lean#L62) | No gap found |
+| [`Complete.EInfinity.DerivedComparison.transformation_equivalence`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedMonoidalBridge.lean#L321) | No gap found |
+| [`Complete.EInfinity.DerivedComparison.realize_pull`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedMonoidalBridge.lean#L539) | No gap found |
+| [`Complete.EInfinity.singleton_alternating_cup`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Cup.lean#L277) | No gap found |
+| [`Complete.EInfinity.siteBE_product`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Cup.lean#L318) | No gap found |
+| [`Complete.EInfinity.siteProduct_iff`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Products.lean#L115) | No gap found |
+| [`Complete.EInfinity.projectResolution`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Projection.lean#L197) | No gap found |
+| [`Complete.EInfinity.chartNerve_projection`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Projection.lean#L230) | No gap found |
+| [`Complete.EInfinity.chartAffineBEIso_raw`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Projection.lean#L289) | No gap found |
+| [`Complete.EInfinity.chartAffineBE_cospan`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Projection.lean#L308) | No gap found |
+| [`Complete.EInfinity.chartAffineBE_of_split`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Projection.lean#L332) | No gap found |
+| [`Complete.EInfinity.BEPeriods.siteBE_unit`](../../Masullo/PartI/Chapter3/EtaleFrames/MultiplicativeBEDecalagePeriods.lean#L69) | No gap found |
+| [`Complete.EInfinity.BEPeriods.chartAffineBE`](../../Masullo/PartI/Chapter3/EtaleFrames/MultiplicativeBEDecalagePeriods.lean#L91) | No gap found |
+| [`Complete.EInfinity.BEPeriods.affineClass_product`](../../Masullo/PartI/Chapter3/EtaleFrames/MultiplicativeBEDecalagePeriods.lean#L130) | No gap found |
+| [`Complete.EInfinity.globalBE_cohomology`](../../Masullo/PartI/Chapter3/EtaleFrames/RealizationBEAlgebra.lean#L53) | No gap found |
+| [`Complete.EInfinity.geometricBE_comparison`](../../Masullo/PartI/Chapter3/EtaleFrames/RealizationBEAlgebra.lean#L62) | No gap found |
+| [`Complete.EInfinity.globalBE_site`](../../Masullo/PartI/Chapter3/EtaleFrames/RealizationBEAlgebra_Geometry.lean#L119) | No gap found |
+| [`Complete.EInfinity.geometricBEMap_sections`](../../Masullo/PartI/Chapter3/EtaleFrames/RealizationBEAlgebra_Geometry.lean#L178) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.evaluate_respects`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L453) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.affine_respects`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L491) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.comparison_base`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L498) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.affine_natural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L649) | No gap found |
 | [`Complete.CrystallineSite.CrisPullback.restriction_zero_isIso`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisPullback.lean#L911) | No gap found |
 | [`Complete.CrystallineSite.exists_crisPullback_comparison`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisPullback.lean#L1721) | No gap found |
 | [`Complete.CrystallineSite.crisPullbackUncompleted_id`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisPullback.lean#L1746) | No gap found |
@@ -101,17 +156,18 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`Complete.Crystals.crystals_stratifications`](../../Masullo/PartI/Chapter2/Crystals.lean#L111) | Depends on a gap |
+| [`Complete.Crystals.crystals_stratifications`](../../Masullo/PartI/Chapter2/Crystals.lean#L111) | No gap found |
 | [`Complete.Crystals.crystals_derived_sections`](../../Masullo/PartI/Chapter2/Crystals.lean#L419) | No gap found |
 | [`Complete.Crystals.crystals_site_comparison`](../../Masullo/PartI/Chapter2/Crystals.lean#L1165) | No gap found |
 | [`Complete.Crystals.site_witness`](../../Masullo/PartI/Chapter2/Crystals.lean#L2643) | No gap found |
-| [`Complete.Crystals.stratification_comparison`](../../Masullo/PartI/Chapter2/Crystals/StratificationComparison.lean#L1173) | Depends on a gap |
+| [`Complete.Crystals.stratification_comparison`](../../Masullo/PartI/Chapter2/Crystals/StratificationComparison.lean#L1173) | No gap found |
 
 <a id="lean-r-i-2-2-2-1"></a>
 ### [I.2.2.2.1](I.2.md#r-i-2-2-2-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`ADII.ToricPresentation.localizedNewton_basis`](../../Masullo/PartI/Chapter1/DoubleComplex/LocalizedColumn.lean#L1419) | No gap found |
 | [`Complete.Crystals.newton_basis`](../../Masullo/PartI/Chapter2/Crystals/Newton.lean#L1810) | No gap found |
 | [`Complete.Crystals.newton_filtration`](../../Masullo/PartI/Chapter2/Crystals/Newton.lean#L1824) | No gap found |
 | [`Complete.Crystals.exists_initMap`](../../Masullo/PartI/Chapter2/Crystals/Newton.lean#L1845) | No gap found |
@@ -123,8 +179,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`Complete.Crystals.line_witness`](../../Masullo/PartI/Chapter2/Crystals.lean#L2080) | Depends on a gap |
-| [`Complete.Crystals.joint_witness`](../../Masullo/PartI/Chapter2/Crystals.lean#L2585) | Depends on a gap |
+| [`Complete.Crystals.line_witness`](../../Masullo/PartI/Chapter2/Crystals.lean#L2080) | No gap found |
+| [`Complete.Crystals.joint_witness`](../../Masullo/PartI/Chapter2/Crystals.lean#L2585) | No gap found |
 | [`Complete.Crystals.seriesAt_term_zero`](../../Masullo/PartI/Chapter2/Crystals/DiagonalEvaluation.lean#L526) | No gap found |
 | [`Complete.Crystals.last_diff_compat`](../../Masullo/PartI/Chapter2/Crystals/DiagonalEvaluation.lean#L917) | No gap found |
 | [`Complete.Crystals.tm_division_continuous_Mlim`](../../Masullo/PartI/Chapter2/Crystals/Series.lean#L279) | No gap found |
@@ -143,6 +199,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.Crystals.last_ext`](../../Masullo/PartI/Chapter2/Crystals/Series.lean#L1880) | No gap found |
 | [`Complete.Crystals.series_coefficient_continuous`](../../Masullo/PartI/Chapter2/Crystals/Series.lean#L1983) | No gap found |
 | [`Complete.Crystals.series_unique_expansion`](../../Masullo/PartI/Chapter2/Crystals/Series.lean#L2023) | No gap found |
+| [`Complete.Crystals.localSeriesAt_term_zero`](../../Masullo/PartI/Chapter2/Crystals/Systems_TaylorProjection.lean#L246) | No gap found |
+| [`Complete.Globalisation.seriesAtF_finite`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerConnectionChange.lean#L472) | No gap found |
 
 <a id="lean-r-i-2-2-3-2"></a>
 ### [I.2.2.3.2](I.2.md#r-i-2-2-3-2)
@@ -152,29 +210,33 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.Crystals.factorialQN_iff`](../../Masullo/PartI/Chapter2/Crystals.lean#L1476) | No gap found |
 | [`Complete.Crystals.reducedQN_iff`](../../Masullo/PartI/Chapter2/Crystals.lean#L1603) | No gap found |
 | [`Complete.Crystals.factorialQN_special_fibre`](../../Masullo/PartI/Chapter2/Crystals.lean#L1682) | No gap found |
+| [`Complete.Globalisation.factorialQN_iffF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerConnectionChange.lean#L334) | No gap found |
 
 <a id="lean-r-i-2-2-3-3"></a>
 ### [I.2.2.3.3](I.2.md#r-i-2-2-3-3)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`Complete.Crystals.crystals_connections`](../../Masullo/PartI/Chapter2/Crystals.lean#L1758) | Depends on a gap |
-| [`Complete.Crystals.crystals_systems`](../../Masullo/PartI/Chapter2/Crystals.lean#L1803) | Depends on a gap |
+| [`Complete.Crystals.crystals_connections`](../../Masullo/PartI/Chapter2/Crystals.lean#L1758) | No gap found |
+| [`Complete.Crystals.crystals_systems`](../../Masullo/PartI/Chapter2/Crystals.lean#L1803) | No gap found |
 | [`Complete.Crystals.taylor_derivatives`](../../Masullo/PartI/Chapter2/Crystals.lean#L2449) | No gap found |
-| [`Complete.Crystals.tensor_witness`](../../Masullo/PartI/Chapter2/Crystals.lean#L2670) | Depends on a gap |
-| [`Complete.Crystals.stratified_map_commutes`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L179) | Depends on a gap |
-| [`Complete.Crystals.stratification_edge_evaluation`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L827) | No gap found |
-| [`Complete.Crystals.stratification_edge_derivative`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L834) | No gap found |
-| [`Complete.Crystals.stratificationOperator_leibniz`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L854) | No gap found |
-| [`Complete.Crystals.substituted_series_first_jet`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L973) | Open here |
-| [`Complete.Crystals.connectionOfStratification_collision`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1000) | Depends on a gap |
-| [`Complete.Crystals.taylorValue_smul`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1201) | No gap found |
-| [`Complete.Crystals.taylorValue_descends`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1302) | No gap found |
-| [`Complete.Crystals.taylor_edge_cocycle_hom`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1355) | Open here |
-| [`Complete.Crystals.taylor_edge_cocycle_iso`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1372) | Depends on a gap |
-| [`Complete.Crystals.taylor_chart_section`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1416) | Open here |
-| [`Complete.Crystals.taylor_stratification_natural`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1429) | Depends on a gap |
-| [`Complete.Crystals.connection_equivalences`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1472) | Depends on a gap |
+| [`Complete.Crystals.tensor_witness`](../../Masullo/PartI/Chapter2/Crystals.lean#L2670) | No gap found |
+| [`Complete.Crystals.stratified_map_commutes`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L180) | No gap found |
+| [`Complete.Crystals.stratification_edge_evaluation`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L835) | No gap found |
+| [`Complete.Crystals.stratification_edge_derivative`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L842) | No gap found |
+| [`Complete.Crystals.stratificationOperator_leibniz`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L862) | No gap found |
+| [`Complete.Crystals.substituted_series_first_jet`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1051) | No gap found |
+| [`Complete.Crystals.connectionOfStratification_collision`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1102) | No gap found |
+| [`Complete.Crystals.taylorValue_smul`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1303) | No gap found |
+| [`Complete.Crystals.taylorValue_descends`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1404) | No gap found |
+| [`Complete.Crystals.taylor_edge_cocycle_hom`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1457) | No gap found |
+| [`Complete.Crystals.taylor_edge_cocycle_iso`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1476) | No gap found |
+| [`Complete.Crystals.taylor_chart_section`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1784) | No gap found |
+| [`Complete.Crystals.taylor_stratification_natural`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1801) | No gap found |
+| [`Complete.Crystals.connection_equivalences`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison.lean#L1844) | No gap found |
+| [`Complete.Crystals.powChartTrans_diff`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison_Chart.lean#L624) | No gap found |
+| [`Complete.Crystals.edge_family_cocycle`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison_Cocycle.lean#L969) | No gap found |
+| [`Complete.Crystals.fractional_partial_collision`](../../Masullo/PartI/Chapter2/Crystals/ConnectionComparison_Collisions.lean#L301) | No gap found |
 | [`Complete.Crystals.normalized_edge_eval`](../../Masullo/PartI/Chapter2/Crystals/DiagonalEvaluation.lean#L324) | No gap found |
 | [`Complete.Crystals.normalized_of_edge_eval`](../../Masullo/PartI/Chapter2/Crystals/DiagonalEvaluation.lean#L331) | No gap found |
 | [`Complete.Crystals.normalized_edgeHom_of_eval`](../../Masullo/PartI/Chapter2/Crystals/DiagonalEvaluation.lean#L340) | No gap found |
@@ -183,21 +245,35 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.Crystals.last_diff_commute`](../../Masullo/PartI/Chapter2/Crystals/DiagonalEvaluation.lean#L977) | No gap found |
 | [`Complete.Crystals.differentiated_edge_cocycle`](../../Masullo/PartI/Chapter2/Crystals/DiagonalEvaluation.lean#L1437) | No gap found |
 | [`Complete.Crystals.edge_iso_of_cocycle`](../../Masullo/PartI/Chapter2/Crystals/EdgeCoherence.lean#L495) | No gap found |
-| [`Complete.Crystals.exists_tensorConnection`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L279) | Open here |
-| [`Complete.Crystals.exists_unitConnection`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L308) | Open here |
-| [`Complete.Crystals.tensorConn_quasiNilpotent`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L327) | Open here |
-| [`Complete.Crystals.unitConn_quasiNilpotent`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L334) | Open here |
-| [`Complete.Crystals.tensorConn_collision`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L339) | Open here |
-| [`Complete.Crystals.unitConn_collision`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L355) | Open here |
-| [`Complete.Crystals.ConnPair.tensor_taylor`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L512) | Open here |
-| [`Complete.Crystals.ConnPair.unit_taylor`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L534) | Open here |
+| [`Complete.Crystals.exists_tensorConnection`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L818) | No gap found |
+| [`Complete.Crystals.exists_unitConnection`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L893) | No gap found |
+| [`Complete.Crystals.unitScalar_eval`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L1045) | No gap found |
+| [`Complete.Crystals.unitScalar_diff`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L1057) | No gap found |
+| [`Complete.Crystals.tensorConn_quasiNilpotent`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L1087) | No gap found |
+| [`Complete.Crystals.unitConn_quasiNilpotent`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L1096) | No gap found |
+| [`Complete.Crystals.tensorConn_collision`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L1426) | No gap found |
+| [`Complete.Crystals.unitConn_collision`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L1492) | No gap found |
+| [`Complete.Crystals.ConnPair.tensor_taylor`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L1749) | No gap found |
+| [`Complete.Crystals.ConnPair.unit_taylor`](../../Masullo/PartI/Chapter2/Crystals/Systems.lean#L1781) | No gap found |
+| [`Complete.Crystals.LocalEdge.coefficients`](../../Masullo/PartI/Chapter2/Crystals/Systems_Taylor.lean#L299) | No gap found |
+| [`Complete.Crystals.LocalEdge.quasiNilpotent`](../../Masullo/PartI/Chapter2/Crystals/Systems_Taylor.lean#L317) | No gap found |
+| [`Complete.Crystals.series_eval_divided`](../../Masullo/PartI/Chapter2/Crystals/Systems_Taylor.lean#L519) | No gap found |
+| [`Complete.Crystals.last_eval_edgeProduct`](../../Masullo/PartI/Chapter2/Crystals/Systems_Taylor.lean#L1022) | No gap found |
+| [`Complete.Crystals.localLast_diff_position_smul`](../../Masullo/PartI/Chapter2/Crystals/Systems_Taylor.lean#L1458) | No gap found |
+| [`Complete.Crystals.taylorValue_smul`](../../Masullo/PartI/Chapter2/Crystals/Systems_TaylorFinite.lean#L136) | No gap found |
+| [`Complete.Crystals.taylorValue_descends`](../../Masullo/PartI/Chapter2/Crystals/Systems_TaylorFinite.lean#L237) | No gap found |
+| [`Complete.Crystals.localTaylor_finiteMap`](../../Masullo/PartI/Chapter2/Crystals/Systems_TaylorFinite.lean#L276) | No gap found |
+| [`Complete.Crystals.LocalEdge.exists_of_connection`](../../Masullo/PartI/Chapter2/Crystals/Systems_TaylorFinite.lean#L298) | No gap found |
+| [`Complete.Crystals.TowerAt.scalarKernel_dense`](../../Masullo/PartI/Chapter2/Crystals/Systems_Towers.lean#L161) | No gap found |
+| [`Complete.Globalisation.taylor_derivativesF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerConnectionChange.lean#L655) | No gap found |
 
 <a id="lean-r-i-2-3-2-1"></a>
 ### [I.2.3.2.1](I.2.md#r-i-2-3-2-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`Complete.CrystallineSite.Comparison.affine_rule_nonemptyZariski`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L590) | Open here |
+| [`Complete.CrystallineSite.Comparison.affine_rule_nonemptyZariski`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models.lean#L944) | No gap found |
+| [`Complete.CrystallineSite.Comparison.OpenDescent.of_local`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Models_Affine.lean#L984) | No gap found |
 | [`Complete.Globalisation.connected_witness`](../../Masullo/PartI/Chapter2/Globalisation/Failure.lean#L584) | No gap found |
 | [`Complete.Globalisation.connected_isOpenBasis`](../../Masullo/PartI/Chapter2/Globalisation/Hypersheaves.lean#L330) | No gap found |
 | [`Complete.Globalisation.exists_connected_comparison`](../../Masullo/PartI/Chapter2/Globalisation/Topologies.lean#L1033) | No gap found |
@@ -234,6 +310,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Hab.IntrinsicBar.relative_baseChange`](../../Masullo/PartI/Chapter2/Globalisation/Topologies_Stages_Scalars.lean#L124) | No gap found |
 | [`ADII.Hab.TangentNerve.integral_restriction_quasiIso`](../../Masullo/PartI/Chapter2/Globalisation/Topologies_Stages_Tangent.lean#L176) | No gap found |
 | [`Complete.Globalisation.Normal.normal_charts`](../../Masullo/PartI/Chapter2/Globalisation/Topologies_Transfer.lean#L224) | No gap found |
+| [`Complete.CrystallineSite.PairedSite.siteToEtale_reduction_at`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact_Comparison.lean#L550) | No gap found |
+| [`Complete.CrystallineSite.PairedSite.JointDescent.modelData_reduction`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact_Joint.lean#L438) | No gap found |
 
 <a id="lean-r-i-2-3-3-2"></a>
 ### [I.2.3.3.2](I.2.md#r-i-2-3-3-2)
@@ -288,15 +366,15 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`Complete.Globalisation.newton_fraction`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L70) | No gap found |
-| [`Complete.Globalisation.existsUnique_partialF`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L124) | Open here |
-| [`Complete.Globalisation.toF_fractionPartial`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L140) | Open here |
-| [`Complete.Globalisation.exists_root_fraction`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L146) | Open here |
-| [`Complete.Globalisation.isIso_envelopeComparison`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L260) | No gap found |
-| [`Complete.Globalisation.envelope_witness`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L270) | Open here |
-| [`Complete.Globalisation.envelopeComparison_natural`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L313) | No gap found |
-| [`Complete.Globalisation.change_common`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L340) | Open here |
-| [`Complete.Globalisation.change_complex`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L352) | Open here |
+| [`Complete.Globalisation.existsUnique_partialF`](../../Masullo/PartI/Chapter1/Jackson/AllOrdersDerivative.lean#L89) | No gap found |
+| [`Complete.Globalisation.toF_fractionPartial`](../../Masullo/PartI/Chapter1/Jackson/AllOrdersDerivative.lean#L107) | No gap found |
+| [`Complete.Globalisation.newton_fraction`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L71) | No gap found |
+| [`Complete.Globalisation.exists_root_fraction`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L113) | No gap found |
+| [`Complete.Globalisation.isIso_envelopeComparison`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L234) | No gap found |
+| [`Complete.Globalisation.envelope_witness`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L244) | Open here |
+| [`Complete.Globalisation.envelopeComparison_natural`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L287) | No gap found |
+| [`Complete.Globalisation.change_common`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L314) | Open here |
+| [`Complete.Globalisation.change_complex`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletions.lean#L326) | Open here |
 | [`Complete.Globalisation.ringChange_bijective`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletionsExact.lean#L338) | No gap found |
 | [`Complete.Globalisation.ringChange_ringMap`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletionsExact.lean#L379) | No gap found |
 | [`Complete.Globalisation.change_ringed_site`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeCompletionsExact.lean#L628) | No gap found |
@@ -322,3 +400,25 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.Globalisation.toF_natural`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeMaps.lean#L50) | No gap found |
 | [`Complete.Globalisation.change_quotients`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeMaps.lean#L156) | No gap found |
 | [`Complete.Globalisation.change_H`](../../Masullo/PartI/Chapter2/Globalisation/EnvelopeMaps.lean#L185) | No gap found |
+| [`Complete.Globalisation.Native.changeSystem_equivalence`](../../Masullo/PartI/Chapter2/Globalisation/NativeFConnections.lean#L793) | No gap found |
+| [`Complete.Globalisation.nativeChangeSquare_monoidal`](../../Masullo/PartI/Chapter2/Globalisation/NativeFConnections.lean#L1510) | No gap found |
+| [`Complete.Globalisation.PrimePower.algebraChange_realizes`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerAlgebraChange.lean#L91) | No gap found |
+| [`Complete.Globalisation.PrimePower.exists_root_fraction`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L47) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_pd`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L168) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_completion`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L219) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_scalar`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L233) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_hyper`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L245) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_connecting`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L299) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_bockstein`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L309) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_decalage`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L476) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_ht`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L619) | No gap found |
+| [`Complete.Globalisation.coeffPartialF_of`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerConnectionChange.lean#L112) | No gap found |
+| [`Complete.Globalisation.coeffPartialF_residue`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerConnectionChange.lean#L130) | No gap found |
+| [`Complete.Globalisation.factorialQN_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerConnectionChange.lean#L309) | No gap found |
+| [`Complete.Globalisation.divided_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerConnectionChange.lean#L355) | No gap found |
+| [`Complete.Globalisation.seriesAtF_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerConnectionChange.lean#L465) | No gap found |
+| [`Complete.Globalisation.derivedTotalChange_respects`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L66) | No gap found |
+| [`Complete.Globalisation.cohomologyChange_respects`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L93) | No gap found |
+| [`Complete.Globalisation.site_change_respects`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L101) | No gap found |
+| [`Complete.Globalisation.stage_change_respects`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L161) | No gap found |
+| [`Complete.Globalisation.enlargedF_eq`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Precision.lean#L78) | No gap found |

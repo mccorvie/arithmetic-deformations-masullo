@@ -648,7 +648,20 @@ theorem htBar_dividedMonomialHomology_basis (U : HodgeTateBar A π Q l) (hπ : �
       (∀ I, C.iCycles (n : ℤ) (a I) = (1 : B) ⊗ₜ[A,j]
         (N.extendXIso ComplexShape.embeddingUpNat (ComplexShape.embeddingUpNat_f n)).inv (z I)) →
       LinearIndependent B (fun I => C.homologyπ (n : ℤ) (a I)) ∧
-      Submodule.span B (Set.range (fun I => C.homologyπ (n : ℤ) (a I))) = ⊤ := by sorry
+      Submodule.span B (Set.range (fun I => C.homologyπ (n : ℤ) (a I))) = ⊤ := by
+  intro N j C z a hz ha
+  have hi : Function.Injective (algebraMap A (Localization.Away π)) :=
+    IsLocalization.injective (S := Localization.Away π) (M := Submonoid.powers π)
+      (Submonoid.powers_le.mpr (mem_nonZeroDivisors_iff_ne_zero.mpr hπ))
+  obtain ⟨v,hv,hd⟩ := HTCuts.normalized_basis U hi (away_factorial_unit hf) bd hbd
+  refine HTCuts.classes_basis j N v hd n a (fun I => ?_)
+  have h : z I = v n (HTCuts.atom ∘ I) := by
+    apply Subtype.ext
+    have hh := U.inj ⦋n⦌ ((hz I).trans (hv n I).symm)
+    let V := (RelativeAlgebra.modules A).obj U.bar
+    exact ((RelativeTotal.inclusion_val V n (z I)).symm.trans hh).trans
+      (RelativeTotal.inclusion_val V n _)
+  exact (ha I).trans (by rw [h])
 
 end
 
@@ -1065,6 +1078,107 @@ private theorem htBocksteinReduction
 
 end
 
+section
+
+open HomologicalComplex Masullo.ADIV.PrimeComparison Masullo.ADIV.PrimeComparison.HodgeTateCup
+
+variable (R : CommAlgCat.{0} (𝓞 H))
+local notation "C" => (Functor.obj (adamsComplexExtFunctor M) R)
+local notation "E" => (Functor.obj (adamsCosimplicialFunctor M) R)
+local notation "f" => toHtFibreRing M v w
+local notation "t" => M.divisionFactor v 1
+local notation "G" => (Functor.mapHomologicalComplex (ModuleCat.extendScalars f) (ComplexShape.up ℤ))
+local notation "A" => (Functor.obj G C)
+
+/-- The specialized differential on the reduced Adams complex, in degrees zero and one. -/
+private theorem adamsBeta :
+    ∃ β : (A).homology 0 ⟶ (A).homology 1,
+      ∀ (x : (C).X 0) (y : (C).X 1), (C).d 0 1 x = t • y →
+        ∀ (z : (A).cycles 0) (z' : (A).cycles 1), (A).iCycles 0 z = (1 : O) ⊗ₜ[Sdisc,f] x →
+          (A).iCycles 1 z' = (1 : O) ⊗ₜ[Sdisc,f] y →
+            β ((A).homologyπ 0 z) = (A).homologyπ 1 z' := by
+  have hreg := adamsComplexExt_divisionFactor_regular M R v 1
+  obtain ⟨ρ,hρ⟩ := htBocksteinReduction M v w C hreg
+  let W := bockstein t C hreg
+  refine ⟨(ρ 0).inv ≫ ((G).obj W).d 0 1 ≫ (ρ 1).hom, ?_⟩
+  intro x y hxy z z' hz hz'
+  have h := specializedBockstein_class_d f t C hreg ρ hρ 0 x y hxy z z' hz hz'
+  exact (congrArg (fun a => (ρ 1).hom a) h).trans
+    (ConcreteCategory.congr_hom (ρ 1).inv_hom_id _)
+
+private theorem edge_comparison {l : ℕ}
+    (frame : MvPolynomial (Fin l) (𝓞 H) →ₐ[𝓞 H] R) (U : Bar l)
+    (e : ∀ n : ℕ, (⋀[T R]^n Ω[T R⁄O]) ≃ₗ[T R]
+      (htBarChartLinearComplex M v w U R).homology (n : ℤ))
+    (he : IsHTBarExteriorComparison M v w R frame U e)
+    (b : Module.Basis (Fin l) (T R) Ω[T R⁄O])
+    (hb : ∀ i, b i = KaehlerDifferential.D O (T R)
+      (htTwistedAlgebra.coord M v w (frame (MvPolynomial.X i))))
+    (u : Fin l → U.bar.obj ⦋1⦌) (hu : ∀ i, U.embed ⦋1⦌ (u i) = MvPolynomial.X (0,i)) :
+    let N := (RelativeAlgebra.cochains O).obj U.bar
+    let inc := (RelativeTotal.inclusion O).app ((RelativeAlgebra.modules O).obj U.bar)
+    let B := htBarChartLinearComplex M v w U R
+    ∀ (n : ℕ) (I : Fin n ↪o Fin l), ∃ (x : N.X n) (a : B.cycles (n : ℤ)),
+      inc.f n x = edges U.bar n (u ∘ I) ∧
+      B.iCycles (n : ℤ) a = (1 : T R) ⊗ₜ[O,algebraMap O (T R)]
+        (N.extendXIso ComplexShape.embeddingUpNat (ComplexShape.embeddingUpNat_f n)).inv x ∧
+      e n (exteriorPower.ιMulti (T R) n (b ∘ I)) = B.homologyπ (n : ℤ) a := by
+  intro N inc B n I
+  obtain ⟨x,a,hx,ha,h⟩ := (isHTBarExteriorComparison_def M v w R frame U e).mp he n I
+  refine ⟨x,a,?_,ha,?_⟩
+  · apply U.inj ⦋n⦌
+    refine hx.trans ?_
+    rw [edges, map_prod]
+    apply Finset.prod_congr rfl
+    intro k _
+    change MvPolynomial.X _ = U.embed ⦋n⦌ (U.bar.map _ (u (I k)))
+    rw [embed_subinterval, hu, MvPolynomial.rename_X]
+    congr 1
+    exact Prod.ext (Fin.ext (zero_add k.val).symm) rfl
+  · simpa only [Function.comp_def, hb] using h
+
+private theorem adamsWordComparison {l : ℕ}
+    (frame : MvPolynomial (Fin l) (𝓞 H) →ₐ[𝓞 H] R) (U : Bar l)
+    (e : ∀ n : ℕ, (⋀[T R]^n Ω[T R⁄O]) ≃ₗ[T R]
+      (htBarChartLinearComplex M v w U R).homology (n : ℤ))
+    (he : IsHTBarExteriorComparison M v w R frame U e)
+    (Y : CosimplicialObject (CommAlgCat.{0} (T R)))
+    (η : U.bar ⋙ htAlgebraBaseChange O (T R) ⟶ Y)
+    (d : HTCups.Reduction f E Y)
+    (hq : QuasiIso (htChartAlternatingMap U.bar η))
+    (b : R → (C).X 1) (hb : ∀ i, (C).d 0 1 (vertexPower M v R i) = t • b i)
+    (hv : ∀ i, d.ρ 0 ((htAdamsTermIso M R 0).hom (vertexPower M v R i)) =
+      algebraMap (T R) (Y.obj ⦋0⦌) (htTwistedAlgebra.coord M v w i))
+    (hprim : ∀ (i : Fin l) (z : U.bar.obj ⦋1⦌), U.embed ⦋1⦌ z = MvPolynomial.X (0,i) →
+      d.ρ 1 ((htAdamsTermIso M R 1).hom (b (frame (MvPolynomial.X i)))) =
+        (η.app ⦋1⦌).hom ((1 : T R) ⊗ₜ[O] z))
+    (bf : Module.Basis (Fin l) (T R) Ω[T R⁄O])
+    (hbf : ∀ i, bf i = KaehlerDifferential.D O (T R)
+      (htTwistedAlgebra.coord M v w (frame (MvPolynomial.X i))))
+    (h2 : ∀ x : (⋀[T R]^2 Ω[T R⁄O]), x + x = 0 → x = 0)
+    (n : ℕ) (s : T R) (a : (C).X 0)
+    (ha : d.ρ 0 ((htAdamsTermIso M R 0).hom a) = algebraMap (T R) (Y.obj ⦋0⦌) s)
+    (xs : Fin n → R) :
+    let p := HTCups.Reduction.comparison ((adamsComplexFunctor M).obj R) d (adamsComplexFunctor_obj M R)
+    ∃ z : (A).cycles (n : ℤ),
+      (A).iCycles (n : ℤ) z = (1 : O) ⊗ₜ[Sdisc,f] adamsFrameCupLift M R n a (fun k => b (xs k)) ∧
+      homologyMap p.inv (n : ℤ) ((A).homologyπ (n : ℤ) z) =
+        homologyMap (htChartAlternatingMap U.bar η) (n : ℤ)
+          (htBarExteriorClassMap M v w R U e n (s • exteriorPower.ιMulti (T R) n
+            (fun k => KaehlerDifferential.D O (T R) (htTwistedAlgebra.coord M v w (xs k))))) := by
+  obtain ⟨β,hβ⟩ := adamsBeta M v w R
+  choose u hu using fun i : Fin l => bar_has_X U v.one_lt_absNorm 1 (0,i)
+  intro p
+  rw [htBarExteriorClassMap_apply]
+  exact HTCups.Reduction.cup_classes ((adamsComplexFunctor M).obj R) U.bar η d
+    (adamsComplexFunctor_obj M R) t β hβ (adamsRead_d M R 0)
+    (adamsComplexExt_divisionFactor_regular M R v 1 2) _ (HTCups.coord_span M v w R (chartTmul M v w R))
+    (vertexPower M v R) b hb hv hq bf h2 (fun i => frame (MvPolynomial.X i)) hbf u
+    (fun i => hprim i (u i) (hu i)) e (edge_comparison M v w R frame U e he bf hbf u hu)
+    n s a ha xs _ (adamsRead_cup M R n a (fun k => b (xs k)))
+
+end
+
 /-- Paper: Complete Theorem III.4.4.1.1, pp. 336–338.
 The Witt-vector descent identifies the vertex powers with the twisted chart
 coefficients and the divided differences with their differentials. The comparison
@@ -1104,7 +1218,43 @@ theorem adamsFrameCupLift_transport (hw : w.asIdeal.LiesOver v.asIdeal)
           (αH ((n+1 : ℕ) : ℤ)).hom (A.homologyπ ((n+1 : ℕ) : ℤ) z) =
             htBarExteriorClassMap M v w R.obj U e (n+1)
               (exteriorPower.ιMulti (T R.obj) (n+1) (fun k => KaehlerDifferential.D O (T R.obj)
-                (htTwistedAlgebra.coord M v w (ys k))))) := by sorry
+                (htTwistedAlgebra.coord M v w (ys k))))) := by
+  intro f t C A B
+  obtain ⟨fr,hfr,het⟩ := htTwistedAlgebra_frame_etale M v w hw R l frame et
+  obtain ⟨bf,hbf⟩ := frameBasis fr het
+  have hframe (i : Fin l) : bf i = KaehlerDifferential.D O (T R.obj)
+      (htTwistedAlgebra.coord M v w (frame (MvPolynomial.X i))) := by rw [hbf, hfr]
+  have hflat := HTCups.flat_of_frame fr het
+  have := htFibreRing_isDomain M v hw
+  have h2 := HTCups.no_two_torsion_exterior
+    (HTCups.two_ne_zero_fibre M v w hw (uniformizerNonzero M v w hw)) bf
+  choose b hb using HTCups.boundary M v R.obj
+  obtain ⟨Y,η,d,hq,hv,hedge⟩ := HTCups.chart M v w hw R l frame et U hflat
+    (HTCups.coord_span M v w R.obj (chartTmul M v w R.obj)) (fun i => by
+      refine ⟨(adamsRead M R.obj 1).hom (b i), ?_⟩
+      have h := adamsRead_d M R.obj 0 (vertexPower M v R.obj i)
+      erw [Masullo.ADIV.PrimeComparison.diagonalDifferential_apply, Fin.sum_univ_two] at h
+      simp only [Fin.val_zero, pow_zero, one_zsmul, Fin.val_one, pow_one, neg_one_zsmul,
+        ← sub_eq_add_neg] at h
+      refine h.symm.trans ?_
+      exact (congrArg (fun z : C.X 1 => (adamsRead M R.obj 1).hom z) (hb i)).trans (map_smul _ _ _))
+  have hword := adamsWordComparison M v w R.obj frame U e he Y η d hq b hb hv
+    (fun i z hz => hedge i _ z (hb _) hz) bf hframe h2
+  let p := HTCups.Reduction.comparison ((adamsComplexFunctor M).obj R.obj) d
+    (adamsComplexFunctor_obj M R.obj)
+  obtain ⟨α,hα⟩ := HTCups.transport_exists (htChartAlternatingMap U.bar η) hq p
+  refine ⟨α,b,hb,?_,?_⟩
+  · intro n I r xs
+    obtain ⟨z,hz,hz'⟩ := hword n _ _ (hv r) xs
+    exact ⟨z,hz,hα _ _ _ hz'⟩
+  · intro n I r xs ys
+    have hu : (htAdamsTermIso M R.obj 0).hom (adamsUnitLift M R.obj) =
+        (1 : ((adamsCosimplicialFunctor M).obj R.obj).obj ⦋0⦌) :=
+      ConcreteCategory.congr_hom (adamsRead M R.obj 0).inv_hom_id _
+    obtain ⟨z,hz,hz'⟩ := hword (n+1) 1 (adamsUnitLift M R.obj)
+      (by erw [hu, map_one, map_one]) ys
+    rw [one_smul] at hz'
+    exact ⟨z,hz,hα _ _ _ hz'⟩
 
 /-- Paper: Complete Theorem III.4.4.1.1, p. 336. Clause c6. Under the degree-one hypothesis,
 the Bockstein for the specified generator `t = d_{v,1}` is the ordinary de Rham differential

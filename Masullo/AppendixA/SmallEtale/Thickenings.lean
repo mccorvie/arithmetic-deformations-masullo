@@ -368,7 +368,7 @@ private theorem sw341_03_section_ext {R B : Type} [CommRing R] [CommRing B]
       { b.toRingHom with commutes' := fun i ↦ (AlgHom.congr_fun hab i).symm }
     have hfactor (y : AdicCompletion I B) : p (q (m + 1) y) = AdicCompletion.evalOneₐ I y := by
       change Ideal.Quotient.factor _ (AdicCompletion.evalₐ I (m + 1) y) = _
-      rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐ m.succ_pos y,
+      rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐTC m.succ_pos y,
         Ideal.Quotient.factor_comp_apply]
     have he : a' = b' := Algebra.FormallyUnramified.ext' p hp a' b' fun y ↦ by
       change p (q (m + 1) (f (algebraMap R _ y))) = p (q (m + 1) (f' (algebraMap R _ y)))

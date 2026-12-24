@@ -2692,7 +2692,7 @@ private theorem envelopeAdams_frob (hc : U.GlobalCompatible) (ℓ : Nat.Primes) 
         cases m with
         | zero => rw [pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top
         | succ k =>
-          have hfac := AdicCompletion.factor_evalₐ hmn xC
+          have hfac := AdicCompletion.factor_evalₐTC hmn xC
           rw [← hrep n, ← hrep (k + 1), Ideal.Quotient.factor_mk] at hfac
           have hdiff : rep n - rep (k + 1) ∈ J ^ (k + 1) := Ideal.Quotient.eq.mp hfac
           rw [hJspan, Ideal.span_singleton_pow] at hdiff

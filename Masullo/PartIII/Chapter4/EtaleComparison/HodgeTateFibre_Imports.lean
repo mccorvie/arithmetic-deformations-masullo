@@ -8,3 +8,6 @@ public import Masullo.PartI.Chapter3.HodgeTate.RationalComparison.CyclotomicBase
 public import Masullo.PartII.Chapter3.Comparisons.Classical.DiagonalFibre.Principal
 public import StacksFrontier.Algebra.Homology.DerivedCategory.Products
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+public import Masullo.PartIII.Chapter4.EtaleComparison.HodgeTateFibre_Stages
+public import Masullo.PartIII.Chapter4.EtaleComparison.HodgeTateFibre_Vertex
+public import Masullo.PartIII.Chapter4.EtaleComparison.HodgeTateFibre_Points

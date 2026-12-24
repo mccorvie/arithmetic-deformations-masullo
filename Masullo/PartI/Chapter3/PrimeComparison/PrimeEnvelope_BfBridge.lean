@@ -1,7 +1,10 @@
 module
 
 public import Masullo.PartI.Chapter1.Envelopes.FractionAlgebras
+public import Masullo.PartI.Chapter1.Envelopes.IntegralSpecialFibre
+public import Masullo.PartI.Chapter1.Completion.FactorialCompletionLimit
 public import Masullo.PartI.Chapter3.PrimeComparison.PrimeEnvelope
+import Masullo.PartI.Chapter1.Completion.FactorialCompletionSpecial
 
 /-! # Comparison of `(p, h)`-adic completions for `E_p → E_p^f → B^f`
 
@@ -156,7 +159,7 @@ private theorem adicCompletion_map_bijective_of_prime_pow_bf (p : Nat.Primes)
         primeIdeal_pow_two_mul_le_bf p A' n'.val (Ideal.Quotient.eq_zero_iff_mem.mp hfa)
       have ha_mem : a ∈ M ^ n'.val :=
         prime_pow_sup_le_primeIdeal_pow_bf p A n'.val (hmem_of_map n' a hfa_mem)
-      have hfac := AdicCompletion.factor_evalₐ (I := M) (m := n'.val) (n := 2 * n'.val)
+      have hfac := AdicCompletion.factor_evalₐTC (I := M) (m := n'.val) (n := 2 * n'.val)
         (by omega) z
       change AdicCompletion.evalₐ M n'.val z = 0
       rw [← hfac, ← ha]
@@ -180,7 +183,7 @@ private theorem adicCompletion_map_bijective_of_prime_pow_bf (p : Nat.Primes)
       rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
       let k : ℕ+ := ⟨n + 1, Nat.succ_pos n⟩
       have hbb : b n - b (n + 1) ∈ M' ^ (2 * (n + 1)) := by
-        have hfac := AdicCompletion.factor_evalₐ (I := M') (m := 2 * (n + 1))
+        have hfac := AdicCompletion.factor_evalₐTC (I := M') (m := 2 * (n + 1))
           (n := 2 * (n + 2)) (by omega) y
         rw [hb n, hb (n + 1)] at hfac
         change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega))
@@ -204,7 +207,7 @@ private theorem adicCompletion_map_bijective_of_prime_pow_bf (p : Nat.Primes)
     change AdicCompletion.evalₐ M' n (AdicCompletion.mapₐ f _ (AdicCompletion.mk M A cs)) =
       AdicCompletion.evalₐ M' n y
     rw [AdicCompletion.evalₐ_mapₐ, AdicCompletion.evalₐ_mk, Ideal.quotientMap_mk]
-    have hfac := AdicCompletion.factor_evalₐ (I := M') (m := n) (n := 2 * (n + 1)) (by omega) y
+    have hfac := AdicCompletion.factor_evalₐTC (I := M') (m := n) (n := 2 * (n + 1)) (by omega) y
     rw [← hfac, hb n]
     change Ideal.Quotient.mk (M' ^ n) (f (a n)) =
       Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega)) (Ideal.Quotient.mk _ (b n))
@@ -441,7 +444,7 @@ private theorem primeCompletionMap_surjective_of_surjective (p : Nat.Primes)
   choose b hb using hb_ex
   have hbb : ∀ n : ℕ, b (n + 1) - b n ∈ M' ^ n := by
     intro n
-    have hfac := AdicCompletion.factor_evalₐ (I := M') (m := n) (n := n + 1) (Nat.le_succ n) y
+    have hfac := AdicCompletion.factor_evalₐTC (I := M') (m := n) (n := n + 1) (Nat.le_succ n) y
     rw [hb n, hb (n + 1)] at hfac
     change Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.le_succ n))
       (Ideal.Quotient.mk _ (b (n + 1))) = Ideal.Quotient.mk _ (b n) at hfac
@@ -539,8 +542,9 @@ theorem Setup.primeFactorToEf_and_includeFraction_bijective (V : Setup P R) (p :
     exact ⟨primeCompletionMap p f a, ha⟩
 
 /-- Paper: Complete Proposition I.3.3.1.1, p. 89. The integral augmentation on `B^f` (transported
-across `Setup.fractionEquiv`) extends uniquely to `primeCompletion p B^f →+* AdicCompletion (p) R₀`,
-and agrees with `Setup.primeAugmentation` across `Setup.primeFractionEquiv`. -/
+across `Setup.fractionEquiv`) extends uniquely to `primeCompletion p B^f →+* AdicCompletion (p) R₀`.
+(Agreement with `Setup.primeAugmentation` across `Setup.primeFractionEquiv` is proved separately in
+`Setup.primeAugmentation_Bf_comp_primeFractionEquiv`.) -/
 theorem Setup.exists_primeAugmentation_Bf (V : Setup P R) (p : Nat.Primes) :
     let Bf := V.toAmbient.Bf V.toPresentation.J
     let R₀ := R ⧸ level (algebraMap S R h) 1
@@ -600,10 +604,454 @@ theorem Setup.exists_primeAugmentation_Bf (V : Setup P R) (p : Nat.Primes) :
   exact RingHom.congr_fun hcomp_eq w
 
 /-- Paper: Complete Proposition I.3.3.1.1, p. 89. The `(p, h)`-adic completion of `Ambient.Bf`
-agrees with the `(p, h)`-adic completion of `𝒟_ℋ(P, J)`. -/
+agrees with the `(p, h)`-adic completion of the `h`-completed `H`-limit `Setup.ccD`
+(for the direct comparison with the printed `G_r`-limit `𝒟_ℋ(P, J) = Presentation.envelopeGLimit`,
+see `Setup.primeBfEnvelopeGSystemEquiv`). -/
 @[expose] def Setup.primeBfCcDEquiv (V : Setup P R) (p : Nat.Primes) :
     primeCompletion p (V.toAmbient.Bf V.toPresentation.J) ≃ₐ[P] primeCompletion p V.ccD :=
   (V.primeFractionEquiv p).symm.trans (V.primeCcDEquiv p)
+
+/-! ### Direct augmentation & `envelopeGSystem.limit` ties for I.3.3.1.1 c2, c3, c5 -/
+
+/-- Paper: Complete Proposition I.3.3.1.1, p. 89. The transported integral augmentation on `B^f`
+appearing in `Setup.exists_primeAugmentation_Bf` equals `Setup.fractionAugmentation`. -/
+theorem Setup.augmentation_fractionEquiv_symm_eq_fractionAugmentation (V : Setup P R)
+    (b : V.toAmbient.Bf V.toPresentation.J) :
+    V.augmentation (V.fractionEquiv.symm (toCompletion (V.toAmbient.Bf V.toPresentation.J) b)) =
+      V.fractionAugmentation b := by
+  obtain ⟨x, rfl⟩ := fractionComparison_surjective_bf V b
+  have h1 : V.fractionEquiv (toCompletion V.B x : V.D) =
+      toCompletion (V.toAmbient.Bf V.toPresentation.J) (V.fractionComparison x) :=
+    AlgHom.congr_fun V.fractionEquiv_spec x
+  rw [← h1, V.fractionEquiv.symm_apply_apply (toCompletion V.B x : V.D)]
+  exact RingHom.congr_fun V.augmentation_comp_toCompletion x
+
+/-- Paper: Complete Proposition I.3.3.1.1, p. 89. The unique `(p, h)`-adically completed
+augmentation `primeCompletion p B^f →+* AdicCompletion (p) R₀` extending
+`Setup.fractionAugmentation`. -/
+@[expose] def Setup.primeAugmentation_Bf (V : Setup P R) (p : Nat.Primes) :=
+  (V.exists_primeAugmentation_Bf p).exists.choose
+
+/-- Paper: Complete Proposition I.3.3.1.1, p. 89. On the dense subring `B^f`,
+`Setup.primeAugmentation_Bf` agrees with `Setup.fractionAugmentation`. -/
+theorem Setup.primeAugmentation_Bf_spec (V : Setup P R) (p : Nat.Primes)
+    (b : V.toAmbient.Bf V.toPresentation.J) :
+    let Bf := V.toAmbient.Bf V.toPresentation.J
+    let R₀ := R ⧸ level (algebraMap S R h) 1
+    let T := AdicCompletion (Ideal.span {(p.val : R₀)}) R₀
+    V.primeAugmentation_Bf p (algebraMap Bf (AdicCompletion (primeIdeal p Bf) Bf) b) =
+      algebraMap R₀ T (V.fractionAugmentation b) :=
+  ((V.exists_primeAugmentation_Bf p).exists.choose_spec b).trans
+    (congrArg (algebraMap _ _) (V.augmentation_fractionEquiv_symm_eq_fractionAugmentation b))
+
+/-- Paper: Complete Proposition I.3.3.1.1, p. 89. `Setup.primeAugmentation_Bf` agrees with
+`Setup.primeAugmentation` across `Setup.primeFractionEquiv`. -/
+theorem Setup.primeAugmentation_Bf_comp_primeFractionEquiv (V : Setup P R) (p : Nat.Primes) :
+    (V.primeAugmentation_Bf p).comp (V.primeFractionEquiv p).toAlgHom.toRingHom =
+      V.primeAugmentation p := by
+  refine (V.exists_primeAugmentation p).unique ?_ (V.exists_primeAugmentation p).exists.choose_spec
+  intro x
+  have hm : (V.primeFractionEquiv p)
+      (algebraMap V.B (AdicCompletion (primeIdeal p V.B) V.B) x) =
+      algebraMap (V.toAmbient.Bf V.toPresentation.J)
+        (AdicCompletion (primeIdeal p (V.toAmbient.Bf V.toPresentation.J))
+          (V.toAmbient.Bf V.toPresentation.J))
+        (V.fractionComparison x) :=
+    AdicCompletion.mapₐ_of _ _ x
+  change V.primeAugmentation_Bf p ((V.primeFractionEquiv p) _) = _
+  rw [hm, V.primeAugmentation_Bf_spec p (V.fractionComparison x)]
+  exact congrArg (algebraMap _ _) (RingHom.congr_fun V.augmentation_comp_toCompletion x).symm
+
+/-- Paper: Complete Proposition I.3.3.1.1, p. 89. `Setup.primeFactorAug` on `E_p` factors
+through `Setup.primeAugmentation_Bf` on `B^f` along the composite `E_p → E_p^f → B^f`. -/
+theorem Setup.primeFactorAug_eq_primeAugmentation_Bf (V : Setup P R) (p : Nat.Primes) :
+    V.primeFactorAug p =
+      (V.primeAugmentation_Bf p).comp
+        ((primeCompletionMap p
+            (A := CommAlgCat.of P (V.toAmbient.Ef V.toPresentation.J p))
+            (A' := V.toAmbient.Bf V.toPresentation.J)
+            (V.toAmbient.includeFraction V.toPresentation.J p)).comp
+          (primeCompletionMap p
+            (A := CommAlgCat.of P (V.E p))
+            (A' := CommAlgCat.of P (V.toAmbient.Ef V.toPresentation.J p))
+            (V.exists_factorComparison p).exists.choose)).toRingHom := by
+  let f : CommAlgCat.of P (V.E p) →ₐ[P] CommAlgCat.of P (V.toAmbient.Ef V.toPresentation.J p) :=
+    (V.exists_factorComparison p).exists.choose
+  let g : CommAlgCat.of P (V.toAmbient.Ef V.toPresentation.J p) →ₐ[P]
+      V.toAmbient.Bf V.toPresentation.J :=
+    V.toAmbient.includeFraction V.toPresentation.J p
+  have hcomp_alg : g.comp f = V.fractionComparison.comp (V.factorToB p) := by
+    have h := Sigma.ι_comp_desc (f := fun l : Nat.Primes => CommAlgCat.of P (V.E l))
+      (fun l => CommAlgCat.ofHom ((V.toAmbient.includeFraction V.toPresentation.J l).comp
+        (V.exists_factorComparison l).exists.choose)) p
+    exact (congrArg CommAlgCat.Hom.hom h).symm
+  have hmap : (primeCompletionMap p g).comp (primeCompletionMap p f) =
+      (V.primeFractionEquiv p).toAlgHom.comp (primeCompletionMap p (V.factorToB p)) := by
+    rw [primeCompletionMap_comp_bf p f g, hcomp_alg, ← primeCompletionMap_comp_bf]
+    rfl
+  change (V.primeAugmentation p).comp (primeCompletionMap p (V.factorToB p)).toRingHom =
+    (V.primeAugmentation_Bf p).comp ((primeCompletionMap p g).comp (primeCompletionMap p f)).toRingHom
+  rw [hmap, ← V.primeAugmentation_Bf_comp_primeFractionEquiv p]
+  rfl
+
+/-- Paper: Complete Proposition I.3.3.1.1, p. 89. The augmentation ideal `ker (Setup.primeFactorAug p)`
+entering `Setup.primeFactor_qPD` and `Setup.primeFactor_universal` is the pullback of
+`ker (Setup.primeAugmentation_Bf p)` along the isomorphism `E_p^∧ → (E_p^f)^∧ → (B^f)^∧`. -/
+theorem Setup.ker_primeFactorAug_eq_comap_primeAugmentation_Bf (V : Setup P R) (p : Nat.Primes) :
+    RingHom.ker (V.primeFactorAug p) =
+      (RingHom.ker (V.primeAugmentation_Bf p)).comap
+        ((primeCompletionMap p
+            (A := CommAlgCat.of P (V.toAmbient.Ef V.toPresentation.J p))
+            (A' := V.toAmbient.Bf V.toPresentation.J)
+            (V.toAmbient.includeFraction V.toPresentation.J p)).comp
+          (primeCompletionMap p
+            (A := CommAlgCat.of P (V.E p))
+            (A' := CommAlgCat.of P (V.toAmbient.Ef V.toPresentation.J p))
+            (V.exists_factorComparison p).exists.choose)).toRingHom := by
+  rw [V.primeFactorAug_eq_primeAugmentation_Bf p]
+  rfl
+
+/-- Paper: Complete §I.1.4.1, p. 38. The completed `q`-divided power envelope
+`𝒟_ℋ(P, J) = lim_r B / G_r B` as a `P`-algebra. -/
+@[expose] def Presentation.envelopeGLimit (U : Presentation P R) : CommAlgCat.{u} P :=
+  letI := (U.envelopeGSystem.of.comp (algebraMap P (U.toAmbient.Bf U.J))).toAlgebra
+  CommAlgCat.of P U.envelopeGSystem.limit
+
+/-- Paper: Complete §I.1.4.1, p. 38. The canonical `P`-algebra map `B^f → 𝒟_ℋ(P, J)`. -/
+@[expose] def Presentation.toEnvelopeGLimit (U : Presentation P R) :
+    U.toAmbient.Bf U.J →ₐ[P] U.envelopeGLimit where
+  toRingHom := U.envelopeGSystem.of
+  commutes' _ := rfl
+
+section EnvelopeGLimitHelpers
+
+private theorem quotientMap_prime_pow_induct_bf {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) (hA pA : A) (k : ℕ)
+    (h1 : Function.Bijective (Ideal.quotientMap (I := level hA 1 ⊔ level pA k)
+      (level (f hA) 1 ⊔ level (f pA) k) f (by
+        refine sup_le ?_ ?_
+        · rw [level, pow_one, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap]
+          exact Ideal.mem_sup_left (by rw [level, pow_one]; exact Ideal.mem_span_singleton_self _)
+        · rw [level, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow]
+          exact Ideal.mem_sup_right (by rw [level, Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton_self _))))
+    (hcancel : ∀ (a : ℕ) (w : B),
+      f hA ^ a * w ∈ level (f hA) (a + 1) ⊔ level (f pA) k →
+        w ∈ level (f hA) 1 ⊔ level (f pA) k) :
+    ∀ a : ℕ+,
+      Function.Bijective (Ideal.quotientMap (I := level hA a.val ⊔ level pA k)
+        (level (f hA) a.val ⊔ level (f pA) k) f (by
+          refine sup_le ?_ ?_
+          · rw [level, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow]
+            exact Ideal.mem_sup_left (by rw [level, Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton_self _)
+          · rw [level, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow]
+            exact Ideal.mem_sup_right (by rw [level, Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton_self _))) := by
+  have hle : ∀ m : ℕ, level hA m ⊔ level pA k ≤ (level (f hA) m ⊔ level (f pA) k).comap f := by
+    intro m
+    refine sup_le ?_ ?_
+    · rw [level, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow]
+      exact Ideal.mem_sup_left (by rw [level, Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton_self _)
+    · rw [level, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow]
+      exact Ideal.mem_sup_right (by rw [level, Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton_self _)
+  have hind : ∀ n : ℕ, Function.Bijective
+      (Ideal.quotientMap (I := level hA (n + 1) ⊔ level pA k)
+        (level (f hA) (n + 1) ⊔ level (f pA) k) f (hle (n + 1))) := by
+    intro n
+    induction n with
+    | zero => exact h1
+    | succ n ih =>
+      constructor
+      · intro x y hxy
+        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+        obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+        apply Ideal.Quotient.eq.mpr
+        rw [Ideal.quotientMap_mk, Ideal.quotientMap_mk, Ideal.Quotient.eq, ← map_sub] at hxy
+        have hsub1 : f (a - b) ∈ level (f hA) (n + 1) ⊔ level (f pA) k := by
+          have hpow : level (f hA) (n + 2) ≤ level (f hA) (n + 1) :=
+            Ideal.pow_le_pow_right (Nat.le_succ (n + 1))
+          exact (sup_le_sup_right hpow (level (f pA) k)) hxy
+        have hker_n : Ideal.quotientMap (level (f hA) (n + 1) ⊔ level (f pA) k) f (hle (n + 1))
+            (Ideal.Quotient.mk _ (a - b)) = 0 := by
+          rw [Ideal.quotientMap_mk, Ideal.Quotient.eq_zero_iff_mem]
+          exact hsub1
+        have hmem_n : a - b ∈ level hA (n + 1) ⊔ level pA k :=
+          Ideal.Quotient.eq_zero_iff_mem.mp (ih.1 (hker_n.trans (map_zero _).symm))
+        obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp hmem_n
+        rw [level, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hu
+        obtain ⟨c, rfl⟩ := hu
+        have hfv : f v ∈ level (f pA) k := by
+          rw [level, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hv ⊢
+          obtain ⟨d, rfl⟩ := hv
+          exact ⟨f d, by rw [map_mul, map_pow]⟩
+        have hfc : f hA ^ (n + 1) * f c ∈ level (f hA) (n + 2) ⊔ level (f pA) k := by
+          have h1' : f (hA ^ (n + 1) * c) = f (a - b) - f v := by
+            rw [← huv, map_add]; ring
+          rw [← map_pow, ← map_mul, h1']
+          exact Ideal.sub_mem _ hxy (Ideal.mem_sup_right hfv)
+        have hfc1 : f c ∈ level (f hA) 1 ⊔ level (f pA) k := hcancel (n + 1) (f c) hfc
+        have hker1 : Ideal.quotientMap (level (f hA) 1 ⊔ level (f pA) k) f (hle 1)
+            (Ideal.Quotient.mk _ c) = 0 := by
+          rw [Ideal.quotientMap_mk, Ideal.Quotient.eq_zero_iff_mem]
+          exact hfc1
+        have hc1 : c ∈ level hA 1 ⊔ level pA k :=
+          Ideal.Quotient.eq_zero_iff_mem.mp (h1.1 (hker1.trans (map_zero _).symm))
+        obtain ⟨c₁, hc₁, c₂, hc₂, hc_eq⟩ := Submodule.mem_sup.mp hc1
+        rw [level, pow_one, Ideal.mem_span_singleton] at hc₁
+        obtain ⟨r, rfl⟩ := hc₁
+        have h1_mem : hA ^ (n + 1) * (hA * r) ∈ level hA (n + 2) := by
+          rw [level, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+          exact ⟨r, by rw [pow_succ]; ring⟩
+        have h2_mem : hA ^ (n + 1) * c₂ + v ∈ level pA k :=
+          Ideal.add_mem _ ((level pA k).mul_mem_left _ hc₂) hv
+        have hab_eq : a - b = hA ^ (n + 1) * (hA * r) + (hA ^ (n + 1) * c₂ + v) := by
+          rw [← huv, ← hc_eq]; ring
+        rw [hab_eq]
+        exact Ideal.add_mem _ (Ideal.mem_sup_left h1_mem) (Ideal.mem_sup_right h2_mem)
+      · intro z
+        obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
+        obtain ⟨x₁, hx₁⟩ := ih.2 (Ideal.Quotient.mk _ b)
+        obtain ⟨a₁, rfl⟩ := Ideal.Quotient.mk_surjective x₁
+        rw [Ideal.quotientMap_mk, Ideal.Quotient.eq] at hx₁
+        obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp hx₁
+        rw [level, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hu
+        obtain ⟨w, rfl⟩ := hu
+        obtain ⟨x₂, hx₂⟩ := h1.2 (Ideal.Quotient.mk _ w)
+        obtain ⟨a₂, rfl⟩ := Ideal.Quotient.mk_surjective x₂
+        rw [Ideal.quotientMap_mk, Ideal.Quotient.eq] at hx₂
+        obtain ⟨w₁, hw₁, w₂, hw₂, hw_eq⟩ := Submodule.mem_sup.mp hx₂
+        rw [level, pow_one, Ideal.mem_span_singleton] at hw₁
+        obtain ⟨r, rfl⟩ := hw₁
+        refine ⟨Ideal.Quotient.mk _ (a₁ - hA ^ (n + 1) * a₂), ?_⟩
+        rw [Ideal.quotientMap_mk, Ideal.Quotient.eq]
+        have hdiff : f (a₁ - hA ^ (n + 1) * a₂) - b =
+            -(f hA ^ (n + 2) * r) + (-(f hA ^ (n + 1) * w₂) + v) := by
+          have hfa₂ : f a₂ = w + (f hA * r + w₂) := by
+            linear_combination -hw_eq
+          rw [map_sub, map_mul, map_pow, hfa₂]
+          have : f a₁ - b = f hA ^ (n + 1) * w + v := huv.symm
+          rw [pow_succ]; linear_combination this
+        rw [hdiff]
+        refine Ideal.add_mem _ (Ideal.mem_sup_left (Submodule.neg_mem _ ?_))
+          (Ideal.mem_sup_right (Ideal.add_mem _ (Submodule.neg_mem _ ((level (f pA) k).mul_mem_left _ hw₂)) hv))
+        rw [level, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+        exact ⟨r, rfl⟩
+  intro a
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero a.ne_zero
+  have hbi : ∀ m : ℕ, m = n + 1 →
+      Function.Bijective (Ideal.quotientMap (I := level hA m ⊔ level pA k)
+        (level (f hA) m ⊔ level (f pA) k) f (hle m)) := by
+    rintro _ rfl; exact hind n
+  exact hbi a.val hn
+
+private theorem regular_cancel_mod_pow_bf {A Q : Type*} [CommRing A] [CommRing Q]
+    (t q : A) (ht : Function.Injective (t * ·))
+    (π : A →+* Q) (hker : RingHom.ker π = Ideal.span {t})
+    (hmod : Function.Injective (π q * ·)) (a k : ℕ) (w : A)
+    (hw : t ^ a * w ∈ level t (a + 1) ⊔ level q k) :
+    w ∈ level t 1 ⊔ level q k := by
+  have hmod_pow : ∀ m : ℕ, Function.Injective (π q ^ m * ·) := by
+    intro m
+    induction m with
+    | zero => intro x y h; simpa only [pow_zero, one_mul] using h
+    | succ m ih =>
+      intro x y h
+      apply ih
+      apply hmod
+      change π q * (π q ^ m * x) = π q * (π q ^ m * y)
+      rwa [← mul_assoc, ← mul_assoc, ← pow_succ']
+  have hstep1 : ∀ u : A, t * u ∈ level q k → u ∈ level q k := by
+    intro u hu
+    rw [level, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hu ⊢
+    obtain ⟨v, hv⟩ := hu
+    have hπv : π v = 0 := by
+      apply hmod_pow k
+      change π q ^ k * π v = π q ^ k * 0
+      rw [mul_zero, ← map_pow, ← map_mul, ← hv, map_mul]
+      have hπt : π t = 0 := by
+        rw [← RingHom.mem_ker, hker]
+        exact Ideal.mem_span_singleton_self _
+      rw [hπt, zero_mul]
+    have hvmem : v ∈ Ideal.span {t} := by rwa [← hker, RingHom.mem_ker]
+    obtain ⟨v₁, rfl⟩ := Ideal.mem_span_singleton.mp hvmem
+    refine ⟨v₁, ht ?_⟩
+    change t * u = t * (q ^ k * v₁)
+    rw [hv]; ring
+  have hstep_a : ∀ (m : ℕ) (u : A), t ^ m * u ∈ level q k → u ∈ level q k := by
+    intro m
+    induction m with
+    | zero => intro u hu; simpa only [pow_zero, one_mul] using hu
+    | succ m ih =>
+      intro u hu
+      exact ih u (hstep1 (t ^ m * u) (by rwa [pow_succ', mul_assoc] at hu))
+  obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.mp hw
+  rw [level, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hx
+  obtain ⟨r, rfl⟩ := hx
+  have hdiff : t ^ a * (w - t * r) = y := by
+    calc t ^ a * (w - t * r) = t ^ a * w - t ^ (a + 1) * r := by rw [pow_succ]; ring
+      _ = y := by rw [← hxy]; ring
+  have hsub : w - t * r ∈ level q k := hstep_a a (w - t * r) (hdiff ▸ hy)
+  have htr : t * r ∈ level t 1 := by
+    rw [level, pow_one, Ideal.mem_span_singleton]
+    exact ⟨r, rfl⟩
+  have hw_eq : w = t * r + (w - t * r) := by ring
+  rw [hw_eq]
+  exact Ideal.add_mem _ (Ideal.mem_sup_left htr) (Ideal.mem_sup_right hsub)
+
+private theorem factorialGSystem_eq_envelopeGSystem_bf (U : Presentation P R) :
+    U.factorialGSystem = U.envelopeGSystem := by
+  have hG : U.factorialG = U.envelopeG := by
+    funext n
+    cases n with
+    | zero => exact U.envelopeG_zero.symm
+    | succ n =>
+      have hτ := U.envelopeTau_unique (n + 1) (U.factorialOrderProjection ⟨n + 1, n.succ_pos⟩)
+        (U.factorialOrderProjection_coeff ⟨n + 1, n.succ_pos⟩)
+      simp only [Presentation.factorialG, Presentation.envelopeG, Presentation.envelopeF, hτ]
+      rfl
+  unfold Presentation.factorialGSystem Presentation.envelopeGSystem
+  congr 1
+
+private theorem exists_envelopeGLimit_specialFiber_bf (V : Setup P R) :
+    let U := V.toPresentation
+    let F := pdSystem (R := U.C) U.specialEnvelope.object.dividedPowers
+    ∃ e : (U.envelopeGLimit ⧸ Ideal.span {parameter U.envelopeGLimit}) ≃+* F.limit,
+      ∀ b : U.toAmbient.Bf U.J,
+        e (Ideal.Quotient.mk _ (U.toEnvelopeGLimit b)) =
+          F.of (V.fractionFibre (reduction (U.toAmbient.Bf U.J) 1 b)) := by
+  let U := V.toPresentation
+  let F := pdSystem (R := U.C) U.specialEnvelope.object.dividedPowers
+  have hsys : U.factorialGSystem = U.envelopeGSystem := factorialGSystem_eq_envelopeGSystem_bf U
+  obtain ⟨e₀, he₀, _⟩ := U.factorialHabiroEnvelope_specialFiber (.regular V)
+  have hρ_eq : U.factorialFiberReduction (.regular V) =
+      V.fractionFibre.toRingHom.comp (reduction (U.toAmbient.Bf U.J) 1) := by
+    unfold Presentation.factorialFiberReduction
+    apply RingHom.ext
+    intro b
+    have h1 : ∀ (e1 e2 : trunc (U.toAmbient.Bf U.J) 1 ≃ₐ[P] U.C),
+        e1.toRingHom (reduction (U.toAmbient.Bf U.J) 1 b) =
+          e2.toRingHom (reduction (U.toAmbient.Bf U.J) 1 b) := fun e1 e2 => by
+      have ha : e1.toAlgHom = V.fractionFibre.toAlgHom := V.eq_fractionFibre e1.toAlgHom
+      have hb : e2.toAlgHom = V.fractionFibre.toAlgHom := V.eq_fractionFibre e2.toAlgHom
+      exact AlgHom.congr_fun (ha.trans hb.symm) _
+    exact h1 _ V.fractionFibre
+  have haux : ∀ (S₁ S₂ : Masullo.System (U.toAmbient.Bf U.J)) (hS : S₁ = S₂)
+      (e₁ : (S₁.limit ⧸ Ideal.span {S₁.of (parameter (U.toAmbient.Bf U.J))}) ≃+* F.limit)
+      (_ : ∀ (z : S₁.limit) (n : ℕ) (b : U.toAmbient.Bf U.J),
+        z.val n = Ideal.Quotient.mk _ b →
+          (e₁ (Ideal.Quotient.mk _ z)).val n = Ideal.Quotient.mk _ (U.factorialFiberReduction (.regular V) b)),
+      ∃ e₂ : (S₂.limit ⧸ Ideal.span {S₂.of (parameter (U.toAmbient.Bf U.J))}) ≃+* F.limit,
+        ∀ b : U.toAmbient.Bf U.J,
+          e₂ (Ideal.Quotient.mk _ (S₂.of b)) =
+            F.of (V.fractionFibre (reduction (U.toAmbient.Bf U.J) 1 b)) := by
+    rintro S₁ _ rfl e₁ he₁
+    refine ⟨e₁, fun b => ?_⟩
+    apply Subtype.ext
+    funext n
+    have h1 := he₁ (S₁.of b) n b rfl
+    rw [hρ_eq] at h1
+    exact h1
+  exact haux U.factorialGSystem U.envelopeGSystem hsys e₀ he₀
+
+end EnvelopeGLimitHelpers
+
+/-- Paper: Complete Proposition I.3.3.1.1, p. 89. The canonical map
+`B^f → 𝒟_ℋ(P, J) = lim_r B^f / G_r B^f` induces a bijection on `(p, h)`-adic completions. -/
+theorem Setup.primeEnvelopeGSystem_bijective (V : Setup P R) (p : Nat.Primes) :
+    Function.Bijective (primeCompletionMap p V.toPresentation.toEnvelopeGLimit) := by
+  let U := V.toPresentation
+  let Bf := U.toAmbient.Bf U.J
+  let L := U.envelopeGLimit
+  let f : Bf →ₐ[P] L := U.toEnvelopeGLimit
+  let F := pdSystem (R := U.C) U.specialEnvelope.object.dividedPowers
+  obtain ⟨eL, heL⟩ := exists_envelopeGLimit_specialFiber_bf V
+  refine adicCompletion_map_bijective_of_prime_pow_bf p f fun n => ?_
+  have hpar : f.toRingHom (parameter Bf) = parameter L := f.commutes (algebraMap S P h)
+  have hp : f.toRingHom (p.val : Bf) = (p.val : L) := map_natCast f.toRingHom p.val
+  have hbase : Function.Bijective (Ideal.quotientMap
+      (I := level (parameter Bf) 1 ⊔ level (p.val : Bf) n.val)
+      (level (f.toRingHom (parameter Bf)) 1 ⊔ level (f.toRingHom (p.val : Bf)) n.val)
+      f.toRingHom (by
+        refine sup_le ?_ ?_
+        · rw [level, pow_one, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap]
+          exact Ideal.mem_sup_left (by rw [level, pow_one]; exact Ideal.mem_span_singleton_self _)
+        · rw [level, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow]
+          exact Ideal.mem_sup_right (by rw [level, Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton_self _))) := by
+    have hlvBf : level (p.val : Bf) n.val = Ideal.span {(p.val : Bf) ^ n.val} :=
+      Ideal.span_singleton_pow _ _
+    have hlvL1 : level (parameter L) 1 = Ideal.span {parameter L} := pow_one _
+    have hlvLp : level (p.val : L) n.val = Ideal.span {(p.val : L) ^ n.val} :=
+      Ideal.span_singleton_pow _ _
+    let eBf : (Bf ⧸ level (parameter Bf) 1) ≃+* U.C := V.fractionFibre.toRingEquiv
+    let qBf : (Bf ⧸ (level (parameter Bf) 1 ⊔ level (p.val : Bf) n.val)) ≃+*
+        (U.C ⧸ Ideal.span {(p.val : U.C) ^ n.val}) :=
+      (DoubleQuot.quotQuotEquivQuotSup (level (parameter Bf) 1) (level (p.val : Bf) n.val)).symm.trans
+        (Ideal.quotientEquiv _ _ eBf (by
+          rw [Ideal.map_map, hlvBf, Ideal.map_span, Set.image_singleton, map_pow, map_natCast]))
+    let eL' : (L ⧸ level (parameter L) 1) ≃+* F.limit :=
+      (Ideal.quotEquivOfEq hlvL1).trans eL
+    let qL : (L ⧸ (level (f.toRingHom (parameter Bf)) 1 ⊔ level (f.toRingHom (p.val : Bf)) n.val)) ≃+*
+        (F.limit ⧸ Ideal.span {F.of ((p.val : U.C) ^ n.val)}) :=
+      (Ideal.quotEquivOfEq (by rw [hpar, hp])).trans
+        ((DoubleQuot.quotQuotEquivQuotSup (level (parameter L) 1) (level (p.val : L) n.val)).symm.trans
+          (Ideal.quotientEquiv _ _ eL' (by
+            rw [Ideal.map_map, hlvLp, Ideal.map_span, Set.image_singleton, map_pow, map_natCast,
+              map_pow, map_natCast])))
+    let red := F.reduce ((p.val : U.C) ^ n.val)
+    let e_red := RingEquiv.ofBijective red ((V.factorial_prime_reduction p).2 n.val)
+    suffices h_eq : Ideal.quotientMap
+        (I := level (parameter Bf) 1 ⊔ level (p.val : Bf) n.val)
+        (level (f.toRingHom (parameter Bf)) 1 ⊔ level (f.toRingHom (p.val : Bf)) n.val)
+        f.toRingHom _ = (qBf.trans (e_red.trans qL.symm)).toRingHom by
+      rw [h_eq]
+      exact (qBf.trans (e_red.trans qL.symm)).bijective
+    apply Ideal.Quotient.ringHom_ext
+    apply RingHom.ext
+    intro b
+    apply qL.injective
+    have hl : qL (Ideal.Quotient.mk _ (f b)) =
+        Ideal.Quotient.mk _ (eL (Ideal.Quotient.mk _ (f b))) := rfl
+    have hr : qL ((qBf.trans (e_red.trans qL.symm)) (Ideal.Quotient.mk _ b)) =
+        red (Ideal.Quotient.mk _ (V.fractionFibre (reduction Bf 1 b))) := by
+      change qL (qL.symm (e_red (qBf (Ideal.Quotient.mk _ b)))) = _
+      rw [RingEquiv.apply_symm_apply]
+      rfl
+    change qL (Ideal.Quotient.mk _ (f b)) =
+      qL ((qBf.trans (e_red.trans qL.symm)) (Ideal.Quotient.mk _ b))
+    rw [hl, hr, heL b]
+    rfl
+  have hcancel : ∀ (a : ℕ) (w : L),
+      f.toRingHom (parameter Bf) ^ a * w ∈
+        level (f.toRingHom (parameter Bf)) (a + 1) ⊔ level (f.toRingHom (p.val : Bf)) n.val →
+      w ∈ level (f.toRingHom (parameter Bf)) 1 ⊔ level (f.toRingHom (p.val : Bf)) n.val := by
+    intro a w hw
+    rw [hpar, hp] at hw ⊢
+    let π : L →+* F.limit := eL.toRingHom.comp (Ideal.Quotient.mk (Ideal.span {parameter L}))
+    have hkerπ : RingHom.ker π = Ideal.span {parameter L} := by
+      ext x
+      rw [RingHom.mem_ker]
+      change eL (Ideal.Quotient.mk (Ideal.span {parameter L}) x) = 0 ↔ _
+      exact (map_eq_zero_iff _ eL.injective).trans Ideal.Quotient.eq_zero_iff_mem
+    have hmodπ : Function.Injective (π (p.val : L) * ·) := by
+      rw [show π (p.val : L) = F.of (p.val : U.C) by rw [map_natCast, map_natCast]]
+      exact (V.factorial_prime_reduction p).1
+    exact regular_cancel_mod_pow_bf (parameter L) (p.val : L)
+      (U.envelopeLimit_h_injective V.isEnvelopePresentation) π hkerπ hmodπ a n.val w hw
+  have hind := quotientMap_prime_pow_induct_bf f.toRingHom (parameter Bf) (p.val : Bf) n.val
+    hbase hcancel n
+  have hind' : ∀ (a' b' : L) (ha' : f.toRingHom (parameter Bf) = a')
+      (hb' : f.toRingHom (p.val : Bf) = b')
+      (h : level (parameter Bf) n.val ⊔ level (p.val : Bf) n.val ≤
+        (level a' n.val ⊔ level b' n.val).comap f.toRingHom),
+      Function.Bijective (Ideal.quotientMap (level a' n.val ⊔ level b' n.val) f.toRingHom h) := by
+    rintro _ _ rfl rfl h
+    exact hind
+  exact hind' (parameter L) (p.val : L) hpar hp _
+
+/-- Paper: Complete Proposition I.3.3.1.1, p. 89. The canonical `P`-algebra equivalence
+`primeCompletion p B^f ≃ₐ[P] primeCompletion p 𝒟_ℋ(P, J)` induced by `envelopeGSystem.of`. -/
+@[expose] def Setup.primeBfEnvelopeGSystemEquiv (V : Setup P R) (p : Nat.Primes) :
+    primeCompletion p (V.toAmbient.Bf V.toPresentation.J) ≃ₐ[P]
+      primeCompletion p V.toPresentation.envelopeGLimit :=
+  AlgEquiv.ofBijective _ (V.primeEnvelopeGSystem_bijective p)
 
 end Masullo.ADII
 

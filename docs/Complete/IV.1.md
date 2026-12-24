@@ -164,12 +164,17 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`PartIV.Chapter1.tail_section_map_compat`](../../Masullo/PartIV/Chapter1/FamilyTest.lean#L442) | No gap found |
 | [`PartIV.Chapter1.tail_section_exists`](../../Masullo/PartIV/Chapter1/FamilyTest.lean#L1541) | No gap found |
 | [`PartIV.Chapter1.tail_section_identity_witness`](../../Masullo/PartIV/Chapter1/FamilyTest.lean#L3186) | No gap found |
+| [`PartIV.Chapter1.large_family_boundary_exists`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1057) | No gap found |
+| [`PartIV.Chapter1.large_family_tensor_iso`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_FamilyTools.lean#L83) | No gap found |
 
 <a id="lean-r-iv-1-4-2-1"></a>
 ### [IV.1.4.2.1](IV.1.md#r-iv-1-4-2-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`PartIV.Chapter1.LargeComparison.OpenSection.extend`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Annuli.lean#L895) | No gap found |
+| [`PartIV.Chapter1.large_logIso_extend`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1588) | No gap found |
+| [`PartIV.Chapter1.LargeComparison.extend`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Local.lean#L389) | No gap found |
 | [`PartIV.Chapter1.log_zero_algebraic`](../../Masullo/PartIV/Chapter1/LocalChartTorsion.lean#L2624) | No gap found |
 | [`PartIV.Chapter1.HorizontalComparison.existsUnique_mixedIso`](../../Masullo/PartIV/Chapter1/LocalChartTorsion.lean#L4147) | No gap found |
 | [`PartIV.Chapter1.HorizontalComparison.mixedIso_on_log`](../../Masullo/PartIV/Chapter1/LocalChartTorsion.lean#L4163) | No gap found |
@@ -215,23 +220,27 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`PartIV.Chapter1.Approach.compatible_distinct`](../../Masullo/PartIV/Chapter1/GluingCompatibility.lean#L3191) | No gap found |
 | [`PartIV.Chapter1.compatible_with_family_test`](../../Masullo/PartIV/Chapter1/GluingCompatibility.lean#L3220) | No gap found |
 | [`PartIV.Chapter1.Approach.compatible_fixed`](../../Masullo/PartIV/Chapter1/GluingFixed.lean#L1619) | No gap found |
-| [`PartIV.Chapter1.largeFieldComparison_familyAgreement`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1027) | Open here |
+| [`PartIV.Chapter1.LargeComparison.Prescription.fixed`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Branches.lean#L350) | No gap found |
+| [`PartIV.Chapter1.LargeComparison.Prescription.distinct`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Branches.lean#L499) | No gap found |
+| [`PartIV.Chapter1.large_family_fixed_compare`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1790) | No gap found |
+| [`PartIV.Chapter1.large_family_distinct_compare`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1809) | No gap found |
+| [`PartIV.Chapter1.largeFieldComparison_familyAgreement`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1906) | No gap found |
 
 <a id="lean-r-iv-1-5-2-1"></a>
 ### [IV.1.5.2.1](IV.1.md#r-iv-1-5-2-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartIV.Chapter1.restrictLargeToGeneric_isEquivalence`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L22) | Depends on a gap |
+| [`PartIV.Chapter1.restrictLargeToGeneric_isEquivalence`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L22) | No gap found |
 | [`PartIV.Chapter1.largeGeneric_gluing_fibre`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L87) | No gap found |
-| [`PartIV.Chapter1.largeToIntegralPi_comp`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L111) | Depends on a gap |
-| [`PartIV.Chapter1.largeToIntegralPi_surjective`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L118) | Depends on a gap |
-| [`PartIV.Chapter1.largeToIntegralPi_formula`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L124) | Depends on a gap |
+| [`PartIV.Chapter1.largeToIntegralPi_comp`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L111) | No gap found |
+| [`PartIV.Chapter1.largeToIntegralPi_surjective`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L118) | No gap found |
+| [`PartIV.Chapter1.largeToIntegralPi_formula`](../../Masullo/PartIV/Chapter1/LargeGenericLocus.lean#L124) | No gap found |
 | [`PartIV.Chapter1.restrictLargeToGeneric_isEquivalence_iff_horizontal`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L91) | No gap found |
-| [`PartIV.Chapter1.largeFieldComparison_exists`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1018) | Open here |
-| [`PartIV.Chapter1.restrictLargeToHorizontal_essSurj`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1398) | No gap found |
-| [`PartIV.Chapter1.restrictLargeToHorizontal_faithful`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1409) | No gap found |
-| [`PartIV.Chapter1.restrictLargeToHorizontal_isEquivalence`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1416) | Depends on a gap |
+| [`PartIV.Chapter1.largeFieldComparison_exists`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L1629) | No gap found |
+| [`PartIV.Chapter1.restrictLargeToHorizontal_essSurj`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L2833) | No gap found |
+| [`PartIV.Chapter1.restrictLargeToHorizontal_faithful`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L2844) | No gap found |
+| [`PartIV.Chapter1.restrictLargeToHorizontal_isEquivalence`](../../Masullo/PartIV/Chapter1/LargeGenericLocus_Comparison.lean#L2851) | No gap found |
 
 <a id="lean-r-iv-1-5-2-2"></a>
 ### [IV.1.5.2.2](IV.1.md#r-iv-1-5-2-2)
@@ -277,11 +286,11 @@ The declaration index groups theorems by the paper, kind and number in their cit
 |---|---|
 | [`PartIV.Chapter1.LocalCompletion.Points.coefficient_residue`](../../Masullo/PartIV/Chapter1/LocalCompletionCoefficients.lean#L899) | No gap found |
 | [`PartIV.Chapter1.LocalCompletion.Points.geometric_coefficients`](../../Masullo/PartIV/Chapter1/LocalCompletionCoefficients.lean#L932) | No gap found |
-| [`PartIV.Chapter1.LocalCompletion.integral_sheet_orbit`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1106) | Depends on a gap |
-| [`PartIV.Chapter1.LocalCompletion.localC`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1509) | Depends on a gap |
-| [`PartIV.Chapter1.LocalCompletion.localV`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1544) | Depends on a gap |
-| [`PartIV.Chapter1.LocalCompletion.localK`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1606) | Depends on a gap |
-| [`PartIV.Chapter1.LocalCompletion.localComparison`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1645) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.integral_sheet_orbit`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1111) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.localC`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1514) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.localV`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1549) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.localK`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1611) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.localComparison`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1650) | Depends on a gap |
 | [`PartIV.Chapter1.LocalCompletion.residue_procyclic`](../../Masullo/PartIV/Chapter1/LocalCompletionFields.lean#L731) | No gap found |
 
 <a id="lean-r-iv-1-6-4-1"></a>
@@ -290,13 +299,13 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`PartIV.Chapter1.LocalCompletion.Points.fromS_bijective`](../../Masullo/PartIV/Chapter1/LocalCompletionCoefficients.lean#L809) | No gap found |
-| [`PartIV.Chapter1.LocalCompletion.Points.specialization_square`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1336) | No gap found |
-| [`PartIV.Chapter1.LocalCompletion.Points.specialize_surjective`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1668) | Depends on a gap |
-| [`PartIV.Chapter1.LocalCompletion.Points.special_pair_separation`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1771) | Open here |
-| [`PartIV.Chapter1.LocalCompletion.Points.special_chart_quotient`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1785) | Depends on a gap |
-| [`PartIV.Chapter1.LocalCompletion.Points.geometricSpecialize_bijective`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1838) | Depends on a gap |
-| [`PartIV.Chapter1.LocalCompletion.Coordinates.horizontal`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1888) | Depends on a gap |
-| [`PartIV.Chapter1.LocalCompletion.Coordinates.specialization_kernel`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1897) | No gap found |
+| [`PartIV.Chapter1.LocalCompletion.Points.specialization_square`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1341) | No gap found |
+| [`PartIV.Chapter1.LocalCompletion.Points.specialize_surjective`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1673) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.Points.special_pair_separation`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1776) | Open here |
+| [`PartIV.Chapter1.LocalCompletion.Points.special_chart_quotient`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1790) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.Points.geometricSpecialize_bijective`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1843) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.Coordinates.horizontal`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1893) | Depends on a gap |
+| [`PartIV.Chapter1.LocalCompletion.Coordinates.specialization_kernel`](../../Masullo/PartIV/Chapter1/LocalCompletionComparison.lean#L1902) | No gap found |
 
 <a id="lean-r-iv-1-7-1-1"></a>
 ### [IV.1.7.1.1](IV.1.md#r-iv-1-7-1-1)
@@ -364,10 +373,10 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`PartIV.Chapter1.IntermediateQuotient.deck_finite`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions.lean#L986) | No gap found |
-| [`PartIV.Chapter1.IntermediateQuotient.open_lift`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions.lean#L1893) | Depends on a gap |
-| [`PartIV.Chapter1.IntermediateQuotient.unitformula`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions.lean#L1919) | Depends on a gap |
-| [`PartIV.Chapter1.IntermediateQuotient.unitlemma`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions.lean#L1949) | Depends on a gap |
-| [`PartIV.Chapter1.IntermediateQuotient.product_comparison_generic`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions_Comparison.lean#L758) | Open here |
+| [`PartIV.Chapter1.IntermediateQuotient.open_lift`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions.lean#L1893) | No gap found |
+| [`PartIV.Chapter1.IntermediateQuotient.unitformula`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions.lean#L1919) | No gap found |
+| [`PartIV.Chapter1.IntermediateQuotient.unitlemma`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions.lean#L1949) | No gap found |
+| [`PartIV.Chapter1.IntermediateQuotient.product_comparison_generic`](../../Masullo/PartIV/Chapter1/IntermediateQuotientActions_Comparison.lean#L1212) | No gap found |
 | [`PartIV.Chapter1.IntermediateQuotient.exists_finite_lift`](../../Masullo/PartIV/Chapter1/IntermediateQuotientGroups.lean#L1023) | No gap found |
 | [`PartIV.Chapter1.IntermediateQuotient.Spread.charts`](../../Masullo/PartIV/Chapter1/IntermediateQuotientGroups_Charts.lean#L1124) | No gap found |
 | [`PartIV.Chapter1.IntermediateQuotient.Spread.finite_lift`](../../Masullo/PartIV/Chapter1/IntermediateQuotientGroups_Descent.lean#L397) | No gap found |

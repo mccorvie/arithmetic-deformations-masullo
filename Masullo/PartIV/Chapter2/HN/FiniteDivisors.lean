@@ -36,7 +36,7 @@ theorem finite_mem_height_one_primes (P : ℕ → Ideal R) (hprime : ∀ j, (P j
   refine (hfinite.preimage hinj.injOn).subset ?_
   intro j hj
   have : (P j).IsPrime := hprime j
-  exact Ideal.mem_minimalPrimes_span_singleton_of_height_eq_one hfmin hj (hheight j)
+  exact Ideal.mem_minimalPrimes_span_singleton_of_height_eq_oneTC hfmin hj (hheight j)
 
 /-- Paper: Complete Lemma IV.2.3.2.1 (eventual denominator avoidance), p. 416.
 An injective sequence of height-one prime ideals in a Noetherian domain eventually avoids

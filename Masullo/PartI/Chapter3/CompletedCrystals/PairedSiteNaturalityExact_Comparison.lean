@@ -1,5 +1,6 @@
 module
 
+public import Masullo.PartI.Chapter2.Globalisation.Topologies
 public import Masullo.PartI.Chapter3.CompletedCrystals.PairedSiteNaturalityExact_Models
 import Masullo.PartI.Chapter3.CompletedCrystals.PairedSiteNaturalityExact_Comparison_Imports
 
@@ -20,6 +21,7 @@ attribute [local instance] HasDerivedCategory.standard Stacks.DerivedProducts.ha
 local notation "SmSch" => Descent.smoothSchemes.FullSubcategory
 local notation "SmoothZ" => smoothRings.FullSubcategory
 local notation "H" => algebraMap (Polynomial ℤ) Habiro h
+local notation "scalar[" t "]" => algebraMap (Polynomial ℤ) Habiro t
 
 section
 
@@ -347,15 +349,16 @@ private theorem psn1967_chart_iso {C : Type} [SmallCategory C] (R : C ⥤ Smooth
   erw [Functor.map_comp (Tot), Category.assoc, Category.assoc, Category.assoc]
   exact hh
 
--- Both completion units are inverted modulo h. This avoids identifying
+-- Both completion units are inverted modulo the same divisor. This avoids identifying
 -- the two chain-level representatives of completion by definitional equality.
-private theorem psn1967_label_reduction {C : Type} [SmallCategory C] (R : C ⥤ SmoothZ) (ℓ : Label R) :
-    IsIso ((derivedReduction H).map (DerivedCategory.Q.map ((labelToRule R).app ℓ))) := by
+private theorem psn1967_label_reduction_at {t : Polynomial ℤ} (ht : IsTaylorOrCyclotomic t)
+    {C : Type} [SmallCategory C] (R : C ⥤ SmoothZ) (ℓ : Label R) :
+    IsIso ((derivedReduction scalar[t]).map (DerivedCategory.Q.map ((labelToRule R).app ℓ))) := by
   let A := R.obj ℓ.chart
   let K := (derivedTotalFunctor habiroData).obj A
-  let F := derivedReduction H
-  have hi := isIso_cyclotomicCompletionUnit_reduction isTaylorOrCyclotomic_h (s := 1) le_rfl
-  have hj := isIso_habiroCohomologyComplexUnit_reduction isTaylorOrCyclotomic_h (s := 1) le_rfl
+  let F := derivedReduction scalar[t]
+  have hi := isIso_cyclotomicCompletionUnit_reduction ht (s := 1) le_rfl
+  have hj := isIso_habiroCohomologyComplexUnit_reduction ht (s := 1) le_rfl
   rw [pow_one] at hi hj
   have hu : IsIso (F.map (cyclotomicCompletionUnit.app K)) :=
     NatIso.isIso_app_of_isIso (Functor.whiskerRight cyclotomicCompletionUnit F) K
@@ -370,6 +373,10 @@ private theorem psn1967_label_reduction {C : Type} [SmallCategory C] (R : C ⥤ 
         (@Functor.map_isIso _ _ _ _ _ _ F _ h))
   exact (congrArg IsIso ((DerivedCategory.Q ⋙ F).map_comp (chartCochainMap R ℓ)
     (habiroCohomologyComplexUnit.app A))).mpr (IsIso.comp_isIso' ha hv)
+
+private theorem psn1967_label_reduction {C : Type} [SmallCategory C] (R : C ⥤ SmoothZ) (ℓ : Label R) :
+    IsIso ((derivedReduction H).map (DerivedCategory.Q.map ((labelToRule R).app ℓ))) :=
+  psn1967_label_reduction_at isTaylorOrCyclotomic_h R ℓ
 
 end LabelIso
 
@@ -389,31 +396,40 @@ open CochainComplex CochainComplex.mappingCone Pretriangulated
 local notation "ModH" => (ModuleCat Habiro : Type 1)
 local notation "upZ" => ComplexShape.up ℤ
 local notation "Q₊" => DerivedCategory.Plus.Q
-local notation "redH" => derivedReduction H
+variable {t : Polynomial ℤ}
+local notation "redH" => derivedReduction scalar[t]
 
 variable {C : Type} [SmallCategory C]
 
--- Test multiplication by h on the cone by evaluating the diagram at each object.
-private theorem psn1967_cone_scalar {K L : CochainComplex (C ⥤ ModH) ℤ} (v : K ⟶ L)
+-- Test multiplication by the divisor on the cone by evaluating the diagram at each object.
+private theorem psn1967_cone_scalar_at (ht : IsTaylorOrCyclotomic t)
+    {K L : CochainComplex (C ⥤ ModH) ℤ} (v : K ⟶ L)
     (hv : ∀ c : C, IsIso ((redH).map (DerivedCategory.Q.map
       ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map v)))) :
-    QuasiIso (H • 𝟙 (mappingCone v)) := by
+    QuasiIso (scalar[t] • 𝟙 (mappingCone v)) := by
   refine (HomologicalComplex.quasiIso_iff_evaluation _).mpr fun c => ?_
   let E := ((evaluation C ModH).obj c).mapHomologicalComplex upZ
   let e := mappingCone.mapHomologicalComplexIso v ((evaluation C ModH).obj c)
-  have he : E.map (H • 𝟙 (mappingCone v)) = H • 𝟙 (E.obj (mappingCone v)) :=
+  have he : E.map (scalar[t] • 𝟙 (mappingCone v)) = scalar[t] • 𝟙 (E.obj (mappingCone v)) :=
     HomologicalComplex.hom_ext _ _ fun _ => rfl
-  have hc : (H • 𝟙 (E.obj (mappingCone v))) ≫ e.hom =
-      e.hom ≫ (H • 𝟙 (mappingCone (E.map v))) := by
+  have hc : (scalar[t] • 𝟙 (E.obj (mappingCone v))) ≫ e.hom =
+      e.hom ≫ (scalar[t] • 𝟙 (mappingCone (E.map v))) := by
     rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
   erw [he, ← quasiIso_iff_comp_right _ e.hom, hc, quasiIso_iff_comp_left]
   rw [← DerivedCategory.isIso_Q_map_iff_quasiIso, Functor.map_smul, DerivedCategory.Q.map_id]
   exact (isIso_derivedReduction_map_iff (DerivedCategory.mappingCone_triangle_distinguished _)
-    (primePowerScalars_regular h_mem_primePowerScalars)).mp (hv c)
+    ((isRegular_of_isTaylorOrCyclotomic ht).left)).mp (hv c)
+
+private theorem psn1967_cone_scalar {K L : CochainComplex (C ⥤ ModH) ℤ} (v : K ⟶ L)
+    (hv : ∀ c : C, IsIso ((derivedReduction H).map (DerivedCategory.Q.map
+      ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map v)))) :
+    QuasiIso (H • 𝟙 (mappingCone v)) :=
+  psn1967_cone_scalar_at isTaylorOrCyclotomic_h v hv
 
 -- On K-injectives this scalar quasi-isomorphism is a homotopy equivalence,
 -- so taking ordinary limits still inverts the scalar on the cone.
-private theorem psn1967_limit_reduction {K L : CochainComplex (C ⥤ ModH) ℤ} (v : K ⟶ L)
+private theorem psn1967_limit_reduction_at (ht : IsTaylorOrCyclotomic t)
+    {K L : CochainComplex (C ⥤ ModH) ℤ} (v : K ⟶ L)
     (hK : K.IsKInjective) (hL : L.IsKInjective)
     (hv : ∀ c : C, IsIso ((redH).map (DerivedCategory.Q.map
       ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map v)))) :
@@ -430,25 +446,34 @@ private theorem psn1967_limit_reduction {K L : CochainComplex (C ⥤ ModH) ℤ} 
     change limMap (r • f) ≫ _ = (r • limMap f) ≫ _
     rw [limMap_π, Linear.smul_comp, limMap_π, NatTrans.app_smul, Linear.comp_smul]⟩
   let E := F.mapHomologicalComplex upZ
-  let a := H • 𝟙 (mappingCone v)
-  have ha : QuasiIso a := psn1967_cone_scalar v hv
+  let a := scalar[t] • 𝟙 (mappingCone v)
+  have ha : QuasiIso a := psn1967_cone_scalar_at ht v hv
   obtain ⟨h, hh⟩ := (CochainComplex.IsKInjective.quasiIso_iff a).mp ha
-  have hscalar : QuasiIso (H • 𝟙 (E.obj (mappingCone v))) := by
+  have hscalar : QuasiIso (scalar[t] • 𝟙 (E.obj (mappingCone v))) := by
     rw [← E.map_id, ← Functor.map_smul]
     change QuasiIso (E.map a)
     rw [← hh]
     exact (F.mapHomotopyEquiv h).quasiIso_hom
   let e := mappingCone.mapHomologicalComplexIso v F
-  have hc : QuasiIso (H • 𝟙 (mappingCone (E.map v))) := by
+  have hc : QuasiIso (scalar[t] • 𝟙 (mappingCone (E.map v))) := by
     apply (quasiIso_iff_comp_left e.hom _).mp
     rw [Linear.comp_smul, Category.comp_id, ← Category.id_comp e.hom, ← Linear.smul_comp]
     exact (quasiIso_iff_comp_right _ e.hom).mpr hscalar
   apply (isIso_derivedReduction_map_iff (DerivedCategory.mappingCone_triangle_distinguished _)
-    (primePowerScalars_regular h_mem_primePowerScalars)).mpr
+    ((isRegular_of_isTaylorOrCyclotomic ht).left)).mpr
   rw [← DerivedCategory.Q.map_id, ← Functor.map_smul]
   exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hc
 
-private theorem psn1967_inj_reduction {K L : CochainComplex.Plus (C ⥤ ModH)} (v : K ⟶ L)
+private theorem psn1967_limit_reduction {K L : CochainComplex (C ⥤ ModH) ℤ} (v : K ⟶ L)
+    (hK : K.IsKInjective) (hL : L.IsKInjective)
+    (hv : ∀ c : C, IsIso ((derivedReduction H).map (DerivedCategory.Q.map
+      ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map v)))) :
+    IsIso ((derivedReduction H).map (DerivedCategory.Q.map
+      (((lim : (C ⥤ ModH) ⥤ ModH).mapHomologicalComplex upZ).map v))) :=
+  psn1967_limit_reduction_at isTaylorOrCyclotomic_h v hK hL hv
+
+private theorem psn1967_inj_reduction_at (ht : IsTaylorOrCyclotomic t)
+    {K L : CochainComplex.Plus (C ⥤ ModH)} (v : K ⟶ L)
     (hK : ∀ n, Injective (K.obj.X n)) (hL : ∀ n, Injective (L.obj.X n))
     (hv : ∀ c : C, IsIso ((redH).map (DerivedCategory.Q.map
       ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map v.hom)))) :
@@ -458,7 +483,7 @@ private theorem psn1967_inj_reduction {K L : CochainComplex.Plus (C ⥤ ModH)} (
   obtain ⟨n, hn⟩ := L.property
   let F : (C ⥤ ModH) ⥤ ModH := lim
   let B : DerivedCategory.Plus ModH ⥤ D := DerivedCategory.Plus.ι ⋙ redH
-  have h := psn1967_limit_reduction v.hom (isKInjective_of_injective K.obj m)
+  have h := psn1967_limit_reduction_at ht v.hom (isKInjective_of_injective K.obj m)
     (isKInjective_of_injective L.obj n) hv
   have hk := limit_unit_isIso F K hK
   have hl := limit_unit_isIso F L hL
@@ -467,9 +492,18 @@ private theorem psn1967_inj_reduction {K L : CochainComplex.Plus (C ⥤ ModH)} (
   erw [← B.map_comp, ← hs, B.map_comp]
   exact IsIso.comp_isIso' h (B.map_isIso (F.rightDerivedFunctorPlusUnit.app L))
 
+private theorem psn1967_inj_reduction {K L : CochainComplex.Plus (C ⥤ ModH)} (v : K ⟶ L)
+    (hK : ∀ n, Injective (K.obj.X n)) (hL : ∀ n, Injective (L.obj.X n))
+    (hv : ∀ c : C, IsIso ((derivedReduction H).map (DerivedCategory.Q.map
+      ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map v.hom)))) :
+    IsIso ((DerivedCategory.Plus.ι ⋙ derivedReduction H).map
+      ((ChartSite.derivedLimit Habiro C).map ((Q₊).map v))) :=
+  psn1967_inj_reduction_at isTaylorOrCyclotomic_h v hK hL hv
+
 -- Resolve the source by a degreewise monic quasi-isomorphism. This allows
 -- strict factorization into the existing injective diagram on labels.
-private theorem psn1967_derived_reduction {K L : CochainComplex.Plus (C ⥤ ModH)} (v : K ⟶ L)
+private theorem psn1967_derived_reduction_at (hdiv : IsTaylorOrCyclotomic t)
+    {K L : CochainComplex.Plus (C ⥤ ModH)} (v : K ⟶ L)
     (hL : ∀ n, Injective (L.obj.X n))
     (hv : ∀ c : C, IsIso ((redH).map (DerivedCategory.Q.map
       ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map v.hom)))) :
@@ -485,7 +519,7 @@ private theorem psn1967_derived_reduction {K L : CochainComplex.Plus (C ⥤ ModH
   let J : CochainComplex.Plus (C ⥤ ModH) := ⟨I.cocomplex, m, hb⟩
   let i : K ⟶ J := ObjectProperty.homMk I.ι
   let t : J ⟶ L := ObjectProperty.homMk g
-  have ht : ∀ c : C, IsIso ((redH).map (DerivedCategory.Q.map
+  have hcomponents : ∀ c : C, IsIso ((redH).map (DerivedCategory.Q.map
       ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map g))) := by
     intro c
     let T := (((evaluation C ModH).obj c).mapHomologicalComplex upZ) ⋙ DerivedCategory.Q ⋙ redH
@@ -501,15 +535,23 @@ private theorem psn1967_derived_reduction {K L : CochainComplex.Plus (C ⥤ ModH
   let R := ChartSite.derivedLimit Habiro C
   rw [← he, Functor.map_comp, Functor.map_comp, Functor.map_comp]
   exact IsIso.comp_isIso' (P.map_isIso (R.map ((Q₊).map i)))
-    (psn1967_inj_reduction t I.injective hL ht)
+    (psn1967_inj_reduction_at hdiv t I.injective hL hcomponents)
+
+private theorem psn1967_derived_reduction {K L : CochainComplex.Plus (C ⥤ ModH)} (v : K ⟶ L)
+    (hL : ∀ n, Injective (L.obj.X n))
+    (hv : ∀ c : C, IsIso ((derivedReduction H).map (DerivedCategory.Q.map
+      ((((evaluation C ModH).obj c).mapHomologicalComplex upZ).map v.hom)))) :
+    IsIso ((DerivedCategory.Plus.ι ⋙ derivedReduction H).map
+      ((ChartSite.derivedLimit Habiro C).map ((Q₊).map v))) :=
+  psn1967_derived_reduction_at isTaylorOrCyclotomic_h v hL hv
 
 end
 
-/-- Paper: Complete Theorem I.3.2.1.4 (proof), p. 85. Étale sheafification of the affine rule does
-not change the cohomology modulo `h`, where the affine rule is the de Rham complex, which satisfies
-étale descent. -/
-theorem siteToEtale_reduction :
-    IsIso ((derivedReduction H).map (siteToEtale N M X)) := by
+/-- Paper: Complete Theorem I.2.3.3.1, p. 65. The labelled comparison
+to étale sections is invertible after reduction at a prime-power divisor. -/
+theorem siteToEtale_reduction_at {t : Polynomial ℤ} (ht : IsTaylorOrCyclotomic t)
+    (hm : t ∈ primePowerScalars) :
+    IsIso ((derivedReduction scalar[t]).map (siteToEtale N M X)) := by
   let p := projection (etaleRings X)
   let e := equivSmallModel.{0} (X.obj.AffineEtaleᵒᵖ)
   have hp := filtered_lan_mono p (Masullo.ADII.Site.ChartLabels.filtered (etaleRings X))
@@ -518,24 +560,31 @@ theorem siteToEtale_reduction :
       ((e.symm.toAdjunction.whiskerLeft (ModuleCat.{0} Habiro)).map_injective _
         ((sheafificationAdjunction (Scheme.AffineEtale.topology X.obj)
           (ModuleCat.{0} Habiro)).map_injective _ ((M.model X).injective n)))
-  have hred := psn1967_derived_reduction (M.labelMap X) hinj (fun ℓ => by
-    let R := DerivedCategory.Q ⋙ derivedReduction H
+  have hred := psn1967_derived_reduction_at ht (M.labelMap X) hinj (fun ℓ => by
+    let R := DerivedCategory.Q ⋙ derivedReduction scalar[t]
     let a := (labelToRule (etaleRings X)).app ℓ
     let b := (M.model X).unit.app ((forgetGenerators X).obj ℓ)
-    have ha := psn1967_label_reduction (etaleRings X) ℓ
-    have hb := affine_unit_reduction_h (M.model X) ((forgetGenerators X).obj ℓ)
+    have ha := psn1967_label_reduction_at ht (etaleRings X) ℓ
+    have hb := affine_unit_reduction hm (M.model X) ((forgetGenerators X).obj ℓ)
     exact (congrArg IsIso (R.map_comp a b)).mpr
       (IsIso.comp_isIso' ha hb))
   have := M.sectionsToLabels_isIso X
-  let F := DerivedCategory.Plus.ι ⋙ derivedReduction H
+  let F := DerivedCategory.Plus.ι ⋙ derivedReduction scalar[t]
   let i := (N.iso (diagram X) (chartAlgebras_surjectivePrecision (etaleRings X))).hom
   let g := (ChartSite.derivedLimit Habiro (Label (etaleRings X))).map
     (DerivedCategory.Plus.Q.map (M.labelMap X))
-  exact (congrArg IsIso ((derivedReduction H).map_comp (DerivedCategory.Plus.ι.map (i ≫ g))
+  exact (congrArg IsIso ((derivedReduction scalar[t]).map_comp (DerivedCategory.Plus.ι.map (i ≫ g))
     (inv (M.sectionsToLabels X)))).mpr
     (IsIso.comp_isIso' ((congrArg IsIso (F.map_comp i g)).mpr
       (IsIso.comp_isIso' (F.map_isIso i) hred))
-        ((derivedReduction H).map_isIso (inv (M.sectionsToLabels X))))
+        ((derivedReduction scalar[t]).map_isIso (inv (M.sectionsToLabels X))))
+
+/-- Paper: Complete Theorem I.3.2.1.4 (proof), p. 85. Étale sheafification of the affine rule does
+not change the cohomology modulo `h`, where the affine rule is the de Rham complex, which satisfies
+étale descent. -/
+theorem siteToEtale_reduction :
+    IsIso ((derivedReduction H).map (siteToEtale N M X)) :=
+  siteToEtale_reduction_at N M X isTaylorOrCyclotomic_h h_mem_primePowerScalars
 
 end Comparison
 
@@ -555,6 +604,7 @@ attribute [local instance] HasDerivedCategory.standard Stacks.DerivedProducts.ha
 local notation "SmSch" => Descent.smoothSchemes.FullSubcategory
 local notation "SmoothZ" => smoothRings.FullSubcategory
 local notation "H" => algebraMap (Polynomial ℤ) Habiro h
+local notation "scalar[" t "]" => algebraMap (Polynomial ℤ) Habiro t
 
 /-! ### Naturality for a change of the chart category -/
 
@@ -1244,30 +1294,38 @@ private theorem transfer_pre
     (label (φ ⋙ R) (φ ⋙ P) (Functor.whiskerLeft φ u) hB)
     (fun x => congrArg ((labelToRule (φ ⋙ R)).app x ≫ ·) (Category.comp_id _).symm)
 
-local notation "redH" => derivedReduction H
+variable {t : Polynomial ℤ}
+local notation "redH" => derivedReduction scalar[t]
 
-private theorem toDerived_reduction
+private theorem toDerived_reduction_at (ht : IsTaylorOrCyclotomic t)
     (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n))
     (hi : ∀ n, Injective ((diagramComplex P).X n))
     (hu : ∀ c, IsIso ((redH).map ((Q).map (u.app c)))) :
     IsIso ((redH).map (toDerived R P u N hb)) := by
-  have hred := psn1967_derived_reduction (label R P u hb) (inj R P hb hi) (fun ℓ => by
+  have hred := psn1967_derived_reduction_at ht (label R P u hb) (inj R P hb hi) (fun ℓ => by
     let F := (Q) ⋙ redH
     exact (congrArg IsIso (F.map_comp ((labelToRule R).app ℓ) (u.app ℓ.chart))).mpr
-      (IsIso.comp_isIso' (psn1967_label_reduction R ℓ) (hu ℓ.chart)))
+      (IsIso.comp_isIso' (psn1967_label_reduction_at ht R ℓ) (hu ℓ.chart)))
   let F := (P₊) ⋙ redH
   let a := (N.iso (chartAlgebras R) (chartAlgebras_surjectivePrecision R)).hom
   let b := (derivedLimit Habiro _).map ((Q₊).map (label R P u hb))
   exact (congrArg IsIso (F.map_comp a b)).mpr (IsIso.comp_isIso' (F.map_isIso a) hred)
 
-private theorem compare_reduction
+private theorem toDerived_reduction
+    (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n))
+    (hi : ∀ n, Injective ((diagramComplex P).X n))
+    (hu : ∀ c, IsIso ((derivedReduction H).map ((Q).map (u.app c)))) :
+    IsIso ((derivedReduction H).map (toDerived R P u N hb)) :=
+  toDerived_reduction_at R P u N isTaylorOrCyclotomic_h hb hi hu
+
+private theorem compare_reduction_at (ht : IsTaylorOrCyclotomic t)
     (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n))
     (hi : ∀ n, Injective ((diagramComplex P).X n))
     (hu : ∀ c, IsIso ((redH).map ((Q).map (u.app c)))) :
     IsIso ((redH).map (compare R P u N hb hi)) := by
   have h₁ := unit_iso R P hb hi
   have h₂ := toLim_iso R P
-  have hv := toDerived_reduction R P u N hb hi hu
+  have hv := toDerived_reduction_at R P u N ht hb hi hu
   let w := @inv _ _ _ _ _ h₁
   let t := @inv _ _ _ _ _ (@Functor.map_isIso _ _ _ _ _ _ (Q) _ h₂)
   have hw : IsIso w := by dsimp only [w]; infer_instance
@@ -1275,6 +1333,13 @@ private theorem compare_reduction
   have hwt : IsIso ((P₊).map w ≫ t) := IsIso.comp_isIso' ((P₊).map_isIso w) ht
   exact (congrArg IsIso ((redH).map_comp (toDerived R P u N hb) ((P₊).map w ≫ t))).mpr
     (IsIso.comp_isIso' hv (@Functor.map_isIso _ _ _ _ _ _ (redH) _ hwt))
+
+private theorem compare_reduction
+    (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n))
+    (hi : ∀ n, Injective ((diagramComplex P).X n))
+    (hu : ∀ c, IsIso ((derivedReduction H).map ((Q).map (u.app c)))) :
+    IsIso ((derivedReduction H).map (compare R P u N hb hi)) :=
+  compare_reduction_at R P u N isTaylorOrCyclotomic_h hb hi hu
 
 private theorem sections_iso
     (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n))
@@ -1290,22 +1355,22 @@ private theorem sections_iso
       (@Functor.map_isIso _ _ _ _ _ _ (P₊) _ hv))
 
 include u N in
-private theorem restriction_reduction
+private theorem restriction_reduction_at (ht : IsTaylorOrCyclotomic t)
     (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n))
     (hi : ∀ n, Injective ((diagramComplex P).X n))
     (hu : ∀ c, IsIso ((redH).map ((Q).map (u.app c))))
-    (ht : ∀ n, Injective ((diagramComplex (φ ⋙ P)).X n)) (hs : IsIso (limit.pre P φ)) :
+    (htarget : ∀ n, Injective ((diagramComplex (φ ⋙ P)).X n)) (hs : IsIso (limit.pre P φ)) :
     IsIso ((redH).map ((P₊).map (siteLabelRestriction φ R rfl))) := by
   let hB : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero (((φ ⋙ P).obj c).X n) :=
     hb.imp fun _ h n hn c => h n hn (φ.obj c)
   let b := toDerived (φ ⋙ R) (φ ⋙ P) (Functor.whiskerLeft φ u) N hB
   have hb' : IsIso ((redH).map b) :=
-    toDerived_reduction (φ ⋙ R) (φ ⋙ P) (Functor.whiskerLeft φ u) N hB ht (fun c => hu (φ.obj c))
+    toDerived_reduction_at (φ ⋙ R) (φ ⋙ P) (Functor.whiskerLeft φ u) N ht hB htarget (fun c => hu (φ.obj c))
   have he := transfer_pre R P u N φ hb hi
   let a := (P₊).map (siteLabelRestriction φ R rfl)
   let c := compare R P u N hb hi
-  have hc : IsIso ((redH).map c) := compare_reduction R P u N hb hi hu
-  have hq := sections_iso (φ ⋙ R) (φ ⋙ P) hB ht
+  have hc : IsIso ((redH).map c) := compare_reduction_at R P u N ht hb hi hu
+  have hq := sections_iso (φ ⋙ R) (φ ⋙ P) hB htarget
   have hs' := (Q).map_isIso (limit.pre P φ)
   have h : IsIso ((redH).map a ≫ (redH).map b) := by
     have hcomp := ((redH).map_comp a b).symm.trans
@@ -1314,6 +1379,15 @@ private theorem restriction_reduction
       (@Functor.map_isIso _ _ _ _ _ _ (redH) _ (IsIso.comp_isIso' hs' hq)))
   exact IsIso.of_isIso_comp_right ((redH).map a) ((redH).map b)
 
+include u N in
+private theorem restriction_reduction
+    (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n))
+    (hi : ∀ n, Injective ((diagramComplex P).X n))
+    (hu : ∀ c, IsIso ((derivedReduction H).map ((Q).map (u.app c))))
+    (ht : ∀ n, Injective ((diagramComplex (φ ⋙ P)).X n)) (hs : IsIso (limit.pre P φ)) :
+    IsIso ((derivedReduction H).map ((P₊).map (siteLabelRestriction φ R rfl))) :=
+  restriction_reduction_at R P u N φ isTaylorOrCyclotomic_h hb hi hu ht hs
+
 end DiagramMap
 
 section
@@ -1321,6 +1395,20 @@ variable {X Y : SmSch} (f : X ⟶ Y) (N : NaturalComparison) (M : HabiroModel)
 local notation "P₊" => DerivedCategory.Plus.ι
 local notation "Q" => DerivedCategory.Q
 local notation "R₀" => jointRings f
+
+/-- Paper: Complete Proposition I.3.1.4.2, p. 81. Apply the joint
+restriction comparison at any cyclotomic or Taylor divisor for which the
+unit on each chart is inverted. -/
+public theorem targetRestrictionO_reduction_at {t : Polynomial ℤ} (ht : IsTaylorOrCyclotomic t)
+    (P : JointChart f ⥤ Cx) (u : (R₀) ⋙ habiroCohomologyComplex ⟶ P)
+    (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((P.obj c).X n))
+    (hi : ∀ n, Injective ((diagramComplex P).X n))
+    (htarget : ∀ n, Injective ((diagramComplex (targetCharts f ⋙ P)).X n))
+    (hu : ∀ c, IsIso ((derivedReduction scalar[t]).map ((Q).map (u.app c))))
+    (hs : IsIso (limit.pre P (targetCharts f))) :
+    IsIso ((derivedReduction scalar[t]).map ((P₊).map (targetRestrictionO f))) := by
+  obtain ⟨N⟩ := nonempty_naturalComparison
+  exact DiagramMap.restriction_reduction_at (R₀) P u N (targetCharts f) ht hb hi hu htarget hs
 
 /-- Restriction from the joint diagram to the target is an isomorphism after
 derived reduction when computed on a model satisfying étale descent. -/
@@ -1331,9 +1419,8 @@ public theorem targetRestrictionO_reduction
     (ht : ∀ n, Injective ((diagramComplex (targetCharts f ⋙ P)).X n))
     (hu : ∀ c, IsIso ((derivedReduction H).map ((Q).map (u.app c))))
     (hs : IsIso (limit.pre P (targetCharts f))) :
-    IsIso ((derivedReduction H).map ((P₊).map (targetRestrictionO f))) := by
-  obtain ⟨N⟩ := nonempty_naturalComparison
-  exact DiagramMap.restriction_reduction (R₀) P u N (targetCharts f) hb hi hu ht hs
+    IsIso ((derivedReduction H).map ((P₊).map (targetRestrictionO f))) :=
+  targetRestrictionO_reduction_at f isTaylorOrCyclotomic_h P u hb hi ht hu hs
 
 private theorem cancel_labels (Z : SmSch) {T : DerivedCategory.Plus ModH}
     (a : T ⟶ cohomology Z) (b : (P₊).obj T ⟶ M.sections Z)

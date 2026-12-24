@@ -406,6 +406,37 @@ def normalizedCosimplicialSheafFunctor.{v, u, uC, vC} {C : Type uC} [Category.{v
   map_id ℱ := normalizedCosimplicialSheafMap_id ℱ
   map_comp α β := normalizedCosimplicialSheafMap_comp α β
 
+/-- Paper: Complete III.4.2.3.4, p. 318. Evaluation of the normalized
+sheaf complex at a chart is the submodule cut out by the codegeneracies.
+The identification respects maps, restrictions, and the coface differential. -/
+theorem normalized_section_equiv {C : Type 1} [Category.{0} C]
+    {J : GrothendieckTopology C} {Λ : Type 1} [CommRing Λ]
+    [HasZeroMorphisms (Sheaf J (ModuleCat.{1} Λ))] :
+    let E := fun U ↦ sheafToPresheaf J (ModuleCat.{1} Λ) ⋙ (evaluation _ _).obj U
+    let N := normalizedCosimplicialSheafFunctor.{1} (J := J) (Λ := Λ)
+    ∃ e : ∀ a U (A : CosimplicialObject (Sheaf J (ModuleCat.{1} Λ))),
+      (E U).obj ((N.obj A).X a) ≃ₗ[Λ] cosimplicialNormSubmodule (A ⋙ E U) a,
+      (∀ a U {A B} (α : A ⟶ B) x,
+        (e a U B ((E U).map ((N.map α).f a) x)).val =
+          (E U).map (α.app ⦋a⦌) (e a U A x).val) ∧
+      (∀ a A {U V} (g : U ⟶ V) x,
+        (e a V A (((N.obj A).X a).obj.map g x)).val =
+          (A.obj ⦋a⦌).obj.map g (e a U A x).val) ∧
+      ∀ a U A x, (e (a+1) U A ((E U).map ((N.obj A).d a (a+1)) x)).val =
+        cosimplicialCofaceSum (A ⋙ E U) a (e a U A x).val := by
+  intro E N
+  refine ⟨fun a U A ↦ LinearEquiv.refl Λ (cosimplicialNormSubmodule (A ⋙ E U) a),
+    fun _ _ {_ _} _ _ ↦ rfl, fun _ _ {_ _} _ _ ↦ rfl, ?_⟩
+  intro a U A x
+  have hd : (N.obj A).d a (a+1) = normalizedCosimplicialSheafD A a :=
+    CochainComplex.of_d (normalizedCosimplicialSheafDeg A) (normalizedCosimplicialSheafD A) a
+  rw [hd]
+  let V := A ⋙ E U
+  change ((normalizedCosimplicialComplex.obj V).d a (a+1) x :
+    cosimplicialNormSubmodule V (a+1)).val = _
+  simp only [normalizedCosimplicialComplex, CochainComplex.of_d]
+  rfl
+
 end NormalizedComplexes
 
 end Masullo.ADIII

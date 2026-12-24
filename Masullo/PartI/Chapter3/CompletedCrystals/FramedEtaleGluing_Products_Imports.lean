@@ -1,0 +1,5 @@
+module
+
+public import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
+public import Mathlib.RingTheory.TensorProduct.Pi
+public import Masullo.PartI.Chapter3.CompletedCrystals.GlobalEtaleCrystalDescent_Projective

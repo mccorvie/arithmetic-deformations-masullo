@@ -1,0 +1,4 @@
+module
+
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProperPullbackCompatibility_WittTowerFactor
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProperPullbackCompatibility_DecalageFactor

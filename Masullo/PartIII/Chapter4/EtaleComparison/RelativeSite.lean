@@ -5,6 +5,7 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.CategoryTheory.Sites.Sheaf
 import TauCeti.RingTheory.PowerSeries.Basic
+import Masullo.PartIII.Chapter4.EtaleComparison.RelativeSite_Imports
 
 /-! Complete, Part III, Chapter 4, §III.4.4.2 ("Comparison with the relative site of Marks"),
 pp. 338–339.
@@ -594,6 +595,804 @@ theorem prismStructurePresheaf_comp
 
 end StructureHelpers
 
+section CompletePrismAlgebra
+
+private theorem invertible_of_regular_generator {R : Type} [CommRing R]
+    (I : Ideal R) (t : R) (hI : I = Ideal.span {t}) (ht : IsSMulRegular R t) :
+    Module.Invertible R I := by
+  let f : R →ₗ[R] I := (LinearMap.toSpanSingleton R R t).codRestrict I (by
+    intro a
+    rw [hI]
+    exact Submodule.smul_mem _ a (Ideal.mem_span_singleton_self t))
+  have hf : Function.Bijective f := by
+    constructor
+    · intro x y hxy
+      apply ht
+      have hh := congrArg Subtype.val hxy
+      change x • t = y • t at hh
+      simpa only [smul_eq_mul, mul_comm t] using hh
+    · rintro ⟨y, hy⟩
+      have hy' : y ∈ Submodule.span R {t} := by
+        change y ∈ Ideal.span {t}
+        rwa [← hI]
+      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hy'
+      exact ⟨a, rfl⟩
+  exact Module.Invertible.congr (LinearEquiv.ofBijective f hf)
+
+private theorem regular_generator_of_invertible {R : Type} [CommRing R]
+    (I : Ideal R) [Module.Invertible R I] (t : R) (hI : I = Ideal.span {t}) :
+    IsSMulRegular R t := by
+  let f : R →ₗ[R] I := (LinearMap.toSpanSingleton R R t).codRestrict I (by
+    intro a
+    rw [hI]
+    exact Submodule.smul_mem _ a (Ideal.mem_span_singleton_self t))
+  have hf : Function.Surjective f := by
+    rintro ⟨y, hy⟩
+    have hy' : y ∈ Submodule.span R {t} := by
+      change y ∈ Ideal.span {t}
+      rwa [← hI]
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hy'
+    exact ⟨a, rfl⟩
+  intro x y hxy
+  apply (Module.Invertible.bijective_of_surjective hf).1
+  apply Subtype.ext
+  change x • t = y • t
+  simpa only [smul_eq_mul, mul_comm t] using hxy
+
+variable {VL : Type} [CommRing VL] {ϖ : VL} {Q : ℕ}
+  {R S : Type} [CommRing R] [CommRing S] [Algebra R S] {ι : VL →+* R} {I : Ideal R}
+
+/-- The Cartier and boundedness properties pass to any classically complete
+algebra whose reductions along the prism's ideal of definition are flat. -/
+private theorem lTypicalPrism_of_flat_reductions (B : IsLTypicalPrism VL ϖ Q R ι I)
+    (δS : LTypicalDeltaRing VL ϖ Q S ((algebraMap R S).comp ι))
+    (hφ : ∀ x : R, δS.frob (algebraMap R S x) = algebraMap R S (B.deltaRing.frob x))
+    (K : Ideal R) (hK : K = Ideal.span {ι ϖ} ⊔ I)
+    (L : Ideal S) (hL : K.map (algebraMap R S) = L) [IsAdicComplete L S]
+    (hf : ∀ m : ℕ, 1 ≤ m →
+      (Ideal.quotientMap (L ^ m) (algebraMap R S) (I := K ^ m)
+        (Ideal.map_le_iff_le_comap.mp (by rw [Ideal.map_pow, hL]))).Flat) :
+    ∃ B' : IsLTypicalPrism VL ϖ Q S ((algebraMap R S).comp ι) (I.map (algebraMap R S)),
+      B'.deltaRing = δS := by
+  obtain ⟨t, hI, ht, _⟩ := B.cartier
+  obtain ⟨c, hc⟩ := B.bounded
+  have : Module.Invertible R I := invertible_of_regular_generator I t hI ht
+  have hh (x : R) (a : ℕ) (hx : (ι ϖ) ^ a * x ∈ I) : (ι ϖ) ^ c * x ∈ I := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    rw [map_mul, map_pow]
+    apply hc _ ⟨a, ?_⟩
+    simpa only [map_mul, map_pow] using Ideal.Quotient.eq_zero_iff_mem.mpr hx
+  obtain ⟨hInv, hbound⟩ := Masullo.Foundations.PrismaticSite.boundedCartier_of_flat_reductions
+    (ι ϖ) I c hh K hK L hL hf
+  let J := I.map (algebraMap R S)
+  have hJ : J = Ideal.span {algebraMap R S t} := by
+    dsimp only [J]
+    rw [hI, Ideal.map_span, Set.image_singleton]
+  have hJreg := regular_generator_of_invertible J (algebraMap R S t) hJ
+  have hcomplete : IsAdicComplete (Ideal.span {(algebraMap R S) (ι ϖ)} ⊔ J) S := by
+    have he : L = Ideal.span {(algebraMap R S) (ι ϖ)} ⊔ J := by
+      rw [← hL, hK, Ideal.map_sup, Ideal.map_span, Set.image_singleton]
+    rw [← he]
+    infer_instance
+  have hpair : IsAdicComplete (Ideal.span {algebraMap R S (ι ϖ)} ⊔
+      Ideal.span {algebraMap R S t}) S := by rw [← hJ]; exact hcomplete
+  have hcomm : (algebraMap R S).comp B.deltaRing.frob = δS.frob.comp (algebraMap R S) :=
+    RingHom.ext fun x => (hφ x).symm
+  have hpi := Ideal.mem_map_of_mem (algebraMap R S) B.pi_mem
+  rw [Ideal.map_sup, Ideal.map_map, hcomm, ← Ideal.map_map] at hpi
+  let B' : IsLTypicalPrism VL ϖ Q S ((algebraMap R S).comp ι) J :=
+    { deltaRing := δS
+      principal := ⟨⟨algebraMap R S t, hJ⟩⟩
+      cartier := ⟨algebraMap R S t, hJ, hJreg, RelativePrismDescent.adicComplete_pairCompletionMap_isIso _ _ hpair⟩
+      pi_mem := hpi
+      complete := hcomplete
+      bounded := ⟨c, by
+        intro x hx
+        obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+        obtain ⟨m, hm⟩ := hx
+        rw [← map_pow, ← map_mul] at hm ⊢
+        exact Ideal.Quotient.eq_zero_iff_mem.mpr (hbound x m
+          (Ideal.Quotient.eq_zero_iff_mem.mp hm))
+        ⟩ }
+  exact ⟨B', rfl⟩
+
+end CompletePrismAlgebra
+
+section LTypicalWittSection
+
+variable {VL A B : Type} [CommRing VL] [CommRing A] [CommRing B]
+  (π : VL) (Q : ℕ) (bin : ℕ → VL) (ι : VL →+* A)
+
+private theorem lTypical_uniformizer_regular {ϖ : VL} {q : ℕ} {a : VL →+* A}
+    (d : LTypicalDeltaRing VL ϖ q A a) : IsSMulRegular VL ϖ := by
+  obtain ⟨F, _, _, v, e, he, _⟩ := d.localData
+  intro x y h
+  apply e.injective
+  apply mul_left_cancel₀ he.ne_zero
+  simpa only [smul_eq_mul, map_mul] using congrArg e h
+
+private theorem lTypical_exp_pos {ϖ : VL} {q : ℕ} {a : VL →+* A}
+    (d : LTypicalDeltaRing VL ϖ q A a) : 0 < q := by
+  obtain ⟨F, _, _, v, _, _, rfl⟩ := d.localData
+  exact Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr v.ne_bot)
+
+private theorem lTypical_delta_zero {ϖ : VL} {q : ℕ} {a : VL →+* A}
+    (d : LTypicalDeltaRing VL ϖ q A a) : d.delta 0 = 0 := by
+  obtain ⟨b, hb, hd⟩ := d.dscalar 0
+  have h : b = 0 := lTypical_uniformizer_regular d (by
+    simpa only [zero_pow (lTypical_exp_pos d).ne', sub_zero, smul_eq_mul, mul_zero] using hb)
+  simpa only [map_zero, h] using hd
+
+/-- Pairing an algebra map with its divided Frobenius gives a ring map into the
+ramified two-coordinate Witt ring. -/
+private def ramifiedWittSection (hQ : 0 < Q) (hπ : IsSMulRegular VL π)
+    (hbin : ∀ i ∈ Finset.Ioo 0 Q, π * bin i = (Q.choose i : VL)) {ιB : VL →+* B} (d : LTypicalDeltaRing VL π Q B ιB)
+    (a : B →+* A) (ha : a.comp ιB = ι) :
+    letI := RamifiedWittPair.ring π Q bin ι hQ hπ hbin; B →+* RamifiedWittPair A := by
+  letI := RamifiedWittPair.ring π Q bin ι hQ hπ hbin
+  have hb (i : ℕ) (hi : i ∈ Finset.Ioo 0 Q) : d.bin i = bin i :=
+    hπ (show π * d.bin i = π * bin i by rw [d.bin_eq i hi, hbin i hi])
+  have hcoeff (x : VL) : a (ιB x) = ι x := DFunLike.congr_fun ha x
+  exact
+    { toFun := fun x => ⟨a x, a (d.delta x)⟩
+      map_zero' := by
+        change RamifiedWittPair.mk (a 0) (a (d.delta 0)) = 0
+        rw [RamifiedWittPair.zero_def π Q bin ι hQ hπ hbin]
+        simp only [map_zero, lTypical_delta_zero]
+      map_one' := by
+        change RamifiedWittPair.mk (a 1) (a (d.delta 1)) = 1
+        rw [RamifiedWittPair.one_def π Q bin ι hQ hπ hbin]
+        simp only [map_one, d.delta_one, map_zero]
+      map_mul' := fun x y => by
+        change RamifiedWittPair.mk (a (x * y)) (a (d.delta (x * y))) =
+          (⟨a x, a (d.delta x)⟩ : RamifiedWittPair A) * ⟨a y, a (d.delta y)⟩
+        rw [RamifiedWittPair.mul_def π Q bin ι hQ hπ hbin, d.delta_mul]
+        simp only [map_mul, map_add, map_pow, hcoeff]
+      map_add' := fun x y => by
+        change RamifiedWittPair.mk (a (x + y)) (a (d.delta (x + y))) =
+          (⟨a x, a (d.delta x)⟩ : RamifiedWittPair A) + ⟨a y, a (d.delta y)⟩
+        rw [RamifiedWittPair.add_def π Q bin ι hQ hπ hbin, d.dadd]
+        simp only [map_add, map_sub, map_sum, map_mul, map_pow, hcoeff]
+        congr 2
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [hb i hi] }
+
+end LTypicalWittSection
+
+section RelativeDeltaTensor
+
+variable {VL : Type} [CommRing VL] {ϖ : VL} {Q : ℕ} {A₀ : Type} [CommRing A₀]
+  {ι₀ : VL →+* A₀} {I₀ : Ideal A₀} {base : IsLTypicalPrism VL ϖ Q A₀ ι₀ I₀}
+  {T : Type} [CommRing T] [Algebra (A₀ ⧸ I₀) T]
+local notation "C" => RelativePrismObj VL ϖ Q A₀ ι₀ I₀ base T
+
+/-- The ramified delta structure on a tensor product of two relative prism rings,
+compatible with the two inclusions. -/
+private theorem lTypicalDeltaRing_tensor {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ X) :
+    let : Algebra X.carrier Y.carrier := f.hom.toAlgebra
+    let : Algebra X.carrier Z.carrier := g.hom.toAlgebra
+    let U := Z.carrier ⊗[X.carrier] Y.carrier
+    let i : Y.carrier →+* U := Algebra.TensorProduct.includeRight.toRingHom
+    let j : Z.carrier →+* U := algebraMap Z.carrier U
+    ∃ d : LTypicalDeltaRing VL ϖ Q U (j.comp ((algebraMap A₀ Z.carrier).comp ι₀)),
+      (∀ y, d.frob (i y) = i (Y.prism.deltaRing.frob y)) ∧
+      (∀ y, d.delta (i y) = i (Y.prism.deltaRing.delta y)) ∧
+      (∀ z, d.frob (j z) = j (Z.prism.deltaRing.frob z)) ∧
+      (∀ z, d.delta (j z) = j (Z.prism.deltaRing.delta z)) := by
+  let : Algebra X.carrier Y.carrier := f.hom.toAlgebra
+  let : Algebra X.carrier Z.carrier := g.hom.toAlgebra
+  let U := Z.carrier ⊗[X.carrier] Y.carrier
+  let i : Y.carrier →+* U := Algebra.TensorProduct.includeRight.toRingHom
+  let j : Z.carrier →+* U := algebraMap Z.carrier U
+  let ιY := (algebraMap A₀ Y.carrier).comp ι₀
+  let ιZ := (algebraMap A₀ Z.carrier).comp ι₀
+  let ιU := j.comp ιZ
+  let bin := X.prism.deltaRing.bin
+  have hQ := lTypical_exp_pos X.prism.deltaRing
+  have hπ := lTypical_uniformizer_regular X.prism.deltaRing
+  have hbin := X.prism.deltaRing.bin_eq
+  let := RamifiedWittPair.ring ϖ Q bin ιU hQ hπ hbin
+  have hT : IsPushout (CommRingCat.ofHom f.hom) (CommRingCat.ofHom g.hom)
+      (CommRingCat.ofHom i) (CommRingCat.ofHom j) :=
+    (CommRingCat.isPushout_tensorProduct X.carrier Z.carrier Y.carrier).flip
+  have hcomm : i.comp f.hom = j.comp g.hom := congrArg CommRingCat.Hom.hom hT.w
+  have hι : i.comp ιY = ιU := by
+    ext x
+    change i (algebraMap A₀ Y.carrier (ι₀ x)) = j (algebraMap A₀ Z.carrier (ι₀ x))
+    rw [← f.base_comm, ← g.base_comm]
+    exact DFunLike.congr_fun hcomm (algebraMap A₀ X.carrier (ι₀ x))
+  let sY := ramifiedWittSection ϖ Q bin ιU hQ hπ hbin Y.prism.deltaRing i hι
+  let sZ := ramifiedWittSection ϖ Q bin ιU hQ hπ hbin Z.prism.deltaRing j rfl
+  have hsec : CommRingCat.ofHom f.hom ≫ CommRingCat.ofHom sY =
+      CommRingCat.ofHom g.hom ≫ CommRingCat.ofHom sZ := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    change RamifiedWittPair.mk (i (f.hom x)) (i (Y.prism.deltaRing.delta (f.hom x))) =
+      RamifiedWittPair.mk (j (g.hom x)) (j (Z.prism.deltaRing.delta (g.hom x)))
+    rw [← f.delta_comm, ← g.delta_comm]
+    exact congrArg₂ RamifiedWittPair.mk (DFunLike.congr_fun hcomm x)
+      (DFunLike.congr_fun hcomm (X.prism.deltaRing.delta x))
+  let s : U →+* RamifiedWittPair U := (hT.desc (CommRingCat.ofHom sY) (CommRingCat.ofHom sZ) hsec).hom
+  have hsY (y : Y.carrier) : s (i y) = ⟨i y, i (Y.prism.deltaRing.delta y)⟩ :=
+    congrArg (fun l => l.hom y) (hT.inl_desc _ _ hsec)
+  have hsZ (z : Z.carrier) : s (j z) = ⟨j z, j (Z.prism.deltaRing.delta z)⟩ :=
+    congrArg (fun l => l.hom z) (hT.inr_desc _ _ hsec)
+  let fst := RamifiedWittPair.firstHom ϖ Q bin ιU hQ hπ hbin
+  have hfst : fst.comp s = RingHom.id U := by
+    apply Algebra.TensorProduct.ringHom_ext
+    · apply RingHom.ext
+      intro z
+      change fst (s (j z)) = j z
+      exact (RamifiedWittPair.firstHom_apply ϖ Q bin ιU hQ hπ hbin _).trans
+        (congrArg RamifiedWittPair.first (hsZ z))
+    · apply RingHom.ext
+      intro y
+      change fst (s (i y)) = i y
+      exact (RamifiedWittPair.firstHom_apply ϖ Q bin ιU hQ hπ hbin _).trans
+        (congrArg RamifiedWittPair.first (hsY y))
+  have hs₀ (x : U) : (s x).first = x :=
+    (RamifiedWittPair.firstHom_apply ϖ Q bin ιU hQ hπ hbin _).symm.trans
+      (DFunLike.congr_fun hfst x)
+  let dlt (x : U) := (s x).second
+  have hdY (y : Y.carrier) : dlt (i y) = i (Y.prism.deltaRing.delta y) :=
+    congrArg RamifiedWittPair.second (hsY y)
+  have hdZ (z : Z.carrier) : dlt (j z) = j (Z.prism.deltaRing.delta z) :=
+    congrArg RamifiedWittPair.second (hsZ z)
+  let φ := (RamifiedWittPair.secondGhostHom ϖ Q bin ιU hQ hπ hbin).comp s
+  have hφ (x : U) : φ x = x ^ Q + ιU ϖ * dlt x := by
+    change RamifiedWittPair.secondGhostHom ϖ Q bin ιU hQ hπ hbin (s x) = _
+    rw [RamifiedWittPair.secondGhostHom_apply, hs₀]
+  have hφY (y : Y.carrier) : φ (i y) = i (Y.prism.deltaRing.frob y) := by
+    rw [hφ, hdY, Y.prism.deltaRing.frob_apply, map_add, map_pow, map_mul]
+    exact congrArg ((i y) ^ Q + ·) (congrArg (· * i (Y.prism.deltaRing.delta y))
+      (DFunLike.congr_fun hι ϖ).symm)
+  have hφZ (z : Z.carrier) : φ (j z) = j (Z.prism.deltaRing.frob z) := by
+    rw [hφ, hdZ, Z.prism.deltaRing.frob_apply, map_add, map_pow, map_mul]
+    rfl
+  refine ⟨{
+    delta := dlt
+    frob := φ
+    frob_apply := hφ
+    frob_pi := by change φ (j (ιZ ϖ)) = j (ιZ ϖ); rw [hφZ, Z.prism.deltaRing.frob_pi]
+    delta_one := by
+      have h := s.map_one
+      rw [RamifiedWittPair.one_def ϖ Q bin ιU hQ hπ hbin] at h
+      exact congrArg RamifiedWittPair.second h
+    delta_mul := fun x y => by
+      have he := s.map_mul x y
+      rw [RamifiedWittPair.mul_def ϖ Q bin ιU hQ hπ hbin] at he
+      have h := congrArg RamifiedWittPair.second he
+      change dlt (x * y) = (s x).first ^ Q * dlt y + (s y).first ^ Q * dlt x +
+        ιU ϖ * dlt x * dlt y at h
+      rw [hs₀, hs₀] at h
+      exact h
+    bin := bin
+    bin_eq := hbin
+    dadd := fun x y => by
+      have he := s.map_add x y
+      rw [RamifiedWittPair.add_def ϖ Q bin ιU hQ hπ hbin] at he
+      have h := congrArg RamifiedWittPair.second he
+      change dlt (x + y) = dlt x + dlt y -
+        ∑ i ∈ Finset.Ioo 0 Q, ιU (bin i) * (s x).first ^ i * (s y).first ^ (Q - i) at h
+      rw [hs₀, hs₀] at h
+      exact h
+    dscalar := fun x => by
+      obtain ⟨b, hb, hδ⟩ := Z.prism.deltaRing.dscalar x
+      refine ⟨b, hb, ?_⟩
+      change dlt (j (ιZ x)) = j (ιZ b)
+      rw [hdZ, hδ]
+    localData := X.prism.deltaRing.localData }, hφY, hdY, hφZ, hdZ⟩
+
+end RelativeDeltaTensor
+
+
+
+section LTypicalCompletion
+
+variable {VL : Type} [CommRing VL] {ϖ : VL} {Q : ℕ}
+  {A : Type} [CommRing A] {ι : VL →+* A}
+  (d : LTypicalDeltaRing VL ϖ Q A ι)
+
+private theorem lTypical_correction_mem (I : Ideal A) {x : A} (hx : x ∈ I) (y : A) :
+    (∑ i ∈ Finset.Ioo 0 Q, ι (d.bin i) * x ^ i * y ^ (Q - i)) ∈ I := by
+  refine Ideal.sum_mem I fun i hi => ?_
+  exact I.mul_mem_right _ (I.mul_mem_left _ (I.pow_mem_of_mem hx i (Finset.mem_Ioo.mp hi).1))
+
+private theorem lTypical_delta_mem_pow {I : Ideal A} (hp : ι ϖ ∈ I)
+    {n : ℕ} {x : A} (hx : x ∈ I ^ (n + 1)) : d.delta x ∈ I ^ n := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ'] at hx
+    induction hx using Submodule.mul_induction_on' with
+    | mem_mul_mem a ha b hb =>
+      rw [d.delta_mul]
+      refine add_mem (add_mem ?_ ?_) ?_
+      · rw [pow_succ']
+        exact Ideal.mul_mem_mul (I.pow_mem_of_mem ha Q (lTypical_exp_pos d)) (ih hb)
+      · exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hb Q (lTypical_exp_pos d))
+      · rw [mul_assoc, pow_succ']
+        exact Ideal.mul_mem_mul hp (Ideal.mul_mem_left _ _ (ih hb))
+    | add x hx y hy hx' hy' =>
+      rw [d.dadd]
+      exact sub_mem (add_mem hx' hy') (lTypical_correction_mem d _ (Ideal.mul_le_right hx) y)
+
+private theorem lTypical_delta_sub_mem_pow {I : Ideal A} (hp : ι ϖ ∈ I)
+    {n : ℕ} {x y : A} (h : x - y ∈ I ^ (n + 1)) : d.delta x - d.delta y ∈ I ^ n := by
+  have e := d.dadd (x - y) y
+  rw [sub_add_cancel] at e
+  rw [e, sub_right_comm, add_sub_cancel_right]
+  exact sub_mem (lTypical_delta_mem_pow d hp h)
+    (Ideal.pow_le_pow_right n.le_succ (lTypical_correction_mem d _ h y))
+
+open AdicCompletion
+
+private def lTypical_quotDelta {I : Ideal A} (hp : ι ϖ ∈ I) (n : ℕ) :
+    A ⧸ I ^ (n + 1) → A ⧸ I ^ n :=
+  Quotient.lift (fun a ↦ Ideal.Quotient.mk (I ^ n) (d.delta a)) fun _ _ h ↦
+    Ideal.Quotient.eq.mpr <| lTypical_delta_sub_mem_pow d hp <| Ideal.Quotient.eq.mp <| Quotient.sound h
+
+private theorem lTypical_quotDelta_mk {I : Ideal A} (hp : ι ϖ ∈ I) (n : ℕ) (a : A) :
+    lTypical_quotDelta d hp n (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (d.delta a) := rfl
+
+private def lTypical_completionDelta {I : Ideal A} (hp : ι ϖ ∈ I) (x : AdicCompletion I A) :
+    AdicCompletion I A :=
+  let f := Function.surjInv (mk_surjective I A) x
+  AdicCompletion.mk I A <| AdicCauchySequence.mk I A (fun n ↦ d.delta (f (n + 1))) fun n ↦ by
+    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+    exact lTypical_delta_sub_mem_pow d hp <| by
+      simpa only [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] using f.property (Nat.le_succ (n + 1))
+
+private theorem lTypical_eval_completionDelta {I : Ideal A} (hp : ι ϖ ∈ I) (n : ℕ)
+    (x : AdicCompletion I A) :
+    evalₐ I n (lTypical_completionDelta d hp x) = lTypical_quotDelta d hp n (evalₐ I (n + 1) x) := by
+  conv_rhs => rw [← Function.surjInv_eq (mk_surjective I A) x]
+  simp only [lTypical_completionDelta, evalₐ_mk, lTypical_quotDelta_mk]
+  rfl
+
+private theorem lTypical_eval_completionDelta_of_eq {I : Ideal A} (hp : ι ϖ ∈ I) {n : ℕ}
+    {x : AdicCompletion I A} {a : A} (h : evalₐ I (n + 1) x = Ideal.Quotient.mk _ a) :
+    evalₐ I n (lTypical_completionDelta d hp x) = Ideal.Quotient.mk _ (d.delta a) := by
+  rw [lTypical_eval_completionDelta, h, lTypical_quotDelta_mk]
+
+private theorem lTypical_completionDelta_algebraMap {I : Ideal A} (hp : ι ϖ ∈ I) (x : A) :
+    lTypical_completionDelta d hp (algebraMap A (AdicCompletion I A) x) =
+      algebraMap A (AdicCompletion I A) (d.delta x) := by
+  apply ext_evalₐ
+  intro n
+  rw [lTypical_eval_completionDelta, AdicCompletion.algebraMap_apply, evalₐ_of, lTypical_quotDelta_mk,
+    AdicCompletion.algebraMap_apply, evalₐ_of]
+  simp only [Algebra.algebraMap_self_apply]
+
+private theorem lTypical_eval_completionFrob {I : Ideal A} (hp : ι ϖ ∈ I) {n : ℕ}
+    {x : AdicCompletion I A} {a : A} (h : evalₐ I (n + 1) x = Ideal.Quotient.mk _ a) :
+    evalₐ I n (x ^ Q + algebraMap A (AdicCompletion I A) (ι ϖ) * lTypical_completionDelta d hp x) =
+      Ideal.Quotient.mk _ (d.frob a) := by
+  rw [d.frob_apply, map_add, map_pow, map_mul, map_add, map_pow, map_mul,
+    lTypical_eval_completionDelta_of_eq d hp h, evalₐ_eq_mk_of_le n.le_succ h,
+    AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply, evalₐ_of]
+
+/-- The ramified divided Frobenius extends to completion by losing one power of the
+ideal of definition. The construction uses finite reductions, including with torsion. -/
+private def lTypical_adicCompletion {I : Ideal A} (hp : ι ϖ ∈ I) :
+    LTypicalDeltaRing VL ϖ Q (AdicCompletion I A) ((algebraMap A (AdicCompletion I A)).comp ι) where
+  delta := lTypical_completionDelta d hp
+  frob :=
+    { toFun := fun x => x ^ Q + algebraMap A (AdicCompletion I A) (ι ϖ) *
+        lTypical_completionDelta d hp x
+      map_one' := ext_evalₐ fun n => by
+        rw [lTypical_eval_completionFrob d hp (a := 1) (by simp only [map_one])]
+        simp only [map_one]
+      map_zero' := ext_evalₐ fun n => by
+        rw [lTypical_eval_completionFrob d hp (a := 0) (by simp only [_root_.map_zero])]
+        simp only [_root_.map_zero]
+      map_mul' := fun x y => ext_evalₐ fun n => by
+        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
+        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) y)
+        rw [lTypical_eval_completionFrob d hp (a := a * b) (by simp only [map_mul, ← ha, ← hb]),
+          map_mul, map_mul, map_mul, lTypical_eval_completionFrob d hp ha.symm,
+          lTypical_eval_completionFrob d hp hb.symm]
+      map_add' := fun x y => ext_evalₐ fun n => by
+        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
+        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) y)
+        rw [lTypical_eval_completionFrob d hp (a := a + b) (by simp only [map_add, ← ha, ← hb]),
+          map_add, map_add, map_add, lTypical_eval_completionFrob d hp ha.symm,
+          lTypical_eval_completionFrob d hp hb.symm] }
+  frob_apply _ := rfl
+  frob_pi := by
+    change (algebraMap A (AdicCompletion I A) (ι ϖ)) ^ Q +
+      algebraMap A (AdicCompletion I A) (ι ϖ) *
+      lTypical_completionDelta d hp (algebraMap A (AdicCompletion I A) (ι ϖ)) = _
+    rw [lTypical_completionDelta_algebraMap, ← map_pow, ← map_mul, ← map_add, ← d.frob_apply,
+      d.frob_pi, RingHom.comp_apply]
+  delta_one := ext_evalₐ fun n => by
+    rw [lTypical_eval_completionDelta_of_eq d hp (a := 1) (by simp only [map_one]), d.delta_one]
+    simp only [_root_.map_zero]
+  delta_mul x y := ext_evalₐ fun n => by
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
+    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) y)
+    rw [lTypical_eval_completionDelta_of_eq d hp (a := a * b) (by simp only [map_mul, ← ha, ← hb]),
+      d.delta_mul]
+    simp only [map_add, map_mul, map_pow, RingHom.comp_apply, AdicCompletion.algebraMap_apply,
+      Algebra.algebraMap_self_apply, evalₐ_of,
+      lTypical_eval_completionDelta_of_eq d hp ha.symm,
+      lTypical_eval_completionDelta_of_eq d hp hb.symm,
+      evalₐ_eq_mk_of_le n.le_succ ha.symm, evalₐ_eq_mk_of_le n.le_succ hb.symm]
+  bin := d.bin
+  bin_eq := d.bin_eq
+  dadd x y := ext_evalₐ fun n => by
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
+    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) y)
+    rw [lTypical_eval_completionDelta_of_eq d hp (a := a + b) (by simp only [map_add, ← ha, ← hb]),
+      d.dadd]
+    simp only [map_add, map_sub, map_sum, map_mul, map_pow, RingHom.comp_apply, AdicCompletion.algebraMap_apply,
+      Algebra.algebraMap_self_apply, evalₐ_of,
+      lTypical_eval_completionDelta_of_eq d hp ha.symm,
+      lTypical_eval_completionDelta_of_eq d hp hb.symm,
+      evalₐ_eq_mk_of_le n.le_succ ha.symm, evalₐ_eq_mk_of_le n.le_succ hb.symm]
+  dscalar x := by
+    obtain ⟨b, hb, hd⟩ := d.dscalar x
+    exact ⟨b, hb, by rw [RingHom.comp_apply, RingHom.comp_apply,
+      lTypical_completionDelta_algebraMap, hd]⟩
+  localData := d.localData
+
+private theorem lTypical_adicCompletion_frob {I : Ideal A} (hp : ι ϖ ∈ I) (x : A) :
+    (lTypical_adicCompletion d hp).frob (algebraMap A (AdicCompletion I A) x) =
+      algebraMap A (AdicCompletion I A) (d.frob x) := by
+  change (algebraMap A (AdicCompletion I A) x) ^ Q +
+    algebraMap A (AdicCompletion I A) (ι ϖ) *
+    lTypical_completionDelta d hp (algebraMap A (AdicCompletion I A) x) = _
+  rw [lTypical_completionDelta_algebraMap, ← map_pow, ← map_mul, ← map_add, ← d.frob_apply]
+
+end LTypicalCompletion
+
+section PrismCoverDescent
+variable {VL : Type} [CommRing VL] {ϖ : VL} {Q : ℕ} {A₀ : Type} [CommRing A₀]
+  {ι₀ : VL →+* A₀} {I₀ : Ideal A₀} {base : IsLTypicalPrism VL ϖ Q A₀ ι₀ I₀}
+  {T : Type} [CommRing T] [Algebra (A₀ ⧸ I₀) T]
+local notation "C" => RelativePrismObj VL ϖ Q A₀ ι₀ I₀ base T
+
+private def jointIdeal (X : C) : Ideal X.carrier :=
+  Ideal.span {algebraMap A₀ X.carrier (ι₀ ϖ)} ⊔ X.ideal
+
+private theorem jointIdeal_map {X Y : C} (f : X ⟶ Y) :
+    (jointIdeal Y).map f.hom = jointIdeal X := by
+  have hbase : f.hom.comp (algebraMap A₀ Y.carrier) = algebraMap A₀ X.carrier :=
+    RingHom.ext f.base_comm
+  unfold jointIdeal
+  rw [Ideal.map_sup, Ideal.map_span, Set.image_singleton, f.base_comm,
+    ← Y.relative, Ideal.map_map, hbase, X.relative]
+
+private theorem jointIdeal_fg (X : C) : (jointIdeal X).FG := by
+  exact (Submodule.fg_span_singleton _).sup X.prism.principal.fg
+
+private theorem jointIdeal_complete (X : C) : IsAdicComplete (jointIdeal X) X.carrier :=
+  X.prism.complete
+
+private def prismReduction (n : ℕ) : Cᵒᵖ ⥤ CommRingCat.{0} where
+  obj X := CommRingCat.of (X.unop.carrier ⧸ jointIdeal X.unop ^ n)
+  map {X Y} f := CommRingCat.ofHom (Ideal.quotientMap (jointIdeal Y.unop ^ n) f.unop.hom
+    (Ideal.map_le_iff_le_comap.mp (by rw [Ideal.map_pow, jointIdeal_map])))
+  map_id X := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rfl
+  map_comp f g := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rfl
+
+private theorem prismReduction_map_mk {X Y : C} (f : X ⟶ Y) (n : ℕ) (x : Y.carrier) :
+    ((prismReduction n).map f.op).hom (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk _ (f.hom x) := rfl
+
+/-- Faithful flatness at every finite adic precision suffices for descent of ring sections. -/
+private def hasFaithfullyFlatReductions {X Y : C} (f : X ⟶ Y) : Prop :=
+  ∀ n : ℕ, ((prismReduction (n + 1)).map f.op).hom.FaithfullyFlat
+
+private theorem completelyFlat_reductions {X Y : C} (f : X ⟶ Y)
+    (hf : IsCompletelyFaithfullyFlat f) : hasFaithfullyFlatReductions f := by
+  intro n
+  have h := (show ∀ n : ℕ, let J := jointIdeal Y ^ (n + 1)
+    (Ideal.quotientMap (J.map f.hom) f.hom Ideal.le_comap_map).FaithfullyFlat from
+    fun n => (hf.2 n).2) n
+  have H : (jointIdeal Y ^ (n + 1)).map f.hom = jointIdeal X ^ (n + 1) := by
+    rw [Ideal.map_pow, jointIdeal_map]
+  change (Ideal.quotientMap (jointIdeal X ^ (n + 1)) f.hom
+    (Ideal.map_le_iff_le_comap.mp H.le)).FaithfullyFlat
+  dsimp only at h
+  revert h
+  generalize jointIdeal X ^ (n + 1) = I at H ⊢
+  subst I
+  exact id
+
+/-- Equality at every positive adic precision implies equality in a separated ring. -/
+private theorem eq_of_succ_reductions {R : Type} [CommRing R] (I : Ideal R)
+    [IsHausdorff I R] {x y : R}
+    (h : ∀ n : ℕ, Ideal.Quotient.mk (I ^ (n + 1)) x = Ideal.Quotient.mk _ y) : x = y := by
+  apply (IsHausdorff.eq_iff_smodEq (I := I)).2
+  intro n
+  rw [smul_eq_mul, Ideal.mul_top, SModEq.sub_mem]
+  exact Ideal.pow_le_pow_right (Nat.le_succ n) (Ideal.Quotient.eq.mp (h n))
+
+private theorem reduction_injective {X Y : C} (f : X ⟶ Y)
+    (hf : hasFaithfullyFlatReductions f) : Function.Injective f.hom := by
+  have := (jointIdeal_complete Y).toIsHausdorff
+  intro x y h
+  apply eq_of_succ_reductions (jointIdeal Y)
+  intro n
+  exact (hf n).injective (by rw [prismReduction_map_mk, prismReduction_map_mk, h])
+
+/-- Paper: Complete §III.4.4.2, pp. 338–339. The (L)-typical delta operations extend to the
+completed tensor ring, compatibly with the two tensor-factor inclusions. -/
+private theorem lTypicalDeltaRing_tensorCompletion {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ X) :
+    let : Algebra X.carrier Y.carrier := f.hom.toAlgebra
+    let : Algebra X.carrier Z.carrier := g.hom.toAlgebra
+    let U := Z.carrier ⊗[X.carrier] Y.carrier
+    let i : Y.carrier →+* U := Algebra.TensorProduct.includeRight.toRingHom
+    let j : Z.carrier →+* U := algebraMap Z.carrier U
+    let L := (jointIdeal Z).map j
+    let D := AdicCompletion L U
+    let k := algebraMap U D
+    let b := k.comp i
+    let c := k.comp j
+    ∃ d : LTypicalDeltaRing VL ϖ Q D (c.comp ((algebraMap A₀ Z.carrier).comp ι₀)),
+      (∀ y, d.frob (b y) = b (Y.prism.deltaRing.frob y)) ∧
+      (∀ y, d.delta (b y) = b (Y.prism.deltaRing.delta y)) ∧
+      (∀ z, d.frob (c z) = c (Z.prism.deltaRing.frob z)) ∧
+      (∀ z, d.delta (c z) = c (Z.prism.deltaRing.delta z)) := by
+  let : Algebra X.carrier Y.carrier := f.hom.toAlgebra
+  let : Algebra X.carrier Z.carrier := g.hom.toAlgebra
+  let U := Z.carrier ⊗[X.carrier] Y.carrier
+  let i : Y.carrier →+* U := Algebra.TensorProduct.includeRight.toRingHom
+  let j : Z.carrier →+* U := algebraMap Z.carrier U
+  let L := (jointIdeal Z).map j
+  let D := AdicCompletion L U
+  obtain ⟨d, hφY, hδY, hφZ, hδZ⟩ := lTypicalDeltaRing_tensor f g
+  have hp : j (algebraMap A₀ Z.carrier (ι₀ ϖ)) ∈ L :=
+    Ideal.mem_map_of_mem j (Ideal.mem_sup_left (Ideal.mem_span_singleton_self _))
+  let d' := lTypical_adicCompletion d hp
+  refine ⟨d', ?_, ?_, ?_, ?_⟩
+  · intro y
+    change d'.frob (algebraMap U D (i y)) = algebraMap U D (i (Y.prism.deltaRing.frob y))
+    rw [lTypical_adicCompletion_frob, hφY]
+  · intro y
+    change lTypical_completionDelta d hp (algebraMap U D (i y)) =
+      algebraMap U D (i (Y.prism.deltaRing.delta y))
+    rw [lTypical_completionDelta_algebraMap, hδY]
+  · intro z
+    change d'.frob (algebraMap U D (j z)) = algebraMap U D (j (Z.prism.deltaRing.frob z))
+    rw [lTypical_adicCompletion_frob, hφZ]
+  · intro z
+    change lTypical_completionDelta d hp (algebraMap U D (j z)) =
+      algebraMap U D (j (Z.prism.deltaRing.delta z))
+    rw [lTypical_completionDelta_algebraMap, hδZ]
+
+/-- Paper: Complete §III.4.4.2, pp. 338–339. The finite reductions of the completed
+prismatic tensor product supply pushout squares of quotient rings along a map
+which is faithfully flat at every finite precision. -/
+private theorem exists_relativePrism_reducedPushout {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ X)
+    (hf : hasFaithfullyFlatReductions f) :
+    ∃ (W : C) (p : W ⟶ Y) (q : W ⟶ Z), p ≫ f = q ≫ g ∧
+      ∀ n : ℕ, IsPushout ((prismReduction (n + 1)).map f.op)
+        ((prismReduction (n + 1)).map g.op) ((prismReduction (n + 1)).map p.op)
+        ((prismReduction (n + 1)).map q.op) := by
+  let : Algebra X.carrier Y.carrier := f.hom.toAlgebra
+  let : Algebra X.carrier Z.carrier := g.hom.toAlgebra
+  let U := Z.carrier ⊗[X.carrier] Y.carrier
+  let i : Y.carrier →+* U := Algebra.TensorProduct.includeRight.toRingHom
+  let j : Z.carrier →+* U := algebraMap Z.carrier U
+  let L := (jointIdeal Z).map j
+  let D := AdicCompletion L U
+  let k := algebraMap U D
+  let M := L.map k
+  let b := k.comp i
+  let c := k.comp j
+  let : Algebra Z.carrier D := c.toAlgebra
+  have hT : IsPushout (CommRingCat.ofHom f.hom) (CommRingCat.ofHom g.hom)
+      (CommRingCat.ofHom i) (CommRingCat.ofHom j) :=
+    (CommRingCat.isPushout_tensorProduct X.carrier Z.carrier Y.carrier).flip
+  have hcomm : i.comp f.hom = j.comp g.hom := congrArg CommRingCat.Hom.hom hT.w
+  have hcomm' : b.comp f.hom = c.comp g.hom := congrArg (k.comp ·) hcomm
+  have hL : (jointIdeal Y).map i = L := by
+    unfold L
+    rw [← jointIdeal_map f, ← jointIdeal_map g, Ideal.map_map, Ideal.map_map, hcomm]
+  have hfg : L.FG := Ideal.FG.map (jointIdeal_fg Z) j
+  have hM : (jointIdeal Z).map c = M := (Ideal.map_map j k).symm
+  have : IsAdicComplete M D :=
+    (IsAdicComplete.map_algebraMap_iff L _).mpr (AdicCompletion.isAdicComplete hfg)
+  have hred (m : ℕ) := RelativePrismDescent.completedTensor_reduction_isPushout hT
+    (jointIdeal_map f) (jointIdeal_map g) hL rfl hfg m M rfl
+  have hff (m : ℕ) (hm : 1 ≤ m) :
+      (Ideal.quotientMap (M ^ m) c (I := jointIdeal Z ^ m)
+        (Ideal.map_le_iff_le_comap.mp (by rw [Ideal.map_pow, hM]))).FaithfullyFlat := by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm)
+    have hstable := (RingHom.isStableUnderCobaseChange_toMorphismProperty_iff
+      (P := @RingHom.FaithfullyFlat)).2 RingHom.FaithfullyFlat.isStableUnderBaseChange
+    exact hstable.of_isPushout (hred (n + 1)).flip (hf n)
+  obtain ⟨d, hφb, hδb, hφc, hδc⟩ := lTypicalDeltaRing_tensorCompletion f g
+  let J := Z.ideal.map c
+  obtain ⟨B', hB'⟩ := lTypicalPrism_of_flat_reductions (S := D) Z.prism d hφc
+    (jointIdeal Z) rfl M hM (fun m hm => (hff m hm).flat)
+  have hbase : b.comp (algebraMap A₀ Y.carrier) = c.comp (algebraMap A₀ Z.carrier) := by
+    apply RingHom.ext
+    intro a
+    change b (algebraMap A₀ Y.carrier a) = c (algebraMap A₀ Z.carrier a)
+    rw [← f.base_comm, ← g.base_comm]
+    exact DFunLike.congr_fun hcomm' (algebraMap A₀ X.carrier a)
+  have hJb : Y.ideal.map b = J := by
+    dsimp only [J]
+    rw [← Y.relative, ← Z.relative, Ideal.map_map, Ideal.map_map, hbase]
+  have hleB : Y.ideal ≤ J.comap b := Ideal.map_le_iff_le_comap.mp hJb.le
+  have hleC : Z.ideal ≤ J.comap c := Ideal.le_comap_map
+  let W : C :=
+    { carrier := D
+      algebra := (c.comp (algebraMap A₀ Z.carrier)).toAlgebra
+      ideal := J
+      prism := B'
+      relative := by
+        change I₀.map (c.comp (algebraMap A₀ Z.carrier)) = J
+        rw [← Ideal.map_map, Z.relative]
+      frobBase := fun a => by
+        change B'.deltaRing.frob (c (algebraMap A₀ Z.carrier a)) =
+          c (algebraMap A₀ Z.carrier (base.deltaRing.frob a))
+        rw [hB', hφc, Z.frobBase]
+      deltaBase := fun a => by
+        change B'.deltaRing.delta (c (algebraMap A₀ Z.carrier a)) =
+          c (algebraMap A₀ Z.carrier (base.deltaRing.delta a))
+        rw [hB', hδc, Z.deltaBase]
+      struct := (Ideal.quotientMap J c hleC).comp Z.struct
+      structBase := fun a => by
+        rw [RingHom.comp_apply, Z.structBase, Ideal.quotientMap_mk]
+        rfl }
+  let p : W ⟶ Y :=
+    { hom := b
+      base_comm := DFunLike.congr_fun hbase
+      frob_comm := fun x => by
+        change b (Y.prism.deltaRing.frob x) = B'.deltaRing.frob (b x)
+        rw [hB', hφb]
+      delta_comm := fun x => by
+        change b (Y.prism.deltaRing.delta x) = B'.deltaRing.delta (b x)
+        rw [hB', hδb]
+      ideal_le := hleB
+      struct_comm := fun u => by
+        change Ideal.quotientMap J b hleB (Y.struct u) =
+          Ideal.quotientMap J c hleC (Z.struct u)
+        rw [← f.struct_comm u, ← g.struct_comm u]
+        obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (X.struct u)
+        rw [← hx, Ideal.quotientMap_mk, Ideal.quotientMap_mk, Ideal.quotientMap_mk,
+          Ideal.quotientMap_mk]
+        exact congrArg (Ideal.Quotient.mk J) (DFunLike.congr_fun hcomm' x) }
+  let q : W ⟶ Z :=
+    { hom := c
+      base_comm := fun _ => rfl
+      frob_comm := fun x => by
+        change c (Z.prism.deltaRing.frob x) = B'.deltaRing.frob (c x)
+        rw [hB', hφc]
+      delta_comm := fun x => by
+        change c (Z.prism.deltaRing.delta x) = B'.deltaRing.delta (c x)
+        rw [hB', hδc]
+      ideal_le := hleC
+      struct_comm := fun _ => rfl }
+  have hME : M = jointIdeal W := hM.symm.trans (jointIdeal_map q)
+  refine ⟨W, p, q, RelativePrismHom.ext hcomm', fun n => ?_⟩
+  exact RelativePrismDescent.completedTensor_reduction_isPushout hT
+    (jointIdeal_map f) (jointIdeal_map g) hL rfl hfg (n + 1) _ hME
+
+private theorem reduction_baseChange {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ X)
+    (hf : hasFaithfullyFlatReductions f) :
+    ∃ (W : C) (p : W ⟶ Y) (q : W ⟶ Z), p ≫ f = q ≫ g ∧
+      hasFaithfullyFlatReductions q := by
+  obtain ⟨W, p, q, h, hpo⟩ := exists_relativePrism_reducedPushout f g hf
+  refine ⟨W, p, q, h, fun n => ?_⟩
+  have hstable := (RingHom.isStableUnderCobaseChange_toMorphismProperty_iff
+    (P := @RingHom.FaithfullyFlat)).2 RingHom.FaithfullyFlat.isStableUnderBaseChange
+  exact hstable.of_isPushout (hpo n).flip (hf n)
+
+/-- Faithfully flat descent at one precision, expressed using a pushout square. -/
+private theorem reduced_ring_descent {R S U : CommRingCat.{0}} (f : R ⟶ S)
+    (p q : S ⟶ U) (hf : f.hom.FaithfullyFlat) (hp : IsPushout f f p q)
+    (x : S) (hx : p x = q x) : x ∈ Set.range f := by
+  let : Algebra R S := f.hom.toAlgebra
+  have : Module.FaithfullyFlat R S := hf
+  let e := (CommRingCat.isPushout_tensorProduct R S S).isoIsPushout _ _ hp
+  have hl : e.hom (x ⊗ₜ[R] (1 : S)) = p x := congrArg (fun g => g.hom x)
+    (IsPushout.inl_isoIsPushout_hom (h := CommRingCat.isPushout_tensorProduct R S S) (h' := hp))
+  have hr : e.hom ((1 : S) ⊗ₜ[R] x) = q x := congrArg (fun g => g.hom x)
+    (IsPushout.inr_isoIsPushout_hom (h := CommRingCat.isPushout_tensorProduct R S S) (h' := hp))
+  have hxx := (ConcreteCategory.bijective_of_isIso e.hom).1 (hl.trans (hx.trans hr.symm))
+  have hmem : x ∈ (RingHom.eqLocus
+      (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := S) (B := S))
+      (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := S)).toRingHom : Set S) := hxx
+  rwa [(Algebra.IsEffective.of_faithfullyFlat (R := R) (S := S)).eqLocus_includeLeft_includeRight]
+    at hmem
+
+/-- The finite-precision inverse images of a section glue by adic completeness. -/
+private theorem lift_from_reductions {X Y : C} (f : X ⟶ Y) (hf : hasFaithfullyFlatReductions f)
+    (x : X.carrier) (hx : ∀ n : ℕ, ∃ y : Y.carrier,
+      Ideal.Quotient.mk (jointIdeal X ^ (n + 1)) (f.hom y) = Ideal.Quotient.mk _ x) :
+    ∃ y : Y.carrier, f.hom y = x := by
+  have := jointIdeal_complete Y
+  have := (jointIdeal_complete X).toIsHausdorff
+  choose a ha using hx
+  have hcompat : ∀ {m n : ℕ}, m ≤ n →
+      a m ≡ a n [SMOD ((jointIdeal Y) ^ m • (⊤ : Ideal Y.carrier))] := by
+    intro m n hmn
+    have eq := congrArg (Ideal.Quotient.factor
+      (Ideal.pow_le_pow_right (I := jointIdeal X) (Nat.succ_le_succ hmn))) (ha n)
+    rw [Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk] at eq
+    have he : Ideal.Quotient.mk (jointIdeal Y ^ (m + 1)) (a m) =
+        Ideal.Quotient.mk _ (a n) := (hf m).injective (by
+      rw [prismReduction_map_mk, prismReduction_map_mk, ha m, eq])
+    rw [smul_eq_mul, Ideal.mul_top, SModEq.sub_mem]
+    exact Ideal.pow_le_pow_right (Nat.le_succ m) (Ideal.Quotient.eq.mp he)
+  obtain ⟨y, hy⟩ := IsPrecomplete.prec' (I := jointIdeal Y) a hcompat
+  refine ⟨y, eq_of_succ_reductions (jointIdeal X) (fun n => ?_)⟩
+  have he := hy (n + 1)
+  rw [smul_eq_mul, Ideal.mul_top, SModEq.sub_mem] at he
+  have hm := Ideal.mem_map_of_mem f.hom he
+  rw [Ideal.map_pow, jointIdeal_map, map_sub] at hm
+  have hh := Ideal.Quotient.eq.mpr hm
+  have hn := congrArg (Ideal.Quotient.factor
+    (Ideal.pow_le_pow_right (I := jointIdeal X) (Nat.le_succ (n + 1)))) (ha (n + 1))
+  rw [Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk] at hn
+  exact hh.symm.trans hn
+
+private theorem reduction_descend {X Y : C} (f : X ⟶ Y)
+    (hf : hasFaithfullyFlatReductions f) (x : X.carrier)
+    (hx : ∀ {Z : C} (p q : Z ⟶ X), p ≫ f = q ≫ f → p.hom x = q.hom x) :
+    ∃ y : Y.carrier, f.hom y = x := by
+  obtain ⟨W, p, q, h, hpo⟩ := exists_relativePrism_reducedPushout f f hf
+  apply lift_from_reductions f hf x
+  intro n
+  obtain ⟨r, hr⟩ := reduced_ring_descent _ _ _ (hf n) (hpo n)
+    (Ideal.Quotient.mk _ x) (by
+      change ((prismReduction (n + 1)).map p.op).hom (Ideal.Quotient.mk _ x) =
+        ((prismReduction (n + 1)).map q.op).hom (Ideal.Quotient.mk _ x)
+      rw [prismReduction_map_mk, prismReduction_map_mk, hx p q h])
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective r
+  exact ⟨y, hr⟩
+
+/-- The underlying set presheaf of the structure rings, before raising universes. -/
+private def prismCarrierPresheaf : Cᵒᵖ ⥤ Type where
+  obj X := X.unop.carrier
+  map f := TypeCat.ofHom f.unop.hom
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+local notation "P" => (prismCarrierPresheaf (base := base) (T := T))
+
+private theorem prismCarrier_singleton {X Y : C} (f : X ⟶ Y)
+    (hf : hasFaithfullyFlatReductions f) : Presieve.IsSheafFor P (Presieve.singleton f) := by
+  rw [Presieve.isSheafFor_singleton]
+  intro x hx
+  obtain ⟨y, hy⟩ := reduction_descend f hf x (fun p q h => hx p q h)
+  exact ⟨y, hy, fun z hz => reduction_injective f hf (hz.trans hy.symm)⟩
+
+private theorem prismCarrier_sieve {X Y : C} (f : Y ⟶ X) (hf : hasFaithfullyFlatReductions f)
+    (S : Sieve X) (hS : S f) : Presieve.IsSheafFor P S.arrows := by
+  refine (prismCarrier_singleton f hf).of_singleton hS ?_
+  intro Z g _
+  obtain ⟨W, p, q, h, hq⟩ := reduction_baseChange f g hf
+  refine ⟨W, q, p, h.symm, ?_⟩
+  rw [Presieve.isSeparatedFor_singleton]
+  exact reduction_injective q hq
+
+private theorem prismCarrier_covering {X : C} (S : Sieve X) (hS : ContainsPrismCover X S) :
+    S ∈ Sheaf.finestTopologySingle P X := by
+  obtain ⟨Y, f, hf, hflat⟩ := hS
+  intro Z g
+  obtain ⟨W, p, q, h, hq⟩ := reduction_baseChange f g (completelyFlat_reductions f hflat)
+  exact prismCarrier_sieve q hq _ (show S (q ≫ g) from h ▸ S.downward_closed hf p)
+
+end PrismCoverDescent
+
 section StructureSheaf
 
 variable (VL : Type) [CommRing VL] (ϖ : VL) (Q : ℕ) (A₀ : Type) [CommRing A₀]
@@ -627,7 +1426,19 @@ the argument of [BS, Corollary 3.12] with `ϖ` in place of `p`, and for the shea
 [Mar, §5.2, immediately before Definition 5.9]. -/
 theorem prismStructurePresheaf_isSheaf :
     Presheaf.IsSheaf (relativePrismTopology VL ϖ Q A₀ ι₀ I₀ base T)
-      (prismStructurePresheaf VL ϖ Q A₀ ι₀ I₀ base T) := by sorry
+      (prismStructurePresheaf VL ϖ Q A₀ ι₀ I₀ base T) := by
+  let P := prismCarrierPresheaf (base := base) (T := T)
+  rw [Presheaf.isSheaf_iff_isSheaf_comp _ _ (forget _), isSheaf_iff_isSheaf_of_type]
+  have hle : relativePrismTopology VL ϖ Q A₀ ι₀ I₀ base T ≤ Sheaf.finestTopologySingle P := by
+    apply sInf_le
+    intro X S hs
+    exact prismCarrier_covering S hs
+  intro X S hs
+  have h := hle X hs X (𝟙 X)
+  rw [Sieve.pullback_id] at h
+  exact Presieve.isSheafFor_of_nat_equiv (P₁ := P)
+    (P₂ := prismStructurePresheaf VL ϖ Q A₀ ι₀ I₀ base T ⋙ forget _)
+    (fun {_} => Equiv.ulift.symm) (fun _ _ _ _ => rfl) h
 
 /-- Paper: Complete §III.4.4.2, p. 338. The structure sheaf `𝒪_Δ` of the relative site. -/
 @[expose] def prismStructureSheaf :
@@ -648,7 +1459,13 @@ theorem exists_relativePrismSite_injectiveResolution
     (ℱ : Sheaf (relativePrismTopology VL ϖ Q A₀ ι₀ I₀ base T) (ModuleCat.{1} (ULift.{1} A₀))) :
     ∃ (I : CochainComplex
         (Sheaf (relativePrismTopology VL ϖ Q A₀ ι₀ I₀ base T) (ModuleCat.{1} (ULift.{1} A₀))) ℕ)
-      (ι : (CochainComplex.single₀ _).obj ℱ ⟶ I), QuasiIso ι ∧ ∀ n, Injective (I.X n) := by sorry
+      (ι : (CochainComplex.single₀ _).obj ℱ ⟶ I), QuasiIso ι ∧ ∀ n, Injective (I.X n) := by
+  let J := relativePrismTopology VL ϖ Q A₀ ι₀ I₀ base T
+  let A := ModuleCat.{1} (ULift.{1} A₀)
+  have : HasCoproducts.{0} A := hasCoproducts_shrink.{0, 1}
+  have : EnoughInjectives (Sheaf J A) := Sheaf.enoughInjectives_of_small J A
+  let I := InjectiveResolution.of ℱ
+  exact ⟨I.cocomplex, I.ι, I.quasiIso, I.injective⟩
 
 /-- The global-sections functor on sheaves on the relative site preserves zero morphisms. -/
 instance instPrismGammaZeroRelativeSite :

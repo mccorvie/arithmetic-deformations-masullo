@@ -274,7 +274,8 @@ private theorem on_injectives (I : Sheaf Zar ModH) (hi : Injective I) :
     (X := E) (Y := (⟨_, h⟩ : Sheaf _ ModH)) b)
     (e.inverse.injective_obj_of_injective (Zariski.opens_injective Y I hi))
 
-private theorem on_sections (I : Sheaf Zar ModH) :
+/-- The restriction cone on all affine opens computes sections of a smooth Zariski sheaf. -/
+public theorem on_sections (I : Sheaf Zar ModH) :
     IsIso (limit.lift _ ((ChartResolution.charts Y I.obj).whisker O(Y))) := by
   let H := (U).op ⋙ I.obj
   let e : (O(Y) ⋙ R(Y)) ⋙ I.obj ≅ (F).op ⋙ H :=
@@ -385,15 +386,15 @@ private theorem section_iso (Y : SmSch) :
   exact on_sections Y I
 
 /-- Strict comparison with any model on affine opens, under the given
-affine rule and with the actual restriction maps on sections. -/
-public theorem open_comparison
+affine rule and with quasi-isomorphisms on opens and on sections. -/
+public theorem open_comparison_pointwise
     (hb : ∀ n, Mono ((presheafToSheaf Zar ModH).map
       (Functor.whiskerRight B.unit (HomologicalComplex.eval _ _ n))))
     (e : habiroCohomologyComplex ≅ Sp ⋙ P)
     (Y : SmSch) (M : HyperModel (zariski Y) (openRule Y)) :
     ∃ (b : (O(Y) ⋙ R(Y)) ⋙ B.val ⟶ M.val) (w : B.val.obj (op Y) ⟶ limit M.val),
       Functor.whiskerLeft (O(Y) ⋙ Descent.chartRings Y)
-        (e.hom ≫ Functor.whiskerLeft Sp B.unit) ≫ b = M.unit ∧ QuasiIso w ∧
+        (e.hom ≫ Functor.whiskerLeft Sp B.unit) ≫ b = M.unit ∧ QuasiIso w ∧ (∀ V, QuasiIso (b.app V)) ∧
       ∀ V, w ≫ limit.π M.val V =
         B.val.map (chartMap Y ((openChart Y).obj V.unop)).op ≫ b.app V := by
   let r := O(Y) ⋙ R(Y)
@@ -410,11 +411,11 @@ public theorem open_comparison
   have hm (n : ℤ) : Mono ((presheafToSheaf (zariski Y) ModH).map
       (Functor.whiskerRight (openResolution B Y).unit (HomologicalComplex.eval _ _ n))) :=
     mono_lift (zariski Y) r (on_opens Y) _ (hb n)
-  obtain ⟨b, he, _, hq⟩ := ChartResolution.strict_comparison (openResolution B Y) N hm
+  obtain ⟨b, he, hbq, hq⟩ := ChartResolution.strict_comparison (openResolution B Y) N hm
   let a : B.val.obj (op Y) ⟶ limit (openResolution B Y).val :=
     limit.lift _ ((ChartResolution.charts Y B.val).whisker O(Y))
   have : IsIso a := section_iso B Y
-  refine ⟨b, a ≫ limMap b, ?_, ?_, ?_⟩
+  refine ⟨b, a ≫ limMap b, ?_, ?_, hbq, ?_⟩
   · erw [Functor.whiskerLeft_comp, Category.assoc]
     change d.hom ≫ (openResolution B Y).unit ≫ b = M.unit
     rw [he]
@@ -424,6 +425,21 @@ public theorem open_comparison
     dsimp only [a]
     erw [Category.assoc, limMap_π, limit.lift_π_assoc]
     rfl
+
+/-- Strict comparison with any model on affine opens, under the given
+affine rule and with the actual restriction maps on sections. -/
+public theorem open_comparison
+    (hb : ∀ n, Mono ((presheafToSheaf Zar ModH).map
+      (Functor.whiskerRight B.unit (HomologicalComplex.eval _ _ n))))
+    (e : habiroCohomologyComplex ≅ Sp ⋙ P)
+    (Y : SmSch) (M : HyperModel (zariski Y) (openRule Y)) :
+    ∃ (b : (O(Y) ⋙ R(Y)) ⋙ B.val ⟶ M.val) (w : B.val.obj (op Y) ⟶ limit M.val),
+      Functor.whiskerLeft (O(Y) ⋙ Descent.chartRings Y)
+        (e.hom ≫ Functor.whiskerLeft Sp B.unit) ≫ b = M.unit ∧ QuasiIso w ∧
+      ∀ V, w ≫ limit.π M.val V =
+        B.val.map (chartMap Y ((openChart Y).obj V.unop)).op ≫ b.app V := by
+  obtain ⟨b,w,hu,hw,_,hπ⟩ := open_comparison_pointwise B hb e Y M
+  exact ⟨b,w,hu,hw,hπ⟩
 
 /-- The Zariski unit remains a local quasi-isomorphism on the affine opens. -/
 public theorem local_open (Y : SmSch) : IsLocalQuasiIso (zariski Y)

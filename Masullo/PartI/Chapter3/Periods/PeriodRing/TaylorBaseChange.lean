@@ -436,4 +436,12 @@ theorem periodComparison_hom (ε : tilt(p, C)) (hε : IsRootSystem p C ε) :
   rw [periodComparison, completedBaseChangeIso_hom]
 
 end Period
+
+/-- Restriction of the normalized cochains commutes with extension by zero before localization. -/
+theorem restrictionIso_inv_app (A : Sm) :
+    restrictionIso.inv.app A =
+      DerivedCategory.Q.map (HomologicalComplex.mapHomologicalComplexExtendIso
+        (res) (cochains.obj A) (emb)).hom ≫
+      (res).mapDerivedCategoryFactors.inv.app ((cochains.obj A).extend (emb)) := by rfl
+
 end Masullo.ADII.Hab.TaylorBaseChange

@@ -84,7 +84,8 @@ end
 /-- Paper: Complete Theorem IV.2.7.3.1, p. 434. Both directions have bounded
 poles. A single exponent clears the images of all integral generators.
 Surjectivity (automatic for the two Witt automorphisms) allows a cleared
-element of the pullback to be written as a single tensor 1 ⊗ y. -/
+element of the pullback to be written as a single tensor 1 ⊗ y.
+Deviation: Uses the accepted stand-in `LinearizedFrobenius` (`Masullo.PartIV.Shtukas.LinearizedFrobenius`, Ruling C) axiomatizing the linearized Frobenius datum on the Fargues–Fontaine curve rather than constructing it from vector bundles on `X_FF` natively. -/
 theorem LinearizedFrobenius.bounded {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M]
     {σ : A →+* A} {z : A} {r : ℕ} (B : LinearizedFrobenius σ z M r)
     (hs : Function.Surjective σ) :
@@ -188,7 +189,10 @@ private theorem pullbackBasisOfRank (i : A →+* S) [IsLocalRing S] [Module.Fini
 end
 
 /-- Paper: Complete Theorem IV.2.7.3.1 (sht:bkf), p. 434. Every adic
-extension gives this rank-r constituent. -/
+extension gives this rank-r constituent.
+Deviation: represents the printed vector bundle with meromorphic Frobenius on the relative period
+space via the accepted algebraic stand-in `LinearizedFrobenius` (an `A`-basis together with a
+localized scalar-extension linear isomorphism). -/
 theorem specializeFrobenius (J : PeriodEvaluation R U) (a : AdicExtensionAt X v w U.hw) :
     Nonempty (FrobeniusSpecialization J a) := by
   let ρ := algebraMap D Dₜ
@@ -1211,7 +1215,10 @@ private theorem shiftData (C : CyclicFactors J) (B : FrobeniusSpecialization J a
 end OrdinaryDescent
 
 /-- Paper: Complete Theorem IV.2.7.3.1, p. 434. The cyclic shift gives the
-ordinary module of rank r[L:ℚ_p] with commuting 𝒪_L-action. -/
+ordinary module of rank r[L:ℚ_p] with commuting 𝒪_L-action.
+Deviation: represents the printed vector bundle with meromorphic Frobenius on the relative period
+space via the accepted algebraic stand-in `LinearizedFrobenius` (an `A`-basis together with a
+localized scalar-extension linear isomorphism). -/
 theorem specializeOrdinary (C : CyclicFactors J) (B : FrobeniusSpecialization J a) :
     Nonempty (CyclicBKF C B) := by
   let := C.zpOL

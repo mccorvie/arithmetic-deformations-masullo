@@ -1681,6 +1681,13 @@ def habiroCompletedReducedIso :
 
 end CompletedZigzag
 
+/-- In each degree the comparison is adjoint to the restricted unit over the Taylor ring. -/
+theorem normalizedToReduced_f (A : SmoothZ) (n : ℕ) :
+    (normalizedToReduced.app A).f n =
+      ((ModuleCat.extendRestrictScalarsAdj (completedBaseAug.comp taylor)).homEquiv _ _).symm
+        ((ModuleCat.restrictScalars taylor).map ((ModuleCat.extendRestrictScalarsAdj completedBaseAug).unit.app
+          ((cochains.obj A).X n))) := by rfl
+
 end NaturalDeRham
 
 end Masullo.ADII.Affine

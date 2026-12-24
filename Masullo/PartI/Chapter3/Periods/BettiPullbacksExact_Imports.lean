@@ -1,9 +1,12 @@
 module
 
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProperBetaUnconditionalNatural
 public import Masullo.AppendixA.SingularComparison.ElementaryDivisors
 public import Masullo.AppendixA.SingularComparison.ScalarDescent
 public import Masullo.PartI.Chapter3.Periods.BettiPullbacksExact_Coefficients
 public import Masullo.PartI.Chapter3.Periods.BettiLatticesExact_Descent
+public import Masullo.PartI.Chapter3.Periods.BettiFiniteness
+public import Masullo.PartI.Chapter3.Periods.EtaleComparison.IntegralEtaleBettiUnconditional
 public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.BaseChangeHigher.BaseChangeCondition
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.Algebra.Category.ModuleCat.Projective

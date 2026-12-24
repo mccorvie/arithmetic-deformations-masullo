@@ -106,7 +106,8 @@ instance instTowerPeriodPullback (R : DeRhamPeriods p) {A T : Type*} [CommRing A
     IsScalarTower R.B R.K (PullbackModule f T) where
   smul_assoc a b x := by rw [Algebra.smul_def, mul_smul]; rfl
 
-/-- Paper: Complete IV.2.7.2, p. 433. The coefficient map for the entire pair. -/
+/-- Paper: Complete IV.2.7.2, p. 433. The coefficient map for the entire pair.
+Deviation: Uses the accepted stand-in `FarguesPair` (`Masullo.PartIV.Shtukas.FarguesPair`, Ruling C) axiomatizing the Fargues–Fontaine curve pair `(B_dR^+, B_dR)` and period ring data rather than constructing the Fargues–Fontaine curve natively. -/
 @[expose] def DeRhamPeriods.zp (R : DeRhamPeriods p) : ℤ_[p] →+* R.K :=
   (algebraMap R.B R.K).comp (R.inc.comp (algebraMap ℤ_[p] R.A))
 
@@ -1329,7 +1330,10 @@ private theorem assembled_lattice (basis : Module.Basis (Fin r) k.O T[k,X])
 end HodgeAssembly
 
 /-- Paper: Complete Theorem IV.2.7.2.1, p. 433. The rank-r local shtuka
-with coefficients exists for every edge with the indicated choices. -/
+with coefficients exists for every edge with the indicated choices.
+Deviation: represents the printed one-leg local shtuka over `Spa(C^♭)` and its Hodge–Tate
+filtration via the accepted algebraic stand-in `FarguesPair` (a finite free `ℤ_p`-module with a
+full `B_dR^+`-period lattice, without constructing the geometric Fargues equivalence). -/
 theorem specializeHodge (b : HodgeReduction k X) : Nonempty (HodgeSpecialization b) := by
   obtain ⟨⟨basis⟩, hfinite, hfree, hrank⟩ := integral_specialization_data k X
   obtain ⟨e, he⟩ := specialization_tensor_split k X basis
@@ -1528,7 +1532,10 @@ end NaturalComponents
 
 /-- Paper: Complete Theorem IV.2.7.2.1, p. 433. The isomorphism on T induced
 by an isomorphism of shtukas carries the entire direct sum to the new one.
-Uniqueness on pure tensors gives the identity and composition laws. -/
+Uniqueness on pure tensors gives the identity and composition laws.
+Deviation: represents the printed one-leg local shtuka over `Spa(C^♭)` and its Hodge–Tate
+filtration via the accepted algebraic stand-in `FarguesPair` (a finite free `ℤ_p`-module with a
+full `B_dR^+`-period lattice, without constructing the geometric Fargues equivalence). -/
 theorem specializeHodge_natural {Y : Shtuka G (𝓞 F) r} (e : ShtukaEquiv X Y)
     {b : HodgeReduction k X} {b' : HodgeReduction k Y}
     (S : HodgeSpecialization b) (S' : HodgeSpecialization b') :

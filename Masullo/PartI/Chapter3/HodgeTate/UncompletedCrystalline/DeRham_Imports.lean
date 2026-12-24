@@ -1,6 +1,7 @@
 module
 
 public import Masullo.ForMathlib.CategoryTheory.Limits.Roos.Cobar
+public import Masullo.PartI.Chapter3.HodgeTate.UncompletedCrystalline.DeRham_SmoothForms
 public import Masullo.PartI.Chapter3.HodgeTate.UncompletedCrystalline.DeRham_PointComparison
 public import Mathlib.Algebra.Homology.Factorizations.CM5a
 public import Mathlib.Algebra.Homology.Functor

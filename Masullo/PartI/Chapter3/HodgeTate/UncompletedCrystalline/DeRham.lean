@@ -1128,7 +1128,26 @@ cochains on its affine étale charts. The coefficients have no higher étale
 cohomology on either kind of affine object. -/
 private theorem chartBarRestriction_quasiIso_at (Y : SmSch) (q : ℕ) :
     QuasiIso ((chartBarRestriction Y).f q) := by
-  sorry
+  refine SmoothForms.compare Y q (chartPointUnit Y) (fun _ => rfl)
+    (fun _ U => etaleForms_acyclic U q) ?_
+  -- The affine point contraction applies in every degree of the resolution.
+  intro I A n
+  let i := Hab.TaylorNatural.smoothSpec
+  have h (B : SmoothZ) (x : i.obj (op B) ⟶ i.obj (op A)) :
+      i.map (pointRing (A := A) (B := B) x).op = x :=
+    ObjectProperty.hom_ext _ (Spec.map_preimage (R := A.obj) (S := B.obj) x.hom)
+  refine pointEdge_quasiIso (h := smoothPoints.obj (i.obj (op A)))
+    (F := (termDiagrams (i.rightOp ⋙ I)).X n) (A := A) (i.map (𝟙 A).op)
+    (fun B x => pointRing (A := A) (B := B) x) ?_ (pointRing_map (𝟙 A)) ?_ _ ?_
+  · intro B x
+    exact (congrArg (i.map (pointRing (A := A) (B := B) x).op ≫ ·)
+      (i.map_id (op A))).trans ((Category.comp_id _).trans (h B x))
+  · intro B C f y
+    exact (pointRing_comp (A := A) (B := B) (C := C) (i.map f.op) y).trans
+      (congrArg (pointRing (A := A) (B := B) y ≫ ·) (pointRing_map f))
+  · intro x σ y
+    rw [PointFamily.edge_f]
+    exact congrArg (fun g => (I.map (Quiver.Hom.op g)).f n x.down) (h (σ.obj 0) y).symm
 
 private theorem chartBarRestriction_eval (Y : SmSch) (U : Y.obj.AffineEtale) :
     totalize.map (chartBarRestriction Y) ≫

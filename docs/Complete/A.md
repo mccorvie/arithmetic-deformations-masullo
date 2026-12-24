@@ -1902,9 +1902,9 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | Lean declaration | Dependency scan |
 |---|---|
 | [`ADI.Comparison.crys_graph`](../../Masullo/AppendixA/Comparisons/ChartPresentations.lean#L324) | Depends on a gap |
-| [`ADI.Comparison.exists_qpdTest`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L185) | Open here |
-| [`ADI.Comparison.qCrysSectionsSite_def`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L224) | No gap found |
-| [`ADI.Comparison.qcrys_graph_site`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L356) | Depends on a gap |
+| [`ADI.Comparison.exists_qpdTest`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L192) | Open here |
+| [`ADI.Comparison.qCrysSectionsSite_def`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L231) | No gap found |
+| [`ADI.Comparison.qcrys_graph_site`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L363) | Depends on a gap |
 
 <a id="lean-r-a-6-1-6"></a>
 ### [A.6.1.6](A.md#r-a-6-1-6)
@@ -1916,9 +1916,9 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADI.Comparison.RealizesGraph.selected`](../../Masullo/AppendixA/Comparisons/ChartPresentations.lean#L247) | No gap found |
 | [`ADI.Comparison.RealizesGraph.natural`](../../Masullo/AppendixA/Comparisons/ChartPresentations.lean#L274) | No gap found |
 | [`ADI.Comparison.crys_edges`](../../Masullo/AppendixA/Comparisons/ChartPresentations.lean#L313) | Open here |
-| [`ADI.Comparison.siteRealizesGraph_def`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L288) | No gap found |
-| [`ADI.Comparison.qcrys_edges_site`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L305) | Open here |
-| [`ADI.Comparison.SiteRealizesGraph.natural`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L329) | No gap found |
+| [`ADI.Comparison.siteRealizesGraph_def`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L295) | No gap found |
+| [`ADI.Comparison.qcrys_edges_site`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L312) | Open here |
+| [`ADI.Comparison.SiteRealizesGraph.natural`](../../Masullo/AppendixA/Comparisons/ChartPresentationsExact.lean#L336) | No gap found |
 
 <a id="lean-r-a-6-1-7"></a>
 ### [A.6.1.7](A.md#r-a-6-1-7)
@@ -2395,11 +2395,11 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADI.Scholze.period_scalars`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L230) | No gap found |
-| [`ADI.Scholze.period_topologies_agree`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L271) | No gap found |
-| [`ADI.Scholze.periodMapDp_ideal_le`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L332) | No gap found |
-| [`ADI.Scholze.period_finite_flat`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L377) | No gap found |
-| [`ADI.Scholze.periodComplete_iff_ideals`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L552) | No gap found |
+| [`ADI.Scholze.period_scalars`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L231) | No gap found |
+| [`ADI.Scholze.period_topologies_agree`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L272) | No gap found |
+| [`ADI.Scholze.periodMapDp_ideal_le`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L333) | No gap found |
+| [`ADI.Scholze.period_finite_flat`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L378) | No gap found |
+| [`ADI.Scholze.periodComplete_iff_ideals`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L553) | No gap found |
 | [`ADI.Scholze.period_baseModRing_equiv`](../../Masullo/AppendixA/PeriodComparison/TestPrisms.lean#L883) | Open here |
 
 <a id="lean-r-a-7-6-3"></a>

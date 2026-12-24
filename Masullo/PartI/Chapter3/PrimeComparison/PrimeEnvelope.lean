@@ -378,7 +378,7 @@ private theorem adicCompletion_principal_regular {A : Type*} [CommRing A] (t : A
     change t * a = t * (t ^ n * u)
     rw [hu, pow_succ']
     ring
-  have hfac := AdicCompletion.factor_evalₐ (I := Ideal.span {t}) (m := n) (n := n + 1)
+  have hfac := AdicCompletion.factor_evalₐTC (I := Ideal.span {t}) (m := n) (n := n + 1)
     (Nat.le_succ n) (x - y)
   rw [← hfac, ← ha]
   change Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.le_succ n))
@@ -1848,7 +1848,7 @@ private theorem adicCompletion_map_bijective_of_prime_pow (p : Nat.Primes)
         primeIdeal_pow_two_mul_le p A' n'.val (Ideal.Quotient.eq_zero_iff_mem.mp hfa)
       have ha_mem : a ∈ M ^ n'.val :=
         prime_pow_sup_le_primeIdeal_pow p A n'.val (hmem_of_map n' a hfa_mem)
-      have hfac := AdicCompletion.factor_evalₐ (I := M) (m := n'.val) (n := 2 * n'.val)
+      have hfac := AdicCompletion.factor_evalₐTC (I := M) (m := n'.val) (n := 2 * n'.val)
         (by omega) z
       change AdicCompletion.evalₐ M n'.val z = 0
       rw [← hfac, ← ha]
@@ -1872,7 +1872,7 @@ private theorem adicCompletion_map_bijective_of_prime_pow (p : Nat.Primes)
       rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
       let k : ℕ+ := ⟨n + 1, Nat.succ_pos n⟩
       have hbb : b n - b (n + 1) ∈ M' ^ (2 * (n + 1)) := by
-        have hfac := AdicCompletion.factor_evalₐ (I := M') (m := 2 * (n + 1))
+        have hfac := AdicCompletion.factor_evalₐTC (I := M') (m := 2 * (n + 1))
           (n := 2 * (n + 2)) (by omega) y
         rw [hb n, hb (n + 1)] at hfac
         change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega))
@@ -1896,7 +1896,7 @@ private theorem adicCompletion_map_bijective_of_prime_pow (p : Nat.Primes)
     change AdicCompletion.evalₐ M' n (AdicCompletion.mapₐ f _ (AdicCompletion.mk M A cs)) =
       AdicCompletion.evalₐ M' n y
     rw [AdicCompletion.evalₐ_mapₐ, AdicCompletion.evalₐ_mk, Ideal.quotientMap_mk]
-    have hfac := AdicCompletion.factor_evalₐ (I := M') (m := n) (n := 2 * (n + 1)) (by omega) y
+    have hfac := AdicCompletion.factor_evalₐTC (I := M') (m := n) (n := 2 * (n + 1)) (by omega) y
     rw [← hfac, hb n]
     change Ideal.Quotient.mk (M' ^ n) (f (a n)) =
       Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega)) (Ideal.Quotient.mk _ (b n))
@@ -2657,7 +2657,7 @@ private theorem adicCompletion_map_bijective_two_gen {A B : Type*} [CommRing A] 
         exact he
       have ha_mem : a ∈ I ^ n'.val :=
         hI_le n'.val (hmem_of_map n' a (hJ_pow n'.val (Ideal.Quotient.eq_zero_iff_mem.mp hfa)))
-      have hfac := AdicCompletion.factor_evalₐ (I := I) (m := n'.val) (n := 2 * n'.val)
+      have hfac := AdicCompletion.factor_evalₐTC (I := I) (m := n'.val) (n := 2 * n'.val)
         (by omega) (x - y)
       change AdicCompletion.evalₐ I n'.val (x - y) = 0
       rw [← hfac, ← ha]
@@ -2681,7 +2681,7 @@ private theorem adicCompletion_map_bijective_two_gen {A B : Type*} [CommRing A] 
       rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
       let k : ℕ+ := ⟨n + 1, Nat.succ_pos n⟩
       have hbb : b n - b (n + 1) ∈ J ^ (2 * (n + 1)) := by
-        have hfac := AdicCompletion.factor_evalₐ (I := J) (m := 2 * (n + 1))
+        have hfac := AdicCompletion.factor_evalₐTC (I := J) (m := 2 * (n + 1))
           (n := 2 * (n + 2)) (by omega) y
         rw [hb n, hb (n + 1)] at hfac
         change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega))
@@ -2702,7 +2702,7 @@ private theorem adicCompletion_map_bijective_two_gen {A B : Type*} [CommRing A] 
       AdicCompletion.AdicCauchySequence.mk I A a hcauchy
     refine ⟨AdicCompletion.mk I A cs, AdicCompletion.ext_evalₐ fun n => ?_⟩
     rw [AdicCompletion.evalₐ_mapₐ, AdicCompletion.evalₐ_mk, Ideal.quotientMap_mk]
-    have hfac := AdicCompletion.factor_evalₐ (I := J) (m := n) (n := 2 * (n + 1)) (by omega) y
+    have hfac := AdicCompletion.factor_evalₐTC (I := J) (m := n) (n := 2 * (n + 1)) (by omega) y
     rw [← hfac, hb n]
     change Ideal.Quotient.mk (J ^ n) (f (a n)) =
       Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega)) (Ideal.Quotient.mk _ (b n))
@@ -2765,7 +2765,7 @@ private theorem powerSeries_padicInt_of_bijective (p : Nat.Primes) [Fact p.val.P
       rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, PadicInt.maximalIdeal_eq_span_p,
         Ideal.span_singleton_pow, Ideal.mem_span_singleton]
       have hle : max m (k + 1) ≤ max n (k + 1) := max_le_max_right (k + 1) hmn
-      have hfac := AdicCompletion.factor_evalₐ (I := J) (m := 2 * max m (k + 1))
+      have hfac := AdicCompletion.factor_evalₐTC (I := J) (m := 2 * max m (k + 1))
         (n := 2 * max n (k + 1)) (by omega) z
       rw [← hf (max m (k + 1)), ← hf (max n (k + 1))] at hfac
       change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega))
@@ -2793,7 +2793,7 @@ private theorem powerSeries_padicInt_of_bijective (p : Nat.Primes) [Fact p.val.P
     let g : R := PowerSeries.mk a
     refine ⟨g, AdicCompletion.ext_evalₐ fun n => ?_⟩
     rw [AdicCompletion.evalₐ_of]
-    have hfac := AdicCompletion.factor_evalₐ (I := J) (m := n) (n := 2 * n) (by omega) z
+    have hfac := AdicCompletion.factor_evalₐTC (I := J) (m := n) (n := 2 * n) (by omega) z
     rw [← hfac, ← hf n]
     change Ideal.Quotient.mk (J ^ n) g =
       Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega)) (Ideal.Quotient.mk _ (f n))
@@ -3447,7 +3447,7 @@ private theorem primeCompletion_D_reg_and_qInt_reg (V : Setup P R) (p : Nat.Prim
           level (parameter V.D) n ⊔ level (p.val : V.D) n :=
         sup_le ((Ideal.pow_le_pow_right (Nat.le_succ n)).trans le_sup_left) le_sup_right
       exact hle ha_sup
-    have hfac := AdicCompletion.factor_evalₐ (I := primeIdeal p V.D) (m := n)
+    have hfac := AdicCompletion.factor_evalₐTC (I := primeIdeal p V.D) (m := n)
       (n := 2 * (n + 1)) (by omega) z
     rw [← hfac, ← ha]
     change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega))
@@ -3499,7 +3499,7 @@ private theorem primeCompletion_D_reg_and_qInt_reg (V : Setup P R) (p : Nat.Prim
       intro n
       rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
       have haa : a n - a (n + 1) ∈ primeIdeal p V.D ^ (2 * (n + 1)) := by
-        have hfac := AdicCompletion.factor_evalₐ (I := primeIdeal p V.D) (m := 2 * (n + 1))
+        have hfac := AdicCompletion.factor_evalₐTC (I := primeIdeal p V.D) (m := 2 * (n + 1))
           (n := 2 * (n + 2)) (by omega) zA
         rw [ha n, ha (n + 1)] at hfac
         change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega))
@@ -3533,7 +3533,7 @@ private theorem primeCompletion_D_reg_and_qInt_reg (V : Setup P R) (p : Nat.Prim
     rw [map_mul, map_natCast]
     dsimp only [cLimA]
     rw [AdicCompletion.evalₐ_mk]
-    have hfac := AdicCompletion.factor_evalₐ (I := primeIdeal p V.D) (m := n)
+    have hfac := AdicCompletion.factor_evalₐTC (I := primeIdeal p V.D) (m := n)
       (n := 2 * (n + 1)) (by omega) zA
     rw [← hfac, ha n]
     change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega)) (Ideal.Quotient.mk _ (a n)) =
@@ -3622,7 +3622,7 @@ private theorem ker_adicCompletion_two_gen_quot {A : Type*} [CommRing A] (a b : 
   have hstep : ∀ n : ℕ, ∃ r s : A,
       a_seq (n + 1) - a_seq n = b ^ (n + k) * r + a ^ (n + k) * s := by
     intro n
-    have hfac := AdicCompletion.factor_evalₐ (I := I) (m := 2 * (n + k))
+    have hfac := AdicCompletion.factor_evalₐTC (I := I) (m := 2 * (n + k))
       (n := 2 * (n + 1 + k)) (by omega) z
     rw [← ha_seq n, ← ha_seq (n + 1)] at hfac
     change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega))
@@ -3701,7 +3701,7 @@ private theorem ker_adicCompletion_two_gen_quot {A : Type*} [CommRing A] (a b : 
       (AdicCompletion.evalₐ I n).commutes]
     dsimp only [u, v]
     rw [AdicCompletion.evalₐ_mk, AdicCompletion.evalₐ_mk]
-    have hfac := AdicCompletion.factor_evalₐ (I := I) (m := n) (n := 2 * (n + k)) (by omega) z
+    have hfac := AdicCompletion.factor_evalₐTC (I := I) (m := n) (n := 2 * (n + k)) (by omega) z
     rw [← hfac, ← ha_seq n]
     change Ideal.Quotient.factor (Ideal.pow_le_pow_right (by omega))
         (Ideal.Quotient.mk _ (a_seq n)) =
@@ -4322,7 +4322,7 @@ private theorem primeFactor_gamma_seq_density (V : Setup P R) (p : Nat.Primes) [
     obtain ⟨d₀, hd₀⟩ := Ideal.Quotient.mk_surjective
       (AdicCompletion.evalₐ (primeIdeal p V.D) (2 * k) z')
     refine ⟨d₀, hd₀.symm, ?_⟩
-    have hfac := AdicCompletion.factor_evalₐ (I := primeIdeal p V.D) (m := k) (n := 2 * k)
+    have hfac := AdicCompletion.factor_evalₐTC (I := primeIdeal p V.D) (m := k) (n := 2 * k)
       (by omega) z'
     rw [← hd₀] at hfac
     have hev_k : AdicCompletion.evalₐ (primeIdeal p V.D) k z' =

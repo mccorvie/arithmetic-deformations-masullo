@@ -1,5 +1,8 @@
 module
 
+public import Masullo.PartIV.Chapter2.FixedVectorRank_Completion
+public import Masullo.PartIV.Chapter2.FixedVectorRank_Line
+public import Masullo.PartIV.Chapter2.FixedVectorRank_Period
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import Mathlib.CategoryTheory.Abelian.Projective.Extend
 public import Mathlib.CategoryTheory.Limits.Connected

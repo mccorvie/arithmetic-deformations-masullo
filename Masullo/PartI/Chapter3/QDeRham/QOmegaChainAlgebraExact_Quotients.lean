@@ -851,4 +851,57 @@ public theorem exists_tower (Y : J ⥤ IAlgebra)
 
 end Assembly
 
+section Completion
+
+variable {k : Type} [CommRing k] {J : Type*} [Category* J]
+local notation "A" => ChainAlgebra (CommRingCat.of k)
+local notation "E" => ChainAlgebra.evaluation (CommRingCat.of k)
+local notation "I₁" => FintypeCat.of (Fin 1)
+
+/-- Paper: Complete Theorem I.3.2.1.4, p. 85. A regular diagram admits a
+strict completion map. The target is derived complete and multiplication
+by the modulus is invertible on the cone of the underlying map. -/
+public theorem completion (t : k) (Y : J ⥤ A)
+    (hreg : ∀ j I i, IsSMulRegular (((Y.obj j).level I).X i) t) :
+    ∃ (Z : J ⥤ A) (u : Y ⟶ Z), ∀ j,
+      IsDerivedCompleteAt (DerivedCategory.Q.obj ((E).obj (Z.obj j))) t ∧
+      IsIso (t • 𝟙 (DerivedCategory.Q.obj (mappingCone ((E).map (u.app j))))) := by
+  let a (n : ℕ) := t^n
+  have hd {n m : ℕ} (h : n ≤ m) : a n ∣ a m := pow_dvd_pow _ h
+  have hr j r I i : IsSMulRegular (((Y.obj j).level I).X i) (a r) := (hreg j I i).pow r
+  let q := Ordinary.projection Y a hd hr
+  have hq := Ordinary.projection_quotient Y a hd hr
+  obtain ⟨c, u, hu, hl⟩ := Compatible.family q (fun r j I i => (hq r.unop j I i).1)
+  refine ⟨c.pt, u, fun j => ?_⟩
+  let F := (evaluation J (A)).obj j ⋙ (E)
+  have hp (r : ℕ) (n : ℤ) :
+      let p := ((u.app j ≫ (c.π.app (op r)).app j).app I₁).f n
+      Function.Surjective p ∧ ∀ x, p x = 0 ↔ ∃ y, (t)^r • y = x := by
+    have e : u.app j ≫ (c.π.app (op r)).app j = (q.app (op r)).app j :=
+      NatTrans.congr_app (NatTrans.congr_app hu (op r)) j
+    rw [e]
+    exact hq r j I₁ n
+  have hz (r : ℕ) : (t)^r • 𝟙 (F.obj ((Ordinary.tower Y a hd hr).obj (op r))) = 0 := by
+    apply HomologicalComplex.hom_ext
+    intro n
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    obtain ⟨y, rfl⟩ := (hq r j I₁ n).1 x
+    change (t)^r • ((((q.app (op r)).app j).app I₁).f n y) = 0
+    rw [← map_smul]
+    exact ((hq r j I₁ n).2 _).mpr ⟨y, rfl⟩
+  have hep (n : ℕ) : Epi (F.map ((Ordinary.tower Y a hd hr).map (homOfLE (Nat.le_succ n)).op)) :=
+    Compatible.transition_epi q (fun r j I i => (hq r.unop j I i).1) j I₁ n
+  refine ⟨tower_complete (F.mapCone c) (hl j).some hep hz, Ordinary.cone ?_⟩
+  intro i
+  have reg := hreg j I₁ i
+  have red := completion_reduction _ (((E).map (u.app j)).f i) (fun n => (t)^n)
+    (isLimitOfPreserves (HomologicalComplex.eval _ _ i) (hl j).some)
+    (fun r n => ⟨r+n, Nat.le_add_left _ _, Nat.le_add_right _ _, by rw [pow_add]⟩)
+    (fun n => hp n i) 1 (reg.pow 1)
+  simpa only [pow_one] using red
+
+end Completion
+
 end Masullo.ADII.Higher.TaylorQuotients

@@ -591,3 +591,568 @@ theorem chart_acyclic [HasSheafify (deformationSiteTopology M X) (ModuleCat.{1} 
   exact fibre_quasiIso M ch _ L P I e
 
 end Masullo.ADIII.LTCrystals.ChartLimit
+
+/-! ### Acyclicity on an affine crystalline thickening
+
+For the crystalline site the analogue of a fixed chart is the small étale site
+of the ambient scheme of the thickening. We use cartesian lifts as in
+`LubinTateCrystals_Points` to construct the restriction functor. It is exact and
+preserves injectives. The crystal condition identifies the restriction on the
+affine étale basis, so the same affine vanishing argument applies. -/
+
+namespace Masullo.ADIII.LTCrystals.ChartLimit
+open CategoryTheory Limits Opposite NumberField IsDedekindDomain AlgebraicGeometry
+
+namespace CrystallineFibre
+
+variable {F H : Type} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
+  {g : Ground F H} {c : CoherentGenerators g} {M : IntegralModel c} {X : Over (specB H)}
+
+section Geometry
+
+private theorem ambient_ext {U V : RamifiedCrisObj M X} {f g : U ⟶ V}
+    (h : f.t.left = g.t.left) : f = g := by
+  have := V.isClosed
+  refine RamifiedCrisHom.ext (MorphismProperty.Over.Hom.ext ?_) (Over.OverMorphism.ext h)
+  rw [← cancel_mono V.i, ← f.comm, ← g.comm, h]
+
+-- Cartesian étale arrows allow lifts prescribed on the ambient schemes.
+private theorem scheme_lift_etale_unique {U V A B : Scheme.{0}} (i : U ⟶ V)
+    [UniversalHomeomorphism i] (f : B ⟶ A) [Etale f] (v : V ⟶ A)
+    (u : U ⟶ B) (hu : u ≫ f = i ≫ v) :
+    ∃! q : V ⟶ B, q ≫ f = v ∧ i ≫ q = u := by
+  let s := pullback.lift u i hu
+  have hs : s ≫ pullback.snd f v = i := pullback.lift_snd _ _ _
+  obtain ⟨σ, ⟨hσ₁, hσ₂⟩, hσu⟩ := Stacks.Etale.existsUnique_section_of_universalHomeomorphism
+    i (pullback.snd f v) s hs
+  refine ⟨σ ≫ pullback.fst f v, ⟨?_, ?_⟩, ?_⟩
+  · rw [Category.assoc, pullback.condition, ← Category.assoc, hσ₁, Category.id_comp]
+  · rw [← Category.assoc, hσ₂, pullback.lift_fst]
+  · rintro q ⟨hq₁, hq₂⟩
+    have hqcond : q ≫ f = (𝟙 V) ≫ v := by rw [hq₁, Category.id_comp]
+    have hq' : pullback.lift q (𝟙 V) hqcond = σ := by
+      refine hσu _ ⟨pullback.lift_snd _ _ _, pullback.hom_ext ?_ ?_⟩
+      · rw [Category.assoc, pullback.lift_fst, hq₂, pullback.lift_fst]
+      · rw [Category.assoc, pullback.lift_snd, Category.comp_id, hs]
+    rw [← hq', pullback.lift_fst]
+
+private theorem liftThroughCartesian {B D T : RamifiedCrisObj M X}
+    (g : B ⟶ T) (hg : IsRamifiedCrisEtaleArrow M g) (k : D ⟶ T)
+    (q : D.T.left ⟶ B.T.left) (hq : q ≫ g.t.left = k.t.left) :
+    ∃ b : D ⟶ B, k = b ≫ g ∧ b.t.left = q := by
+  obtain ⟨u, hu, hv⟩ := hg.2.exists_lift (D.i ≫ q) k.u.left
+    (by rw [Category.assoc, hq, k.comm])
+  have huX : u ≫ B.U.hom = D.U.hom := by
+    have h : g.u.left ≫ T.U.hom = B.U.hom := g.u.w
+    rw [← h, ← Category.assoc, hv]
+    exact k.u.w
+  let a : D.U ⟶ B.U := MorphismProperty.Over.homMk u huX
+  obtain ⟨b, ⟨hb, hbu⟩, _⟩ := RamifiedCrisObj.cartesian_lift_unique g hg k a
+    (MorphismProperty.Over.Hom.ext hv)
+  have := D.isClosed
+  have : UniversalHomeomorphism D.i :=
+    Stacks.Etale.universalHomeomorphism_of_isClosedImmersion_of_surjective D.i
+      (Points.thickening_surjective D)
+  have := hg.1
+  refine ⟨b, hb.symm, ?_⟩
+  obtain ⟨_, _, huq⟩ := scheme_lift_etale_unique D.i g.t.left k.t.left (D.i ≫ q)
+    (by rw [Category.assoc, hq])
+  exact (huq _ ⟨congrArg (fun f : D ⟶ T ↦ f.t.left) hb, by rw [b.comm, hbu]; exact hu⟩).trans
+    (huq _ ⟨hq, rfl⟩).symm
+
+private theorem etaleSquares {A B T : RamifiedCrisObj M X} (f : A ⟶ T) (g : B ⟶ T)
+    (hg : IsRamifiedCrisEtaleArrow M g) :
+    ∃ (D : RamifiedCrisObj M X) (p : D ⟶ A) (q : D ⟶ B),
+      p ≫ f = q ≫ g ∧ IsRamifiedCrisEtaleArrow M p ∧
+      IsPullback p.t.left q.t.left f.t.left g.t.left := by
+  let := hg.1
+  obtain ⟨D, a, e, ha, he⟩ := A.exists_etale_lift (pullback.fst f.t.left g.t.left)
+  let q := e.hom ≫ pullback.snd f.t.left g.t.left
+  have hw : q ≫ g.t.left = a.t.left ≫ f.t.left := by
+    rw [he, Category.assoc, Category.assoc, pullback.condition]
+  obtain ⟨b, hb, hq⟩ := liftThroughCartesian g hg (a ≫ f) q hw
+  exact ⟨D, a, b, hb, ha, IsPullback.of_iso_pullback
+    ⟨hw.symm.trans (congrArg (· ≫ g.t.left) hq.symm)⟩ e he.symm hq.symm⟩
+
+private theorem pullbackCover
+    {T A : RamifiedCrisObj M X} (s : Sieve T) (hs : ContainsRamifiedCrisCover M T s)
+    (f : A ⟶ T) : ContainsRamifiedCrisCover M A (s.pullback f) := by
+  intro x
+  obtain ⟨B, g, hg, he, y, hy⟩ := hs (f.t.left.base x)
+  obtain ⟨D, p, q, h, hp, H⟩ := etaleSquares f g he
+  obtain ⟨z, hz, _⟩ := Scheme.exists_preimage_of_isPullback H x y hy.symm
+  refine ⟨D, p, ?_, hp, z, hz⟩
+  rw [Sieve.pullback_apply, h]
+  exact s.downward_closed hg q
+
+private theorem compose {A B T : RamifiedCrisObj M X} {f : A ⟶ B} {g : B ⟶ T}
+    (hf : IsRamifiedCrisEtaleArrow M f) (hg : IsRamifiedCrisEtaleArrow M g) :
+    IsRamifiedCrisEtaleArrow M (f ≫ g) := by
+  have := hf.1
+  have := hg.1
+  exact ⟨inferInstanceAs (Etale (f.t.left ≫ g.t.left)), hf.2.paste_vert hg.2⟩
+
+private theorem cancel {A B T : RamifiedCrisObj M X} {f : A ⟶ B} {g : B ⟶ T}
+    (h : IsRamifiedCrisEtaleArrow M (f ≫ g)) (hg : IsRamifiedCrisEtaleArrow M g) :
+    IsRamifiedCrisEtaleArrow M f := by
+  have : Etale (f.t.left ≫ g.t.left) := h.1
+  have := hg.1
+  exact ⟨Etale.of_comp _ g.t.left, IsPullback.of_bot h.2 f.comm hg.2⟩
+
+-- The generating covers already satisfy the topology axioms. This gives
+-- the concrete refinement of any covering sieve used for cocontinuity.
+private def etaleTopology (M : IntegralModel c) (X : Over (specB H)) :
+    GrothendieckTopology (RamifiedCrisObj M X) where
+  sieves T := {s | ContainsRamifiedCrisCover M T s}
+  top_mem' T x := ⟨T, 𝟙 T, trivial, ⟨inferInstanceAs (Etale (𝟙 T.T.left)),
+    (show IsPullback T.i (𝟙 _) (𝟙 _) T.i from
+      IsPullback.of_vert_isIso (show CommSq T.i (𝟙 _) (𝟙 _) T.i from ⟨by simp⟩))⟩, x, rfl⟩
+  pullback_stable' _ _ _ f h := pullbackCover _ h f
+  transitive' T S hS R hR x := by
+    obtain ⟨A, f, hf, he, y, hy⟩ := hS x
+    obtain ⟨B, g, hg, hd, z, hz⟩ := hR hf y
+    exact ⟨B, g ≫ f, hg, compose hd he, z, (congrArg f.t.left.base hz).trans hy⟩
+
+variable {T : RamifiedCrisObj M X} {Y : Scheme.{0}} (e : T.T.left ≅ Y)
+
+private structure Lift (U : Y.Etale) where
+  obj : RamifiedCrisObj M X
+  π : obj ⟶ T
+  iso : obj.T.left ≅ U.left
+  et : IsRamifiedCrisEtaleArrow M π
+  w : π.t.left ≫ e.hom = iso.hom ≫ U.hom
+
+private def lift (U : Y.Etale) : Lift e U := by
+  have h : Nonempty (Lift e U) := by
+    obtain ⟨D, p, a, hp, ha⟩ := T.exists_etale_lift (U.hom ≫ e.inv)
+    exact ⟨⟨D, p, a, hp, by erw [ha, Category.assoc, Category.assoc, e.inv_hom_id, Category.comp_id]⟩⟩
+  exact h.some
+
+variable {U V W : Y.Etale}
+
+private theorem map_exists (f : U ⟶ V) :
+    ∃ g : (lift e U).obj ⟶ (lift e V).obj,
+      g.t.left = (lift e U).iso.hom ≫ f.left ≫ (lift e V).iso.inv := by
+  have h : ((lift e U).iso.hom ≫ f.left ≫ (lift e V).iso.inv) ≫ (lift e V).π.t.left =
+      (lift e U).π.t.left := by
+    erw [← cancel_mono e.hom, Category.assoc, (lift e V).w, (lift e U).w,
+      Category.assoc, Category.assoc, Iso.inv_hom_id_assoc, (show f.left ≫ V.hom = U.hom from f.w)]
+  obtain ⟨g, _, hg⟩ := liftThroughCartesian _ (lift e V).et _ _ h
+  exact ⟨g, hg⟩
+
+private def inclusion : Y.Etale ⥤ RamifiedCrisObj M X where
+  obj U := (lift e U).obj
+  map f := (map_exists e f).choose
+  map_id U := by
+    apply ambient_ext
+    rw [(map_exists e (𝟙 U)).choose_spec]
+    exact (congrArg ((lift e U).iso.hom ≫ ·) (Category.id_comp _)).trans (Iso.hom_inv_id _)
+  map_comp {U V W} f g := by
+    apply ambient_ext
+    change _ = (map_exists e f).choose.t.left ≫ (map_exists e g).choose.t.left
+    rw [(map_exists e f).choose_spec, (map_exists e g).choose_spec,
+      (map_exists e (f ≫ g)).choose_spec, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc]
+    exact congrArg ((lift e U).iso.hom ≫ ·) (Category.assoc f.left g.left _)
+
+private theorem square (f : U ⟶ V) :
+    (lift e U).iso.hom ≫ f.left = ((inclusion e).map f).t.left ≫ (lift e V).iso.hom := by
+  have h : ((inclusion e).map f).t.left = _ := (map_exists e f).choose_spec
+  erw [h, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rfl
+
+private theorem map_π (f : U ⟶ V) :
+    (inclusion e).map f ≫ (lift e V).π = (lift e U).π := by
+  apply ambient_ext
+  change ((inclusion e).map f).t.left ≫ (lift e V).π.t.left = _
+  erw [← cancel_mono e.hom, Category.assoc, (lift e V).w, (lift e U).w,
+    ← Category.assoc, ← square, Category.assoc, (show f.left ≫ V.hom = U.hom from f.w)]
+  rfl
+
+private theorem cartesian (f : U ⟶ V) : IsRamifiedCrisEtaleArrow M ((inclusion e).map f) :=
+  cancel (f := (inclusion e).map f) (by rw [map_π]; exact (lift e U).et) (lift e V).et
+
+private theorem ambient_pullback {P Q A B : RamifiedCrisObj M X} {p : P ⟶ A} {q : P ⟶ B}
+    {f : A ⟶ Q} {g : B ⟶ Q} (hp : IsRamifiedCrisEtaleArrow M p)
+    (h : IsPullback p.t.left q.t.left f.t.left g.t.left) : IsPullback p q f g := by
+  have w : p ≫ f = q ≫ g := ambient_ext h.w
+  have exist (s : PullbackCone f g) : ∃ l : s.pt ⟶ P, l ≫ p = s.fst ∧ l ≫ q = s.snd := by
+    have e : s.fst.t.left ≫ f.t.left = s.snd.t.left ≫ g.t.left :=
+      congrArg (fun m : s.pt ⟶ Q ↦ m.t.left) s.condition
+    obtain ⟨l, hl, hr⟩ := liftThroughCartesian p hp s.fst _ (h.lift_fst _ _ e)
+    refine ⟨l, hl.symm, ambient_ext ?_⟩
+    change l.t.left ≫ q.t.left = _
+    rw [hr, h.lift_snd]
+  choose l hl hr using exist
+  refine IsPullback.of_isLimit' ⟨w⟩ (PullbackCone.IsLimit.mk _ l hl hr ?_)
+  intro s m hm hn
+  exact ambient_ext (h.hom_ext
+    (congrArg (fun k : s.pt ⟶ A ↦ k.t.left) (hm.trans (hl s).symm))
+    (congrArg (fun k : s.pt ⟶ B ↦ k.t.left) (hn.trans (hr s).symm)))
+
+private theorem pullbacks : PreservesLimitsOfShape WalkingCospan (inclusion e) := by
+  apply preservesLimitsOfShape_walkingCospan_of_forall_isPullback
+  intro U V W f g _
+  let p := pullback.fst f g
+  let q := pullback.snd f g
+  have h : IsPullback p.left q.left f.left g.left :=
+    (IsPullback.of_hasPullback f g).map (Scheme.Etale.forget _ ⋙ CategoryTheory.Over.forget _)
+  refine ⟨_, p, q, IsPullback.of_hasPullback f g, ambient_pullback (cartesian e p) ?_⟩
+  exact h.of_iso' _ _ _ _ (square e p) (square e q) (square e f) (square e g)
+
+private theorem inv_point {U V : Scheme.{0}} (a : U ≅ V) (y : V) : a.hom (a.inv y) = y := by
+  rw [← Scheme.Hom.comp_apply, a.inv_hom_id]
+  rfl
+
+private theorem continuous :
+    (inclusion e).IsContinuous Y.smallEtaleTopology (ramifiedCrisTopology M X) := by
+  have := pullbacks e
+  have hc : CoverPreserving Y.smallEtaleTopology (ramifiedCrisTopology M X) (inclusion e) := by
+    constructor
+    intro U s hs
+    apply (GrothendieckTopology.mem_sInf _ _).mpr
+    intro J hJ
+    apply hJ
+    intro x
+    obtain ⟨V, f, y, hf, _, hy⟩ := (fibre_cover s).mp hs ((lift e U).iso.hom x)
+    let a := (lift e V).iso
+    let b := (lift e U).iso
+    refine ⟨_, (inclusion e).map f, Presieve.image_mem_functorPushforward _ _ hf, cartesian e f,
+      a.inv y, ?_⟩
+    have h : b.hom (((inclusion e).map f).t.left (a.inv y)) = b.hom x := by
+      have h₁ := congrArg (fun k : (lift e V).obj.T.left ⟶ U.left ↦ k (a.inv y)) (square e f)
+      exact h₁.symm.trans ((congrArg f.left (inv_point a y)).trans hy)
+    exact (inv_point b.symm _).symm.trans ((congrArg b.inv h).trans (inv_point b.symm _))
+  have : (inclusion e).PreservesOneHypercovers.{1} Y.smallEtaleTopology (ramifiedCrisTopology M X) :=
+    Functor.PreservesOneHypercovers.of_coverPreserving hc
+  exact Functor.isContinuous_of_preservesOneHypercovers.{1} _ _ _
+
+private theorem cocontinuous :
+    (inclusion e).IsCocontinuous Y.smallEtaleTopology (ramifiedCrisTopology M X) := by
+  constructor
+  intro U s hs
+  apply (fibre_cover _).mpr
+  intro x
+  have le : ramifiedCrisTopology M X ≤ etaleTopology M X := sInf_le (fun _ _ h ↦ h)
+  obtain ⟨A, f, hf, he, y, hy⟩ :=
+    (show ContainsRamifiedCrisCover M _ s from le _ hs) ((lift e U).iso.inv x)
+  have := he.1
+  let p := f.t.left ≫ (lift e U).iso.hom
+  have : Etale p := by
+    have h (Z W D : Scheme.{0}) (u : Z ⟶ W) (v : W ≅ D) [Etale u] :
+        Etale (u ≫ v.hom) := inferInstance
+    exact h _ _ _ f.t.left (lift e U).iso
+  let V : Y.Etale := Scheme.Etale.mk (p ≫ U.hom)
+  let a : V ⟶ U := MorphismProperty.Over.homMk p rfl
+  have w : (lift e V).iso.hom ≫ f.t.left = ((inclusion e).map a).t.left := by
+    erw [← cancel_mono (lift e U).iso.hom, Category.assoc]
+    exact square e a
+  obtain ⟨b, hb, _⟩ := liftThroughCartesian f he ((inclusion e).map a) _ w
+  refine ⟨V, a, y, ?_, inferInstance, ?_⟩
+  · change s ((inclusion e).map a)
+    rw [hb]
+    exact s.downward_closed hf b
+  · exact (congrArg (lift e U).iso.hom hy).trans (inv_point _ _)
+
+private theorem whole_iso : Nonempty ((inclusion e).obj (Scheme.Etale.mk (𝟙 Y)) ≅ T) := by
+  let U := Scheme.Etale.mk (𝟙 Y)
+  let a := lift e U
+  have w : a.π.t.left ≫ e.hom = a.iso.hom := a.w.trans (Category.comp_id _)
+  have : IsIso a.π.t.left := by
+    have : IsIso (a.π.t.left ≫ e.hom) := by rw [w]; exact a.iso.isIso_hom
+    exact IsIso.of_isIso_comp_right _ e.hom
+  obtain ⟨b, hb, he⟩ := liftThroughCartesian a.π a.et (𝟙 T) (inv a.π.t.left)
+    (IsIso.inv_hom_id _)
+  refine ⟨⟨a.π, b, ambient_ext ?_, hb.symm⟩⟩
+  change a.π.t.left ≫ b.t.left = 𝟙 _
+  rw [he, IsIso.hom_inv_id]
+
+end Geometry
+
+section Coefficients
+
+open Masullo.Foundations.ChartSite Stacks.Sheaves.UniverseLift
+open scoped TensorProduct
+
+variable (T : RamifiedCrisObj M X) [IsAffine T.T.left] (P : RamifiedCrisCrystal M X)
+
+local notation "R" => T.T.left.presheaf.obj (op ⊤)
+local notation "valAt" A => P.sheaf.obj.obj (op A)
+local notation "Y" => Spec R
+local notation "ι" => inclusion (T := T) T.T.left.isoSpec
+
+-- The module on the whole thickening is small by finite generation.
+private theorem small_model (h : letI := P.modStruct T
+    Module.Finite R (valAt T)) :
+    letI := P.modStruct T
+    ∃ N : ModuleCat.{0} R, Nonempty (N ≃ₗ[R] (valAt T)) := by
+  let := P.modStruct T
+  have : Module.Finite R (valAt T) := h
+  have : Small.{0} (valAt T) := Module.Finite.small R _
+  exact ⟨ModuleCat.of R (Shrink.{0} (valAt T)), ⟨Shrink.linearEquiv R _⟩⟩
+
+private theorem base_iso {D : RamifiedCrisObj M X} (p : D ⟶ T) (hd : IsAffine D.T.left) :
+    letI := p.t.left.appTop.hom.toAlgebra
+    letI := P.modStruct T
+    ∃ e : (Γ(D.T.left, ⊤) ⊗[R] (valAt T)) ≃+ (valAt D), ∀ b x,
+      e (b ⊗ₜ[R] x) = (P.modStruct D).smul b (P.sheaf.obj.map p.op x) := by
+  let := p.t.left.appTop.hom.toAlgebra
+  let := P.modStruct T
+  let := P.modStruct D
+  let := Module.compHom (valAt D) p.t.left.appTop.hom
+  exact ⟨(LinearEquiv.ofBijective _ (P.baseChange_bijective p hd inferInstance)).toAddEquiv,
+    fun _ _ ↦ rfl⟩
+
+private theorem ring_square {W : Scheme.{0}} {B : CommRingCat.{0}}
+    (f : R ⟶ B) (p : W ⟶ T.T.left) (a : W ≅ Spec B)
+    (h : p ≫ T.T.left.isoSpec.hom = a.hom ≫ Spec.map f) :
+    f ≫ (Scheme.ΓSpecIso B).inv ≫ a.hom.appTop = p.appTop := by
+  rw [Scheme.ΓSpecIso_inv_naturality_assoc, ← Scheme.Hom.comp_appTop, ← h,
+    Scheme.Hom.comp_appTop, Scheme.isoSpec_hom, Scheme.toSpecΓ_appTop, Iso.inv_hom_id_assoc]
+
+private theorem tensor_iso {B : CommRingCat.{0}} {D : RamifiedCrisObj M X} (p : D ⟶ T)
+    (hd : IsAffine D.T.left) (f : R ⟶ B) (a : B ≅ Γ(D.T.left, ⊤)) (ha : f ≫ a.hom = p.t.left.appTop)
+    (N : ModuleCat.{0} R) (d : letI := P.modStruct T
+      N ≃ₗ[R] (valAt T)) :
+    letI := f.hom.toAlgebra
+    ∃ t : (B ⊗[R] N) ≃+ (valAt D), ∀ b x,
+      t (b ⊗ₜ[R] x) = (P.modStruct D).smul (a.hom b) (P.sheaf.obj.map p.op (d x)) := by
+  let := f.hom.toAlgebra
+  let := p.t.left.appTop.hom.toAlgebra
+  let := P.modStruct T
+  let v : B ≃ₗ[R] Γ(D.T.left, ⊤) :=
+    { a.commRingCatIsoToRingEquiv with
+      map_smul' := fun r b ↦ (map_mul a.hom.hom (f.hom r) b).trans
+        (congrArg (· * a.hom.hom b) (ConcreteCategory.congr_hom ha r)) }
+  obtain ⟨e, he⟩ := base_iso T P p hd
+  exact ⟨(TensorProduct.congr v d).toAddEquiv.trans e, fun b x ↦ he (a.hom b) (d x)⟩
+
+private def coeff (U : (Y).Etale) (b : Γ(U.left, ⊤)) (m : valAt T) :
+    valAt ((ι).obj U) :=
+  let a := lift (T := T) T.T.left.isoSpec U
+  (P.modStruct a.obj).smul (a.iso.hom.appTop b) (P.sheaf.obj.map a.π.op m)
+
+private theorem coeff_map {U V : (Y).Etale} (f : V ⟶ U) (b : Γ(U.left, ⊤)) (m : valAt T) :
+    P.sheaf.obj.map ((ι).map f).op (coeff T P U b m) = coeff T P V (f.left.appTop b) m := by
+  let a := lift (T := T) T.T.left.isoSpec U
+  let v := lift (T := T) T.T.left.isoSpec V
+  have w : ((ι).map f).t.left.appTop (a.iso.hom.appTop b) = v.iso.hom.appTop (f.left.appTop b) := by
+    have h : a.iso.hom.appTop ≫ ((ι).map f).t.left.appTop = f.left.appTop ≫ v.iso.hom.appTop := by
+      erw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop]
+      exact congrArg Scheme.Hom.appTop (square T.T.left.isoSpec f).symm
+    exact ConcreteCategory.congr_hom h b
+  have h : P.sheaf.obj.map ((ι).map f).op (P.sheaf.obj.map a.π.op m) =
+      P.sheaf.obj.map v.π.op m := by
+    have w' : a.π.op ≫ ((ι).map f).op = v.π.op := congrArg Quiver.Hom.op (map_π T.T.left.isoSpec f)
+    exact ConcreteCategory.congr_hom ((P.sheaf.obj.map_comp _ _).symm.trans
+      (congrArg P.sheaf.obj.map w')) m
+  exact (P.map_smul ((ι).map f) (a.iso.hom.appTop b) _).trans
+    (congrArg₂ (P.modStruct v.obj).smul w h)
+
+-- On each affine étale object the comparison sends pure tensors to the
+-- corresponding scalar multiples of restricted sections. These determine it.
+private theorem basis_value
+    (N : ModuleCat.{0} R) (d : letI := P.modStruct T
+      N ≃ₗ[R] (valAt T)) (U : (Y).AffineEtale) :
+    let V := (Scheme.AffineEtale.Spec _).obj U
+    let Q := AddCommGrpCat.uliftFunctor.{1, 0}.obj ((fibreQC N).obj.obj (op V))
+    let Z := (forget₂ _ Ab.{1}).obj (valAt ((ι).obj V))
+    ∃ t : Q ≅ Z,
+      (∀ b m, t.hom (ULift.up (fibreQCSection N V ((Scheme.ΓSpecIso U.left.unop).inv b) m)) =
+        coeff T P V ((Scheme.ΓSpecIso U.left.unop).inv b) (d m)) ∧
+      ∀ (B : Ab.{1}) (r s : Q ⟶ B),
+        (∀ b m, r (ULift.up (fibreQCSection N V ((Scheme.ΓSpecIso U.left.unop).inv b) m)) =
+          s (ULift.up (fibreQCSection N V ((Scheme.ΓSpecIso U.left.unop).inv b) m))) → r = s := by
+  intro V Q Z
+  let f := Spec.preimage U.hom
+  have : Etale U.hom := U.prop
+  let := f.hom.toAlgebra
+  obtain ⟨u, hu⟩ := fibreQC_tensor N f U.hom (Spec.map_preimage _)
+  let a := lift (T := T) T.T.left.isoSpec V
+  have : IsAffine V.left := inferInstanceAs (IsAffine (Spec U.left.unop))
+  have hd : IsAffine a.obj.T.left := isAffine_of_isAffineHom a.iso.hom
+  have h : a.π.t.left ≫ T.T.left.isoSpec.hom = a.iso.hom ≫ Spec.map f := by
+    rw [Spec.map_preimage]
+    exact a.w
+  let e : U.left.unop ≅ Γ(a.obj.T.left, ⊤) :=
+    (Scheme.ΓSpecIso U.left.unop).symm ≪≫ Scheme.Γ.mapIso a.iso.op
+  obtain ⟨t, ht⟩ := tensor_iso T P a.π hd f e (ring_square T f _ _ h) N d
+  let v := AddCommGrpCat.uliftFunctor.{1, 0}.mapIso u
+  let r : AddCommGrpCat.uliftFunctor.{1, 0}.obj (AddCommGrpCat.of (U.left.unop ⊗[R] N)) ≅ Z :=
+    (AddEquiv.ulift.trans t).toAddCommGrpIso
+  refine ⟨v.symm ≪≫ r, fun b m ↦ ?_, fun B p q hp ↦ ?_⟩
+  · have hm := congrArg (ULift.up.{1}) (hu b m)
+    refine (congrArg (fun z ↦ r.hom (v.inv z)) hm.symm).trans ?_
+    exact (congrArg r.hom (ConcreteCategory.congr_hom v.hom_inv_id _)).trans (ht b m)
+  · apply (cancel_epi v.hom).mp
+    apply AddCommGrpCat.hom_ext
+    ext z
+    obtain ⟨z⟩ := z
+    induction (z : U.left.unop ⊗[R] N) using TensorProduct.inductionOn with
+    | add x y hx hy =>
+      exact (map_add (v.hom ≫ p).hom (ULift.up x) (ULift.up y)).trans
+        ((congrArg₂ (· + ·) hx hy).trans (map_add (v.hom ≫ q).hom (ULift.up x) (ULift.up y)).symm)
+    | tmul b m =>
+      have hm := congrArg (ULift.up.{1}) (hu b m)
+      exact (congrArg p hm).trans ((hp b m).trans (congrArg q hm).symm)
+
+private theorem basis_iso
+    (N : ModuleCat.{0} R) (d : letI := P.modStruct T
+      N ≃ₗ[R] (valAt T)) :
+    let G := (Scheme.AffineEtale.Spec (Y)).op
+    Nonempty (G ⋙ (fibreQC N).obj ⋙ AddCommGrpCat.uliftFunctor.{1, 0} ≅
+      G ⋙ (ι).op ⋙ P.sheaf.obj ⋙ forget₂ _ Ab.{1}) := by
+  intro G
+  choose t ht hex using basis_value T P N d
+  refine ⟨NatIso.ofComponents (fun U ↦ t U.unop) ?_⟩
+  intro U V g
+  let f := (Scheme.AffineEtale.Spec _).map g.unop
+  let r := g.unop.left.unop
+  apply hex U.unop
+  intro b m
+  have h := fibreQCSection_map N f ((Scheme.ΓSpecIso U.unop.left.unop).inv b) m
+  have h' : f.left.appTop ((Scheme.ΓSpecIso U.unop.left.unop).inv b) =
+      (Scheme.ΓSpecIso V.unop.left.unop).inv (r b) :=
+    (ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality r) b).symm
+  rw [h'] at h
+  refine (congrArg (t V.unop).hom (congrArg ULift.up h)).trans ((ht V.unop (r b) m).trans ?_)
+  refine Eq.trans ?_ (congrArg (P.sheaf.obj.map ((ι).map f).op) (ht U.unop b m)).symm
+  have w := coeff_map T P f ((Scheme.ΓSpecIso U.unop.left.unop).inv b) (d m)
+  rw [h'] at w
+  exact w.symm
+
+-- Cover density works for abelian groups in the larger universe as well.
+private theorem restriction_iso (h : letI := P.modStruct T
+    Module.Finite R (valAt T)) :
+    ∃ N : ModuleCat.{0} R, Nonempty ((ι).op ⋙ P.sheaf.obj ⋙ forget₂ _ Ab.{1} ≅
+      (fibreQC N).obj ⋙ AddCommGrpCat.uliftFunctor.{1, 0}) := by
+  obtain ⟨N, ⟨d⟩⟩ := small_model T P h
+  obtain ⟨a⟩ := basis_iso T P N d
+  let J := (Y).smallEtaleTopology
+  let K := ramifiedCrisTopology M X
+  have : (ι).IsContinuous J K := continuous _
+  let F := (ι).sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} (𝓞 H))) J K
+  let L := (sheafCompose J (forget₂ _ Ab.{1})).obj (F.obj P.sheaf)
+  let Q := (uliftSheafFunctor.{1, 0} J).obj (fibreQC N)
+  let G := Scheme.AffineEtale.Spec (Y)
+  have : G.IsCoverDense J := Functor.IsDenseSubsite.isCoverDense (Scheme.AffineEtale.topology (Y)) J G
+  exact ⟨N, ⟨Functor.IsCoverDense.presheafIso (G := G) (ℱ := L) (ℱ' := Q) a.symm⟩⟩
+
+end Coefficients
+
+section Resolution
+
+open Masullo.ADII.Site.AffineFibres Masullo.Foundations.ChartSite
+
+private theorem evaluation_iso {C A : Type*} [Category* C] [Category* A] [Abelian A]
+    {X Y : C} (e : X ≅ Y) {K L : CochainComplex (C ⥤ A) ℕ} (f : K ⟶ L)
+    (h : QuasiIso ((((CategoryTheory.evaluation C A).obj X).mapHomologicalComplex (.up ℕ)).map f)) :
+    QuasiIso ((((CategoryTheory.evaluation C A).obj Y).mapHomologicalComplex (.up ℕ)).map f) := by
+  let i := NatIso.mapHomologicalComplex ((CategoryTheory.evaluation C A).mapIso e) (.up ℕ)
+  exact (quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk (i.app K) (i.app L)
+    (i.hom.naturality f).symm)).mp h
+
+variable {C : Type 1} [Category.{0} C] {R : CommRingCat.{0}}
+    (G : (Spec R).Etale ⥤ C) [PreservesLimitsOfShape WalkingCospan G]
+    (B : Type 1) [CommRing B]
+
+private theorem fibre_colimits (V : C) :
+    HasExactColimitsOfShape (StructuredArrow V G)ᵒᵖ (ModuleCat.{1} B) := by
+  apply vertical_exact
+  intro U W a b
+  let t : W.right ⟶ Scheme.Etale.mk (𝟙 (Spec R)) :=
+    MorphismProperty.Over.homMk W.right.hom (Category.comp_id _)
+  have ht : a.right ≫ t = b.right ≫ t := by
+    apply MorphismProperty.Over.Hom.ext
+    exact a.right.w.trans b.right.w.symm
+  exact ⟨StructuredArrow.mk (W.hom ≫ G.map t), StructuredArrow.homMk t rfl,
+    StructuredArrow.hom_ext _ _ ht⟩
+
+variable (J : GrothendieckTopology C) [G.IsContinuous (Spec R).smallEtaleTopology J]
+    [G.IsCocontinuous (Spec R).smallEtaleTopology J]
+    [HasSheafify J (ModuleCat.{1} B)]
+    [HasSheafify (Spec R).smallEtaleTopology (ModuleCat.{1} B)]
+
+-- Retaining the map to the thickening makes each component of the comma
+-- category cofiltered. The resulting left adjoint is left exact.
+private theorem restrict_injective :
+    (G.sheafPushforwardContinuous (ModuleCat.{1} B)
+      (Spec R).smallEtaleTopology J).PreservesInjectiveObjects := by
+  let K := (Spec R).smallEtaleTopology
+  have : PreservesFiniteLimits (G.op.lan : (_ ⥤ ModuleCat.{1} B) ⥤ _) := by
+    apply preservesFiniteLimits_of_evaluation
+    intro V
+    have := fibre_colimits G B V.unop
+    have : HasExactColimitsOfShape (CostructuredArrow G.op V) (ModuleCat.{1} B) :=
+      HasExactColimitsOfShape.of_domain_equivalence _ (structuredArrowOpEquivalence G V.unop)
+    exact preservesFiniteLimits_of_natIso
+      (Stacks.Sites.LocalizationShriek.lanCompEvaluationIsoColim (E := ModuleCat.{1} B) G.op V).symm
+  have : PreservesFiniteLimits
+      (Functor.sheafPullbackConstruction.sheafPullback G (ModuleCat.{1} B) K J) :=
+    inferInstanceAs (PreservesFiniteLimits (sheafToPresheaf K (ModuleCat.{1} B) ⋙
+      G.op.lan ⋙ presheafToSheaf J (ModuleCat.{1} B)))
+  exact Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (Functor.sheafPullbackConstruction.sheafAdjunctionContinuous G (ModuleCat.{1} B) K J)
+
+private theorem evaluate [Module.Flat ℤ B] (T : C)
+    (i : G.obj (Scheme.Etale.mk (𝟙 (Spec R))) ≅ T)
+    (P : Sheaf J (ModuleCat.{1} B)) (J' : Resolutions (Sheaf J (ModuleCat.{1} B)))
+    (N : ModuleCat.{0} R)
+    (e : G.op ⋙ P.obj ⋙ forget₂ _ Ab.{1} ≅ (fibreQC N).obj ⋙ AddCommGrpCat.uliftFunctor.{1, 0}) :
+    QuasiIso ((((CategoryTheory.evaluation _ _).obj (op T)).mapHomologicalComplex
+      (.up ℕ)).map (((sheafToPresheaf _ _).mapHomologicalComplex _).map (J'.ι.app P))) := by
+  let I : InjectiveResolution P :=
+    { cocomplex := J'.I.obj P, ι := J'.ι.app P, quasiIso := J'.qi P, injective := J'.inj P }
+  let U := Scheme.Etale.mk (𝟙 (Spec R))
+  let K := (Spec R).smallEtaleTopology
+  let F := G.sheafPushforwardContinuous (ModuleCat.{1} B) K J
+  let E := sheafToPresheaf K (ModuleCat.{1} B) ⋙ (CategoryTheory.evaluation _ _).obj (op U)
+  have : F.Additive := ⟨by intros; rfl⟩
+  have : F.IsRightAdjoint :=
+    (Functor.sheafPullbackConstruction.sheafAdjunctionContinuous G (ModuleCat.{1} B) K J).isRightAdjoint
+  have : F.IsLeftAdjoint := (G.sheafAdjunctionCocontinuous (ModuleCat.{1} B) K J).isLeftAdjoint
+  have : F.PreservesHomology := Functor.preservesHomologyOfExact _
+  have : F.PreservesInjectiveObjects := restrict_injective G B J
+  have : E.PreservesZeroMorphisms := ⟨by intros; rfl⟩
+  refine evaluation_iso i.symm.op _ ?_
+  exact quasiIso_map_of_mapInjectiveResolution I F E
+    (of_fibreQC B U (inferInstanceAs (IsAffine (Spec R))) (F.obj P) (F.mapInjectiveResolution I) N e)
+
+end Resolution
+
+/-- Paper: Complete III.4.3.5.1, p. 335, applying III.4.2.3.2. Restriction to the
+small étale site of the ambient scheme computes the evaluation of the resolution
+of a crystal. Finite generation of the sections on this thickening suffices. -/
+theorem acyclic [HasSheafify (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H)))]
+    (T : RamifiedCrisObj M X) (hT : IsAffine T.T.left)
+    (P : RamifiedCrisCrystal M X)
+    (h : letI := P.modStruct T
+      Module.Finite Γ(T.T.left, ⊤) (P.sheaf.obj.obj (op T)))
+    (J : Resolutions (Sheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H))))) :
+    QuasiIso ((((CategoryTheory.evaluation _ _).obj (op T)).mapHomologicalComplex (.up ℕ)).map
+      (((sheafToPresheaf _ _).mapHomologicalComplex _).map (J.ι.app P.sheaf))) := by
+  let B := ULift.{1} (𝓞 H)
+  have : Module.Flat ℤ B := by
+    have : Module.IsTorsionFree ℤ B := by
+      constructor
+      intro r hr x y hxy
+      change r • x = r • y at hxy
+      rw [zsmul_eq_mul, zsmul_eq_mul] at hxy
+      refine mul_left_cancel₀ ?_ hxy
+      intro eq
+      have q := congrArg (ULift.ringEquiv (R := 𝓞 H)) eq
+      rw [map_intCast, map_zero] at q
+      exact hr.ne_zero (Int.cast_eq_zero.mp q)
+    infer_instance
+  let Y := Spec Γ(T.T.left, ⊤)
+  let G := inclusion (T := T) T.T.left.isoSpec
+  have : HasSheafify Y.smallEtaleTopology (ModuleCat.{1} B) :=
+    HasSheafify.mk' _ _ (plusPlusAdjunction _ _)
+  have : PreservesLimitsOfShape WalkingCospan G := pullbacks _
+  have : G.IsContinuous Y.smallEtaleTopology (ramifiedCrisTopology M X) := continuous _
+  have : G.IsCocontinuous Y.smallEtaleTopology (ramifiedCrisTopology M X) := cocontinuous _
+  obtain ⟨N, ⟨e⟩⟩ := restriction_iso T P h
+  obtain ⟨i⟩ := whole_iso (T := T) T.T.left.isoSpec
+  exact evaluate G B _ T i P.sheaf J N e
+
+end CrystallineFibre
+end Masullo.ADIII.LTCrystals.ChartLimit

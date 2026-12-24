@@ -90,7 +90,7 @@ private theorem regular_completion {R : Type*} [CommRing R] {I : Ideal R} {h : R
     rw [hI, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
     exact ⟨z, hz'⟩
   have hq : q n x = Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.le_succ n)) (q (n+1) x) :=
-    (AdicCompletion.factor_evalₐ (Nat.le_succ n) x).symm
+    (AdicCompletion.factor_evalₐTC (Nat.le_succ n) x).symm
   rw [hq, ← hy, Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hy', map_zero]
 
 end

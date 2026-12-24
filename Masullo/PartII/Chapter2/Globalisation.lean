@@ -1170,6 +1170,87 @@ theorem six_point_fac (G : Prism ℤ[X]) (N : Normalized G) (_hG : CyclotomicDat
   exact gl351_poly_point N .all f 1 (-1) (by rw [_hG.ideal, C_1])
     (by rw [hJ, C_neg, C_1, sub_eq_add_neg, neg_neg])
 
+section
+variable {A : Type u} [CommRing A]
+
+private theorem gl2122_colim {J : Type u} [SmallCategory J] [IsFiltered J]
+    (s : A) (F : J ⥤ ModuleCat.{u} A) (c : Cocone F) (hc : IsColimit c)
+    (h : ∀ j, IsSMulRegular (F.obj j) s) : IsSMulRegular c.pt s := by
+  intro x y hxy
+  obtain ⟨i, a, rfl⟩ := Concrete.isColimit_exists_rep F hc x
+  obtain ⟨j, b, rfl⟩ := Concrete.isColimit_exists_rep F hc y
+  have he : c.ι.app i (s • a) = c.ι.app j (s • b) :=
+    ((c.ι.app i).hom.map_smul s a).trans (hxy.trans ((c.ι.app j).hom.map_smul s b).symm)
+  obtain ⟨k, f, g, e⟩ := Concrete.isColimit_exists_of_rep_eq F hc _ _ he
+  apply Concrete.isColimit_rep_eq_of_exists F a b
+  exact ⟨k, f, g, h k (((F.map f).hom.map_smul s a).symm.trans
+    (e.trans ((F.map g).hom.map_smul s b)))⟩
+
+end
+
+section
+open ADIV
+local notation "A" => ℤ[X]
+local notation "t" => (X + 1 : A)
+local notation "Y₀" => Spec (CommRingCat.of ℤ)
+variable {G : Prism A} (N : Normalized G) (f : Y₀ ⟶ Spec (CommRingCat.of (A ⧸ G.I)))
+
+private theorem six_smooth (hG : CyclotomicData G) : Smooth f := by
+  let U := AffineEtale.whole (CommRingCat.of ℤ)
+  have hx : G.I = Ideal.span {X - C (1 : ℤ)} := by rw [hG.ideal, C_1]
+  let e := (Ideal.quotEquivOfEq hx).trans (quotientSpanXSubCAlgEquiv (1 : ℤ)).toRingEquiv
+  have he : chartScalars f U = e.toRingHom := by
+    have h : (chartScalars f U).comp e.symm.toRingHom = RingHom.id ℤ := Subsingleton.elim _ _
+    exact RingHom.ext fun z => (congrArg (chartScalars f U) (e.symm_apply_apply z).symm).trans
+      (RingHom.congr_fun h (e z))
+  have hf : f = Spec.map e.toCommRingCatIso.hom := by
+    have m := chartScalars_map f U
+    rw [he] at m
+    exact (Category.id_comp f).symm.trans m.symm
+  rw [hf]
+  infer_instance
+
+private def six_terminal : IsTerminal (AffineEtale.whole (CommRingCat.of ℤ)) := by
+  let U := AffineEtale.whole (CommRingCat.of ℤ)
+  have : IsIso U.hom := inferInstanceAs (IsIso (𝟙 (Y₀)))
+  refine IsTerminal.ofUniqueHom (fun V =>
+    MorphismProperty.CostructuredArrow.homMk (Spec.preimage V.hom).op trivial
+      ((Category.comp_id _).trans (Spec.map_preimage _))) ?_
+  intro V m
+  apply MorphismProperty.CostructuredArrow.Hom.ext
+  apply Quiver.Hom.unop_inj
+  apply Spec.map_injective
+  apply (cancel_mono U.hom).mp
+  exact (Foundations.ChartSite.EtaleChart.affineEtale_w m).trans
+    ((Category.comp_id _).trans (Spec.map_preimage _)).symm
+
+variable [Smooth f]
+
+private theorem six_regular (hG : CyclotomicData G) (C : Chart f) (n : ℕ) :
+    IsSMulRegular (((completedLevels f N .all).obj C).obj (.mk n)) t := by
+  let P := Basis.chartPresentation f C n
+  let _ := FactorialLimit.limitAlgebra (P.system N .all) A
+  obtain ⟨e⟩ := gl351_level N .all C (.mk n) P rfl
+  have hr : IsSMulRegular (P.system N .all).limit (N.d 2 ^ 1) :=
+    P.cartier_regular N .all 2 1 (by decide) (by decide)
+  have hd : N.d 2 ∈ Ideal.span {t} := by
+    rw [← cyclotomic_two, ← hG.divisor 2 (by decide), ← N.generates 2 (by decide)]
+    exact Ideal.mem_span_singleton_self _
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hd
+  rw [pow_one, ← hb] at hr
+  exact (e.toLinearEquiv.isSMulRegular_congr t).mp hr.of_mul
+
+private theorem six_affine_regular (hG : CyclotomicData G) (n : ℕ) (U : (Y₀).AffineEtaleᵒᵖ) :
+    IsSMulRegular (((Functor.lan (Chart.toAffineEtale f)).obj
+      ((normalizedCochains (completedLevels f N .all)).X n)).obj U) t := by
+  obtain ⟨hf, ⟨hc⟩⟩ := generatingSetCocone_filtered (f := f) (completedLevels f N .all) n U.unop
+  refine gl2122_colim t _ _ hc ?_
+  intro V
+  have h := six_regular N f hG ((GeneratingSet.toChart U.unop).obj V) n
+  exact fun _ _ hxy => Subtype.ext (h (congrArg Subtype.val hxy))
+
+end
+
 /-- Paper: Complete Proposition II.2.3.1.2, p. 165. The intersection of the divisors of orders two
 and six, second assertion: `H^0(C_A^et(X) ⊗^L_A A/(t))[3] ≠ 0`, the `3`-torsion submodule of the
 zeroth cohomology `A`-module is nonzero. -/
@@ -1179,7 +1260,27 @@ theorem six_point_etale (G : Prism ℤ[X]) (N : Normalized G) (_hG : CyclotomicD
       ((cohomologyModule 0).obj
         ((derivedReduceBy (Ideal.span {(X + 1 : ℤ[X])})).obj (etaleCohomology f N .all)))
       (3 : ℤ[X]) ≠ ⊥ := by
-  sorry
+  have : Smooth f := six_smooth f _hG
+  let J := Scheme.AffineEtale.topology (Spec (CommRingCat.of ℤ))
+  have : (sheafToPresheaf J (ModuleCat.{0} ℤ[X])).Linear ℤ[X] := ⟨fun _ _ => rfl⟩
+  have : (presheafToSheaf J (ModuleCat.{0} ℤ[X])).Linear ℤ[X] :=
+    gl351_left_linear (sheafificationAdjunction J _)
+  have : (globalSections ℤ[X] J).Linear ℤ[X] := by
+    rw [Functor.linear_iff]
+    intro Z r
+    change limMap (r • 𝟙 Z.obj) = r • 𝟙 (limit Z.obj)
+    apply limit.hom_ext
+    intro j
+    rw [limMap_π, Linear.smul_comp, Category.id_comp]
+    exact (Linear.comp_smul _ _ _ _ _ _).trans (congrArg (r • ·) (Category.comp_id _))
+  have ht : (X + 1 : ℤ[X]) ≠ 0 := by
+    simpa only [map_neg, map_one, sub_neg_eq_add] using X_sub_C_ne_zero (-1 : ℤ)
+  let P := ((Functor.lan (Chart.toAffineEtale f) :
+    (Chart f ⥤ ModuleCat.{0} ℤ[X]) ⥤ _).mapHomologicalComplex (.up ℕ)).obj
+      (normalizedCochains (completedLevels f N .all))
+  exact Six.of_section J P _ six_terminal (X + 1) 3 (fun _ _ h => mul_left_cancel₀ ht h)
+    (six_affine_regular N f _hG) (fun B => gl351_scalar B (X + 1))
+    (Six.section_class N f ⟨_hG.psi_X, _hG.divisor⟩ _hG.ideal (fun C => six_regular N f _hG C 0))
 
 /-- Paper: Complete Example II.2.3.3.1, p. 168. Non-vacuity of the example: the field `𝔽₁₆` has an
 element `α` of order `15`. -/
@@ -1647,19 +1748,6 @@ private theorem gl2122_chartRegular (C : Chart f) (h : A) (hh : IsLeftRegular h)
   change IsSMulRegular (Foundations.ChartSite.cosimplicialNormSubmodule
     ((completedLevels f N k).obj C) n) h
   exact fun _ _ hxy => Subtype.ext (hi (congrArg Subtype.val hxy))
-
-private theorem gl2122_colim {J : Type u} [SmallCategory J] [IsFiltered J]
-    (s : A) (F : J ⥤ ModuleCat.{u} A) (c : Cocone F) (hc : IsColimit c)
-    (h : ∀ j, IsSMulRegular (F.obj j) s) : IsSMulRegular c.pt s := by
-  intro x y hxy
-  obtain ⟨i, a, rfl⟩ := Concrete.isColimit_exists_rep F hc x
-  obtain ⟨j, b, rfl⟩ := Concrete.isColimit_exists_rep F hc y
-  have he : c.ι.app i (s • a) = c.ι.app j (s • b) :=
-    ((c.ι.app i).hom.map_smul s a).trans (hxy.trans ((c.ι.app j).hom.map_smul s b).symm)
-  obtain ⟨k, f, g, e⟩ := Concrete.isColimit_exists_of_rep_eq F hc _ _ he
-  apply Concrete.isColimit_rep_eq_of_exists F a b
-  exact ⟨k, f, g, h k (((F.map f).hom.map_smul s a).symm.trans
-    (e.trans ((F.map g).hom.map_smul s b)))⟩
 
 private theorem gl2122_atRegular (U : X.AffineEtale) (s : A) (hs : IsLeftRegular s)
     (hI : G.I = Ideal.span {s}) (n : ℕ) :

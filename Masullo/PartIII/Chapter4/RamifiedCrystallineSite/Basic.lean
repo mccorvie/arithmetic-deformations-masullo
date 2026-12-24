@@ -995,6 +995,805 @@ theorem ramifiedCrisCohomology_eq (X : Over (specB H)) :
       ramifiedCrisSheafCohomology M X (ramifiedCrisStructureSheaf M X) := by
   rfl
 
+section RamifiedCrisComparisonHelpers
+
+open HomologicalComplex DerivedCategory CochainComplex.DerivedExtensionScalars
+open Masullo.ADII.Scholze.GlobalFibre
+
+section ScalarComparison
+
+private theorem universalResolutionIso {C D : Type*} [Category* C] [Category* D]
+    {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) {P : C} {K : D}
+    (u : P ⟶ R.obj K) (hu : ∀ T, Function.Bijective (fun a : K ⟶ T ↦ u ≫ R.map a)) :
+    Nonempty (L.obj P ≅ K) := by
+  let a := (adj.homEquiv P K).symm u
+  obtain ⟨b, hb⟩ := (hu _).surjective (adj.unit.app P)
+  change u ≫ R.map b = _ at hb
+  have ha : adj.unit.app P ≫ R.map a = u := (adj.homEquiv P K).apply_symm_apply u
+  refine ⟨⟨a, b, (adj.homEquiv _ _).injective ?_, (hu _).injective ?_⟩⟩
+  · rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, Functor.map_comp,
+      ← Category.assoc, ha, hb, R.map_id]
+    exact (Category.comp_id _).symm
+  · rw [Functor.map_comp, ← Category.assoc, hb, ha, R.map_id, Category.comp_id]
+
+/-- Identify the Lubin–Tate hypercohomology model with the relative chart model used in Part I. -/
+private theorem chartSections_compare {Λ : Type} [CommRing Λ]
+    (Y : (smoothBSchemes H).FullSubcategory)
+    (G : (smoothBAlgebras H).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} Λ) ℕ) :
+    Nonempty (etaleHypercohomology Y G ≅
+      @chartSections (𝓞 H) _ Y.obj.left Y.obj.hom Y.property Λ _ G) := by
+  let X := Y.obj.left
+  let f : X ⟶ Spec (CommRingCat.of (𝓞 H)) := Y.obj.hom
+  let : Smooth f := Y.property
+  let C' : X.AffineEtaleᵒᵖ ⥤ (smoothBAlgebras H).FullSubcategory :=
+    Masullo.ADII.Scholze.relChartRings f
+  obtain ⟨C, K, I, u, i, hobj, hmap, hu, hi, hI, he⟩ := etaleHypercohomology_spec Y G
+  obtain ⟨J, j, hj, hJ, hjEq⟩ := chartSections_resolution f G
+  have hC (U : X.AffineEtaleᵒᵖ) : C.obj U = C'.obj U := by
+    apply ObjectProperty.FullSubcategory.ext
+    exact hobj U.unop
+  let W := forget₂ (CommAlgCat.{0} (𝓞 H)) CommRingCat
+  have hcharts : C = C' := by
+    refine CategoryTheory.Functor.ext hC ?_
+    intro U V a
+    let V₀ := (smoothBAlgebras H).ι ⋙ W
+    apply V₀.map_injective
+    rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+    exact hmap a
+  subst C
+  let P := Masullo.ADII.Scholze.relChartComplex f G
+  let adj := chartAdj X Λ
+  have hres : (Masullo.ADII.Scholze.relRestrictCharts X Λ).Additive := by
+    unfold Masullo.ADII.Scholze.relRestrictCharts
+    infer_instance
+  let adjC := adj.mapHomologicalComplexAdjunction (ComplexShape.up ℕ)
+  let R := (Masullo.ADII.Scholze.relRestrictCharts X Λ).mapHomologicalComplex (ComplexShape.up ℕ)
+  let u₀ : P ⟶ R.obj K := u
+  have hu₀ (T) : Function.Bijective (fun a : K ⟶ T ↦ u₀ ≫ R.map a) := hu T
+  obtain ⟨e⟩ := universalResolutionIso adjC u₀ hu₀
+  let Z := ComplexShape.embeddingUpNat
+  let v := e.hom ≫ i
+  have : IsIso e.hom := e.isIso_hom
+  have hv : QuasiIso v := by dsimp only [v]; infer_instance
+  have : QuasiIso (extendMap v Z) := (quasiIso_extendMap_iff _ _).mpr hv
+  have : QuasiIso (extendMap j Z) := (quasiIso_extendMap_iff _ _).mpr hj
+  have : ∀ n, Injective (I.X n) := hI
+  have : ∀ n, Injective (J.X n) := hJ
+  rw [he, hjEq]
+  exact Masullo.ADII.Descent.eval_injective_iso (sectionsFunctor X Λ)
+    ((asIso (Q.map (extendMap v Z))).symm ≪≫ asIso (Q.map (extendMap j Z)))
+
+/-- Paper: Complete Theorem III.4.2.3.1, pp. 316–317. Derived specialization commutes with
+small étale hypercohomology, by the split regular-parameter base-change theorem of Part I. -/
+private theorem ramifiedCris_globalSpecialFibre (X : (smoothBSchemes H).FullSubcategory) :
+    Nonempty ((derivedBaseChangeFunctor (PowerSeries.constantCoeff : PowerSeries (𝓞 H) →+* 𝓞 H)).obj
+      (etaleHypercohomology X ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M)) ≅
+      etaleHypercohomology X ((smoothBAlgebras H).ι ⋙ specialCechFunctor M)) := by
+  let B := 𝓞 H
+  let S := PowerSeries B
+  let ι : B →+* S := PowerSeries.C
+  let π : S →+* B := PowerSeries.constantCoeff
+  let f : X.obj.left ⟶ Spec (CommRingCat.of B) := X.obj.hom
+  let : Smooth f := X.property
+  let G := (smoothBAlgebras H).ι ⋙ adamsComplexFunctor M
+  let K := (smoothBAlgebras H).ι ⋙ specialCechFunctor M
+  have hs : π.comp ι = RingHom.id B := PowerSeries.constantCoeff_comp_C
+  have hk : RingHom.ker π = Ideal.span {PowerSeries.X} := PowerSeries.ker_constantCoeff
+  have hr : IsRegular (PowerSeries.X : S) := IsRegular.of_ne_zero PowerSeries.X_ne_zero
+  have hf : ι.Flat := by
+    have : Module.IsTorsionFree B S :=
+      Module.isTorsionFree_iff_algebraMap_injective.mpr PowerSeries.C_injective
+    exact RingHom.flat_algebraMap_iff.mpr (inferInstance : Module.Flat B S)
+  obtain ⟨e, he⟩ := adamsComplex_specialFibre_comparison M
+  obtain ⟨a⟩ := chartSections_compare X G
+  obtain ⟨b⟩ := chartSections_baseChange PowerSeries.X ι π f G hs hk hr hf
+    (fun U ↦ (he ((Masullo.ADII.Scholze.relChartRings f).obj U)).1)
+  obtain ⟨d⟩ := chartSections_iso f e.hom (fun U ↦ by
+    have : IsIso (e.hom.app ((Masullo.ADII.Scholze.relChartRings f).obj U)) :=
+      (e.app ((Masullo.ADII.Scholze.relChartRings f).obj U)).isIso_hom
+    infer_instance)
+  obtain ⟨k⟩ := chartSections_compare X K
+  exact ⟨(derivedBaseChangeFunctor π).mapIso a ≪≫ b ≪≫ d ≪≫ k.symm⟩
+
+end ScalarComparison
+
+section Lift
+
+variable (B : Type) [CommRing B]
+
+private theorem moduleCatLift_preservesLimitsLarge : PreservesLimitsOfSize.{0,1} (moduleCatLift B) := by
+  have : PreservesLimitsOfSize.{0,1} (moduleCatLift B ⋙ forget _) := by
+    change PreservesLimitsOfSize.{0,1} (forget (ModuleCat.{0} B) ⋙ CategoryTheory.uliftFunctor.{1})
+    infer_instance
+  have : ReflectsLimitsOfSize.{0,1} (forget (ModuleCat.{1} (ULift.{1} B))) :=
+    reflectsLimits_of_reflectsIsomorphisms
+  exact preservesLimits_of_reflects_of_preserves (moduleCatLift B) (forget _)
+
+private theorem lift_hasSheafCompose {C : Type 1} [Category.{0} C] (J : GrothendieckTopology C) :
+    J.HasSheafCompose (moduleCatLift B) := by
+  have := moduleCatLift_preservesLimitsLarge B
+  exact hasSheafCompose_of_preservesLimitsOfSize J
+
+attribute [local instance] lift_hasSheafCompose
+
+private theorem lift_sheafAdditive {C : Type 1} [Category.{0} C] (J : GrothendieckTopology C) :
+    (sheafCompose J (moduleCatLift B)).Additive :=
+  ⟨by intros; rfl⟩
+
+attribute [local instance] lift_sheafAdditive
+
+/-- The coefficient-universe lift preserves injective sheaves on the small étale site. -/
+private theorem moduleCatLift_sheaf_injective (Z : Scheme.{0}) :
+    (sheafCompose Z.smallEtaleTopology (moduleCatLift B)).PreservesInjectiveObjects := by
+  let J := Z.smallEtaleTopology
+  let K := Scheme.AffineEtale.topology Z
+  let i := Scheme.AffineEtale.Spec Z
+  let G := moduleCatLift B
+  let e : ULift.{1} B ≃+* B := ULift.ringEquiv
+  have : (ModuleCat.restrictScalars.{1} e.toRingHom).IsEquivalence :=
+    ModuleCat.restrictScalars_isEquivalence_of_ringEquiv e
+  have : G.PreservesInjectiveObjects := inferInstanceAs
+    ((ModuleCat.uliftFunctor.{1,0} B ⋙ ModuleCat.restrictScalars.{1} e.toRingHom).PreservesInjectiveObjects)
+  have : PreservesLimitsOfSize.{0,0} G := inferInstanceAs
+    (PreservesLimitsOfSize.{0,0}
+      (ModuleCat.uliftFunctor.{1,0} B ⋙ ModuleCat.restrictScalars.{1} e.toRingHom))
+  have : (i.sheafPushforwardContinuous (ModuleCat.{0} B) K J).IsEquivalence :=
+    Functor.isEquivalence_of_isOneHypercoverDense.{0} _ _ _ _
+  have : (i.sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} B)) K J).IsEquivalence :=
+    Functor.isEquivalence_of_isOneHypercoverDense.{0} _ _ _ _
+  let E := equivSmallModel.{0} Z.AffineEtale
+  let K₀ := E.inverse.inducedTopology K
+  have : (E.inverse.sheafPushforwardContinuous (ModuleCat.{0} B) K₀ K).IsEquivalence :=
+    (E.sheafCongr K K₀ (ModuleCat.{0} B)).isEquivalence_functor
+  have : (E.inverse.sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} B)) K₀ K).IsEquivalence :=
+    (E.sheafCongr K K₀ (ModuleCat.{1} (ULift.{1} B))).isEquivalence_functor
+  have : K₀.HasSheafCompose G := hasSheafCompose_of_preservesLimitsOfSize K₀
+  have : HasSheafify K₀ (ModuleCat.{0} B) := hasSheafifyEssentiallySmallSite _ _
+  have : ((Functor.whiskeringRight (SmallModel.{0} Z.AffineEtale)ᵒᵖ _ _).obj G).PreservesInjectiveObjects :=
+    Masullo.ADIV.CoefficientReduction.whisker_injectives G
+  constructor
+  intro F hF
+  let R := i.sheafPushforwardContinuous (ModuleCat.{0} B) K J ⋙
+    E.inverse.sheafPushforwardContinuous (ModuleCat.{0} B) K₀ K
+  let R' := i.sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} B)) K J ⋙
+    E.inverse.sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} B)) K₀ K
+  have hRF : Injective (R.obj F) := R.injective_obj F
+  have hP : Injective (R.obj F).obj := (sheafificationAdjunction K₀ _).map_injective _ hRF
+  have hQ : Injective ((R.obj F).obj ⋙ G) :=
+    ((Functor.whiskeringRight _ _ _).obj G).injective_obj _
+  have hS : Injective ((sheafCompose K₀ G).obj (R.obj F)) :=
+    Functor.injective_of_map_injective (sheafToPresheaf K₀ _) hQ
+  have : R'.IsEquivalence := inferInstanceAs
+    ((i.sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} B)) K J ⋙
+      E.inverse.sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} B)) K₀ K).IsEquivalence)
+  exact Injective.of_iso (R'.asEquivalence.unitIso.app _).symm
+    (R'.asEquivalence.inverse.injective_obj_of_injective hS)
+
+private theorem lift_preservesSheafification {C : Type 1} [Category.{0} C]
+    (J : GrothendieckTopology C) [J.WEqualsLocallyBijective (ModuleCat.{0} B)]
+    [J.WEqualsLocallyBijective (ModuleCat.{1} (ULift.{1} B))] :
+    J.PreservesSheafification (moduleCatLift B) where
+  le P Q f hf := by
+    obtain ⟨hi, hs⟩ := (J.W_iff_isLocallyBijective f).mp hf
+    change J.W (Functor.whiskerRight f (moduleCatLift B))
+    rw [J.W_iff_isLocallyBijective]
+    constructor
+    · constructor
+      intro X x y hxy
+      exact J.superset_covering (fun V i h ↦ congrArg ULift.up h)
+        (hi.equalizerSieve_mem (ULift.down x) (ULift.down y) (congrArg ULift.down hxy))
+    · constructor
+      intro X x
+      refine J.superset_covering ?_ (hs.imageSieve_mem (ULift.down x))
+      intro V i hi
+      obtain ⟨y, hy⟩ := hi
+      exact ⟨ULift.up y, congrArg ULift.up hy⟩
+
+private theorem lift_sheaf_exact {C : Type 1} [Category.{0} C]
+    (J : GrothendieckTopology C) [HasSheafify J (ModuleCat.{0} B)]
+    [HasSheafify J (ModuleCat.{1} (ULift.{1} B))]
+    [J.WEqualsLocallyBijective (ModuleCat.{0} B)]
+    [J.HasSheafCompose (forget (ModuleCat.{0} B))] :
+    (sheafCompose J (moduleCatLift B)).PreservesHomology := by
+  let F := sheafCompose J (moduleCatLift B)
+  have : PreservesFiniteLimits F := by
+    constructor
+    intro D _ _
+    let U := sheafToPresheaf J (ModuleCat.{1} (ULift.{1} B))
+    have : PreservesLimitsOfShape D (F ⋙ U) :=
+      inferInstanceAs (PreservesLimitsOfShape D (sheafToPresheaf J (ModuleCat.{0} B) ⋙
+        (Functor.whiskeringRight Cᵒᵖ _ _).obj (moduleCatLift B)))
+    exact preservesLimitsOfShape_of_reflects_of_preserves F U
+  have : PreservesFiniteColimits F := by
+    apply (Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi F).2
+    intro T hT
+    refine ⟨(T.map F).exact_of_f_is_kernel (KernelFork.mapIsLimit _ hT.fIsKernel F), ?_⟩
+    have : Epi T.g := hT.epi_g
+    have hl := (Sheaf.isLocallySurjective_iff_epi' (ModuleCat.{0} B) T.g).2 inferInstance
+    have hs : Sheaf.IsLocallySurjective (F.map T.g) := by
+      constructor
+      intro U x
+      refine J.superset_covering ?_ (hl.imageSieve_mem (ULift.down x))
+      intro V u hu
+      obtain ⟨y, hy⟩ := hu
+      exact ⟨ULift.up y, congrArg ULift.up hy⟩
+    exact Sheaf.epi_of_isLocallySurjective _
+  exact Functor.preservesHomologyOfExact F
+
+private def liftedAffineEtaleEquiv (Z : Scheme.{0}) :
+    Sheaf (Scheme.AffineEtale.topology Z) (ModuleCat.{1} (ULift.{1} B)) ≌
+      Sheaf Z.smallEtaleTopology (ModuleCat.{1} (ULift.{1} B)) :=
+  let i := Scheme.AffineEtale.Spec Z
+  let K := Scheme.AffineEtale.topology Z
+  letI : (i.sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} B)) K Z.smallEtaleTopology).IsEquivalence :=
+    Functor.isEquivalence_of_isOneHypercoverDense.{0} _ _ _ _
+  (i.sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} B)) K Z.smallEtaleTopology).asEquivalence.symm
+
+private theorem liftedAffineEtaleEquiv_inverse_additive (Z : Scheme.{0}) :
+    (liftedAffineEtaleEquiv B Z).inverse.Additive := Functor.additive_of_preserves_binary_products _
+
+private theorem liftedAffineEtaleEquiv_functor_additive (Z : Scheme.{0}) :
+    (liftedAffineEtaleEquiv B Z).functor.Additive := Functor.additive_of_preserves_binary_products _
+
+end Lift
+
+attribute [local instance] lift_hasSheafCompose lift_sheafAdditive
+  liftedAffineEtaleEquiv_inverse_additive liftedAffineEtaleEquiv_functor_additive
+
+section Projection
+variable {X : Over (specB H)}
+private def ramifiedCrisChartProjection (X : Over (specB H)) : RamifiedCrisObj M X ⥤ X.left.Etale where
+  obj T := T.U
+  map f := f.u
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+private theorem ramifiedCrisImmersion_surjective (T : RamifiedCrisObj M X) : Function.Surjective T.i.base := by
+  have : IsClosedImmersion T.i := T.isClosed
+  intro x
+  obtain ⟨V, hx, hV, r, hr⟩ := T.local_bound x
+  let : Algebra (𝓞 H) Γ(T.T.left, V) := (overSpecBAlgMap V).toAlgebra
+  have hn := RamifiedDividedPowers.isNil_of_factorialFiltration_eq_bot (T.dpow V) r.val hr
+  have hs : x ∈ T.i.ker.support := by
+    apply (Scheme.IdealSheafData.mem_support_iff_of_mem (U := ⟨V, hV⟩) hx).mpr
+    rw [Scheme.Hom.ker_apply,
+      (Scheme.zeroLocus_eq_univ_iff_subset_nilradical_of_isCompact hV.isCompact _).mpr
+        (fun z hz ↦ mem_nilradical.mpr (hn z hz).2)]
+    exact Set.mem_univ _
+  exact (T.i.support_ker.trans T.i.isClosedEmbedding.isClosed_range.closure_eq).le hs
+
+private theorem ramifiedCris_liftEtaleAt (T : RamifiedCrisObj M X)
+    {V : Scheme.{0}} (q : V ⟶ T.T.left) [AlgebraicGeometry.Etale q] (v : V) :
+    ∃ (T' : RamifiedCrisObj M X) (f : T' ⟶ T) (a : T'.T.left ⟶ V),
+      IsRamifiedCrisEtaleArrow M f ∧ a ≫ q = f.t.left ∧ v ∈ Set.range a := by
+  obtain ⟨T', f, b, hf, hb⟩ := T.exists_etale_lift q
+  exact ⟨T', f, b.hom, hf, hb.symm, b.hom.surjective v⟩
+
+private theorem ramifiedCris_etaleCoverAt {W : X.left.Etale} (R : Sieve W)
+    (hR : R ∈ X.left.smallEtaleTopology W) (u : W.left) :
+    ∃ (Z : X.left.Etale) (g : Z ⟶ W) (z : Z.left),
+      R g ∧ AlgebraicGeometry.Etale g.left ∧ g.left z = u := by
+  have : MorphismProperty.IsStableUnderComposition @AlgebraicGeometry.Etale :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have h : X.left.smallEtaleTopology = X.left.smallEtalePretopology.toGrothendieck :=
+    Scheme.smallGrothendieckTopology_eq_toGrothendieck_smallPretopology X.left le_rfl
+  rw [h] at hR
+  exact (Scheme.mem_toGrothendieck_smallPretopology W R).mp hR u
+
+/-- Lift a cover across the nil immersion, then equip the lifted schemes with the
+induced divided powers. The resulting arrows cover the ambient scheme pointwise. -/
+private theorem ramifiedCrisChartProjection_cocontinuous (X : Over (specB H)) :
+    (ramifiedCrisChartProjection M X).IsCocontinuous (ramifiedCrisTopology M X) X.left.smallEtaleTopology := by
+  constructor
+  intro T R hR
+  refine (GrothendieckTopology.mem_sInf _ _).mpr fun J hJ ↦ hJ T _ ?_
+  intro x
+  obtain ⟨u, rfl⟩ := ramifiedCrisImmersion_surjective M T x
+  obtain ⟨Z, g, z, hg, het, hz⟩ := ramifiedCris_etaleCoverAt (X := X) R hR u
+  have : IsClosedImmersion T.i := T.isClosed
+  obtain ⟨V, q, hq, e, he⟩ :=
+    Stacks.Etale.exists_etale_pullback_iso_of_isClosedImmersion_of_surjective T.i
+      (ramifiedCrisImmersion_surjective M T) Z.left g.left het
+  obtain ⟨w, rfl⟩ := e.hom.surjective z
+  obtain ⟨T', f, b, hf, hb, y, hy⟩ := ramifiedCris_liftEtaleAt M T q (pullback.fst q T.i w)
+  have hw' : (T'.i ≫ b) ≫ q = f.u.left ≫ T.i :=
+    (Category.assoc _ _ _).trans ((congrArg (T'.i ≫ ·) hb).trans f.comm)
+  let a := pullback.lift (T'.i ≫ b) f.u.left hw' ≫ e.hom
+  have ha : a ≫ g.left = f.u.left :=
+    (Category.assoc _ _ _).trans
+      ((congrArg (pullback.lift (T'.i ≫ b) f.u.left hw' ≫ ·) he).trans (pullback.lift_snd _ _ _))
+  have gw : g.left ≫ T.U.hom = Z.hom := g.w
+  have hw : a ≫ Z.hom = T'.U.hom :=
+    (congrArg (a ≫ ·) gw.symm).trans ((Category.assoc a g.left T.U.hom).symm.trans
+      ((congrArg (· ≫ T.U.hom) ha).trans f.u.w))
+  let k : T'.U ⟶ Z := MorphismProperty.Over.homMk a hw
+  have hk : k ≫ g = f.u := MorphismProperty.Over.Hom.ext ha
+  refine ⟨T', f, ?_, hf, y, ?_⟩
+  · exact (congrArg (fun v : T'.U ⟶ T.U ↦ R.arrows v) hk).mp (R.downward_closed hg k)
+  · have hs : pullback.snd q T.i w = u := by
+      exact (congrArg (fun k : pullback q T.i ⟶ T.U.left ↦ k w) he.symm).trans hz
+    have hc := congrArg (fun k : pullback q T.i ⟶ T.T.left ↦ k w)
+      (pullback.condition (f := q) (g := T.i))
+    exact (congrArg (fun k : T'.T.left ⟶ T.T.left ↦ k y) hb.symm).trans
+      ((congrArg q hy).trans (hc.trans (congrArg T.i hs)))
+
+attribute [local instance] ramifiedCrisChartProjection_cocontinuous
+
+local notation "J" => ramifiedCrisTopology M X
+local notation "K" => X.left.smallEtaleTopology
+
+private def ramifiedCrisChartPushforward :
+    Sheaf J (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⥤ Sheaf K (ModuleCat.{1} (ULift.{1} (𝓞 H))) :=
+  (ramifiedCrisChartProjection M X).sheafPushforwardCocontinuous (ModuleCat.{1} (ULift.{1} (𝓞 H))) J K
+
+private theorem ramifiedCrisChartPushforward_additive : (ramifiedCrisChartPushforward (X := X) M).Additive := by
+  have : (ramifiedCrisChartPushforward (X := X) M).IsRightAdjoint :=
+    ((ramifiedCrisChartProjection M X).sheafAdjunctionPullbackCocontinuous
+      (ModuleCat.{1} (ULift.{1} (𝓞 H))) J K).isRightAdjoint
+  exact Functor.additive_of_preserves_binary_products _
+
+attribute [local instance] ramifiedCrisChartPushforward_additive
+
+private theorem ramifiedCrisChartPushforward_injective :
+    (ramifiedCrisChartPushforward (X := X) M).PreservesInjectiveObjects := by
+  constructor
+  intro F hF
+  exact ((ramifiedCrisChartProjection M X).sheafAdjunctionPullbackCocontinuous
+    (ModuleCat.{1} (ULift.{1} (𝓞 H))) J K).map_injective _ hF
+
+private def evaluationIsoLimitOfInitial {D E : Type*} [Category* D] [Category* E]
+    [HasLimitsOfShape D E] {U : D} (hU : IsInitial U) : (evaluation D E).obj U ≅ lim := by
+  let a : lim ⟶ (evaluation D E).obj U :=
+    { app := fun G ↦ limit.π G U
+      naturality := fun G G' α ↦ limit.map_π α U }
+  have : ∀ G, IsIso (a.app G) := fun G ↦ (limit.isLimit G).isIso_π_app_of_isInitial U hU
+  have := NatIso.isIso_of_isIso_app a
+  exact (asIso a).symm
+
+private def ramifiedCrisEtaleGamma :
+    Sheaf K (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⥤ ModuleCat.{1} (ULift.{1} (𝓞 H)) :=
+  let Xid : X.left.Etale := MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance
+  sheafToPresheaf K (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙ (evaluation _ _).obj (op Xid)
+
+private theorem ramifiedCrisEtaleGamma_additive : (ramifiedCrisEtaleGamma (X := X)).Additive := by
+  unfold ramifiedCrisEtaleGamma
+  infer_instance
+
+attribute [local instance] ramifiedCrisEtaleGamma_additive
+
+private def ramifiedCrisChartGammaIso :
+    ramifiedCrisChartPushforward (X := X) M ⋙ ramifiedCrisEtaleGamma (X := X) ≅
+    sheafToPresheaf J (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙ lim := by
+  let Xid : X.left.Etale := MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance
+  have hXid : IsTerminal Xid :=
+    IsTerminal.ofUniqueHom (fun U ↦ MorphismProperty.Over.homMk U.hom (Category.comp_id _))
+      (fun U a ↦ MorphismProperty.Over.Hom.ext ((Category.comp_id _).symm.trans a.w))
+  let u := ramifiedCrisChartProjection M X
+  exact Functor.isoWhiskerLeft _ (Functor.isoWhiskerLeft _ (evaluationIsoLimitOfInitial hXid.op)) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (u.sheafPushforwardCocontinuousCompSheafToPresheafIso
+      (ModuleCat.{1} (ULift.{1} (𝓞 H))) J K) _ ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (Functor.ranCompLimIso u.op)
+
+private def specialCechAffineCharts (Y : (smoothBSchemes H).FullSubcategory) :
+    CochainComplex (Y.obj.left.AffineEtaleᵒᵖ ⥤ ModuleCat.{1} (ULift.{1} (𝓞 H))) ℕ :=
+  (((Functor.whiskeringRight _ _ _).obj (moduleCatLift (𝓞 H))).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+    (@Masullo.ADII.Scholze.relChartComplex (𝓞 H) _ Y.obj.left Y.obj.hom Y.property (𝓞 H) _
+      ((smoothBAlgebras H).ι ⋙ specialCechFunctor M))
+
+private def ramifiedCrisAffineCharts (Y : (smoothBSchemes H).FullSubcategory)
+    (I : CochainComplex (Sheaf (ramifiedCrisTopology M Y.obj) (ModuleCat.{1} (ULift.{1} (𝓞 H)))) ℕ) :
+    CochainComplex (Y.obj.left.AffineEtaleᵒᵖ ⥤ ModuleCat.{1} (ULift.{1} (𝓞 H))) ℕ :=
+  let A₁ := ModuleCat.{1} (ULift.{1} (𝓞 H))
+  let E := liftedAffineEtaleEquiv (𝓞 H) Y.obj.left
+  let R := E.inverse ⋙ sheafToPresheaf (Scheme.AffineEtale.topology Y.obj.left) A₁
+  ((ramifiedCrisChartPushforward (X := Y.obj) M ⋙ R).mapHomologicalComplex (ComplexShape.up ℕ)).obj I
+
+private theorem specialFibreEnvelopeEquiv_of_range {ι : Type}
+    (I₀ : Ideal (MvPolynomial ι (PowerSeries (𝓞 H))))
+    (hi : Function.Injective (specialFibreToRat M I₀))
+    (hr : Set.range (specialFibreToRat M I₀) =
+      (ramifiedPDEnvelope M (specialFibreIdeal I₀) : Set _)) :
+    ∃ e : specialFibreEnvelope M I₀ ≃ₐ[𝓞 H] ramifiedPDEnvelope M (specialFibreIdeal I₀),
+      (ramifiedPDEnvelope M (specialFibreIdeal I₀)).val.toRingHom.comp e.toRingHom =
+        specialFibreToRat M I₀ := by
+  have hmem (x : specialFibreEnvelope M I₀) :
+      specialFibreToRat M I₀ x ∈ ramifiedPDEnvelope M (specialFibreIdeal I₀) := by
+    change specialFibreToRat M I₀ x ∈ (ramifiedPDEnvelope M (specialFibreIdeal I₀) : Set _)
+    rw [← hr]
+    exact Set.mem_range_self x
+  let f : specialFibreEnvelope M I₀ →ₐ[𝓞 H] ramifiedPDEnvelope M (specialFibreIdeal I₀) :=
+    { toFun := fun x ↦ ⟨specialFibreToRat M I₀ x, hmem x⟩
+      map_one' := Subtype.ext (map_one _)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul _ x y)
+      map_zero' := Subtype.ext (map_zero _)
+      map_add' := fun x y ↦ Subtype.ext (map_add _ x y)
+      commutes' := fun b ↦ by
+        apply Subtype.ext
+        have hp : polyToSpecialFibreEnvelope M I₀
+            (algebraMap (𝓞 H) (specialFibrePoly H ι) b) =
+            algebraMap (𝓞 H) (specialFibreEnvelope M I₀) b :=
+          RingHom.congr_fun (polyToSpecialFibreEnvelope_comp M I₀)
+            (MvPolynomial.C (PowerSeries.C b))
+        rw [← hp]
+        exact RingHom.congr_fun (specialFibreToRat_comp M I₀)
+          (algebraMap (𝓞 H) (specialFibrePoly H ι) b) }
+  have hf : Function.Bijective f := by
+    refine ⟨fun x y h ↦ hi (congrArg Subtype.val h), ?_⟩
+    intro z
+    have hz : z.val ∈ Set.range (specialFibreToRat M I₀) := by
+      rw [hr]
+      exact z.property
+    obtain ⟨x, hx⟩ := hz
+    exact ⟨x, Subtype.ext hx⟩
+  exact ⟨AlgEquiv.ofBijective f hf, RingHom.ext (fun _ ↦ rfl)⟩
+
+/-- Paper: Complete Theorem III.4.2.3.1, p. 317, (III.4.2.3.4).
+The canonical identification of special-fibre envelopes identifies all factorial ideals,
+so the level quotients can be taken along the same algebra map for every index. -/
+private theorem specialFibreEnvelope_boundedLevels {R ι : Type} [CommRing R] [Algebra (𝓞 H) R]
+    [Finite ι] (hR : Algebra.Smooth (𝓞 H) R) (u : ι → R)
+    (hu : Function.Surjective (presentationMap H u)) :
+    let I₀ := RingHom.ker (presentationMap H u)
+    ∃ e : specialFibreEnvelope M I₀ ≃ₐ[𝓞 H] ramifiedPDEnvelope M (specialFibreIdeal I₀),
+      (ramifiedPDEnvelope M (specialFibreIdeal I₀)).val.toRingHom.comp e.toRingHom =
+        specialFibreToRat M I₀ ∧
+      ∀ r, ((specialFactorialSystem M I₀).level r).map e.toRingHom =
+        ramifiedPDLevelIdeal M (specialFibreIdeal I₀) r := by
+  intro I₀
+  obtain ⟨e, he⟩ := specialFibreEnvelopeEquiv_of_range M I₀
+    (specialFibreToRat_injective M hR u hu) (specialFibreToRat_range M hR u hu)
+  refine ⟨e, he, fun r ↦ ?_⟩
+  have ho : (ramifiedPDOrderIdeal M (specialFibreIdeal I₀) r).comap e.toRingHom =
+      specialOrderIdeal M I₀ r := by
+    rw [ramifiedPDOrderIdeal, specialOrderIdeal, Ideal.comap_comap, he]
+  have hm : (specialOrderIdeal M I₀ r).map e.toRingHom =
+      ramifiedPDOrderIdeal M (specialFibreIdeal I₀) r := by
+    rw [← ho]
+    exact Ideal.map_comap_of_surjective e.toRingHom e.surjective _
+  rw [specialFactorialSystem_level, Ideal.map_mul, Ideal.map_span, Set.image_singleton,
+    show e.toRingHom (algebraMap (𝓞 H) (specialFibreEnvelope M I₀) (scalarFactorial M r)) = _
+      from e.commutes (scalarFactorial M r), hm, ramifiedPDLevelIdeal]
+
+section LiftCover
+
+open ChartCech Masullo.ADII.Scholze
+
+variable (Y : (smoothBSchemes H).FullSubcategory)
+
+local notation "D" => ChartCech.Presentation (chartAlgebras Y)
+local notation "Cris" => RamifiedCrisObj M Y.obj
+local notation "SpecU" => Scheme.AffineEtale.Spec Y.obj.left
+
+private def ambientScheme : Cris ⥤ Scheme.{0} where
+  obj T := T.T.left
+  map f := f.t.left
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+private def immersion :
+    ramifiedCrisChartProjection M Y.obj ⋙ Scheme.Etale.forget _ ⋙ Over.forget _ ⟶ ambientScheme M Y where
+  app T := T.i
+  naturality _ _ f := f.comm.symm
+
+private def chartLiftCover :=
+  ChartCech.liftCover Y (ramifiedCrisChartProjection M Y.obj) (ambientScheme M Y) (immersion M Y)
+
+/-- Paper: Complete III.4.2.3.1, p. 317. Lift the generators after pulling the
+affine cover of the ambient scheme back to the crystalline site. -/
+private theorem liftCover_surj (W : (D)ᵒᵖ) :
+    Presheaf.IsLocallySurjective (ramifiedCrisTopology M Y.obj) ((chartLiftCover M Y).obj W).hom := by
+  constructor
+  intro T s
+  refine (GrothendieckTopology.mem_sInf _ _).mpr fun _ hJ ↦ hJ T _ ?_
+  intro x
+  let U := T.T.left.affineCover
+  let q := U.f (U.idx x)
+  have : AlgebraicGeometry.Etale q := inferInstanceAs (AlgebraicGeometry.Etale (T.T.left.affineCover.f _))
+  obtain ⟨T', f, e, hf, hq⟩ := T.exists_etale_lift q
+  have : IsAffine (U.X (U.idx x)) := inferInstanceAs (IsAffine (T.T.left.affineCover.X _))
+  have : IsAffine T'.T.left := IsAffine.of_isIso e.hom
+  have : IsClosedImmersion T'.i := T'.isClosed
+  change ULift.{1} (T.U ⟶ (SpecU).obj W.unop.chart.unop) at s
+  let u : T'.U ⟶ (SpecU).obj W.unop.chart.unop := f.u ≫ s.down
+  have hs := T'.i.app_surjective ⊤ (isAffineOpen_top _)
+  let b := fun z : W.unop.vars ↦ u.left.appTop.hom
+    ((Scheme.ΓSpecIso W.unop.chart.unop.left.unop).inv.hom z.val)
+  refine ⟨T', f, ⟨(⟨u, fun z ↦ (hs (b z)).choose, fun z ↦ (hs (b z)).choose_spec⟩ :
+    ChartCech.LiftPoint Y (ramifiedCrisChartProjection M Y.obj) (ambientScheme M Y)
+      (immersion M Y) W.unop T'), rfl⟩, hf, ?_⟩
+  obtain ⟨v, hv⟩ := U.covers x
+  obtain ⟨w, rfl⟩ := e.hom.surjective v
+  refine ⟨w, ?_⟩
+  rw [hq]
+  exact hv
+
+local notation "J₀" => ramifiedCrisTopology M Y.obj
+local notation "B₀" => (ULift (𝓞 H) : Type 1)
+local notation "V₀" => (ModuleCat B₀ : Type 2)
+local notation "A₀" => Sheaf J₀ V₀
+local notation "O₀" => ramifiedCrisStructureSheaf M Y.obj
+local notation "uN" => ComplexShape.up ℕ
+
+variable [HasSheafify (ramifiedCrisTopology M Y.obj) Ab.{1}]
+  [HasSheafify (ramifiedCrisTopology M Y.obj) (ModuleCat.{1} (ULift.{1} (𝓞 H)))]
+  [(ramifiedCrisTopology M Y.obj).HasSheafCompose
+    (forget₂ (ModuleCat.{1} (ULift.{1} (𝓞 H))) Ab.{1})]
+
+/-- Paper: Complete III.4.2.3.1, p. 317. The affine vanishing step for the
+structure sheaf, evaluated on a single affine crystalline thickening. -/
+private theorem ramifiedCris_affine_acyclic (Z : Cris) (hZ : IsAffine Z.T.left)
+    (I : CochainComplex A₀ ℕ) (ι : (CochainComplex.single₀ _).obj O₀ ⟶ I)
+    (hι : QuasiIso ι) (hI : ∀ n, Injective (I.X n)) :
+    QuasiIso (((sheafToPresheaf J₀ V₀ ⋙ (evaluation _ _).obj (op Z)).mapHomologicalComplex uN).map ι) := by
+  sorry
+
+variable (G : Sheaf (ramifiedCrisTopology M Y.obj) Ab.{1} ⥤
+  Sheaf (ramifiedCrisTopology M Y.obj) (ModuleCat.{1} (ULift.{1} (𝓞 H)))) [G.Additive]
+
+/-- Paper: Complete III.4.2.3.1, p. 317, (III.4.2.3.4). For one tuple of lifts,
+sections are the inverse limit of evaluations on the affine bounded envelopes.
+The successive inclusions are monic and restriction of functions is surjective. -/
+private theorem ramifiedCris_liftTower (adj : G ⊣ sheafCompose J₀ (forget₂ V₀ Ab.{1}))
+    (n : ℕ) (d : D)
+    (huniv : ∀ r : ℕ+,
+      let u := fun p : Fin (n + 1) × d.vars ↦ p.2.val
+      let L := RingHom.ker (MvPolynomial.aeval (R := 𝓞 H) u).toRingHom
+      let I : Ideal (ramifiedPDLevelQuot M L r.val) :=
+        (ramifiedPDOrderIdeal M L 1).map (Ideal.Quotient.mk (ramifiedPDLevelIdeal M L r.val))
+      ∃ γ : RamifiedDividedPowers M I,
+        IsUniversalRamifiedDPEnvelope M L r I γ (polyToRamifiedPDLevelQuot M L r.val)) :
+    ∃ T : ℕᵒᵖ ⥤ (A₀)ᵒᵖ,
+      (∀ r, Mono (T.map (homOfLE (Nat.le_succ r)).op).unop) ∧
+      (∀ r, Epi (((linearCoyoneda B₀ A₀).map (T.map (homOfLE (Nat.le_succ r)).op)).app O₀)) ∧
+      (∀ r, ∃ Z : Cris, IsAffine Z.T.left ∧
+        Nonempty ((linearCoyoneda B₀ A₀).obj (T.obj r) ≅
+          sheafToPresheaf J₀ V₀ ⋙ (evaluation _ _).obj (op Z))) ∧
+      Nonempty ((linearCoyoneda B₀ A₀).obj (((lifts J₀ G (chartLiftCover M Y)).X n).obj d) ≅
+        (T ⋙ linearCoyoneda B₀ A₀).flip ⋙ lim) := by
+  sorry
+
+private theorem liftTower_quasi (adj : G ⊣ sheafCompose J₀ (forget₂ V₀ Ab.{1}))
+    (I : CochainComplex A₀ ℕ) (ι : (CochainComplex.single₀ _).obj O₀ ⟶ I)
+    (hι : QuasiIso ι) (hI : ∀ n, Injective (I.X n)) (n : ℕ) (d : D) :
+    ∃ T : ℕᵒᵖ ⥤ (A₀)ᵒᵖ,
+      (∀ r, Mono (T.map (homOfLE (Nat.le_succ r)).op).unop) ∧
+      (∀ r, Epi (((linearCoyoneda B₀ A₀).map (T.map (homOfLE (Nat.le_succ r)).op)).app O₀)) ∧
+      (∀ r, QuasiIso ((((linearCoyoneda B₀ A₀).obj (T.obj r)).mapHomologicalComplex uN).map ι)) ∧
+      Nonempty ((linearCoyoneda B₀ A₀).obj (((lifts J₀ G (chartLiftCover M Y)).X n).obj d) ≅
+        (T ⋙ linearCoyoneda B₀ A₀).flip ⋙ lim) := by
+  have hs : Algebra.Smooth (𝓞 H) ((chartAlgebras Y).obj d.chart) :=
+    @relSmooth_chart (𝓞 H) _ Y.obj.left Y.obj.hom Y.property d.chart.unop
+  obtain ⟨T, hm, he, ht, e⟩ := ramifiedCris_liftTower M Y G adj n d
+    (ramifiedPDLevelQuot_isUniversal M hs _ (lifts_generate d.generates n))
+  refine ⟨T, hm, he, fun r ↦ ?_, e⟩
+  obtain ⟨Z, hZ, ⟨v⟩⟩ := ht r
+  let w := NatIso.mapHomologicalComplex v uN
+  exact (quasiIso_iff_of_arrow_mk_iso _ _
+    (Arrow.isoMk (w.app _) (w.app _) (w.hom.naturality ι).symm)).mpr
+      (ramifiedCris_affine_acyclic M Y Z hZ I ι hι hI)
+
+/-- Paper: Complete III.4.2.3.1, p. 317, (III.4.2.3.3). Identify the ordinary
+sections of the tuple sheaves with the special factorial completions, compatibly
+with omitting entries, changing generators and restricting the chart. -/
+private theorem ramifiedCris_liftSections (adj : G ⊣ sheafCompose J₀ (forget₂ V₀ Ab.{1}))
+    (hlevels : ∀ (d : D) (n : ℕ),
+      let u := fun p : Fin (n + 1) × d.vars ↦ p.2.val
+      let I₀ := RingHom.ker (presentationMap H u)
+      (∃ π : specialFibrePoly H (Fin (n + 1) × d.vars) ≃ₐ[𝓞 H] MvPolynomial (Fin (n + 1) × d.vars) (𝓞 H),
+        π.toRingHom.comp (toSpecialFibrePoly H _) = MvPolynomial.map PowerSeries.constantCoeff ∧
+        (specialFibreIdeal I₀).map π.toRingHom = RingHom.ker (MvPolynomial.aeval (R := 𝓞 H) u).toRingHom) ∧
+      ∃ e : specialFibreEnvelope M I₀ ≃ₐ[𝓞 H] ramifiedPDEnvelope M (specialFibreIdeal I₀),
+        (ramifiedPDEnvelope M (specialFibreIdeal I₀)).val.toRingHom.comp e.toRingHom =
+          specialFibreToRat M I₀ ∧
+        ∀ r, ((specialFactorialSystem M I₀).level r).map e.toRingHom =
+          ramifiedPDLevelIdeal M (specialFibreIdeal I₀) r) :
+    Nonempty ((((ChartCech.chart (chartAlgebras Y)).lan :
+      (D ⥤ V₀) ⥤ Y.obj.left.AffineEtaleᵒᵖ ⥤ V₀).mapHomologicalComplex uN).obj
+        ((cochains B₀ (lifts J₀ G (chartLiftCover M Y))).obj O₀) ≅ specialCechAffineCharts M Y) := by
+  sorry
+
+/-- The base of each lift cover represents the chart pushforward in every degree. -/
+private def liftBasisIso (adj : G ⊣ sheafCompose J₀ (forget₂ V₀ Ab.{1}))
+    (I : CochainComplex A₀ ℕ) :
+    (((Functor.whiskeringLeft _ _ V₀).obj (ChartCech.chart (chartAlgebras Y))).mapHomologicalComplex
+      uN).obj (ramifiedCrisAffineCharts M Y I) ≅
+    ((sections B₀ (bases J₀ G (chartLiftCover M Y))).mapHomologicalComplex uN).obj I := by
+  let p := ramifiedCrisChartProjection M Y.obj
+  let e := ranIso J₀ B₀ ((Presheaf.freeAbelianSheafAdj.{1} J₀).comp adj) p
+  let w := (Functor.whiskeringLeft _ _ V₀).obj (ChartCech.chart (chartAlgebras Y) ⋙ (SpecU).op)
+  exact (NatIso.mapHomologicalComplex (Functor.isoWhiskerRight e w) uN).app I
+
+/-- Keep the comparison separate from the choice of the exact extension of scalars
+and its sheafification instances. -/
+private theorem compare_lifts [G.PreservesHomology] (adj : G ⊣ sheafCompose J₀ (forget₂ V₀ Ab.{1}))
+    (I : CochainComplex A₀ ℕ) (ι : (CochainComplex.single₀ _).obj O₀ ⟶ I)
+    (hι : QuasiIso ι) (hI : ∀ n, Injective (I.X n))
+    (hbounded : ∀ {R ι : Type} [CommRing R] [Algebra (𝓞 H) R] [Finite ι]
+      (_hR : Algebra.Smooth (𝓞 H) R) (u : ι → R) (_hu : Function.Surjective (presentationMap H u)),
+      let I₀ := RingHom.ker (presentationMap H u)
+      ∃ e : specialFibreEnvelope M I₀ ≃ₐ[𝓞 H] ramifiedPDEnvelope M (specialFibreIdeal I₀),
+        (ramifiedPDEnvelope M (specialFibreIdeal I₀)).val.toRingHom.comp e.toRingHom =
+          specialFibreToRat M I₀ ∧
+        ∀ r, ((specialFactorialSystem M I₀).level r).map e.toRingHom =
+          ramifiedPDLevelIdeal M (specialFibreIdeal I₀) r) :
+    ∃ (C : CochainComplex (Y.obj.left.AffineEtaleᵒᵖ ⥤ ModuleCat.{1} (ULift.{1} (𝓞 H))) ℕ)
+      (a : C ⟶ specialCechAffineCharts M Y) (b : C ⟶ ramifiedCrisAffineCharts M Y I),
+      QuasiIso a ∧ QuasiIso b := by
+  refine compareCharts (chartAlgebras Y) J₀ B₀ G (chartLiftCover M Y) (chartFinite Y)
+    (liftCover_surj M Y) ι hI (specialCechAffineCharts M Y) (ramifiedCrisAffineCharts M Y I)
+    (liftTower_quasi M Y G adj I ι hι hI) (ramifiedCris_liftSections M Y G adj ?_)
+    (liftBasisIso M Y G adj I)
+  intro d n
+  have hs : Algebra.Smooth (𝓞 H) ((chartAlgebras Y).obj d.chart) :=
+    @relSmooth_chart (𝓞 H) _ Y.obj.left Y.obj.hom Y.property d.chart.unop
+  obtain ⟨hu, hπ⟩ := reducePresentation _ (lifts_generate d.generates n)
+  exact ⟨hπ, hbounded hs _ hu⟩
+
+end LiftCover
+
+/-- Paper: Complete Theorem III.4.2.3.1, p. 317. The local Čech comparison of the structure
+sheaf with the special-fibre factorial complex. The bounded-envelope identification supplies
+one algebra map identifying the factorial ideals at every index. The common complex and its
+quasi-isomorphisms encode the compatible comparisons on all affine étale charts, including
+restriction and change of polynomial generators. -/
+private theorem ramifiedCris_cechOnAffineCharts (Y : (smoothBSchemes H).FullSubcategory)
+    (I : CochainComplex (Sheaf (ramifiedCrisTopology M Y.obj) (ModuleCat.{1} (ULift.{1} (𝓞 H)))) ℕ)
+    (ι : (CochainComplex.single₀ _).obj (ramifiedCrisStructureSheaf M Y.obj) ⟶ I)
+    (hι : QuasiIso ι) (hI : ∀ n, Injective (I.X n))
+    (hbounded : ∀ {R ι : Type} [CommRing R] [Algebra (𝓞 H) R] [Finite ι]
+      (hR : Algebra.Smooth (𝓞 H) R) (u : ι → R) (hu : Function.Surjective (presentationMap H u)),
+      let I₀ := RingHom.ker (presentationMap H u)
+      ∃ e : specialFibreEnvelope M I₀ ≃ₐ[𝓞 H] ramifiedPDEnvelope M (specialFibreIdeal I₀),
+        (ramifiedPDEnvelope M (specialFibreIdeal I₀)).val.toRingHom.comp e.toRingHom =
+          specialFibreToRat M I₀ ∧
+        ∀ r, ((specialFactorialSystem M I₀).level r).map e.toRingHom =
+          ramifiedPDLevelIdeal M (specialFibreIdeal I₀) r) :
+    ∃ (C : CochainComplex (Y.obj.left.AffineEtaleᵒᵖ ⥤ ModuleCat.{1} (ULift.{1} (𝓞 H))) ℕ)
+      (a : C ⟶ specialCechAffineCharts M Y) (b : C ⟶ ramifiedCrisAffineCharts M Y I),
+      QuasiIso a ∧ QuasiIso b := by
+  let J₁ := ramifiedCrisTopology M Y.obj
+  let B₁ := ULift.{1} (𝓞 H)
+  have : Module.Flat ℤ B₁ := ChartCech.flat_lifted_integers H
+  obtain ⟨G, hG, hG', ⟨adj⟩⟩ := ChartCech.extend_exact J₁ B₁
+  exact compare_lifts M Y G adj I ι hι hI hbounded
+
+end Projection
+
+attribute [local instance] ramifiedCrisChartPushforward_additive ramifiedCrisEtaleGamma_additive
+
+section Sheafification
+
+variable {B : Type} [CommRing B] (Z : Scheme.{0})
+
+/-- Lifting a resolution of the sheafification of an affine chart complex computes the
+sheafification of its lifted presheaf complex. -/
+private theorem liftedAffineResolution
+    (P : CochainComplex (Z.AffineEtaleᵒᵖ ⥤ ModuleCat.{0} B) ℕ)
+    (I : CochainComplex (Sheaf Z.smallEtaleTopology (ModuleCat.{0} B)) ℕ)
+    (j : ((sheafify Z B).mapHomologicalComplex (ComplexShape.up ℕ)).obj P ⟶ I)
+    (hj : QuasiIso j) :
+    let A₁ := ModuleCat.{1} (ULift.{1} B)
+    let E := liftedAffineEtaleEquiv B Z
+    let W := (Functor.whiskeringRight _ _ _).obj (moduleCatLift B)
+    let S := presheafToSheaf (Scheme.AffineEtale.topology Z) A₁
+    let G := sheafCompose Z.smallEtaleTopology (moduleCatLift B)
+    let q := ComplexShape.embeddingUpNat
+    Nonempty (Q.obj ((((W ⋙ S).mapHomologicalComplex (ComplexShape.up ℕ)).obj P).extend q) ≅
+      Q.obj ((((G ⋙ E.inverse).mapHomologicalComplex (ComplexShape.up ℕ)).obj I).extend q)) := by
+  intro A₁ E W S G q
+  let K := Scheme.AffineEtale.topology Z
+  let A₀ := ModuleCat.{0} B
+  let E₀ := Scheme.AffineEtale.sheafEquiv Z A₀
+  let S₀ := presheafToSheaf K A₀
+  let L := sheafCompose K (moduleCatLift B)
+  have : E₀.inverse.Additive := ⟨by intros; rfl⟩
+  have : E₀.functor.Additive := E₀.toAdjunction.left_adjoint_additive
+  have : E₀.functor.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_additive _
+  have : E₀.inverse.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_additive _
+  have : K.WEqualsLocallyBijective A₁ := by dsimp only [K, A₁]; infer_instance
+  have : K.PreservesSheafification (moduleCatLift B) := lift_preservesSheafification B K
+  have : L.PreservesHomology := lift_sheaf_exact B K
+  let e : W ⋙ S ≅ S₀ ⋙ L :=
+    (sheafComposeNatIso K (moduleCatLift B) (sheafificationAdjunction K A₀)
+      (sheafificationAdjunction K A₁))
+  let e' : S₀ ≅ sheafify Z B ⋙ E₀.inverse :=
+    (Functor.rightUnitor S₀).symm ≪≫ Functor.isoWhiskerLeft S₀ E₀.unitIso ≪≫
+      (Functor.associator _ _ _).symm
+  let h := (NatIso.mapHomologicalComplex e' (ComplexShape.up ℕ)).hom.app P ≫
+    (E₀.inverse.mapHomologicalComplex (ComplexShape.up ℕ)).map j
+  have hh : QuasiIso h := by dsimp only [h]; infer_instance
+  let i := (L.mapHomologicalComplex (ComplexShape.up ℕ)).map h
+  have hi : QuasiIso i := by dsimp only [i]; infer_instance
+  have hi' : QuasiIso (extendMap i q) := (quasiIso_extendMap_iff _ _).mpr hi
+  have hIso : IsIso (Q.map (extendMap i q)) := (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hi'
+  let e₂ := @asIso _ _ _ _ (Q.map (extendMap i q)) hIso
+  let e₁ := (NatIso.mapHomologicalComplex e (ComplexShape.up ℕ)).app P
+  exact ⟨Q.mapIso ((q.extendFunctor _).mapIso e₁) ≪≫ e₂⟩
+
+end Sheafification
+
+section GlobalComparison
+
+/-- Paper: Complete Theorem III.4.2.3.1, p. 317. The local comparisons give the global
+comparison by sheafification and evaluation of injective resolutions. -/
+private theorem ramifiedCris_specialCech_globalSections (Y : (smoothBSchemes H).FullSubcategory) :
+    Nonempty ((moduleCatLift (𝓞 H)).mapDerivedCategory.obj
+      (@chartSections (𝓞 H) _ Y.obj.left Y.obj.hom Y.property (𝓞 H) _
+        ((smoothBAlgebras H).ι ⋙ specialCechFunctor M)) ≅ ramifiedCrisCohomology M Y.obj) := by
+  let Z := Y.obj.left
+  let B := 𝓞 H
+  let A₁ := ModuleCat.{1} (ULift.{1} B)
+  let K := Scheme.AffineEtale.topology Z
+  let E := liftedAffineEtaleEquiv B Z
+  let W := sheafCompose Z.smallEtaleTopology (moduleCatLift B)
+  let P := ramifiedCrisChartPushforward (X := Y.obj) M
+  let S := presheafToSheaf K A₁
+  let f : Z ⟶ Spec (CommRingCat.of B) := Y.obj.hom
+  let : Smooth f := Y.property
+  let G := (smoothBAlgebras H).ι ⋙ specialCechFunctor M
+  let q := ComplexShape.embeddingUpNat
+  let hR := exists_ramifiedCris_injectiveResolution M Y.obj (ramifiedCrisStructureSheaf M Y.obj)
+  let I := hR.choose
+  let ι := hR.choose_spec.choose
+  have hι : QuasiIso ι := hR.choose_spec.choose_spec.1
+  have hI : ∀ n, Injective (I.X n) := hR.choose_spec.choose_spec.2
+  obtain ⟨L, a, b, ha, hb⟩ := ramifiedCris_cechOnAffineCharts M Y I ι hι hI (fun hR u hu ↦ specialFibreEnvelope_boundedLevels M hR u hu)
+  obtain ⟨J, j, hj, hJ, hjEq⟩ := chartSections_resolution f G
+  obtain ⟨eJ⟩ := liftedAffineResolution Z _ J j hj
+  let Jbig := (W.mapHomologicalComplex (ComplexShape.up ℕ)).obj J
+  let Ibig := (P.mapHomologicalComplex (ComplexShape.up ℕ)).obj I
+  let Jaff := (E.inverse.mapHomologicalComplex (ComplexShape.up ℕ)).obj Jbig
+  let Iaff := (E.inverse.mapHomologicalComplex (ComplexShape.up ℕ)).obj Ibig
+  let Sa := (S.mapHomologicalComplex (ComplexShape.up ℕ)).map a
+  let Sb := (S.mapHomologicalComplex (ComplexShape.up ℕ)).map b
+  have hSa : QuasiIso Sa := by dsimp only [Sa]; infer_instance
+  have hSb : QuasiIso Sb := by dsimp only [Sb]; infer_instance
+  have ha' : IsIso (Q.map (extendMap Sa q)) := (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr
+    ((quasiIso_extendMap_iff _ _).mpr hSa)
+  have hb' : IsIso (Q.map (extendMap Sb q)) := (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr
+    ((quasiIso_extendMap_iff _ _).mpr hSb)
+  let eSa := @asIso _ _ _ _ (Q.map (extendMap Sa q)) ha'
+  let eSb := @asIso _ _ _ _ (Q.map (extendMap Sb q)) hb'
+  let eP : (P ⋙ (E.inverse ⋙ sheafToPresheaf K A₁)) ⋙ S ≅ P ⋙ E.inverse :=
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft P
+      (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft E.inverse
+        (asIso (sheafificationAdjunction K A₁).counit) ≪≫ Functor.rightUnitor _)
+  let eI := (Functor.mapHomologicalComplexCompIso eP (ComplexShape.up ℕ)).app I
+  have eAff : Q.obj (Jaff.extend q) ≅ Q.obj (Iaff.extend q) :=
+    eJ.symm ≪≫ eSa.symm ≪≫ eSb ≪≫ Q.mapIso ((q.extendFunctor _).mapIso eI)
+  have : W.PreservesInjectiveObjects := moduleCatLift_sheaf_injective B Z
+  have : P.PreservesInjectiveObjects := ramifiedCrisChartPushforward_injective (X := Y.obj) M
+  have hJaff (n : ℕ) : Injective (Jaff.X n) := E.inverse.injective_obj_of_injective
+    (W.injective_obj_of_injective (hJ n))
+  have hIaff (n : ℕ) : Injective (Iaff.X n) := E.inverse.injective_obj_of_injective
+    (P.injective_obj_of_injective (hI n))
+  let Γ := ramifiedCrisEtaleGamma (X := Y.obj)
+  let Γaff := E.functor ⋙ Γ
+  obtain ⟨e⟩ := Masullo.ADII.Descent.eval_injective_iso Γaff eAff
+  let eEval : E.inverse ⋙ Γaff ≅ Γ :=
+    (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight E.counitIso Γ ≪≫ Functor.leftUnitor _
+  let eJev := (Functor.mapHomologicalComplexCompIso eEval (ComplexShape.up ℕ)).app Jbig
+  let eIev := (Functor.mapHomologicalComplexCompIso eEval (ComplexShape.up ℕ)).app Ibig
+  let Γcris := sheafToPresheaf (ramifiedCrisTopology M Y.obj) A₁ ⋙ lim
+  have : Γcris.PreservesZeroMorphisms := by dsimp only [Γcris]; infer_instance
+  let eR := (Functor.mapHomologicalComplexCompIso (ramifiedCrisChartGammaIso (X := Y.obj) M)
+      (ComplexShape.up ℕ)).app I
+  let Γ₀ := sectionsFunctor Z B
+  let J₀ := (Γ₀.mapHomologicalComplex (ComplexShape.up ℕ)).obj J
+  let eStart := (moduleCatLift B).mapDerivedCategory.mapIso (eqToIso hjEq)
+  let eEnd := eqToIso (ramifiedCrisSheafCohomology_eq M Y.obj (ramifiedCrisStructureSheaf M Y.obj))
+  exact ⟨eStart ≪≫ (moduleCatLift B).mapDerivedCategoryFactors.app (J₀.extend q) ≪≫
+    Q.mapIso (mapHomologicalComplexExtendIso (moduleCatLift B) J₀ q).symm ≪≫
+    (Q.mapIso ((q.extendFunctor _).mapIso eJev)).symm ≪≫ e ≪≫
+    Q.mapIso ((q.extendFunctor _).mapIso eIev) ≪≫ Q.mapIso ((q.extendFunctor _).mapIso eR) ≪≫
+    eEnd.symm ≪≫ (eqToIso (ramifiedCrisCohomology_eq M Y.obj)).symm⟩
+
+end GlobalComparison
+
+end RamifiedCrisComparisonHelpers
+
 /-- Paper: Complete Theorem III.4.2.3.1 (Comparison with ramified crystalline cohomology),
 (III.4.2.3.3), p. 316. For smooth `X/B`, `C_Ad(X) ⊗ᴸ_S B ≃ RΓ(Cris_A(X/B), 𝒪)` in `D(B)`. -/
 theorem ramifiedCris_comparison (X : (smoothBSchemes H).FullSubcategory) :
@@ -1002,7 +1801,11 @@ theorem ramifiedCris_comparison (X : (smoothBSchemes H).FullSubcategory) :
         ((derivedBaseChangeFunctor (PowerSeries.constantCoeff :
             PowerSeries (𝓞 H) →+* 𝓞 H)).obj
           (etaleHypercohomology X ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M))) ≅
-      ramifiedCrisCohomology M X.obj) := by sorry
+      ramifiedCrisCohomology M X.obj) := by
+  obtain ⟨e⟩ := ramifiedCris_globalSpecialFibre M X
+  obtain ⟨f⟩ := chartSections_compare X ((smoothBAlgebras H).ι ⋙ specialCechFunctor M)
+  obtain ⟨g⟩ := ramifiedCris_specialCech_globalSections M X
+  exact ⟨(moduleCatLift (𝓞 H)).mapDerivedCategory.mapIso (e ≪≫ f) ≪≫ g⟩
 
 end CohomologyDefs
 
@@ -1151,6 +1954,18 @@ def ramifiedCrisStructureCrystal (X : Over (specB H)) : RamifiedCrisCrystal M X 
   scalarTower := ramifiedCrisStructure_scalarTower M X
   map_smul := ramifiedCrisStructure_map_smul M X
   baseChange_bijective f _ _ := ramifiedCrisStructure_baseChange M X f
+
+/-- Paper: Complete III.4.2.3.5, p. 319. On the structure crystal the additive group
+of sections is the ring of the thickening. Base scalars act by multiplication and maps by pullback. -/
+theorem ramifiedCrisStructureCrystal_evaluation (X : Over (specB H)) :
+    let A := (ramifiedCrisStructureCrystal M X).sheaf.obj
+    ∃ e : ∀ W : (RamifiedCrisObj M X)ᵒᵖ, A.obj W ≃+ Γ(W.unop.T.left, ⊤),
+      (∀ W (b : 𝓞 H) (x : A.obj W), e W (ULift.up.{1} b • x) =
+        overSpecBAlgMap (T := W.unop.T) ⊤ b * e W x) ∧
+      (∀ W b (x : A.obj W), e W (((ramifiedCrisStructureCrystal M X).modStruct W.unop).smul b x) =
+        b * e W x) ∧
+      ∀ {W Z} (f : W ⟶ Z) (x : A.obj W), e Z (A.map f x) = f.unop.t.left.appTop (e W x) := by
+  exact ⟨fun _ ↦ ULift.ringEquiv.toAddEquiv, fun _ _ _ ↦ rfl, fun _ _ _ ↦ rfl, fun _ _ ↦ rfl⟩
 
 /-! #### Normalized cosimplicial complexes `N(-)` on modules and sheaves -/
 

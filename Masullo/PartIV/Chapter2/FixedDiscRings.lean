@@ -583,7 +583,7 @@ private theorem fixedToQuotLevel_compat (j : ℕ) {m n : ℕ} (hle : m ≤ n) :
         have hfev : Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.le_succ k))
             (evalK (k + 1) (DivisionDisc.baseChange G v w j (Algebra.ofId (𝓞 F) R) b)) =
             evalK k (DivisionDisc.baseChange G v w j (Algebra.ofId (𝓞 F) R) b) :=
-          AdicCompletion.factor_evalₐ (Nat.le_succ k) _
+          AdicCompletion.factor_evalₐTC (Nat.le_succ k) _
         change Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.le_succ k))
             (evalK (k + 1) (DivisionDisc.baseChange G v w j (Algebra.ofId (𝓞 F) R) b) *
               Ideal.Quotient.mk ((Ideal.span {divisionFactorInv G v w R j}) ^ (k + 1))

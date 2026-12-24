@@ -580,7 +580,28 @@ private theorem untwistedForms_associated (j : ℕ) :
         (affineOpenGroupIso q g j F e).hom.app U (r • x) =
           r • (show (geometricFormSections q g j).obj U from
             (affineOpenGroupIso q g j F e).hom.app U x) := by
-  sorry
+  have := divisorProjection_affine n M X
+  have hsq : IsPullback q g X.obj.hom (Spec.map (CommRingCat.ofHom (adamsResidue n M))) :=
+    IsPullback.of_hasPullback X.obj.hom (divisorBase n M)
+  have : ((Scheme.Modules.pushforward q).obj
+      (Scheme.Hom.relativeDifferentialForms g (j : ℤ))).IsQuasicoherent :=
+    pushedForms_quasicoherent q g j
+  obtain ⟨e, he⟩ := AffineDescent.formsAssociated n M X.obj.hom q g hsq j
+  refine ⟨e, fun U r x => ?_⟩
+  obtain ⟨l, hl⟩ := he (OrderDual.ofDual U)
+  let F := untwistedFormsSheaf n M X j
+  let a := (affineOpenGroupIso q g j F e).app U
+  let b := ((sheafToPresheaf _ Ab).mapIso
+    (smallEtaleSectionsUnitIso X.obj.left (pushedForms q g j))).app (op (OrderDual.ofDual U).val)
+  have ha (y : (geometricFormSections q g j).obj U) : a.hom (l y) = y :=
+    (congrArg b.inv (hl y)).trans (b.hom_inv_id_apply y)
+  let y : (geometricFormSections q g j).obj U := a.hom x
+  have hx : (l y : ((etaleView X.obj.left R).obj F).obj U) = x :=
+    (ConcreteCategory.bijective_of_isIso a.hom).1 (ha y)
+  have hsmul : (l (r • y) : ((etaleView X.obj.left R).obj F).obj U) = r • x :=
+    (map_smul l.hom r y).trans (congrArg (fun z : ((etaleView X.obj.left R).obj F).obj U =>
+      r • z) hx)
+  exact (congrArg a.hom hsmul.symm).trans (ha (r • y))
 
 /-- Compare the two models of the derived sections of a single untwisted form sheaf. -/
 private theorem untwistedForms_derived (j : ℕ) :

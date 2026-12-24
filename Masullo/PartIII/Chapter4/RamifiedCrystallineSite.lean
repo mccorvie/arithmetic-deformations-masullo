@@ -117,6 +117,46 @@ private theorem chartRep_reindex {r d : ℕ} {U V : X.left.Etale}
     rw [Category.assoc, hl't]
   · rw [← hl'u, Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
+section Realization
+
+/-- Paper: Complete III.4.2.3.4, p. 318. Glue the spectra of the given
+bounded algebras along the affine basis, with the divided operations.
+The conclusion only specifies rings on inverse images of affine opens. -/
+private theorem realize_affine_envelopes (j : X ⟶ Y.obj)
+    (hj : IsClosedImmersion j.left) (n : ℕ)
+    (_family : AffineEnvelopeFamily M j ⟨n+1+1, Nat.succ_pos _⟩) :
+    ∃ (A : RamifiedCrisObj M X) (_ : A.U ≅
+      MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance) (q : A.T ⟶ Y.obj),
+      AtBound M A (n+1) ∧ A.i ≫ q.left = A.U.hom ≫ j.left ∧
+      ∀ U : Y.obj.left.affineOpens,
+        let V := q.left ⁻¹ᵁ U.val
+        letI : Algebra (𝓞 H) Γ(Y.obj.left, U.val) := (overSpecBAlgMap U.val).toAlgebra
+        letI : Algebra (𝓞 H) Γ(A.T.left, V) := (overSpecBAlgMap V).toAlgebra
+        IsAffineOpen V ∧ IsUniversalRamifiedDPEnvelope M (RingHom.ker (j.left.app U.val).hom)
+          ⟨n+1+1, Nat.succ_pos _⟩ _ (A.dpow V) (overSpecBAlgHom q U.val) := by
+  sorry
+
+end Realization
+
+/-- Paper: Complete III.4.2.3.4, p. 318. At precision at least two,
+realize the affine divided power envelopes over the ambient scheme.
+The only tests here are maps between affines over a single ambient
+affine open. No gluing of test maps is required. -/
+private theorem bounded_envelope_affine_tests (j : X ⟶ Y.obj)
+    (hj : IsClosedImmersion j.left) (n : ℕ) :
+    ∃ (A : RamifiedCrisObj M X) (_ : A.U ≅
+      MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance) (q : A.T ⟶ Y.obj),
+      AtBound M A (n+1) ∧ A.i ≫ q.left = A.U.hom ≫ j.left ∧
+      ∀ (Z : RamifiedCrisObj M X), IsAffine Z.T.left → AtBound M Z (n+1) →
+        ∀ (v : Z.T ⟶ Y.obj), Z.i ≫ v.left = Z.U.hom ≫ j.left →
+        ∀ U : Y.obj.left.affineOpens, (⊤ : Z.T.left.Opens) ≤ v.left ⁻¹ᵁ U.val →
+          ∃! f : Z ⟶ A, f.t ≫ q = v := by
+  obtain ⟨family⟩ := affine_envelope_family M j ⟨n+1+1, Nat.succ_pos _⟩ hj
+  obtain ⟨A, e, q, hb, hq, h⟩ := realize_affine_envelopes M j hj n family
+  refine ⟨A, e, q, hb, hq, fun Z hZ hz v hv U hu ↦ ?_⟩
+  exact lift_of_affine_envelope j ⟨n+1+1, Nat.succ_pos _⟩ A e q hq Z hZ (hz ⊤) v hv U hu
+    (h U).1 (h U).2
+
 /-- Paper: Complete III.4.2.3.4, pp. 318–319. The bounded envelope of one
 closed immersion into a smooth ambient scheme. Only one lift is prescribed.
 The base is the identity chart, so a map of thickenings over this lift
@@ -128,7 +168,13 @@ private theorem bounded_envelope_single_lift (j : X ⟶ Y.obj)
       AtBound M A r ∧ A.i ≫ q.left = A.U.hom ≫ j.left ∧
       ∀ (Z : RamifiedCrisObj M X), AtBound M Z r → ∀ (v : Z.T ⟶ Y.obj),
         Z.i ≫ v.left = Z.U.hom ≫ j.left → ∃! f : Z ⟶ A, f.t ≫ q = v := by
-  sorry
+  cases r with
+  | zero =>
+    exact ⟨trivialRamifiedCrisObj M X, Iso.refl _, j, RamifiedCrisCrystal.identity_bound M 0,
+      rfl, first_bound_lift M j⟩
+  | succ n =>
+    obtain ⟨A,e,q,hA,hq,h⟩ := bounded_envelope_affine_tests M j hj n
+    exact ⟨A,e,q,hA,hq,universal_of_affine_tests j (n+1) e q h⟩
 
 /-- Paper: Complete III.4.2.3.4, p. 318. At one precision and one simplex,
 the bounded envelopes of the affine presentations glue to represent the
@@ -391,13 +437,15 @@ end EnvelopeTowerDescent
 
 section TowerSheafification
 
-private theorem embeddingEnvelopeTower_spec_of_descent
+private theorem tower_descent
     {X : Over (specB H)} {Y : (smoothBSchemes H).FullSubcategory}
-    {j : X ⟶ Y.obj} (D : EmbeddingEnvelopeDiagram M j) (ℳ : RamifiedCrisCrystal M X)
+    {j : X ⟶ Y.obj} (D : EmbeddingEnvelopeDiagram M j)
+    (I : Sheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H))))
     (h : ∀ b, Presheaf.IsSheaf X.left.smallEtaleTopology ((Functor.curry.obj
-      (D.diagram ⋙ ℳ.sheaf.obj)).obj b)) :
-    IsEmbeddingEnvelopeTower' M D ℳ ((embeddingEnvelopeTowerFunctor M D).obj ℳ.sheaf) := by
-  let P := D.diagram ⋙ ℳ.sheaf.obj
+      (D.diagram ⋙ I.obj)).obj b)) :
+    Nonempty (Functor.uncurry.obj (Functor.uncurry.obj ((embeddingEnvelopeTowerFunctor M D).obj I) ⋙
+      sheafToPresheaf X.left.smallEtaleTopology _) ≅ D.diagram ⋙ I.obj) := by
+  let P := D.diagram ⋙ I.obj
   let J := X.left.smallEtaleTopology
   let A := ModuleCat.{1} (ULift.{1} (𝓞 H))
   let S := presheafToSheaf J A
@@ -412,6 +460,14 @@ private theorem embeddingEnvelopeTower_spec_of_descent
   have := NatIso.isIso_of_isIso_app α
   exact ⟨(Functor.uncurry.mapIso (asIso α).symm) ≪≫
     eqToIso (Functor.uncurry_obj_curry_obj P)⟩
+
+private theorem embeddingEnvelopeTower_spec_of_descent
+    {X : Over (specB H)} {Y : (smoothBSchemes H).FullSubcategory}
+    {j : X ⟶ Y.obj} (D : EmbeddingEnvelopeDiagram M j) (ℳ : RamifiedCrisCrystal M X)
+    (h : ∀ b, Presheaf.IsSheaf X.left.smallEtaleTopology ((Functor.curry.obj
+      (D.diagram ⋙ ℳ.sheaf.obj)).obj b)) :
+    IsEmbeddingEnvelopeTower' M D ℳ ((embeddingEnvelopeTowerFunctor M D).obj ℳ.sheaf) := by
+  exact tower_descent M D ℳ.sheaf h
 
 end TowerSheafification
 
@@ -504,12 +560,39 @@ private theorem chartRep_surjective (A : ChartRep M (j := j) r d U)
     (IsAffine.of_isIso A.e.hom.left) (IsAffine.of_isIso B.e.hom.left)
     r A.bound (chartRep_retraction M A B f hf)
 
-/-- Surjectivity before normalization follows from the universal property of the
-lower stage applied to the image of the transition on thickenings. -/
-private theorem envelope_transition_surjective (D : EmbeddingEnvelopeDiagram M j)
-    (C : RamifiedCrisCrystal M X) (U : X.left.Etale) (hU : IsAffine U.left)
+/-- On affine charts the structure crystal detects a closed immersion on
+the thickened parts, hence a monomorphism in the crystalline category. -/
+private theorem chartRep_mono (A : ChartRep M (j := j) r d U)
+    (B : ChartRep M (j := j) s d U) (f : A.A ⟶ B.A)
+    (hb : f.u ≫ B.e.hom = A.e.hom) (hf : ∀ i, f.t ≫ B.q i = A.q i)
+    (hU : IsAffine U.left) : Mono f := by
+  have : IsIso f.u := IsIso.of_isIso_fac_right hb
+  have hAff {p : ℕ} (L : ChartRep M (j := j) p d U) : IsAffine L.A.T.left := by
+    have := chart_left_isIso L.e.hom
+    have : IsAffine L.A.U.left := IsAffine.of_isIso L.e.hom.left
+    exact Stacks.Thickenings.isAffine_of_isThickening (i := L.A.i)
+      ⟨L.A.isClosed, RamifiedCrisObj.chart_thickening_surjective L.A⟩
+  have := hAff A
+  have := hAff B
+  have : IsClosedImmersion f.t.left := by
+    apply IsClosedImmersion.of_surjective_of_isAffine
+    obtain ⟨e, _, _, he⟩ := ramifiedCrisStructureCrystal_evaluation M X
+    intro x
+    obtain ⟨y, hy⟩ := chartRep_surjective M A B f hb hf hU (ramifiedCrisStructureCrystal M X)
+      ((e (op A.A)).symm x)
+    exact ⟨e (op B.A) y, (he f.op y).symm.trans ((congrArg (e (op A.A)) hy).trans
+      ((e (op A.A)).apply_symm_apply x))⟩
+  constructor
+  intro Z p q h
+  exact RamifiedCrisHom.ext ((cancel_mono f.u).mp (congrArg (fun g : Z ⟶ B.A ↦ g.u) h))
+    (Over.OverMorphism.ext ((cancel_mono f.t.left).mp (congrArg (fun g : Z ⟶ B.A ↦ g.t.left) h)))
+
+private theorem tower_transition_surjective (D : EmbeddingEnvelopeDiagram M j)
+    (C : Sheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H))))
+    (hC : Injective C ∨ ∃ L : RamifiedCrisCrystal M X, C = L.sheaf)
+    (U : X.left.Etale) (hU : IsAffine U.left)
     (n : ℕ) (a : SimplexCategory) :
-    let E := (embeddingEnvelopeTowerFunctor M D).obj C.sheaf
+    let E := (embeddingEnvelopeTowerFunctor M D).obj C
     Function.Surjective (((E.map (homOfLE (Nat.le_succ n)).op).app a).hom.app (op U)) := by
   intro E
   let i (m : ℕ) := ((op m, a), op U)
@@ -520,8 +603,21 @@ private theorem envelope_transition_surjective (D : EmbeddingEnvelopeDiagram M j
   have hb : f.u ≫ B.e.hom = A.e.hom :=
     (D.map_base v).trans (Category.comp_id A.e.hom)
   have hf (k) : f.t ≫ B.q k = A.q k := D.map_vertex v k
-  have hs := chartRep_surjective M A B f hb hf hU C
-  obtain ⟨e⟩ := embeddingEnvelopeTower_spec M D C
+  have hs : Function.Surjective (C.obj.map f.op) := by
+    rcases hC with hC | ⟨L, rfl⟩
+    · have hm : Mono f := chartRep_mono M A B f hb hf hU
+      have := C.injective_obj
+      exact (ModuleCat.epi_iff_surjective _).mp (injective_restriction_epi C.obj f)
+    · exact chartRep_surjective M A B f hb hf hU L
+  have hsh (b) : Presheaf.IsSheaf X.left.smallEtaleTopology
+      ((Functor.curry.obj (D.diagram ⋙ C.obj)).obj b) := by
+    let G := ((Functor.curry.obj D.diagram).obj b).unop
+    have : G.IsContinuous X.left.smallEtaleTopology (ramifiedCrisTopology M X) :=
+      RamifiedCrisObj.chart_isContinuous M G (fun W ↦ D.baseIso (b, op W))
+        (fun {W V} g ↦ D.map_base (show (b, op W) ⟶ (b, op V) from (𝟙 b, g.op)))
+        (fun g ↦ diagram_chart_etale M D b g)
+    exact G.op_comp_isSheaf X.left.smallEtaleTopology (ramifiedCrisTopology M X) C
+  obtain ⟨e⟩ := tower_descent M D C hsh
   intro y
   obtain ⟨x, hx⟩ := hs (e.hom.app (i n) y)
   refine ⟨e.inv.app (i (n+1)) x, ?_⟩
@@ -539,29 +635,18 @@ private theorem envelope_transition_surjective (D : EmbeddingEnvelopeDiagram M j
   exact hn.symm.trans ((congrArg (e.inv.app (i n)) hx).trans
     (ConcreteCategory.congr_hom (e.hom_inv_id_app (i n)) y))
 
+/-- Surjectivity before normalization follows from the universal property of the
+lower stage applied to the image of the transition on thickenings. -/
+private theorem envelope_transition_surjective (D : EmbeddingEnvelopeDiagram M j)
+    (C : RamifiedCrisCrystal M X) (U : X.left.Etale) (hU : IsAffine U.left)
+    (n : ℕ) (a : SimplexCategory) :
+    let E := (embeddingEnvelopeTowerFunctor M D).obj C.sheaf
+    Function.Surjective (((E.map (homOfLE (Nat.le_succ n)).op).app a).hom.app (op U)) := by
+  exact tower_transition_surjective M D C.sheaf (.inr ⟨C, rfl⟩) U hU n a
+
 end Transition
 
 section NormalizedEvaluation
-
-/-- Paper: Complete III.4.2.3.4, p. 318. Evaluation of the normalized
-sheaf complex at a chart is the submodule cut out by the codegeneracies.
-The identification respects maps, restrictions, and the coface differential. -/
-private theorem normalized_section_equiv {C : Type 1} [Category.{0} C]
-    {J : GrothendieckTopology C} {Λ : Type 1} [CommRing Λ]
-    [HasZeroMorphisms (Sheaf J (ModuleCat.{1} Λ))] :
-    let E := fun U ↦ sheafToPresheaf J (ModuleCat.{1} Λ) ⋙ (evaluation _ _).obj U
-    let N := normalizedCosimplicialSheafFunctor.{1} (J := J) (Λ := Λ)
-    ∃ e : ∀ a U (A : CosimplicialObject (Sheaf J (ModuleCat.{1} Λ))),
-      (E U).obj ((N.obj A).X a) ≃ₗ[Λ] cosimplicialNormSubmodule (A ⋙ E U) a,
-      (∀ a U {A B} (α : A ⟶ B) x,
-        (e a U B ((E U).map ((N.map α).f a) x)).val =
-          (E U).map (α.app ⦋a⦌) (e a U A x).val) ∧
-      (∀ a A {U V} (g : U ⟶ V) x,
-        (e a V A (((N.obj A).X a).obj.map g x)).val =
-          (A.obj ⦋a⦌).obj.map g (e a U A x).val) ∧
-      ∀ a U A x, (e (a+1) U A ((E U).map ((N.obj A).d a (a+1)) x)).val =
-        cosimplicialCofaceSum (A ⋙ E U) a (e a U A x).val := by
-  sorry
 
 private theorem normalized_section_surjective {C : Type 1} [Category.{0} C]
     {J : GrothendieckTopology C} {Λ : Type 1} [CommRing Λ]
@@ -618,22 +703,6 @@ private theorem zero_of_normalization {X : Over (specB H)}
   exact ⟨a ≪≫ b ≪≫ CategoryTheory.Functor.isoWhiskerLeft I e⟩
 
 end DegreeZeroComparison
-
-section StructureEvaluation
-
-/-- Paper: Complete III.4.2.3.5, p. 319. On the structure crystal the additive group
-of sections is the ring of the thickening. Base scalars act by multiplication and maps by pullback. -/
-private theorem ramifiedCrisStructureCrystal_evaluation (X : Over (specB H)) :
-    let A := (ramifiedCrisStructureCrystal M X).sheaf.obj
-    ∃ e : ∀ W : (RamifiedCrisObj M X)ᵒᵖ, A.obj W ≃+ Γ(W.unop.T.left, ⊤),
-      (∀ W (b : 𝓞 H) (x : A.obj W), e W (ULift.up.{1} b • x) =
-        overSpecBAlgMap (T := W.unop.T) ⊤ b * e W x) ∧
-      (∀ W b (x : A.obj W), e W (((ramifiedCrisStructureCrystal M X).modStruct W.unop).smul b x) =
-        b * e W x) ∧
-      ∀ {W Z} (f : W ⟶ Z) (x : A.obj W), e Z (A.map f x) = f.unop.t.left.appTop (e W x) := by
-  sorry
-
-end StructureEvaluation
 
 section MilnorComparison
 
@@ -823,7 +892,28 @@ private theorem envelope_affine_acyclic
       (evaluation _ _).obj (op ((Scheme.AffineEtale.Spec X.left).obj U))
     let F := (embeddingEnvelopeTowerFunctor M D).obj C.sheaf
     IsZero ((E.rightDerived (p+1)).obj ((F.obj r).obj a)) := by
-  sorry
+  intro E F
+  let b := (r, a)
+  let G := ((Functor.curry.obj D.diagram).obj b).unop
+  let W := (Scheme.AffineEtale.Spec X.left).obj U
+  obtain ⟨s⟩ := embeddingEnvelopeTower_spec M D C
+  let i : ((F.obj r).obj a).obj ≅ G.op ⋙ C.sheaf.obj := NatIso.ofComponents
+    (fun V ↦ s.app (b, V)) (by
+      intro V W g
+      have hn := s.hom.naturality (show (b,V) ⟶ (b,W) from (𝟙 b,g))
+      have hm : (Functor.uncurry.obj (Functor.uncurry.obj F ⋙
+          sheafToPresheaf X.left.smallEtaleTopology _)).map
+          (show (b,V) ⟶ (b,W) from (𝟙 b,g)) = ((F.obj r).obj a).obj.map g := by
+        change (((F.map (𝟙 r)).app a ≫ (F.obj r).map (𝟙 a)).hom.app V ≫
+          ((F.obj r).obj a).obj.map g) = _
+        rw [F.map_id, NatTrans.id_app, Category.id_comp, (F.obj r).map_id]
+        exact Category.id_comp _
+      erw [hm] at hn
+      exact hn)
+  exact RamifiedCrisObj.lifted_chart_acyclic G (fun V ↦ D.baseIso (b, op V))
+    (fun {U V} f ↦ D.map_base (show (b, op U) ⟶ (b, op V) from (𝟙 b, f.op)))
+    (fun f ↦ diagram_chart_etale M D b f) C _ i W
+    (inferInstanceAs (IsAffine (Scheme.Spec.obj U.left))) p
 
 private theorem normalized_acyclic_of_levelwise {S : Type 1} [Category.{0} S]
     {J : GrothendieckTopology S} {Λ : Type 1} [CommRing Λ]
@@ -857,8 +947,8 @@ private def normalizedEnvelopeComplexes :
 
 section CechResolution
 
-private theorem limit_preserves_zero :
-    (normalizedEnvelopeComplexes M j hj ⋙ lim).PreservesZeroMorphisms := by
+private theorem normalized_preserves_zero :
+    (normalizedEnvelopeComplexes M j hj).PreservesZeroMorphisms := by
   let J := X.left.smallEtaleTopology
   let R := ULift.{1} (𝓞 H)
   let N := normalizedCosimplicialSheafFunctor (J := J) (Λ := R)
@@ -889,14 +979,28 @@ private theorem limit_preserves_zero :
     exact (presheafToSheaf J (ModuleCat.{1} R)).map_zero _ _
   constructor
   intro A B
-  apply limit.hom_ext
-  intro r
-  change lim.map _ ≫ _ = _
-  rw [limit.map_π, zero_comp]
-  change _ ≫ (ComplexShape.embeddingUpNat.extendFunctor _).map
+  apply NatTrans.ext
+  funext r
+  change (ComplexShape.embeddingUpNat.extendFunctor _).map
     (N.map ((T.map (0 : A ⟶ B)).app r)) = _
-  erw [T.map_zero, NatTrans.app_zero, N.map_zero, Functor.map_zero, comp_zero]
+  erw [T.map_zero, NatTrans.app_zero, N.map_zero, Functor.map_zero]
   rfl
+
+private theorem limit_preserves_zero :
+    (normalizedEnvelopeComplexes M j hj ⋙ lim).PreservesZeroMorphisms := by
+  have := normalized_preserves_zero M j hj
+  infer_instance
+
+private theorem limit_negative (A : Sheaf (ramifiedCrisTopology M X)
+    (ModuleCat.{1} (ULift.{1} (𝓞 H)))) (i : ℤ) (hi : i < 0) :
+    IsZero (((normalizedEnvelopeComplexes M j hj ⋙ lim).obj A).X i) := by
+  let T := (normalizedEnvelopeComplexes M j hj).obj A
+  apply (isLimitOfPreserves (HomologicalComplex.eval _ (.up ℤ) i) (limit.isLimit T)).isZero_pt
+  apply Functor.isZero
+  intro r
+  let D := (exists_embeddingEnvelopeDiagram M j hj).some
+  let K := normalizedCosimplicialSheafFunctor.obj (((embeddingEnvelopeTowerFunctor M D).obj A).obj r)
+  exact K.isZero_extend_X ComplexShape.embeddingUpNat i (fun n ↦ by change (n : ℤ) ≠ i; omega)
 
 section Totalization
 
@@ -917,13 +1021,294 @@ private def resolvedEnvelopeComplexes :
       ComplexShape.embeddingUpNat.extendFunctor _ ⋙
         cechTotal _
 
+/-- Paper: Complete Theorem III.4.2.3.2, p. 319. Affine surjectivity after
+normalization, using the crystal base change and the normalized summand. -/
+private theorem normalized_transition_surjective (C : RamifiedCrisCrystal M X) :
+    let T := (normalizedEnvelopeComplexes M j hj).obj C.sheaf
+    ∀ (i : ℤ) (U : X.left.AffineEtale) (n : ℕ),
+      Function.Surjective (((T.map (homOfLE (Nat.le_succ n)).op).f i).hom.app
+        (op ((Scheme.AffineEtale.Spec X.left).obj U))) := by
+  intro T i U n
+  let D := (exists_embeddingEnvelopeDiagram M j hj).some
+  let E := (embeddingEnvelopeTowerFunctor M D).obj C.sheaf
+  let V := (Scheme.AffineEtale.Spec X.left).obj U
+  let G := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
+    (evaluation _ _).obj (op V)
+  let α := E.map (homOfLE (Nat.le_succ n)).op
+  have hv : IsAffine V.left := inferInstanceAs (IsAffine (Scheme.Spec.obj U.left))
+  exact sections_surjective_extend G (normalizedCosimplicialSheafFunctor.map α)
+    (fun a ↦ normalized_section_surjective α (op V) a
+      (envelope_transition_surjective M D C V hv n ⦋a⦌)) i
+
+/-- At a fixed precision and simplex, evaluation is exact and preserves
+injectives. The affine vanishing result then applies to this resolution. -/
+private theorem simplex_comparison
+    (D : EmbeddingEnvelopeDiagram M j) (C : RamifiedCrisCrystal M X)
+    (U : X.left.AffineEtale) (r : ℕᵒᵖ) (a : SimplexCategory) :
+    let W := (Scheme.AffineEtale.Spec X.left).obj U
+    let E := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
+      (evaluation _ _).obj (op W)
+    let L := embeddingEnvelopeTowerFunctor M D ⋙ (evaluation _ _).obj r ⋙ (evaluation _ _).obj a
+    ∃ _ : L.PreservesZeroMorphisms,
+      QuasiIso (((L ⋙ E).mapHomologicalComplex (.up ℕ)).map
+        ((exists_ramifiedCrisResolutions M X).some.ι.app C.sheaf)) := by
+  intro W E L
+  let b := (r,a)
+  let G := ((Functor.curry.obj D.diagram).obj b).unop
+  let A := ModuleCat.{1} (ULift.{1} (𝓞 H))
+  let J := X.left.smallEtaleTopology
+  let K := ramifiedCrisTopology M X
+  let e (V) := D.baseIso (b, op V)
+  have he {V V'} (f : V' ⟶ V) : (G.map f).u ≫ (e V).hom = (e V').hom ≫ f :=
+    D.map_base (show (b, op V) ⟶ (b, op V') from (𝟙 b, f.op))
+  have hc {V V'} (f : V' ⟶ V) : IsRamifiedCrisEtaleArrow M (G.map f) :=
+    diagram_chart_etale M D b f
+  have : G.IsContinuous J K := RamifiedCrisObj.chart_isContinuous M G e he hc
+  have : G.IsCocontinuous J K := RamifiedCrisObj.chart_isCocontinuous M G e he
+  let P := G.sheafPushforwardContinuous A J K
+  let s : L ≅ P := Functor.isoWhiskerLeft P (asIso (sheafificationAdjunction J A).counit)
+  have : PreservesFiniteLimits L := preservesFiniteLimits_of_natIso s.symm
+  have : PreservesFiniteColimits L := preservesFiniteColimits_of_natIso s.symm
+  have := L.additive_of_preserves_binary_products
+  have : IsGrothendieckAbelian.{1, 1, 2} (Sheaf J A) := etale_grothendieck (X := X)
+  have : EnoughInjectives (Sheaf J A) := IsGrothendieckAbelian.enoughInjectives.{1}
+  refine ⟨inferInstance, (exists_ramifiedCrisResolutions M X).some.stage_comparison
+    C.sheaf L ?_ E (envelope_affine_acyclic M D C r a U)⟩
+  intro I hI
+  apply Injective.of_iso (s.app I).symm
+  apply (sheafToPresheaf J A).injective_of_map_injective
+  have := I.injective_obj
+  exact RamifiedCrisObj.chart_injective M G e he hc I.obj
+
+/-- The same calculation after projection onto normalized sections. -/
+private theorem stage_comparison (C : RamifiedCrisCrystal M X) (U : X.left.AffineEtale)
+    (i : ℤ) (r : ℕᵒᵖ) :
+    letI := normalized_preserves_zero M j hj
+    let W := (Scheme.AffineEtale.Spec X.left).obj U
+    let E := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
+      (evaluation _ _).obj (op W)
+    QuasiIso (((normalizedEnvelopeComplexes M j hj ⋙ (evaluation _ _).obj r ⋙
+      HomologicalComplex.eval _ (.up ℤ) i ⋙ E).mapHomologicalComplex (.up ℕ)).map
+        ((exists_ramifiedCrisResolutions M X).some.ι.app C.sheaf)) := by
+  intro W E
+  let D := (exists_embeddingEnvelopeDiagram M j hj).some
+  let L := embeddingEnvelopeTowerFunctor M D ⋙ (evaluation _ _).obj r
+  let P := normalizedEnvelopeComplexes M j hj ⋙ (evaluation _ _).obj r ⋙
+    HomologicalComplex.eval _ (.up ℤ) i ⋙ E
+  obtain ⟨hZ, hQ⟩ := simplex_comparison M j D C U r ⦋i.toNat⦌
+  obtain ⟨q⟩ := retract_normalized_extension (J := X.left.smallEtaleTopology)
+    (R := ULift.{1} (𝓞 H)) (op W) i
+  have := normalized_preserves_zero M j hj
+  have hP : P.PreservesZeroMorphisms := by unfold P; infer_instance
+  exact quasiIso_on_retract P ((embeddingEnvelopeTowerFunctor M D ⋙
+    (evaluation _ _).obj r ⋙ (evaluation _ _).obj ⦋i.toNat⦌) ⋙ E)
+    (q.map ((Functor.whiskeringLeft _ _ _).obj L)) _ hQ
+
+section LiftTests
+
+private structure LiftTest where
+  Z : RamifiedCrisObj M X
+  b : ℕ
+  hb : AtBound M Z b
+  v : Z.T ⟶ Y.obj
+  hv : Z.i ≫ v.left = Z.U.hom ≫ j.left
+
+private def liftProjection (X : Over (specB H)) : RamifiedCrisObj M X ⥤ X.left.Etale where
+  obj := fun T ↦ T.U
+  map := fun f ↦ f.u
+  map_id := fun _ ↦ rfl
+  map_comp := fun _ _ ↦ rfl
+
+/-- Paper: Complete III.4.2.3.4, p. 319. Around each point choose a
+bounded étale neighbourhood on which the map to the smooth ambient
+scheme lifts across the thickening. -/
+private theorem local_bounded_lift (T : RamifiedCrisObj M X) (x : T.T.left) :
+    ∃ (B : LiftTest M j) (f : B.Z ⟶ T),
+      IsRamifiedCrisEtaleArrow M f ∧ x ∈ Set.range f.t.left.base := by
+  obtain ⟨B, f, hf, hx, r, hb, v, hv⟩ := RamifiedCrisObj.exists_bounded_lift (Y := Y) j T x
+  exact ⟨⟨B, r, hb, v, hv⟩, f, hf, hx⟩
+
+private theorem lift_tests_separate
+    (I : Sheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H)))) :
+    LiftContraction.Separates I.obj (fun z : LiftTest M j ↦ op z.Z) := by
+  intro A x y h
+  let s : Sieve A.unop :=
+    { arrows := fun _ f ↦ I.obj.map f.op x = I.obj.map f.op y
+      downward_closed := fun {B C} f hf g ↦ by
+        rw [op_comp, I.obj.map_comp, ModuleCat.comp_apply, ModuleCat.comp_apply, hf] }
+  have hs : s ∈ ramifiedCrisTopology M X A.unop := by
+    refine (GrothendieckTopology.mem_sInf _ _).mpr fun J hJ ↦ hJ _ _ ?_
+    intro a
+    obtain ⟨B, f, he, ha⟩ := local_bounded_lift M j A.unop a
+    exact ⟨B.Z, f, h B f.op, he, ha⟩
+  exact I.isSeparated A.unop s hs x y (fun _ _ hf ↦ hf)
+
+private def liftCharts (D : EmbeddingEnvelopeDiagram M j) (W : X.left.Etaleᵒᵖ) :
+    LiftContraction.Charts (liftProjection M X).op (fun z : LiftTest M j ↦ op z.Z) W
+      (fun z ↦ {v : z.Z.T ⟶ Y.obj // z.Z.i ≫ v.left = z.Z.U.hom ≫ j.left})
+      (fun z ↦ op z.b) where
+  obj r n := D.diagram.obj ((r, ⦋n⦌), W)
+  base r n := (D.baseIso ((r, ⦋n⦌), W)).hom.op
+  vertices r n z a k := ⟨a.unop.t ≫ D.vertex ((r, ⦋n⦌), W) k, by
+    change z.Z.i ≫ (a.unop.t.left ≫ (D.vertex _ k).left) = _
+    rw [← Category.assoc, a.unop.comm, Category.assoc, D.over_embedding, ← Category.assoc]
+    exact congrArg (· ≫ j.left) a.unop.u.w⟩
+  map g f := D.diagram.map ((g, f), 𝟙 W)
+  map_base := by
+    intro r s n m g f
+    apply Quiver.Hom.unop_inj
+    exact (D.map_base (show ((r, ⦋n⦌), W) ⟶ ((s, ⦋m⦌), W) from ((g, f), 𝟙 W))).trans
+      (Category.comp_id _)
+  map_vertices := by
+    intro r s n m g f z a
+    funext k
+    apply Subtype.ext
+    let v : ((r, ⦋n⦌), W) ⟶ ((s, ⦋m⦌), W) := ((g, f), 𝟙 W)
+    exact (Category.assoc a.unop.t (D.diagram.map v).unop.t _).trans
+      (congrArg (a.unop.t ≫ ·) (D.map_vertex v k))
+  universal := by
+    intro z r n g u v
+    obtain ⟨a, ⟨ha, hv⟩, uq⟩ := D.universal ((r, ⦋n⦌), W) z.Z
+      (atBound_mono M (leOfHom g.unop) z.hb) u.unop (fun i ↦ (v i).val) (fun i ↦ (v i).property)
+    refine ⟨a.op, ⟨Quiver.Hom.unop_inj ha, funext fun i ↦ Subtype.ext (hv i)⟩, ?_⟩
+    rintro f ⟨hf, he⟩
+    exact Quiver.Hom.unop_inj (uq f.unop ⟨congrArg Quiver.Hom.unop hf,
+      fun i ↦ congrArg Subtype.val (congrFun he i)⟩)
+
+private def liftValues (D : EmbeddingEnvelopeDiagram M j) (W : X.left.Etaleᵒᵖ)
+    (I : Sheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H)))) :
+    LiftContraction.Values I.obj (liftCharts M j D W)
+      ((embeddingEnvelopeTowerFunctor M D).obj I ⋙ (Functor.whiskeringRight _ _ _).obj
+        (sheafToPresheaf X.left.smallEtaleTopology _ ⋙ (evaluation _ _).obj W)) := by
+  let J := X.left.smallEtaleTopology
+  let Q := Functor.curry.obj (D.diagram ⋙ I.obj)
+  have h (b) : IsIso (toSheafify J (Q.obj b)) := by
+    apply isIso_toSheafify
+    let G := ((Functor.curry.obj D.diagram).obj b).unop
+    have : G.IsContinuous J (ramifiedCrisTopology M X) :=
+      RamifiedCrisObj.chart_isContinuous M G (fun V ↦ D.baseIso (b, op V))
+        (fun {U V} g ↦ D.map_base (show (b, op U) ⟶ (b, op V) from (𝟙 b, g.op)))
+        (fun g ↦ diagram_chart_etale M D b g)
+    exact G.op_comp_isSheaf J (ramifiedCrisTopology M X) I
+  exact
+    { e := fun r n ↦ (asIso (toSheafify J (Q.obj (r, ⦋n⦌)))).app W
+      level := fun {r s} g n ↦ NatTrans.congr_app (toSheafify_naturality J
+        (Q.map (show (r, ⦋n⦌) ⟶ (s, ⦋n⦌) from (g, 𝟙 _)))) W
+      simplex := fun r {n m} f ↦ NatTrans.congr_app (toSheafify_naturality J
+        (Q.map (show (r, ⦋n⦌) ⟶ (r, ⦋m⦌) from (𝟙 _, f)))) W }
+
+end LiftTests
+
+/-- Paper: Complete III.4.2.3.4, p. 319. On one affine chart and for a
+single injective, compatible degree-zero cocycles descend uniquely along
+the sheaf of lifts, and positive-degree compatible cocycles have compatible
+primitives. The vertex maps are the right Kan projections. -/
+private theorem injective_chart_sections
+    (I : Sheaf (ramifiedCrisTopology M X) (ModuleCat.{1} (ULift.{1} (𝓞 H))))
+    (hI : Injective I) (W : X.left.AffineEtale) :
+    let p : RamifiedCrisObj M X ⥤ X.left.Etale :=
+      { obj := fun T ↦ T.U
+        map := fun f ↦ f.u
+        map_id := fun _ ↦ rfl
+        map_comp := fun _ _ ↦ rfl }
+    let A := ModuleCat.{1} (ULift.{1} (𝓞 H))
+    let J := X.left.smallEtaleTopology
+    let D := (exists_embeddingEnvelopeDiagram M j hj).some
+    let T := (embeddingEnvelopeTowerFunctor M D).obj I
+    let E := sheafToPresheaf J A ⋙ (evaluation _ _).obj (op ((Scheme.AffineEtale.Spec X.left).obj W))
+    let N : CosimplicialObject (Sheaf J A) ⥤ CochainComplex (Sheaf J A) ℤ :=
+      normalizedCosimplicialSheafFunctor ⋙
+      ComplexShape.embeddingUpNat.extendFunctor _
+    ∀ [p.IsCocontinuous (ramifiedCrisTopology M X) J],
+    let P := (p.sheafPushforwardCocontinuous A (ramifiedCrisTopology M X) J).obj I
+    ∀ (u : ∀ r, P ⟶ (T.obj r).obj ⦋0⦌),
+      (∀ r V, (u r).hom.app V =
+        (p.op.ran.obj I.obj).map (D.baseIso ((r, ⦋0⦌), V)).hom.op ≫
+          (p.op.ranCounit.app I.obj).app (D.diagram.obj ((r, ⦋0⦌), V)) ≫
+          (toSheafify J ((Functor.curry.obj (D.diagram ⋙ I.obj)).obj (r, ⦋0⦌))).app V) →
+      ∀ e : N ⋙ HomologicalComplex.eval _ (.up ℤ) 0 ≅ (evaluation _ _).obj ⦋0⦌,
+        CompatibleSectionsExact (T ⋙ N) E P (fun r ↦ u r ≫ e.inv.app (T.obj r)) := by
+  intro p A J D T E N hp P u hu e
+  obtain ⟨v, _, ht, hv⟩ := ran_chart_maps (A := A) J (ramifiedCrisTopology M X) p D.diagram
+    (fun i ↦ (D.baseIso i).hom.op)
+    (fun f ↦ Quiver.Hom.unop_inj (D.map_base f).symm)
+  let α (r) : (Functor.const SimplexCategory).obj P ⟶ T.obj r :=
+    { app := fun a ↦ v I (r, a)
+      naturality := fun a b f ↦ (Category.id_comp _).trans
+        (ht I (show (r, a) ⟶ (r, b) from (𝟙 _, f))).symm }
+  have hα (r) : (α r).app ⦋0⦌ = u r := by
+    apply Sheaf.hom_ext
+    apply NatTrans.ext
+    funext V
+    exact (hv I (r, ⦋0⦌) V).trans (hu r V).symm
+  let V := op ((Scheme.AffineEtale.Spec X.left).obj W)
+  let l := fun z : LiftTest M j ↦
+    (⟨z.v, z.hv⟩ : {q : z.Z.T ⟶ Y.obj // z.Z.i ≫ q.left = z.Z.U.hom ≫ j.left})
+  have := I.injective_obj
+  obtain ⟨S⟩ := LiftContraction.splitting (liftValues M j D V I)
+    (lift_tests_separate M j I) l (fun r ↦ E.map (u r)) (fun r ↦ hu r V)
+  exact LiftContraction.exact_of_splitting V T P u α hα l S e
+
+/-- Paper: Complete III.4.2.3.4, p. 319. The ordinary augmented complex
+of a single injective is exact for the sheaf of lifts. Only the underived
+right Kan extension and the ordinary limit occur in this assertion. -/
+private theorem lift_augmentation :
+    let u : RamifiedCrisObj M X ⥤ X.left.Etale :=
+      { obj := fun T ↦ T.U
+        map := fun f ↦ f.u
+        map_id := fun _ ↦ rfl
+        map_comp := fun _ _ ↦ rfl }
+    ∀ [u.IsCocontinuous (ramifiedCrisTopology M X) X.left.smallEtaleTopology],
+      ∃ ε : u.sheafPushforwardCocontinuous (ModuleCat.{1} (ULift.{1} (𝓞 H)))
+          (ramifiedCrisTopology M X) X.left.smallEtaleTopology ⋙
+          HomologicalComplex.single _ (.up ℤ) 0 ⟶ normalizedEnvelopeComplexes M j hj ⋙ lim,
+        ∀ I, Injective I → QuasiIso (ε.app I) := by
+  intro p hp
+  let D := (exists_embeddingEnvelopeDiagram M j hj).some
+  let A := ModuleCat.{1} (ULift.{1} (𝓞 H))
+  let J := X.left.smallEtaleTopology
+  let K := ramifiedCrisTopology M X
+  let P := p.sheafPushforwardCocontinuous A K J
+  let T := embeddingEnvelopeTowerFunctor M D
+  obtain ⟨u,hn,ht,hu⟩ := ran_chart_maps (A := A) J K p D.diagram
+    (fun i ↦ (D.baseIso i).hom.op)
+    (fun f ↦ Quiver.Hom.unop_inj (D.map_base f).symm)
+  have htr (I : Sheaf K A) {r s : ℕᵒᵖ} (g : r ⟶ s) :
+      u I (r, ⦋0⦌) ≫ ((T.obj I).map g).app ⦋0⦌ = u I (s, ⦋0⦌) :=
+    ht I (show (r, ⦋0⦌) ⟶ (s, ⦋0⦌) from (g, 𝟙 _))
+  have hδ (I : Sheaf K A) (r : ℕᵒᵖ) (i : Fin 2) :
+      u I (r, ⦋0⦌) ≫ ((T.obj I).obj r).map (SimplexCategory.δ i) = u I (r, ⦋1⦌) :=
+    ht I (show (r, ⦋0⦌) ⟶ (r, ⦋1⦌) from (𝟙 _, SimplexCategory.δ i))
+  obtain ⟨e,ε,hε⟩ := augment_normalized_tower T P (fun I r ↦ u I (r, ⦋0⦌))
+    (fun f r ↦ hn f (r, ⦋0⦌)) htr (fun I r ↦ (hδ I r 0).trans (hδ I r 1).symm)
+  refine ⟨ε, fun I hI ↦ affine_quasiIso _ (fun W ↦ ?_)⟩
+  let E := sheafToPresheaf J A ⋙ (evaluation _ _).obj (op ((Scheme.AffineEtale.Spec X.left).obj W))
+  exact quasiIso_of_compatible_sections ((normalizedEnvelopeComplexes M j hj).obj I) E
+    (fun r ↦ u I (r, ⦋0⦌) ≫ e.inv.app ((T.obj I).obj r)) (ε.app I) (hε I)
+    (limit_negative M j hj I) (injective_chart_sections M j hj I hI W _
+      (fun r V ↦ hu I (r, ⦋0⦌) V) e)
+
 /-- Paper: Complete III.4.2.3.4, p. 319. In the resolution double complex,
 the horizontal Čech augmentation of injectives computes direct image.
 This uses the covering by local lifts and has no crystal hypothesis. -/
 private theorem injective_cech_rows :
     Nonempty (ramifiedCrisPushforwardDerivedFunctor M X ≅
       resolvedEnvelopeComplexes M j hj ⋙ DerivedCategory.Q) := by
-  sorry
+  obtain ⟨hu,P,hP,⟨eP⟩,hmodel⟩ := exists_ramifiedCris_projection_model M X
+  obtain ⟨ε, hε⟩ := lift_augmentation M j hj
+  let a := Functor.isoWhiskerRight eP.symm (HomologicalComplex.single _ (.up ℤ) 0)
+  have := limit_preserves_zero M j hj
+  let R := (exists_ramifiedCrisResolutions M X).some
+  obtain ⟨φ, hφ⟩ := R.total_rows _ P (limit_negative M j hj) (a.hom ≫ ε)
+    (fun I hi ↦ by
+      have := hε I hi
+      change QuasiIso ((a.app I).hom ≫ ε.app I)
+      infer_instance)
+  rw [hmodel]
+  let b := Functor.whiskerRight φ DerivedCategory.Q
+  have hb (W) : IsIso (b.app W) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr (hφ W)
+  exact ⟨@asIso _ _ _ _ b (NatIso.isIso_of_isIso_app b)⟩
 
 /-- Paper: Complete III.4.2.3.4, p. 319. Resolving coefficients in the
 vertical direction of the normalized Čech complex induces a quasi-isomorphism
@@ -935,7 +1320,44 @@ private theorem affine_cech_columns :
         (((sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
           (evaluation _ _).obj (op ((Scheme.AffineEtale.Spec X.left).obj U))).mapHomologicalComplex
             (ComplexShape.up ℤ)).map (α.app C.sheaf)) := by
-  sorry
+  let T := normalizedEnvelopeComplexes M j hj
+  let R := (exists_ramifiedCrisResolutions M X).some
+  let A := ModuleCat.{1} (ULift.{1} (𝓞 H))
+  have hT : T.PreservesZeroMorphisms := normalized_preserves_zero M j hj
+  have hF : (T ⋙ lim).PreservesZeroMorphisms := limit_preserves_zero M j hj
+  obtain ⟨α, hα⟩ := R.total_columns (T ⋙ lim) (limit_negative M j hj) A
+  refine ⟨α, ?_⟩
+  intro C U
+  let V := (Scheme.AffineEtale.Spec X.left).obj U
+  let E := sheafToPresheaf X.left.smallEtaleTopology A ⋙ (evaluation _ _).obj (op V)
+  refine hα C.sheaf E (fun i ↦ ?_)
+  let G := HomologicalComplex.eval _ (.up ℤ) i ⋙ E
+  have hd (X : ℕ → A) (t : ∀ n, X (n+1) ⟶ X n) (h : ∀ n, Epi (t n)) :
+      Epi (Pi.lift fun n ↦ Pi.π X n - Pi.π X (n+1) ≫ t n) :=
+    module_difference_epi X t fun n ↦ (ModuleCat.epi_iff_surjective _).mp (h n)
+  refine quasiIso_tower_sections hd T G (R.ι.app C.sheaf) ?_ ?_
+    (stage_comparison M j hj C U i)
+  · intro p n
+    by_cases hp : p = 0
+    · subst p
+      let e := HomologicalComplex.singleObjXSelf (.up ℕ) 0 C.sheaf
+      let v := (homOfLE (Nat.le_succ n)).op
+      have : Epi (G.map ((T.obj C.sheaf).map v)) :=
+        (ModuleCat.epi_iff_surjective _).mpr (normalized_transition_surjective M j hj C i U n)
+      apply (epi_comp_iff_of_isIso _ (G.map ((T.map e.hom).app (op n)))).mp
+      rw [← G.map_comp]
+      erw [(T.map e.hom).naturality, G.map_comp]
+      infer_instance
+    · have hz := HomologicalComplex.isZero_single_obj_X (.up ℕ) 0 C.sheaf p hp
+      exact (G.map_isZero ((T.map_isZero hz).obj (op n))).epi _
+  · intro p n
+    let I := (R.I.obj C.sheaf).X p
+    let D := (exists_embeddingEnvelopeDiagram M j hj).some
+    let a := ((embeddingEnvelopeTowerFunctor M D).obj I).map (homOfLE (Nat.le_succ n)).op
+    have hv : IsAffine V.left := inferInstanceAs (IsAffine (Scheme.Spec.obj U.left))
+    exact (ModuleCat.epi_iff_surjective _).mpr (sections_surjective_extend E
+      (normalizedCosimplicialSheafFunctor.map a) (fun l ↦ normalized_section_surjective a (op V) l
+        (tower_transition_surjective M D I (.inl (R.inj _ p)) V hv n ⦋l⦌)) i)
 
 end CechResolution
 
@@ -964,25 +1386,6 @@ private theorem ordinary_cech_comparison :
   apply (cancel_mono (b.app D.sheaf)).mp
   rw [Category.assoc, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
   exact ((IsIso.inv_comp_eq _).mpr (b.naturality f)).symm
-
-/-- Paper: Complete Theorem III.4.2.3.2, p. 319. Affine surjectivity after
-normalization, using the crystal base change and the normalized summand. -/
-private theorem normalized_transition_surjective (C : RamifiedCrisCrystal M X) :
-    let T := (normalizedEnvelopeComplexes M j hj).obj C.sheaf
-    ∀ (i : ℤ) (U : X.left.AffineEtale) (n : ℕ),
-      Function.Surjective (((T.map (homOfLE (Nat.le_succ n)).op).f i).hom.app
-        (op ((Scheme.AffineEtale.Spec X.left).obj U))) := by
-  intro T i U n
-  let D := (exists_embeddingEnvelopeDiagram M j hj).some
-  let E := (embeddingEnvelopeTowerFunctor M D).obj C.sheaf
-  let V := (Scheme.AffineEtale.Spec X.left).obj U
-  let G := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
-    (evaluation _ _).obj (op V)
-  let α := E.map (homOfLE (Nat.le_succ n)).op
-  have hv : IsAffine V.left := inferInstanceAs (IsAffine (Scheme.Spec.obj U.left))
-  exact sections_surjective_extend G (normalizedCosimplicialSheafFunctor.map α)
-    (fun a ↦ normalized_section_surjective α (op V) a
-      (envelope_transition_surjective M D C V hv n ⦋a⦌)) i
 
 /-- Paper: Complete Theorem III.4.2.3.2, p. 319. Affine acyclicity for the
 normalized terms implies that their termwise product computes the derived
@@ -1056,25 +1459,6 @@ section HypercohomologyReduction
 variable (X : Over (specB H))
 local notation "J" => ramifiedCrisTopology M X
 local notation "K" => X.left.smallEtaleTopology
-
-/-- Paper: Complete III.4.2.3.4, p. 318. The cochain model for direct image
-applies right Kan extension along the crystalline projection to the chosen
-functorial resolution. -/
-private theorem exists_ramifiedCris_projection_model :
-    let u : RamifiedCrisObj M X ⥤ X.left.Etale :=
-      { obj := fun T ↦ T.U
-        map := fun f ↦ f.u
-        map_id := fun _ ↦ rfl
-        map_comp := fun _ _ ↦ rfl }
-    ∃ (_ : u.IsCocontinuous J K)
-      (P : Sheaf J (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⥤
-        Sheaf K (ModuleCat.{1} (ULift.{1} (𝓞 H)))) (_ : P.PreservesZeroMorphisms),
-      Nonempty (u.sheafPushforwardCocontinuous (ModuleCat.{1} (ULift.{1} (𝓞 H))) J K ≅ P) ∧
-      ramifiedCrisPushforwardDerivedFunctor M X =
-        ((exists_ramifiedCrisResolutions M X).some.I ⋙
-          P.mapHomologicalComplex (ComplexShape.up ℕ) ⋙
-            ComplexShape.embeddingUpNat.extendFunctor _) ⋙ DerivedCategory.Q := by
-  sorry
 
 private def cris_etaleIdentity : X.left.Etale :=
   MorphismProperty.Over.mk ⊤ (𝟙 X.left) inferInstance
@@ -1283,7 +1667,123 @@ private theorem frameIncrements_mem (r a : ℕ) (k : Fin a) (i : Fin l) :
   rw [frameIncrements, RingHom.mem_ker, map_sub, sub_eq_zero]
   exact ConcreteCategory.congr_hom h _
 
-include t in
+section FiniteCoordinates
+
+private def boundChange {r s : ℕ} (h : r ≤ s) (a : ℕ) :
+    idx s a ⟶ idx r a := (((homOfLE h).op, 𝟙 _), 𝟙 _)
+
+private theorem change_increments {r s : ℕ} (h : r ≤ s) (a : ℕ) (k : Fin a) (i : Fin l) :
+    (D.diagram.map (boundChange (X := X) h a)).unop.t.left.appTop
+      (frameIncrements M P (f := f) j D s a k i) = frameIncrements M P (f := f) j D r a k i := by
+  have hv (d : Fin (a+1)) (y) :
+      (D.diagram.map (boundChange (X := X) h a)).unop.t.left.appTop
+        ((D.vertex (idx s a) d).left.appTop y) = (D.vertex (idx r a) d).left.appTop y := by
+    have he := congrArg (fun q ↦ Scheme.Hom.appTop (Over.Hom.left q))
+      (D.map_vertex (boundChange (X := X) h a) d)
+    rw [Over.comp_left, Scheme.Hom.comp_appTop] at he
+    exact ConcreteCategory.congr_hom he y
+  rw [frameIncrements, frameIncrements, map_sub, hv, hv]
+
+private theorem change_vertex {r s : ℕ} (h : r ≤ s) (a : ℕ) :
+    vtx s a 0 ≫ D.diagram.map (boundChange (X := X) h a) =
+      D.diagram.map (boundChange (X := X) h 0) ≫ vtx r a 0 := by
+  rw [← D.diagram.map_comp, ← D.diagram.map_comp]
+  rfl
+
+private theorem normalized_term (a r : ℕ) {N : Type 1} [AddCommGroup N] [Module (𝓞 H) N]
+    (q : N →ₗ[𝓞 H] (ModuleCat.restrictScalars.{1,0,1}
+      (ULift.ringEquiv (R := 𝓞 H)).symm.toRingHom).obj (ℳ.sheaf.obj.obj (op (th r a))))
+    (ν : Fin a → NonzeroMultiIndex l) (x : N) :
+    let F := (embeddingEnvelopeTowerFunctor M D).obj ℳ.sheaf
+    let E := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
+      (evaluation _ _).obj (op U₀)
+    ∀ s : Functor.uncurry.obj (Functor.uncurry.obj F ⋙
+        sheafToPresheaf X.left.smallEtaleTopology _) ≅ D.diagram ⋙ ℳ.sheaf.obj,
+      s.inv.app (idx r a) (RestrictedBasis.term M ℳ (th r a)
+        (frameIncrements M P (f := f) j D r a) q ν x) ∈
+          cosimplicialNormSubmodule (F.obj (op r) ⋙ E) a := by
+  intro F E s
+  cases a with
+  | zero => exact Submodule.mem_top
+  | succ a =>
+    simp only [cosimplicialNormSubmodule, Submodule.mem_iInf, LinearMap.mem_ker]
+    intro k
+    let v : idx r (a+1) ⟶ idx r a :=
+      ((𝟙 (op r), SimplexCategory.σ k), 𝟙 (op U₀))
+    have hn := s.inv.naturality v
+    have he : (Functor.uncurry.obj (Functor.uncurry.obj F ⋙
+        sheafToPresheaf X.left.smallEtaleTopology _)).map v =
+        E.map ((F.obj (op r)).map (SimplexCategory.σ k)) := by
+      change (((F.map (𝟙 (op r))).app ⦋a+1⦌ ≫
+        (F.obj (op r)).map (SimplexCategory.σ k)).hom.app (op U₀) ≫
+        ((F.obj (op r)).obj ⦋a⦌).obj.map (𝟙 (op U₀))) = _
+      rw [F.map_id, NatTrans.id_app, Category.id_comp, ((F.obj (op r)).obj ⦋a⦌).obj.map_id,
+        Category.comp_id]
+      rfl
+    erw [he] at hn
+    have hz (i) : (D.diagram.map v).unop.t.left.appTop
+        (frameIncrements M P (f := f) j D r (a+1) k i) = 0 := by
+      have eq : (D.diagram.map v).unop.t ≫ D.vertex (idx r (a+1)) k.succ =
+          (D.diagram.map v).unop.t ≫ D.vertex (idx r (a+1)) k.castSucc := by
+        rw [D.map_vertex v, D.map_vertex v]
+        change D.vertex (idx r a) (k.predAbove k.succ) =
+          D.vertex (idx r a) (k.predAbove k.castSucc)
+        rw [Fin.predAbove_castSucc_self, Fin.predAbove_succ_self]
+      have eq' := congrArg (fun q ↦ Scheme.Hom.appTop (Over.Hom.left q)) eq
+      rw [Over.comp_left, Over.comp_left, Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop] at eq'
+      rw [frameIncrements, map_sub, sub_eq_zero]
+      exact ConcreteCategory.congr_hom eq' _
+    have h := RestrictedBasis.pull_term_zero M ℳ _ _ q (D.diagram.map v).unop
+      (frameIncrements_mem M P j D r (a+1)) k hz ν x
+    exact (ConcreteCategory.congr_hom hn.symm _).trans
+      ((congrArg (s.inv.app (idx r a)) h).trans (map_zero _))
+
+include t hj in
+/-- Paper: Complete III.4.2.3.4, p. 319. At a single bound every
+normalized section has a finite expansion in the nonempty divided
+monomials. Its summands are uniquely determined in the target module. -/
+private theorem normalized_finite_sum (a r : ℕ) :
+    let F := (embeddingEnvelopeTowerFunctor M D).obj ℳ.sheaf
+    let E := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
+      (evaluation _ _).obj (op U₀)
+    let T := F ⋙ normalizedCosimplicialSheafFunctor ⋙ E.mapHomologicalComplex (ComplexShape.up ℕ)
+    let V := ((𝟭 (ℕᵒᵖ)).prod' ((Functor.const _).obj ⦋0⦌)).prod'
+      ((Functor.const _).obj (op U₀)) ⋙ D.diagram
+    ∀ (e : T ⋙ HomologicalComplex.eval _ _ 0 ≅ V ⋙ ℳ.sheaf.obj)
+      (s : Functor.uncurry.obj (Functor.uncurry.obj F ⋙
+        sheafToPresheaf X.left.smallEtaleTopology _) ≅ D.diagram ⋙ ℳ.sheaf.obj)
+      (w : ∀ r, (T.obj r).X a ≃ₗ[ULift.{1} (𝓞 H)] cosimplicialNormSubmodule (F.obj r ⋙ E) a),
+      let p := fun r : ℕ ↦ ((res).map (ModuleCat.ofHom
+        (((s.hom.app (idx r a)).hom.comp (cosimplicialNormSubmodule (F.obj (op r) ⋙ E) a).subtype).comp
+          (w (op r)).toLinearMap))).hom
+      let q := fun r : ℕ ↦ ((res).map ((limit.π T (op r)).f 0 ≫ e.hom.app (op r) ≫
+        ℳ.sheaf.obj.map (vtx r a 0))).hom
+      RestrictedBasis.Spans T p (fun r ↦ RestrictedBasis.term M ℳ (th r a)
+        (frameIncrements M P (f := f) j D r a) (q r)) r := by
+  sorry
+
+include t hj in
+/-- Paper: Complete III.4.2.3.3–III.4.2.3.4, pp. 317–319. The kernels
+of multiplication by a single divided monomial recover the vertex
+filtration for fixed exponents and give factorial divisibility in each
+quotient, including the correction between successive vertex quotients. -/
+private theorem monomial_kernel_tests (a : ℕ) :
+    let F := (embeddingEnvelopeTowerFunctor M D).obj ℳ.sheaf
+    let E := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
+      (evaluation _ _).obj (op U₀)
+    let T := F ⋙ normalizedCosimplicialSheafFunctor ⋙ E.mapHomologicalComplex (ComplexShape.up ℕ)
+    let V := ((𝟭 (ℕᵒᵖ)).prod' ((Functor.const _).obj ⦋0⦌)).prod'
+      ((Functor.const _).obj (op U₀)) ⋙ D.diagram
+    ∀ e : T ⋙ HomologicalComplex.eval _ _ 0 ≅ V ⋙ ℳ.sheaf.obj,
+      let q := fun r : ℕ ↦ ((res).map ((limit.π T (op r)).f 0 ≫ e.hom.app (op r) ≫
+        ℳ.sheaf.obj.map (vtx r a 0))).hom
+      RestrictedBasis.FiniteKernels M T (fun r ↦ RestrictedBasis.term M ℳ (th r a)
+        (frameIncrements M P (f := f) j D r a) (q r)) := by
+  sorry
+
+end FiniteCoordinates
+
+include t hj in
 /-- Paper: Complete III.4.2.3.3–III.4.2.3.4, pp. 317–319. In one fixed
 degree, expansion in consecutive divided coordinate differences identifies
 the normalized limit with the restricted families. No differential or
@@ -1307,7 +1807,67 @@ private theorem normalized_degree_basis (a : ℕ) :
           (fun x ↦ ℳ.sheaf.obj.map (vtx r a 0)
             (e.hom.app (op r) ((limit.π T (op r)).f 0 x))) u
           (s.hom.app (idx r a) (w (op r) ((limit.π T (op r)).f a (b u))).val) := by
-  sorry
+  intro F E T V N e s w hw
+  let Y := fun r : ℕ ↦ (res).obj (ℳ.sheaf.obj.obj (op (th r a)))
+  let p : ∀ r : ℕ, (res).obj ((T.obj (op r)).X a) →ₗ[𝓞 H] Y r :=
+    fun r ↦ ((res).map (ModuleCat.ofHom
+      (((s.hom.app (idx r a)).hom.comp (cosimplicialNormSubmodule (F.obj (op r) ⋙ E) a).subtype).comp
+        (w (op r)).toLinearMap))).hom
+  let q := fun r : ℕ ↦ ((res).map ((limit.π T (op r)).f 0 ≫ e.hom.app (op r) ≫
+    ℳ.sheaf.obj.map (vtx r a 0))).hom
+  let m := fun r ↦ RestrictedBasis.term M ℳ (th r a) (frameIncrements M P (f := f) j D r a) (q r)
+  let tr {r b : ℕ} (h : r ≤ b) : Y b →ₗ[𝓞 H] Y r :=
+    ((res).map (ℳ.sheaf.obj.map (D.diagram.map (boundChange (X := X) h a)))).hom
+  refine RestrictedBasis.equiv M T p m ?_ tr ?_ ?_ ?_ ?_
+    (fun r ↦ ⟨?_, normalized_finite_sum M P t j hj ℳ D a r e s w⟩)
+    (RestrictedBasis.detects_of_finite M T m (monomial_kernel_tests M P t j hj ℳ D a e))
+  · intro r x y h
+    exact (w (op r)).injective (Subtype.ext ((s.app (idx r a)).toLinearEquiv.injective h))
+  · intro r b h x
+    have hn := s.hom.naturality (boundChange (X := X) h a)
+    have he : (Functor.uncurry.obj (Functor.uncurry.obj F ⋙
+        sheafToPresheaf X.left.smallEtaleTopology _)).map (boundChange (X := X) h a) =
+        E.map ((F.map (homOfLE h).op).app ⦋a⦌) := by
+      change (((F.map (homOfLE h).op).app ⦋a⦌ ≫
+        (F.obj (op r)).map (𝟙 ⦋a⦌)).hom.app (op U₀) ≫
+        ((F.obj (op r)).obj ⦋a⦌).obj.map (𝟙 (op U₀))) = _
+      rw [(F.obj (op r)).map_id, Category.comp_id, ((F.obj (op r)).obj ⦋a⦌).obj.map_id,
+        Category.comp_id]
+      rfl
+    erw [he] at hn
+    exact (ConcreteCategory.congr_hom hn.symm (w (op b) x).val).trans
+      (congrArg (s.hom.app (idx r a)) (hw (homOfLE h).op x).symm)
+  · intro r b h i x
+    refine RestrictedBasis.pull_term M ℳ _ _ (q b) _ _ (q r)
+      (D.diagram.map (boundChange (X := X) h a)).unop (frameIncrements_mem M P j D b a)
+      (change_increments M P j D h a) ?_ i x
+    intro y
+    have he : (limit.π T (op b)).f 0 ≫ e.hom.app (op b) ≫
+        ℳ.sheaf.obj.map (vtx b a 0) ≫ ℳ.sheaf.obj.map (D.diagram.map (boundChange (X := X) h a)) =
+        (limit.π T (op r)).f 0 ≫ e.hom.app (op r) ≫ ℳ.sheaf.obj.map (vtx r a 0) := by
+      rw [← ℳ.sheaf.obj.map_comp, change_vertex, ℳ.sheaf.obj.map_comp, ← Category.assoc (e.hom.app _)]
+      have hh : (T.map (homOfLE h).op).f 0 ≫ e.hom.app (op r) = e.hom.app (op b) ≫
+          ℳ.sheaf.obj.map (D.diagram.map (boundChange (X := X) h 0)) := e.hom.naturality _
+      rw [← hh, Category.assoc, ← Category.assoc, ← HomologicalComplex.comp_f, limit.w]
+    exact ConcreteCategory.congr_hom he y
+  · intro r i x y h
+    have he : q r x = q r y := congrArg
+      (e.hom.app (op r) ≫ ℳ.sheaf.obj.map (vtx r a 0)) h
+    let := ℳ.modStruct (th r a)
+    let : Algebra (𝓞 H) Γ((th r a).T.left, ⊤) := (overSpecBAlgMap ⊤).toAlgebra
+    let z := frameIncrements M P (f := f) j D r a
+    let c := ∏ j, ∏ k, ((th r a).dpow ⊤).dpow ((i j).val k) (z j k)
+    exact congrArg (fun y : ℳ.sheaf.obj.obj (op (th r a)) ↦ c • y) he
+  · exact fun r ↦ RestrictedBasis.finite_terms M ℳ _ _ (q r) r (D.bound (idx r a) ⊤)
+      (frameIncrements_mem M P j D r a)
+  · intro i x
+    let y := s.inv.app (idx r a) (m r i x)
+    have hy : y ∈ cosimplicialNormSubmodule (F.obj (op r) ⋙ E) a :=
+      normalized_term M P (f := f) j ℳ D a r (q r) i x s
+    refine ⟨(w (op r)).symm ⟨y, hy⟩, ?_⟩
+    exact (congrArg (fun z ↦ s.hom.app (idx r a) z.val)
+      ((w (op r)).apply_symm_apply ⟨y, hy⟩)).trans
+      (ConcreteCategory.congr_hom (s.inv_hom_id_app (idx r a)) (m r i x))
 
 /-- Paper: Complete (III.4.2.3.6)–(III.4.2.3.7), pp. 317–318. The
 alternating faces of one monomial at one bound. The first face uses
@@ -1375,7 +1935,7 @@ private theorem monomial_cofaces {L : Type 1} [AddCommGroup L] [Module (𝓞 H) 
   rw [LinearMap.smul_apply, LinearMap.smul_apply, map_zsmul]
   exact congrArg ((-1 : ℤ) ^ i.val • ·) (ConcreteCategory.congr_hom hn x)
 
-include t in
+include t hj in
 private theorem linear_transport :
     let F := (embeddingEnvelopeTowerFunctor M D).obj ℳ.sheaf
     let E := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
@@ -1398,7 +1958,7 @@ private theorem linear_transport :
   obtain ⟨s⟩ := embeddingEnvelopeTower_spec M D ℳ
   obtain ⟨w, hw, _, hd⟩ := normalized_section_equiv (J := X.left.smallEtaleTopology)
     (Λ := ULift.{1} (𝓞 H))
-  choose b hb using fun a ↦ normalized_degree_basis M P t j ℳ D a e s
+  choose b hb using fun a ↦ normalized_degree_basis M P t j hj ℳ D a e s
     (fun r ↦ w a (op U₀) (F.obj r)) (fun g ↦ hw a (op U₀) (F.map g))
   obtain ⟨k, hk⟩ := TransportCoefficients.constant M N l
   let δ := ((res).map ((limit T).d 0 1)).hom
@@ -1465,17 +2025,17 @@ private def vertexExpansion (d : TransportCoefficients M N l) : Prop :=
     ∃ q : Finset (Fin l → ℕ), (∀ ν ∉ q, term ν = 0) ∧
       ℳ.sheaf.obj.map (vtx r 1 1) (p r x) = ∑ ν ∈ q, term ν
 
-include t in
+include t hj in
 private theorem extract_transport (hp : VertexCoordinates M P j ℳ D p) :
     ∃ d : TransportCoefficients M N l, vertexExpansion M P (f := f) j ℳ D p d := by
   obtain ⟨e, g, hg⟩ := hp
-  obtain ⟨d, hd⟩ := linear_transport M P t j ℳ D e
+  obtain ⟨d, hd⟩ := linear_transport M P t j hj ℳ D e
   obtain ⟨d', he⟩ := TransportCoefficients.pull M g d
   refine ⟨d', fun r x ↦ ?_⟩
   simp only [← hg, he]
   exact hd r (g x)
 
-include t in
+include t hj in
 /-- Paper: Complete III.4.2.3.5, (III.4.2.3.10), p. 319. Comparison of
 two successive expansions with the expansion along the long edge in
 the triple diagonal gives the composition relation. -/
@@ -1489,7 +2049,7 @@ private theorem transport_cocycle (hp : VertexCoordinates M P j ℳ D p)
   obtain ⟨s⟩ := embeddingEnvelopeTower_spec M D ℳ
   obtain ⟨w, hw, _, _⟩ := normalized_section_equiv (J := X.left.smallEtaleTopology)
     (Λ := ULift.{1} (𝓞 H))
-  obtain ⟨A, hA⟩ := normalized_degree_basis M P t j ℳ D 2 e s
+  obtain ⟨A, hA⟩ := normalized_degree_basis M P t j hj ℳ D 2 e s
     (fun r ↦ w 2 (op U₀) (F.obj r)) (fun h ↦ hw 2 (op U₀) (F.map h))
   let E := sheafToPresheaf X.left.smallEtaleTopology (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⋙
     (evaluation _ _).obj (op U₀)
@@ -1544,7 +2104,7 @@ private def ringExpansion {R : Type} [CommRing R] [Algebra (𝓞 H) R]
     ∃ s : Finset (Fin l → ℕ), (∀ ν ∉ s, term ν = 0) ∧
       (vtx r 1 1).unop.t.left.appTop (q r b) = ∑ ν ∈ s, term ν
 
-include t in
+include t hj in
 /-- Paper: Complete III.4.2.3.5, (III.4.2.3.10), pp. 319–320. Comparing
 coefficients of the product of two given expansions on the first diagonal
 gives convolution with the divided multiplication coefficients. -/
@@ -1564,7 +2124,7 @@ private theorem transport_product (hp : VertexCoordinates M P j ℳ D p)
   obtain ⟨s⟩ := embeddingEnvelopeTower_spec M D ℳ
   obtain ⟨w, hw, _, _⟩ := normalized_section_equiv (J := X.left.smallEtaleTopology)
     (Λ := ULift.{1} (𝓞 H))
-  obtain ⟨A, hA⟩ := normalized_degree_basis M P t j ℳ D 1 e s
+  obtain ⟨A, hA⟩ := normalized_degree_basis M P t j hj ℳ D 1 e s
     (fun r ↦ w 1 (op U₀) (F.obj r)) (fun h ↦ hw 1 (op U₀) (F.map h))
   let u := fun ν ↦ d.op ν (b • x)
   let v := TransportCoefficients.convolution M c d b x
@@ -1641,6 +2201,7 @@ private theorem ambient_expansion :
   simp only [h, d, FrameTaylor.scalarOp]
   exact t.scalar_transport ((th r 1).dpow ⊤) r (D.bound (idx r 1) ⊤) (a 0) (a 1) hk x
 
+include hj in
 private theorem connection_of_transport [Module P.obj N] [IsScalarTower (𝓞 H) P.obj N]
     (hp : VertexCoordinates M P j ℳ D p)
     (ha : ∀ r b x, p r (b • x) =
@@ -1648,10 +2209,10 @@ private theorem connection_of_transport [Module P.obj N] [IsScalarTower (𝓞 H)
     (d : TransportCoefficients M N l) (hd : vertexExpansion M P (f := f) j ℳ D p d) :
     ∃ c : RamifiedConnectionOperators M t.ofFrameTaylor N, c.op = d.op := by
   obtain ⟨c, hc, he⟩ := ambient_expansion M P t j D
-  refine ⟨⟨d.op, d.op_zero, ?_, transport_cocycle M P t j ℳ D p hp d hd,
+  refine ⟨⟨d.op, d.op_zero, ?_, transport_cocycle M P t j hj ℳ D p hp d hd,
     fun x r _ ↦ d.restricted x r⟩, rfl⟩
   intro ν b x
-  rw [transport_product M P t j ℳ D p hp _ ha c he d hd]
+  rw [transport_product M P t j hj ℳ D p hp _ ha c he d hd]
   simp only [hc]
 
 end Laws
@@ -1750,8 +2311,8 @@ private theorem exists_transport_operators :
     ⟨eO, g, fun r b ↦ (w _).eq_symm_apply.mpr (hg (op r) b)⟩
   have hC : VertexCoordinates M P j ℳ D project :=
     ⟨e, LinearEquiv.refl (𝓞 H) N, fun _ _ ↦ rfl⟩
-  obtain ⟨c, hc⟩ := extract_transport M P t j O D p hO
-  obtain ⟨d, hd⟩ := extract_transport M P t j ℳ D project hC
+  obtain ⟨c, hc⟩ := extract_transport M P t j hj O D p hO
+  obtain ⟨d, hd⟩ := extract_transport M P t j hj ℳ D project hC
   have hq (r : ℕ) (b : P.obj) (x : Dhat) : p r (b • x) =
       (O.modStruct (T r 0)).smul (ambientProjection M P j D r b) (p r x) := by
     apply (w (V.obj (op r))).injective
@@ -1760,8 +2321,8 @@ private theorem exists_transport_operators :
     erw [AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
     exact (map_mul (limit.π rings (op r)).hom (ambient b) x).trans
       (congrArg (· * q r x) (ha r b))
-  obtain ⟨connD, hconnD⟩ := connection_of_transport M P t j O D p hO hq c hc
-  obtain ⟨conn, hconn⟩ := connection_of_transport M P t j ℳ D project hC (fun r b x ↦
+  obtain ⟨connD, hconnD⟩ := connection_of_transport M P t j hj O D p hO hq c hc
+  obtain ⟨conn, hconn⟩ := connection_of_transport M P t j hj ℳ D project hC (fun r b x ↦
     (hp r (ambient b) x).trans (congrArg (fun u ↦ (ℳ.modStruct (T r 0)).smul u (project r x))
       (ha r b))) d hd
   have hR : ringExpansion M P (f := f) j D q c := by
@@ -1781,7 +2342,7 @@ private theorem exists_transport_operators :
     exact Finset.sum_congr rfl (fun ν _ ↦ ht ν)
   refine ⟨connD, conn, ?_⟩
   rw [hconnD, hconn]
-  exact ⟨transport_product M P t j ℳ D project hC q hp c hR d hd, hR, hd⟩
+  exact ⟨transport_product M P t j hj ℳ D project hC q hp c hR d hd, hR, hd⟩
 
 /-- Paper: Complete (III.4.2.3.7) and (III.4.2.3.9), pp. 317–319.
 Once the first coface is known by transport, expansion in successive
@@ -1828,7 +2389,7 @@ private theorem normalized_complex_of_transport :
   obtain ⟨s⟩ := embeddingEnvelopeTower_spec M D ℳ
   obtain ⟨w, hw, _, hd⟩ := normalized_section_equiv (J := X.left.smallEtaleTopology)
     (Λ := ULift.{1} (𝓞 H))
-  choose b hb using fun a ↦ normalized_degree_basis M P t j ℳ D a e s
+  choose b hb using fun a ↦ normalized_degree_basis M P t j hj ℳ D a e s
     (fun r ↦ w a (op U) (F.obj r)) (fun g ↦ hw a (op U) (F.map g))
   refine tower_iso_of_singletons M conn (tower ℳ) b ?_ ?_
   · intro a r u h0 hu
@@ -2259,7 +2820,13 @@ private theorem structure_crystal_realization :
       Nonempty (dividedDiffComplexWithConn M A.conn ≅
         (res.mapHomologicalComplex (ComplexShape.up ℕ)).obj
           (((moduleCatLift (𝓞 H)).mapHomologicalComplex (ComplexShape.up ℕ)).obj
-            (dividedDiffComplex M t))) := by sorry
+            (dividedDiffComplex M t))) := by
+  intro X res
+  obtain ⟨d, hd, hi⟩ := RamifiedConnectionOperators.liftCoefficients M
+    (trivialConnectionOperators M t.ofFrameTaylor)
+  rw [dividedDiffComplex_def]
+  exact ⟨⟨ModuleCat.of R.obj (ULift.{1} R.obj), inferInstance, inferInstance, d⟩,
+    structure_crystal_match M R t d hd, hi⟩
 
 end SmoothStructure
 

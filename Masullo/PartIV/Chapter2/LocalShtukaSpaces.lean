@@ -366,7 +366,8 @@ private theorem existsUnique_coarserSection {K L : TateLevel p n} (S : LocalShtu
 end
 
 /-- Paper: Complete IV.2.8.1, p. 435. The same chart with a coarser level
-induces the forgetful map. -/
+induces the forgetful map.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem forgetTateLevel {K L : TateLevel p n} (S : LocalShtukaSpace Y D K)
     (T : LocalShtukaSpace Y D L) (h : K.K ≤ L.K) :
     ∃! f : S.sht ⟶ T.sht, ∀ (Z) (z : LocalShtukaChart Y D Z),

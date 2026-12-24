@@ -568,7 +568,7 @@ private theorem completionTower (I : Ideal A) :
     TauCeti.IsRingTowerLimit (A := fun n => A ⧸ I ^ n)
       (fun n => Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.le_succ n)))
       (fun n => (evalₐ I n).toRingHom) := by
-  refine ⟨fun n => RingHom.ext fun x => factor_evalₐ (Nat.le_succ n) x, fun x hx => ?_⟩
+  refine ⟨fun n => RingHom.ext fun x => factor_evalₐTC (Nat.le_succ n) x, fun x hx => ?_⟩
   choose a ha using fun n => Ideal.Quotient.mk_surjective (x n)
   have hc : IsAdicCauchy I A a := by
     apply (isAdicCauchy_iff I A a).mpr
@@ -1719,7 +1719,7 @@ private theorem completion_product (h : Function.Bijective (f.prod g)) (hf : f a
     have compat (n : ℕ) : Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.le_succ n))
         (z (n+1)) = z n := by
       apply (bij n).1
-      rw [hz, ← factor_evalₐ (Nat.le_succ n) x, ← factor_evalₐ (Nat.le_succ n) y,
+      rw [hz, ← factor_evalₐTC (Nat.le_succ n) x, ← factor_evalₐTC (Nat.le_succ n) y,
         ← show (p (n+1) (z (n+1))).1 = evalₐ J (n+1) x from congrArg Prod.fst (hz (n+1)),
         ← show (p (n+1) (z (n+1))).2 = evalₐ K (n+1) y from congrArg Prod.snd (hz (n+1))]
       obtain ⟨u, hu⟩ := Ideal.Quotient.mk_surjective (z (n+1))

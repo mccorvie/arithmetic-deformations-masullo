@@ -63,7 +63,7 @@ private theorem lift_additive (I : Ideal B) (D : B →+ B)
       apply hd
       apply Ideal.Quotient.eq.mp
       rw [hb]
-      exact (AdicCompletion.factor_evalₐ hmn x).symm.trans
+      exact (AdicCompletion.factor_evalₐTC hmn x).symm.trans
         (congrArg (Ideal.Quotient.factorPow I hmn) (hb n).symm)
     refine ⟨AdicCompletion.mk I B ⟨_, hc⟩, fun n a ha =>
       (AdicCompletion.evalₐ_mk I n ⟨_, hc⟩).trans ?_⟩

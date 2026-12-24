@@ -2,6 +2,7 @@ module
 
 public import Masullo.PartIII.Chapter4.FormalGroupDerivative_PrincipalQuotient
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Masullo.PartIII.Chapter4.FormalGroupDerivative_Arithmetic_Imports
 
 /-! Arithmetic descent of parameter-completed complexes, Complete, (III.4.1.2.9), p. 307. -/
@@ -1440,5 +1441,139 @@ theorem derived_arithmetic_glue_of_finite
 
 end FiniteCoconeDescent
 
+section OverlapLift
+
+universe u
+variable {S B : Type u} [CommRing S] [CommRing B]
+variable (E : ModuleCat.{u} S ⥤ ModuleCat.{u} B) [E.Additive]
+local notation "Eℤ" => E.mapHomologicalComplex (ComplexShape.up ℤ)
+variable {K : CochainComplex (ModuleCat.{u} S) ℤ}
+variable (r : ShortComplex (CochainComplex (ModuleCat.{u} S) ℤ)) (a : K ⟶ r.X₂)
+variable (β : Cochain K r.X₃ (-1))
+
+private theorem cocone_map_lift (hβ : δ (-1) 0 β + Cochain.ofHom (a ≫ r.g) = 0)
+    (α : (Eℤ).obj K ⟶ (Eℤ).obj r.X₁)
+    (ha : (Eℤ).map a = α ≫ (Eℤ).map r.f)
+    (hz : ∀ i j (hij : i + (-1 : ℤ) = j), E.map (β.v i j hij) = 0) :
+    (Eℤ).map (mappingCocone.lift r.g a β hβ) =
+      α ≫ (Eℤ).map (mappingCocone.liftShortComplex r) := by
+  let l := mappingCocone.lift r.g a β hβ
+  let k := mappingCocone.liftShortComplex r
+  ext i : 1
+  let j := i + (-1)
+  let π₁ := (mappingCocone.fst r.g).f i
+  let π₂ := (mappingCocone.snd r.g).v i j rfl
+  let ι₁ := (mappingCocone.inl r.g).v i i (add_zero i)
+  let ι₂ := (mappingCocone.inr r.g).val.v j i (by dsimp only [j]; omega)
+  have hid : E.map π₁ ≫ E.map ι₁ + E.map π₂ ≫ E.map ι₂ =
+      𝟙 (E.obj ((mappingCocone r.g).X i)) := by
+    rw [← E.map_comp, ← E.map_comp, ← E.map_add, mappingCocone.id_X, E.map_id]
+  have hf : E.map (l.f i) ≫ E.map π₁ = α.f i ≫ E.map (k.f i) ≫ E.map π₁ := by
+    rw [← E.map_comp, ← E.map_comp, mappingCocone.lift_f_fst_f]
+    have h : k.f i ≫ π₁ = r.f.f i := by
+      exact mappingCocone.lift_f_fst_f r.g r.f _ _ i
+    rw [h]
+    exact congrArg (fun f : (Eℤ).obj K ⟶ (Eℤ).obj r.X₂ ↦ f.f i) ha
+  have hs : E.map (l.f i) ≫ E.map π₂ = α.f i ≫ E.map (k.f i) ≫ E.map π₂ := by
+    rw [← E.map_comp, ← E.map_comp, mappingCocone.lift_f_snd_v, hz]
+    have h : k.f i ≫ π₂ = 0 := by
+      exact mappingCocone.lift_f_snd_v r.g r.f 0 _ i j rfl
+    rw [h, E.map_zero, comp_zero]
+  have h : E.map (l.f i) ≫ 𝟙 (E.obj ((mappingCocone r.g).X i)) =
+      (α.f i ≫ E.map (k.f i)) ≫ 𝟙 (E.obj ((mappingCocone r.g).X i)) := by
+    rw [← hid, Preadditive.comp_add, Preadditive.comp_add]
+    simp only [← Category.assoc, hf, hs]
+  rw [Category.comp_id, Category.comp_id] at h
+  exact h
+
+private theorem mapped_lift {L U V : CochainComplex (ModuleCat.{u} S) ℤ}
+    (x : K ⟶ U) (y : K ⟶ V) (g : L ⟶ U) (f : L ⟶ V) (α : (Eℤ).obj K ⟶ (Eℤ).obj L)
+    (hx : (Eℤ).map x = α ≫ (Eℤ).map g) (hy : (Eℤ).map y = α ≫ (Eℤ).map f) :
+    (Eℤ).map (biprod.lift x y) = α ≫ (Eℤ).map (biprod.lift g f) := by
+  rw [biprod.lift_eq, biprod.lift_eq, Functor.map_add, Functor.map_add,
+    Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_comp, hx, hy,
+    Preadditive.comp_add, Category.assoc, Category.assoc]
+
+/-- Paper: Complete (III.4.1.2.9), p. 307. Insert the homotopy between the two
+components in the shifted cone, then take all the finite parameter quotients. -/
+theorem finite_of_overlap (h : S) (L : CochainComplex (ModuleCat.{u} S) ℤ)
+    (α : (Eℤ).obj K ⟶ (Eℤ).obj L)
+    (x : K ⟶ arithmeticRational h L) (y : K ⟶ arithmeticIntegral L)
+    (w : Cochain K (arithmeticRational h (arithmeticIntegral L)) (-1))
+    (hw : δ (-1) 0 w + (Cochain.ofHom (x ≫
+        ((parameterRationalModules S h).mapHomologicalComplex (ComplexShape.up ℤ)).map
+          (arithmeticToIntegral L)) : Cochain K (arithmeticRational h (arithmeticIntegral L)) 0) =
+      Cochain.ofHom (y ≫ arithmeticToRational h (arithmeticIntegral L)))
+    (hx : (Eℤ).map x = α ≫ (Eℤ).map (arithmeticToRational h L))
+    (hy : (Eℤ).map y = α ≫ (Eℤ).map (arithmeticToIntegral L))
+    (hz : ∀ i j (e : i + (-1 : ℤ) = j), E.map (w.v i j e) = 0) :
+    let I := Ideal.span {h}
+    let W := arithmeticCocone h L
+    ∃ a : ∀ n : ℕ, K ⟶ powQuotientComplex I n W,
+      (∀ m n (hmn : m ≤ n), a n ≫ powQuotientComplexTransition I hmn W = a m) ∧
+      (∀ n, a n ≫ powQuotientComplexMap I n (arithmeticCoconeRationalProjection h L) =
+        x ≫ powQuotientComplexUnit I n (arithmeticRational h L)) ∧
+      ((Eℤ).map (a 1) = α ≫ (Eℤ).map (arithmeticCoconeUnit h L ≫ powQuotientComplexUnit I 1 W)) := by
+  intro I W
+  let r := arithmeticSquare h L
+  let u : K ⟶ r.X₂ := biprod.lift x y
+  have hu : δ (-1) 0 (show Cochain K r.X₃ (-1) from w) + Cochain.ofHom (u ≫ r.g) = 0 := by
+    change δ (-1) 0 (show Cochain K (arithmeticOverlap h L) (-1) from w) + Cochain.ofHom (biprod.lift x y ≫
+      biprod.desc (arithmeticRationalToOverlap h L) (-arithmeticIntegralToOverlap h L)) = 0
+    rw [biprod.lift_desc, Preadditive.comp_neg, ← sub_eq_add_neg, Cochain.ofHom_sub,
+      ← add_sub_assoc, sub_eq_zero]
+    exact hw
+  let l : K ⟶ W := mappingCocone.lift r.g u w hu
+  have hl : (Eℤ).map l = α ≫ (Eℤ).map (arithmeticCoconeUnit h L) :=
+    cocone_map_lift E r u w hu α (mapped_lift E x y _ _ α hx hy) hz
+  have hp : l ≫ arithmeticCoconeRationalProjection h L = x := by
+    have hk : l ≫ mappingCocone.fst r.g = u := mappingCocone.lift_fst r.g u w hu
+    change l ≫ mappingCocone.fst r.g ≫ biprod.fst = x
+    erw [← Category.assoc, hk]
+    exact biprod.lift_fst x y
+  refine ⟨fun n ↦ l ≫ powQuotientComplexUnit I n W, ?_, ?_, ?_⟩
+  · intro m n hmn
+    rw [Category.assoc]
+    rfl
+  · intro n
+    rw [Category.assoc, ← powQuotientComplexUnit_naturality, ← Category.assoc, hp]
+  · rw [Functor.map_comp, hl, Category.assoc, ← Functor.map_comp]
+
+end OverlapLift
+
+section ArithmeticCoordinates
+
+universe u
+variable {S : Type u} [CommRing S]
+
+/-- The rational unit in the tensor-product model before and after parameter completion. -/
+theorem parameterRationalCoordinates (h : S) (N : ModuleCat.{u} S) :
+    ∃ e : (parameterRationalModules S h).obj N ≃ₗ[S] AdicCompletion (Ideal.span {h})
+        (Localization (integerDenominators S) ⊗[S] N),
+      ∀ x : N, e ((parameterRationalUnit S h).app N x) =
+        AdicCompletion.of (Ideal.span {h}) _ ((1 : Localization (integerDenominators S)) ⊗ₜ[S] x) :=
+  ⟨LinearEquiv.refl S _, fun _ ↦ by rfl⟩
+
+/-- The integral unit and differentials in product coordinates. -/
+theorem arithmeticIntegralCoordinates (L : CochainComplex (ModuleCat.{u} S) ℤ) :
+    ∃ e : ∀ i, (arithmeticIntegral L).X i ≃ₗ[S]
+        (∀ p : {n : ℕ // n.Prime}, AdicCompletion (Ideal.span {(p.val : S)}) (L.X i)),
+      (∀ i (x : L.X i) p, e i ((arithmeticToIntegral L).f i x) p =
+        AdicCompletion.of _ _ x) ∧
+      ∀ i j (x : (arithmeticIntegral L).X i) p, e j ((arithmeticIntegral L).d i j x) p =
+        AdicCompletion.map _ (L.d i j).hom (e i x p) :=
+  ⟨fun _ ↦ LinearEquiv.refl S _, fun _ _ _ ↦ by rfl, fun _ _ _ _ ↦ by rfl⟩
+
+/-- The integral component is complete in the parameter when the framed
+terms are complete and all finite quotients are integer torsion-free. -/
+theorem arithmeticPrime_complete (h : S) (M : ModuleCat.{u} S)
+    (hc : IsAdicComplete (Ideal.span {h}) M) (hr : IsSMulRegular M h)
+    (hp : ∀ n m : ℕ, m ≠ 0 →
+      IsSMulRegular (M ⧸ ((Ideal.span {h}) ^ n • ⊤ : Submodule S M)) (m : S))
+    (p : {n : ℕ // n.Prime}) :
+    IsAdicComplete (Ideal.span {h}) (AdicCompletion (Ideal.span {(p.val : S)}) M) :=
+  prime_parameter_complete h hc hr hp p
+
+end ArithmeticCoordinates
 
 end Masullo.ADIII.FormalGroupDerivativeAux

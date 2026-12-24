@@ -991,10 +991,14 @@ private theorem ssep2070_small
 
 end
 
-/-- Paper: Complete Theorem II.3.5.1.2, p. 187. Descent of the big étale
-hypersheaf computes its sections on X equally on all smooth tests and on
-the affine étale basis. -/
-theorem bigToEtale_isIso (X : Sm) : IsIso (bigToEtale N k X) := by
+/-- Paper: Complete Theorem II.3.5.1.2, p. 187. Restricting the big étale
+hypersheaf to étale charts preserves its derived limit, before comparison
+with the small-site resolution. -/
+theorem bigEtaleLimit_restrict_isIso (X : Sm) :
+    IsIso ((limitPullback A (SmoothChart.ofEtale X.structureMap)).app
+      ((reindex A (SmoothChart.toPresentation X.structureMap)).mapCochainComplexPlus.obj
+        ((reindex A (Presentation.projection B)).mapCochainComplexPlus.obj
+          (bigEtaleSections N k)))) := by
   let J := smoothEtaleTopology B
   let P := (presheafToSheaf J (ModuleCat.{u} A)).mapCochainComplexPlus.obj (bigAffineComplex N k)
   let I := fun i => (injectiveModel P).obj.X i
@@ -1002,15 +1006,26 @@ theorem bigToEtale_isIso (X : Sm) : IsIso (bigToEtale N k X) := by
     ((reindex A (Presentation.projection B)).mapCochainComplexPlus.obj (bigEtaleSections N k))
   have hi (i : ℤ) : Injective (I i).obj :=
     (sheafificationAdjunction J (ModuleCat.{u} A)).map_injective _ (injectiveModel_injective P i)
+  exact ssep2070_pullback (SmoothChart.ofEtale X.structureMap) K
+    (fun i => ssep2070_smoothInj X _ (ssep2070_opInj _ (hi i)))
+    (fun i => ssep2070_chartInj X _ (ssep2070_etaleInj X _ (hi i)))
+    (fun i => ssep2070_ordinary X _ (I i).property)
+
+/-- Paper: Complete Theorem II.3.5.1.2, p. 187. Descent of the big étale
+hypersheaf computes its sections on X equally on all smooth tests and on
+the affine étale basis. -/
+theorem bigToEtale_isIso (X : Sm) : IsIso (bigToEtale N k X) := by
+  let J := smoothEtaleTopology B
+  let P := (presheafToSheaf J (ModuleCat.{u} A)).mapCochainComplexPlus.obj (bigAffineComplex N k)
+  let I := fun i => (injectiveModel P).obj.X i
+  have hi (i : ℤ) : Injective (I i).obj :=
+    (sheafificationAdjunction J (ModuleCat.{u} A)).map_injective _ (injectiveModel_injective P i)
   let F := Functor.rightOp (toSmoothAlgebra X.structureMap)
   have := ssep2070_continuous X
   have hs := ssep2070_small N k X
     (fun i => F.op_comp_isSheaf (Scheme.AffineEtale.topology X.scheme) J (I i))
     (fun i => ssep2070_etaleInj X _ (hi i))
-  have ht := ssep2070_pullback (SmoothChart.ofEtale X.structureMap) K
-    (fun i => ssep2070_smoothInj X _ (ssep2070_opInj _ (hi i)))
-    (fun i => ssep2070_chartInj X _ (ssep2070_etaleInj X _ (hi i)))
-    (fun i => ssep2070_ordinary X _ (I i).property)
+  have ht := bigEtaleLimit_restrict_isIso N k X
   have := etaleToPresentations_isIso X.structureMap N k
   exact IsIso.comp_isIso' ht
     (IsIso.comp_isIso' ((derivedLimit A (Chart X.structureMap)).map_isIso (bigToSmallCharts N k X))
@@ -1691,22 +1706,31 @@ private theorem ssep356_extend {C : Type (u+1)} [Category.{u} C] (c : C)
 end
 
 
-/-- Paper: Complete Theorem II.3.5.1.2, p. 187. Completing the coefficient
-map induces an isomorphism on derived limits of the smooth diagrams. This
-uses (II.3.3.2.3) and commutation of derived completion with derived limits. -/
-theorem complete_presentationCompletion_isIso (X : Sm) :
-    IsIso ((completeCoefficients G).map ((testLimit X).map (presentationCompletion N k))) := by
+/-- Paper: Complete Theorem II.3.5.1.2, p. 187. For any diagram of presentations,
+the map to the completed coefficients induces an isomorphism after completing
+the derived limits. -/
+theorem complete_reindex_presentationCompletion_isIso
+    {C : Type (u+1)} [Category.{u} C] [EssentiallySmall.{u} C] (v : C ⥤ Presentation B) :
+    IsIso ((completeCoefficients G).map ((derivedLimit A C).map (DerivedCategory.Plus.Q.map
+      ((reindex A v).mapCochainComplexPlus.map (presentationCompletion N k))))) := by
   obtain ⟨h, hr, hi⟩ : ∃ h : A, (h = 0 ∨ IsLeftRegular h) ∧ G.I = Ideal.span {h} := by
     rcases N.principal with hz | ⟨h, hr, hi⟩
     · exact ⟨0, Or.inl rfl, hz.trans (Ideal.span_singleton_eq_bot.mpr rfl).symm⟩
     · exact ⟨h, Or.inr hr, hi⟩
   have hx : h ∈ G.I := hi ▸ Ideal.subset_span (Set.mem_singleton h)
-  let R := reindex A (SmoothChart.toPresentation X.structureMap)
+  let R := reindex A v
   refine ssep356_limit (R.mapCochainComplexPlus.map (presentationCompletion N k)) h hx ?_
   intro j c
   let t := Functor.whiskerRight (coefficientMap N k) cosimplicialModule
-  exact ssep356_extend c.presentation (normalizedMap t) (fun n =>
-    ssep356_norm (t.app c.presentation) n h (ssep356_coeff N k c.presentation (.mk n) h hr hi)) j
+  exact ssep356_extend (v.obj c) (normalizedMap t) (fun n =>
+    ssep356_norm (t.app (v.obj c)) n h (ssep356_coeff N k (v.obj c) (.mk n) h hr hi)) j
+
+/-- Paper: Complete Theorem II.3.5.1.2, p. 187. Completing the coefficient
+map induces an isomorphism on derived limits of the smooth diagrams. This
+uses (II.3.3.2.3) and commutation of derived completion with derived limits. -/
+theorem complete_presentationCompletion_isIso (X : Sm) :
+    IsIso ((completeCoefficients G).map ((testLimit X).map (presentationCompletion N k))) :=
+  complete_reindex_presentationCompletion_isIso N k (SmoothChart.toPresentation X.structureMap)
 
 /-- Paper: Complete Theorem II.3.5.1.2, p. 187. The comparison P_A(X) →
 LΛ_I C_A^et(X). Apply the completion unit, invert the completed coefficient
@@ -1910,23 +1934,26 @@ private theorem ssep346_complete_limit {S : Type (u + 1)} [Category.{u} S] [Esse
   exact homotopyEquivalences_le_quasiIso _ _ _
     (L.homotopyEquivalences_mapHomologicalComplex_map _ he)
 
-/-- Paper: Complete Theorem II.3.5.1.2, p. 187. The smooth diagram with
-completed coefficients has derived I-complete limit. -/
-theorem smoothCompletionUnit_isIso (X : Sm) :
+/-- Paper: Complete Theorem II.3.5.1.2, p. 187. The derived limit of the
+completed cochains over any diagram of presentations is derived I-complete. -/
+theorem reindexCompletionUnit_isIso
+    {C : Type (u+1)} [Category.{u} C] [EssentiallySmall.{u} C] (v : C ⥤ Presentation B) :
     IsIso ((ADIV.completionUnit G.I G.locallyPrincipal.fg).app
-      (DerivedCategory.Plus.ι.obj ((smoothCohomologyFunctor N k).obj (op X)))) := by
-  let T := DerivedCategory.Plus.ι.obj ((smoothCohomologyFunctor N k).obj (op X))
+      (DerivedCategory.Plus.ι.obj ((derivedLimit A C).obj (DerivedCategory.Plus.Q.obj
+        ((reindex A v).mapCochainComplexPlus.obj (completedCochains N k)))))) := by
+  let K := (reindex A v).mapCochainComplexPlus.obj (completedCochains N k)
+  let T := DerivedCategory.Plus.ι.obj ((derivedLimit A C).obj (DerivedCategory.Plus.Q.obj K))
   have ht : IsDerivedComplete G.I T := by
     intro x hx
-    apply ssep346_complete_limit (smoothDiagram X.structureMap N k)
+    apply ssep346_complete_limit K
     intro i s
     let M := normalizedCochains (completedCoefficients N k ⋙ cosimplicialModule)
-    let E := (evaluation _ (ModuleCat.{u} A)).obj s.presentation
+    let E := (evaluation _ (ModuleCat.{u} A)).obj (v.obj s)
     by_cases hi : ∃ n : ℕ, ComplexShape.embeddingUpNat.f n = i
     · obtain ⟨n, hn⟩ := hi
       apply (isIso_oneSubSmulShift_congr (E.mapIso
         (M.extendXIso ComplexShape.embeddingUpNat hn)) x).mpr
-      exact ssep346_normalized _ x (fun a => ssep346_coeff N k s.presentation a x hx) n
+      exact ssep346_normalized _ x (fun a => ssep346_coeff N k (v.obj s) a x hx) n
     · have hz := E.map_isZero (HomologicalComplex.isZero_extend_X M ComplexShape.embeddingUpNat i
         (not_exists.mp hi))
       apply isDerivedCompleteAt_of_isNilpotent
@@ -1944,6 +1971,13 @@ theorem smoothCompletionUnit_isIso (X : Sm) :
   change η ≫ i ≫ η = η ≫ 𝟙 _
   rw [← Category.assoc, e]
   exact (Category.id_comp η).trans (Category.comp_id η).symm
+
+/-- Paper: Complete Theorem II.3.5.1.2, p. 187. The smooth diagram with
+completed coefficients has derived I-complete limit. -/
+theorem smoothCompletionUnit_isIso (X : Sm) :
+    IsIso ((ADIV.completionUnit G.I G.locallyPrincipal.fg).app
+      (DerivedCategory.Plus.ι.obj ((smoothCohomologyFunctor N k).obj (op X)))) :=
+  reindexCompletionUnit_isIso N k (SmoothChart.toPresentation X.structureMap)
 
 end Completeness
 
@@ -2732,19 +2766,21 @@ private theorem ssep356_unit (hc : G.IsICrystalline) (R : SmoothAlgebra B)
       ((congrArg IsIso e).mpr (IsIso.comp_isIso' ht ((RZ).map_isIso (H.map i.hom))))
   exact ht'
 
-private theorem ssep356_reduction (X : Sm)
+private theorem ssep356_reindex_reduction {C : Type (u+1)} [Category.{u} C] [EssentiallySmall.{u} C]
+    (v : C ⥤ Presentation B)
     (hu : ∀ V, IsIso ((reducedUnit N k).app V))
     (ht : ∀ R : SmoothAlgebra B, IsIso ((RZ).map
       ((((evaluation _ (ModuleCat.{u} A)).obj R).mapHomologicalComplex _).map (bigEtaleUnit N k).hom))) :
-    IsIso ((completeCoefficients G).map ((testLimit X).map (presentationToEtale N k))) := by
+    IsIso ((completeCoefficients G).map ((derivedLimit A C).map (DerivedCategory.Plus.Q.map
+      ((reindex A v).mapCochainComplexPlus.map (presentationToEtale N k))))) := by
   obtain ⟨x, hx, hr⟩ : ∃ x : A, G.I = Ideal.span {x} ∧ (x = 0 ∨ IsLeftRegular x) := by
     rcases N.principal with hI | ⟨x, hr, hx⟩
     · exact ⟨0, hI.trans (Ideal.span_singleton_eq_bot.mpr rfl).symm, Or.inl rfl⟩
     · exact ⟨x, hx, Or.inr hr⟩
-  let R := reindex A (SmoothChart.toPresentation X.structureMap)
+  let R := reindex A v
   refine ssep356_compare (R.mapCochainComplexPlus.map (presentationToEtale N k)) x hx hr ?_
   intro c
-  let V := c.presentation
+  let V := v.obj c
   let E := (evaluation _ (ModuleCat.{u} A)).obj V
   have h := ssep356_unlift N ((presentationToSmooth N k).app V) (hu V)
   change IsIso ((RZ).map ((E.mapHomologicalComplex _).map (presentationToEtale N k).hom))
@@ -2760,7 +2796,31 @@ private theorem ssep356_reduction (X : Sm)
   exact IsIso.comp_isIso' (ssep356_at V g h)
     (IsIso.comp_isIso' (F.map_isIso e.hom) (ht V.R))
 
+private theorem ssep356_reduction (X : Sm)
+    (hu : ∀ V, IsIso ((reducedUnit N k).app V))
+    (ht : ∀ R : SmoothAlgebra B, IsIso ((RZ).map
+      ((((evaluation _ (ModuleCat.{u} A)).obj R).mapHomologicalComplex _).map (bigEtaleUnit N k).hom))) :
+    IsIso ((completeCoefficients G).map ((testLimit X).map (presentationToEtale N k))) :=
+  ssep356_reindex_reduction N k (SmoothChart.toPresentation X.structureMap) hu ht
+
+private theorem ssep356_unit_isIso (hc : G.IsICrystalline) (R : SmoothAlgebra B) :
+    IsIso ((RZ).map ((((evaluation _ (ModuleCat.{u} A)).obj R).mapHomologicalComplex _).map
+      (bigEtaleUnit N k).hom)) := by
+  rcases N.principal with hI | ⟨x, hr, hx⟩
+  · exact ssep356_unit N k hc R 0 (hI.trans (Ideal.span_singleton_eq_bot.mpr rfl).symm) (Or.inl rfl)
+  · exact ssep356_unit N k hc R x hx (Or.inr hr)
+
 end
+
+/-- Paper: Complete Theorem II.3.5.1.2, p. 187. For any diagram of presentations,
+the map to the étale hypersheaf induces an isomorphism after completing
+the derived limits. -/
+theorem complete_reindex_presentationToEtale_isIso (hc : G.IsICrystalline)
+    {C : Type (u+1)} [Category.{u} C] [EssentiallySmall.{u} C] (v : C ⥤ Presentation B) :
+    IsIso ((completeCoefficients G).map ((derivedLimit A C).map (DerivedCategory.Plus.Q.map
+      ((reindex A v).mapCochainComplexPlus.map (presentationToEtale N k))))) := by
+  obtain ⟨_, _, hu, _⟩ := fac_classical_natural N k hc
+  exact ssep356_reindex_reduction N k v hu (ssep356_unit_isIso N k hc)
 
 /-- Paper: Complete Theorem II.3.5.1.2, p. 187. The maps from the individual
 presentations to the affine complex and then to its hypersheafification give
@@ -2768,12 +2828,8 @@ an equivalence on smooth tests after completion. The special fibre comparison
 of Theorem II.2.3.2.1 uses I-crystallinity. -/
 theorem complete_presentationToEtale_isIso (hc : G.IsICrystalline) (X : Sm) :
     IsIso ((completeCoefficients G).map ((testLimit X).map (presentationToEtale N k))) := by
-  obtain ⟨x, hx, hr⟩ : ∃ x : A, G.I = Ideal.span {x} ∧ (x = 0 ∨ IsLeftRegular x) := by
-    rcases N.principal with hI | ⟨x, hr, hx⟩
-    · exact ⟨0, hI.trans (Ideal.span_singleton_eq_bot.mpr rfl).symm, Or.inl rfl⟩
-    · exact ⟨x, hx, Or.inr hr⟩
   obtain ⟨_, _, hu, _⟩ := fac_classical_natural N k hc
-  exact ssep356_reduction N k X hu (fun R => ssep356_unit N k hc R x hx hr)
+  exact ssep356_reduction N k X hu (ssep356_unit_isIso N k hc)
 
 /-- Paper: Complete Theorem II.3.5.1.2, p. 187. The comparison formed with
 the presentation maps identifies P_A(X) with LΛ_I C_A^et(X). -/

@@ -1,0 +1,4 @@
+module
+
+public import Masullo.PartI.Chapter3.Periods.Analytic.CoherentPeriodChangeRoosLimit_Natural
+public import Masullo.PartI.Chapter3.Periods.Analytic.CoherentTaylorIdempotentDescent_Natural

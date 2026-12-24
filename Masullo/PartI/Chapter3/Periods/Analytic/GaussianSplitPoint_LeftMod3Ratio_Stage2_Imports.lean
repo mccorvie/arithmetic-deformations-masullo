@@ -1,0 +1,6 @@
+module
+
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProperPullbackCompatibility_WittTowerFactor
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProperPullbackCompatibility_DecalageFactor
+public import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_LeftMod3Ratio_Stage2_Witt
+public import Masullo.PartI.Chapter3.Periods.Analytic.CoverTaylorQData

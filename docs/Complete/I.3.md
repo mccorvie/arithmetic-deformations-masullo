@@ -81,35 +81,54 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.PrimePower.change_uncompleted_crystalline`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L749) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_restrictToForms`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L809) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_crystalline_global`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L820) | No gap found |
+| [`Complete.Globalisation.smallSquaresF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Geometry.lean#L78) | No gap found |
+| [`Complete.SpecialFibreNaturality.etaleFormsIso_chart`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreNaturality.lean#L207) | No gap found |
+| [`Complete.SpecialFibreNaturality.site_etale_square`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreNaturality.lean#L224) | No gap found |
+| [`Complete.SpecialFibreNaturality.etale_forms_square`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreNaturality.lean#L231) | No gap found |
+| [`Complete.SpecialFibreNaturality.forms_cris_square`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreNaturality.lean#L238) | No gap found |
+| [`Complete.SpecialFibreNaturality.crystalline_natural`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreNaturality.lean#L246) | No gap found |
+| [`Complete.SpecialFibreNaturality.affine_squares`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreNaturality.lean#L553) | No gap found |
+| [`Complete.SpecialFibreNaturality.drRestriction_isIso`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreNaturality.lean#L645) | No gap found |
+| [`Complete.SpecialFibreNaturality.etaleDrIso_chart`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreNaturality.lean#L901) | No gap found |
+| [`Complete.SpecialFibreNaturality.existsUnique_smallPull`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreSmallSite.lean#L1467) | No gap found |
+| [`Complete.SpecialFibreNaturality.pd_small_square`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreSmallSite.lean#L1542) | No gap found |
+| [`Complete.SpecialFibreNaturality.small_squares`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreSmallSite.lean#L1597) | No gap found |
+| [`Complete.SpecialFibreNaturality.small_model_squares`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreSmallSite.lean#L1856) | No gap found |
+| [`Complete.SpecialFibreNaturality.crystallineComparison_small_natural`](../../Masullo/PartI/Chapter3/HodgeTate/SpecialFibreSmallSite.lean#L1873) | No gap found |
 | [`Complete.UncompletedCrystalline.isIso_fibre_siteToZariski`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L50) | No gap found |
 | [`Complete.UncompletedCrystalline.isIso_fibre_zariskiToEtale`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L55) | No gap found |
 | [`Complete.UncompletedCrystalline.isIso_fibre_unit`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L69) | No gap found |
 | [`Complete.UncompletedCrystalline.NaturalValues.isIso_fibre_u`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L129) | No gap found |
 | [`Complete.UncompletedCrystalline.NaturalValues.isIso_fibre_v`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L143) | No gap found |
 | [`Complete.UncompletedCrystalline.smoothBar_descent`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L395) | No gap found |
-| [`Complete.UncompletedCrystalline.crystallinePointSections`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L405) | Open here |
-| [`Complete.UncompletedCrystalline.crystallineBar_descent`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L413) | Depends on a gap |
+| [`Complete.UncompletedCrystalline.crystallinePointSections`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L405) | No gap found |
+| [`Complete.UncompletedCrystalline.crystallineBar_descent`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L413) | No gap found |
 | [`Complete.UncompletedCrystalline.affinePdBar`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L520) | No gap found |
-| [`Complete.UncompletedCrystalline.etaleCone_descent`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1045) | No gap found |
-| [`Complete.UncompletedCrystalline.etale_deRham_natural`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1282) | Depends on a gap |
-| [`Complete.UncompletedCrystalline.etale_deRham_etale`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1619) | Depends on a gap |
-| [`Complete.UncompletedCrystalline.etale_deRham`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1641) | Depends on a gap |
-| [`Complete.UncompletedCrystalline.deRham_crystalline_natural`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1671) | Depends on a gap |
-| [`Complete.UncompletedCrystalline.chart_crystalline`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1683) | No gap found |
-| [`Complete.UncompletedCrystalline.crystallineComparison`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1700) | Depends on a gap |
-| [`Complete.UncompletedCrystalline.crystallineComparison_values`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1719) | Depends on a gap |
+| [`Complete.UncompletedCrystalline.etaleCone_descent`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1048) | No gap found |
+| [`Complete.UncompletedCrystalline.etale_deRham_natural`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1285) | No gap found |
+| [`Complete.UncompletedCrystalline.etale_deRham_etale`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1622) | No gap found |
+| [`Complete.UncompletedCrystalline.etale_deRham`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1644) | No gap found |
+| [`Complete.UncompletedCrystalline.deRham_crystalline_natural`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1674) | No gap found |
+| [`Complete.UncompletedCrystalline.chart_crystalline`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1686) | No gap found |
+| [`Complete.UncompletedCrystalline.crystallineComparison`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1703) | No gap found |
+| [`Complete.UncompletedCrystalline.crystallineComparison_values`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline.lean#L1722) | No gap found |
 | [`Complete.UncompletedCrystalline.exists_normalizedCone`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/ConeQuotient.lean#L158) | No gap found |
 | [`Complete.UncompletedCrystalline.crystallineModules_forget`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/Crystalline.lean#L240) | No gap found |
 | [`Complete.UncompletedCrystalline.crystallineCohomology_site`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/Crystalline.lean#L1019) | No gap found |
+| [`Complete.UncompletedCrystalline.CrystallineSections.computes`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/CrystallineSections.lean#L98) | No gap found |
 | [`Complete.UncompletedCrystalline.exists_zariskiForms_model`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L221) | No gap found |
 | [`Complete.UncompletedCrystalline.exists_etaleForms_model`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L227) | No gap found |
 | [`Complete.UncompletedCrystalline.isIso_zariskiForms_unit`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L704) | No gap found |
 | [`Complete.UncompletedCrystalline.isIso_etaleForms_unit`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L743) | No gap found |
 | [`Complete.UncompletedCrystalline.etaleForms_sections`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L753) | No gap found |
 | [`Complete.UncompletedCrystalline.isIso_formsToDeRham`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L1015) | No gap found |
-| [`Complete.UncompletedCrystalline.chartBarRestriction_quasiIso_at`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L1124) | Open here |
-| [`Complete.UncompletedCrystalline.deRhamCohomology_etale`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L1300) | Depends on a gap |
-| [`Complete.UncompletedCrystalline.deRhamCohomology_zariski`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L1506) | Depends on a gap |
+| [`Complete.UncompletedCrystalline.chartBarRestriction_quasiIso_at`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L1124) | No gap found |
+| [`Complete.UncompletedCrystalline.deRhamCohomology_etale`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L1319) | No gap found |
+| [`Complete.UncompletedCrystalline.deRhamCohomology_zariski`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham.lean#L1525) | No gap found |
+| [`Complete.UncompletedCrystalline.SmoothForms.compare`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/DeRham_SmoothForms.lean#L305) | No gap found |
 | [`Complete.UncompletedCrystalline.isIso_fibreAtOne_map`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/Fibre.lean#L58) | No gap found |
 | [`Complete.UncompletedCrystalline.fibreAtOne_cone`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/Fibre.lean#L136) | No gap found |
 | [`Complete.UncompletedCrystalline.PdLifts.pdLift_columns`](../../Masullo/PartI/Chapter3/HodgeTate/UncompletedCrystalline/PdColumns.lean#L408) | No gap found |
@@ -119,6 +138,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.enlarged_precision_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Precision.lean#L22) | No gap found |
+| [`Complete.Globalisation.enlarged_taylor_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Precision.lean#L48) | No gap found |
 | [`ADII.Hab.cycl_eval_one`](../../Masullo/PartI/Chapter3/HodgeTate/AdamsEnlargements.lean#L64) | No gap found |
 | [`ADII.Hab.isCyclOrQInt_cycl`](../../Masullo/PartI/Chapter3/HodgeTate/EnlargedCompletions.lean#L260) | No gap found |
 | [`ADII.Hab.enlargedEnvelope_regular`](../../Masullo/PartI/Chapter3/HodgeTate/EnlargedCompletions.lean#L646) | No gap found |
@@ -143,6 +164,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.PrimePower.change_decalage_fibre`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L487) | No gap found |
+| [`Complete.Globalisation.enlargedDecalage_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L353) | No gap found |
 | [`ADII.Hab.IsLEta.one`](../../Masullo/PartI/Chapter3/HodgeTate/DecalageAndBockstein.lean#L940) | No gap found |
 | [`ADII.Hab.rational_natural`](../../Masullo/PartI/Chapter3/HodgeTate/RationalComparison.lean#L36) | No gap found |
 | [`ADII.Hab.rational_comparison`](../../Masullo/PartI/Chapter3/HodgeTate/RationalComparison.lean#L174) | No gap found |
@@ -358,6 +381,12 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.PrimePower.change_ht_labels`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L678) | No gap found |
+| [`Complete.Globalisation.local_change_respects`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L213) | No gap found |
+| [`Complete.Globalisation.htF_apply`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L228) | No gap found |
+| [`Complete.Globalisation.htF_mul`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L234) | No gap found |
+| [`Complete.Globalisation.htF_one`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L245) | No gap found |
+| [`Complete.Globalisation.siteHT_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L255) | No gap found |
 | [`ADII.Hab.PrimePower.ofPoly_def`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L59) | No gap found |
 | [`ADII.Hab.PrimePower.ofPhabiro_def`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L65) | No gap found |
 | [`ADII.Hab.PrimePower.ofPhabiro_algebraMap`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L86) | No gap found |
@@ -376,10 +405,24 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Hab.PrimePower.local_hodgeTate_eta`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L1637) | No gap found |
 | [`ADII.Hab.PrimePower.Symbols.specialAt_mod_p`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/CartierSymbols.lean#L271) | No gap found |
 | [`ADII.Hab.PrimePower.Symbols.ClassicalCartier.comparison`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/ClassicalCartier.lean#L435) | No gap found |
+| [`ADII.Hab.PrimePower.localCupD_completion`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateMultiplicative.lean#L332) | No gap found |
+| [`ADII.Hab.PrimePower.localCup_cycles`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateMultiplicative.lean#L440) | No gap found |
+| [`ADII.Hab.PrimePower.ht_mul`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateMultiplicative.lean#L618) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.ht_one`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L934) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.siteHT_mul`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L984) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.siteHT_one`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L994) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.siteHT_natural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L1024) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.affine_forms`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L1125) | No gap found |
+| [`ADII.Hab.PrimePower.localNerveIso_comparison`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/LocalFibreNaturality.lean#L89) | No gap found |
+| [`ADII.Hab.PrimePower.twistedForms_map`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/LocalFibreNaturality.lean#L114) | No gap found |
+| [`ADII.Hab.PrimePower.htNat_naturality`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/LocalFibreNaturality.lean#L199) | No gap found |
+| [`ADII.Hab.PrimePower.htNat_labels`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/LocalFibreNaturality.lean#L211) | No gap found |
 | [`ADII.Hab.PrimePower.Symbols.IntegralNerve.integral`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/OrderedSymbols.lean#L169) | No gap found |
 | [`ADII.Hab.PrimePower.Symbols.rational`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/RationalSymbols.lean#L122) | No gap found |
 | [`ADII.Hab.PrimePower.Symbols.away`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/RationalSymbols.lean#L169) | No gap found |
-| [`ADII.Hab.PrimePower.SpectralConstruction.localChart_homology_forms`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L251) | Open here |
+| [`ADII.Hab.PrimePower.SpectralConstruction.localChart_homology_forms`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralFormsPullback_Charts.lean#L284) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.affineFormsIso`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralFormsPullback_Charts.lean#L305) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.localChart_homology_forms`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L460) | No gap found |
 | [`ADII.Hab.PrimePower.Symbols.descend`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SymbolDescent.lean#L334) | No gap found |
 | [`ADII.Hab.PrimePower.Symbols.symbol_exists`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SymbolProducts.lean#L311) | No gap found |
 | [`ADII.Hab.PrimePower.Symbols.multiplicative`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SymbolProducts.lean#L504) | No gap found |
@@ -391,34 +434,63 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.spectral_change_filtered`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Geometry.lean#L198) | No gap found |
+| [`Complete.CrystallineSite.PairedSite.targetRestrictionO_reduction_at`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact_Comparison.lean#L1399) | No gap found |
 | [`ADII.Hab.PrimePower.hodgeTateTerm_def`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral.lean#L74) | No gap found |
 | [`ADII.Hab.PrimePower.hodgeTateTarget_def`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral.lean#L87) | No gap found |
-| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral.lean#L95) | Depends on a gap |
+| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral.lean#L95) | No gap found |
 | [`ADII.Hab.PrimePower.NaturalHT_zero`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral.lean#L132) | No gap found |
 | [`ADII.Hab.PrimePower.hodgeTateTerm_point`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral.lean#L246) | No gap found |
-| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_natural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral.lean#L274) | Depends on a gap |
+| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_natural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral.lean#L274) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.openSiteTargetIso_comp`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralAbutments.lean#L82) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.openSiteFibreIso_naturality_iff`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralAbutments.lean#L104) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.htOpen`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralAbutments.lean#L182) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.htComparison`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralAbutments.lean#L194) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.htBoth`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralAbutments.lean#L224) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.htEtale`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralAbutments.lean#L239) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.htSite`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralAbutments.lean#L245) | No gap found |
 | [`ADII.Hab.PrimePower.hodgeTateSiteTarget_def`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L65) | No gap found |
 | [`ADII.Hab.PrimePower.isIso_localFibre_map`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L87) | No gap found |
 | [`ADII.Hab.PrimePower.isIso_localFibre_siteToZariski`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L105) | No gap found |
 | [`ADII.Hab.PrimePower.isIso_localFibre_zariskiToEtale`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L112) | No gap found |
 | [`ADII.Hab.PrimePower.isIso_hodgeTateTargetMap`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L131) | No gap found |
 | [`ADII.Hab.PrimePower.isIso_localFibre_naturalValues`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L149) | No gap found |
-| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_site_etale`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L201) | Depends on a gap |
-| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_site`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L249) | Depends on a gap |
+| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_site_etale`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L201) | No gap found |
+| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_site`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L249) | No gap found |
 | [`ADII.Hab.PrimePower.hodgeTateSiteTarget_affine`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L285) | No gap found |
 | [`ADII.Hab.PrimePower.hodgeTateSiteTarget_line`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralExact.lean#L331) | No gap found |
-| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_site_natural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralWaveExact.lean#L101) | Open here |
-| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_site_natural_origin`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralWaveExact.lean#L144) | Depends on a gap |
-| [`ADII.Hab.PrimePower.SpectralConstruction.chartForms_derivedSections`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L261) | Open here |
-| [`ADII.Hab.PrimePower.SpectralConstruction.chartFibre_zariskiSections`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L272) | Open here |
-| [`ADII.Hab.PrimePower.SpectralConstruction.objectwise_from_charts`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L325) | Depends on a gap |
-| [`ADII.Hab.PrimePower.SpectralConstruction.natural_from_charts`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L351) | Depends on a gap |
+| [`ADII.Hab.PrimePower.chartRows_nat`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralFormsPullback.lean#L1887) | No gap found |
+| [`ADII.Hab.PrimePower.formsPull_clause`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralFormsPullback.lean#L1901) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.LocalizationModel.open_descent`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralLocalization.lean#L47) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.LocalizationModel.zariski_descent`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralLocalization.lean#L83) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.openFibreIso_naturality`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralLocalization.lean#L195) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.strictFibre_descent`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralLocalization_Fibre.lean#L191) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.LocalizationModel.zariski_unit`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralLocalization_Model.lean#L166) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.htOpenNatural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralNaturality.lean#L230) | No gap found |
+| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_etale_natural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralNaturality.lean#L456) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.sitePull_clause`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralNaturality.lean#L723) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.htNatural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralNaturality.lean#L768) | No gap found |
+| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_site_natural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralWaveExact.lean#L33) | No gap found |
+| [`ADII.Hab.PrimePower.hodgeTate_spectralSequence_site_natural_origin`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/SpectralWaveExact.lean#L84) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.chartForms_sheaf_resolution`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L1011) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.chartInjective_openSections`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L1092) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.openFibre_zariskiSections`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L1545) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.chartFibre_restrict_resolution`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L1609) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.chartForms_derivedSections`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L1664) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.chartFibre_zariskiSections`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L1683) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.objectwise_from_charts`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L1744) | No gap found |
+| [`ADII.Hab.PrimePower.SpectralConstruction.natural_from_charts`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Spectral_Models.lean#L1770) | No gap found |
 
 <a id="lean-r-i-3-1-5-1"></a>
 ### [I.3.1.5.1](I.3.md#r-i-3-1-5-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.PrimePower.change_adams`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L392) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_adams_bockstein`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L413) | No gap found |
+| [`Complete.Globalisation.stage_change_paths`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L137) | No gap found |
+| [`Complete.Globalisation.stage_change_natural`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L284) | No gap found |
+| [`Complete.Globalisation.enlargedArrowF_fraction`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Precision.lean#L132) | No gap found |
 | [`ADII.Hab.PrimePower.localStage_envelope_bijective`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L984) | No gap found |
 | [`ADII.Hab.PrimePower.localStage_completedEnvelope`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L1086) | No gap found |
 | [`ADII.Hab.PrimePower.stage_derived_envelope`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L1135) | No gap found |
@@ -445,6 +517,11 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Hab.PrimePower.stage_derived_bockstein_cohomology`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/AdamsStagesComparisonExact.lean#L614) | No gap found |
 | [`ADII.Hab.PrimePower.stage_flat_line_witness`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/AdamsStagesComparisonExact.lean#L848) | No gap found |
 | [`ADII.Hab.PrimePower.stage_comparison_line_witness`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/AdamsStagesComparisonExact.lean#L879) | No gap found |
+| [`ADII.Hab.PrimePower.CosimplicialCup.cupD_map`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/CosimplicialCup.lean#L603) | No gap found |
+| [`ADII.Hab.PrimePower.stage_mul`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateMultiplicative.lean#L84) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.stage_respects`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L666) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.enlarged_natural`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L716) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.enlarged_forms`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L1141) | No gap found |
 | [`ADII.Hab.PrimePower.StageDecalage.quasiIso_lift`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/StageDecalage.lean#L391) | No gap found |
 
 <a id="lean-r-i-3-1-5-2"></a>
@@ -452,8 +529,11 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.torsion_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L311) | No gap found |
+| [`Complete.Globalisation.rootTorsion_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Edges.lean#L196) | No gap found |
 | [`ADII.Hab.PrimePower.prime_power_torsion`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L1700) | No gap found |
 | [`ADII.Hab.PrimePower.prime_power_torsion_enlarged`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots.lean#L1735) | No gap found |
+| [`ADII.Hab.PrimePower.SiteProduct.higher_order_obstruction`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/HodgeTateSiteProduct.lean#L1204) | No gap found |
 | [`ADII.Hab.PrimePower.qInt_associated_unif_pow`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/LocalCoefficients.lean#L167) | Open here |
 | [`ADII.Hab.PrimePower.Torsion.valuation`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Torsion.lean#L59) | No gap found |
 | [`ADII.Hab.PrimePower.Torsion.split`](../../Masullo/PartI/Chapter3/HodgeTate/PrimePowerRoots/Torsion.lean#L459) | No gap found |
@@ -489,6 +569,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Hab.quotient_bijective`](../../Masullo/PartI/Chapter1/Completion/HabiroEnvelope.lean#L277) | No gap found |
 | [`ADII.Hab.isRegular_of_isTaylorOrCyclotomic`](../../Masullo/PartI/Chapter1/Completion/HabiroEnvelope.lean#L309) | No gap found |
 | [`ADII.Hab.a_isRegular`](../../Masullo/PartI/Chapter1/Completion/HabiroEnvelope.lean#L315) | No gap found |
+| [`Complete.Globalisation.existsUnique_nerveTaylorF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Taylor.lean#L75) | No gap found |
+| [`Complete.Globalisation.existsUnique_affineTaylorF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Taylor.lean#L107) | No gap found |
 | [`ADII.Scholze.existsUnique_qOmegaSh_iso_cochains`](../../Masullo/PartI/Chapter3/Absolute/QOmegaBridge.lean#L335) | No gap found |
 | [`ADII.Scholze.qOmegaShUnit_iso_hom`](../../Masullo/PartI/Chapter3/Absolute/QOmegaBridge.lean#L350) | No gap found |
 | [`ADII.Hab.TaylorNerve.aug_quotient`](../../Masullo/PartI/Chapter3/HodgeTate/RationalComparison/TaylorNerve/Coefficients.lean#L36) | No gap found |
@@ -497,8 +579,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.CrystallineSite.completedSiteCohomology_affine`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisComparison.lean#L1633) | No gap found |
 | [`Complete.CrystallineSite.completedSiteCohomology_natural`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisComparison.lean#L1652) | No gap found |
 | [`Complete.CrystallineSite.completedSiteCohomology_natural_mul`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisComparison.lean#L1681) | No gap found |
-| [`Complete.CrystallineSite.completedSiteCohomology_comparison`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisComparison.lean#L1699) | Depends on a gap |
-| [`Complete.CrystallineSite.completedSiteCohomology_pullbacks`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisComparison.lean#L1727) | Depends on a gap |
+| [`Complete.CrystallineSite.completedSiteCohomology_comparison`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisComparison.lean#L1699) | No gap found |
+| [`Complete.CrystallineSite.completedSiteCohomology_pullbacks`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisComparison.lean#L1727) | No gap found |
 | [`Complete.CrystallineSite.completedSiteCohomology_natural_joint`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisComparison.lean#L1796) | No gap found |
 | [`Complete.CrystallineSite.completedSiteCohomology_reindex`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisNaturality.lean#L594) | No gap found |
 | [`Complete.CrystallineSite.uncompletedPullback_id`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisNaturality.lean#L619) | No gap found |
@@ -512,6 +594,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.CrystallineSite.completedCrisAffineIso_natural`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisPullback.lean#L1896) | No gap found |
 | [`Complete.CrystallineSite.crisPullback_completedScalars`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisPullback.lean#L1930) | No gap found |
 | [`Complete.CrystallineSite.crisPullback_line_witness`](../../Masullo/PartI/Chapter3/QDeRham/CompletedCrisPullback.lean#L1968) | No gap found |
+| [`ADII.Hab.AlgebraExpansion.exists_comparison`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact_Affine.lean#L405) | No gap found |
 | [`ADII.Hab.h_pow_dvd_succ`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparison.lean#L634) | No gap found |
 | [`ADII.Hab.exists_isTaylorCompletion`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparison.lean#L653) | No gap found |
 | [`ADII.Hab.cyclotomicCompletion_quotient`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparison.lean#L909) | No gap found |
@@ -555,9 +638,13 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Descent.reduction_product_isIso`](../../Masullo/PartI/Chapter1/TaylorModel/Reduction.lean#L180) | No gap found |
 | [`ADII.Descent.quasiIso_of_regular_reduction`](../../Masullo/PartI/Chapter1/TaylorModel/Reduction.lean#L262) | No gap found |
 | [`ADII.Higher.IAlgebra.weakEquivalences_piComparison_iff_of_zigzag`](../../Masullo/PartI/Chapter1/TaylorModel/Totalization/Products.lean#L361) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_taylor`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L1134) | No gap found |
+| [`Complete.Globalisation.PrimePower.omegaUnitF_isLocal`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L1165) | No gap found |
+| [`Complete.Globalisation.PrimePower.change_taylor_pair`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L1196) | No gap found |
+| [`Complete.Globalisation.pullPairF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Geometry.lean#L41) | No gap found |
 | [`ADII.Site.restriction_inverts`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturality.lean#L20) | No gap found |
 | [`Complete.CrystallineSite.PairedSite.targetRestriction_isIso`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact.lean#L68) | No gap found |
-| [`Complete.CrystallineSite.PairedSite.siteToEtale_reduction`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact_Comparison.lean#L508) | No gap found |
+| [`Complete.CrystallineSite.PairedSite.siteToEtale_reduction`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact_Comparison.lean#L582) | No gap found |
 | [`ADII.Descent.totalAugmentation_quasiIso`](../../Masullo/PartI/Chapter3/EtaleDescent/Affine/Additive.lean#L106) | No gap found |
 | [`ADII.Descent.normalize_affineAugmentation`](../../Masullo/PartI/Chapter3/EtaleDescent/Affine/Additive.lean#L203) | No gap found |
 | [`ADII.Descent.reducedFamilies_isIso`](../../Masullo/PartI/Chapter3/EtaleDescent/Affine/Additive.lean#L212) | No gap found |
@@ -773,6 +860,14 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Descent.exists_etaleFormsSheaf`](../../Masullo/PartI/Chapter3/EtaleDescent/Sheaves/FormsSheaf.lean#L353) | No gap found |
 | [`ADII.Descent.global_pullbacks`](../../Masullo/PartI/Chapter3/EtaleDescent/Sheaves/Pullbacks.lean#L22) | No gap found |
 | [`ADII.Descent.etaleSections_hypercover`](../../Masullo/PartI/Chapter3/EtaleDescent/Sheaves/TotalSections.lean#L19) | No gap found |
+| [`Complete.EInfinity.CAlgEndpoint.globalModels`](../../Masullo/PartI/Chapter3/EtaleFrames/BEAlgebraToDerivedCAlg_Global.lean#L72) | No gap found |
+| [`Complete.EInfinity.affineBE_chartCone`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure.lean#L112) | No gap found |
+| [`Complete.EInfinity.completedBE_models`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure.lean#L139) | No gap found |
+| [`Complete.EInfinity.siteBE_completion`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure.lean#L195) | No gap found |
+| [`Complete.EInfinity.affineChartCone`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Limits.lean#L91) | No gap found |
+| [`Complete.EInfinity.affineOmegaSections`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Limits.lean#L102) | No gap found |
+| [`Complete.EInfinity.etaleReplacement_test`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Limits.lean#L223) | No gap found |
+| [`Complete.EInfinity.affineEtaleSectionsLift`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Limits.lean#L237) | No gap found |
 | [`ADII.Site.modules_isSheaf`](../../Masullo/PartI/Chapter3/QDeRham/CompletedSiteSections.lean#L27) | No gap found |
 | [`ADII.Site.algebra_sections`](../../Masullo/PartI/Chapter3/QDeRham/CompletedSiteSections.lean#L287) | No gap found |
 | [`ADII.Site.open_sections`](../../Masullo/PartI/Chapter3/QDeRham/CompletedSiteSections.lean#L294) | No gap found |
@@ -825,11 +920,15 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.CrystallineSite.TaylorGlobal.fibreAtOne_taylorCompletionUnit_isIso`](../../Masullo/PartI/Chapter3/QDeRham/GlobalModHDeRhamExact.lean#L251) | No gap found |
 | [`Complete.CrystallineSite.TaylorGlobal.taylor_modH_deRham`](../../Masullo/PartI/Chapter3/QDeRham/GlobalModHDeRhamExact.lean#L260) | No gap found |
 | [`Complete.CrystallineSite.TaylorGlobal.completed_etale_modH_deRham`](../../Masullo/PartI/Chapter3/QDeRham/GlobalModHDeRhamExact.lean#L269) | No gap found |
-| [`Complete.CrystallineSite.TaylorGlobal.global_modH_deRham`](../../Masullo/PartI/Chapter3/QDeRham/GlobalModHDeRhamExact.lean#L287) | Depends on a gap |
-| [`Complete.CrystallineSite.QOmegaAlgebra.strictSiteModels`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L797) | Open here |
-| [`Complete.CrystallineSite.QOmegaAlgebra.liftAffineReduction`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L814) | Open here |
-| [`Complete.CrystallineSite.QOmegaAlgebra.global_comparisons`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L946) | Depends on a gap |
+| [`Complete.CrystallineSite.TaylorGlobal.global_modH_deRham`](../../Masullo/PartI/Chapter3/QDeRham/GlobalModHDeRhamExact.lean#L287) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.strictSiteModels`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1037) | Depends on a gap |
+| [`Complete.CrystallineSite.QOmegaAlgebra.extendToComplete`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1133) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.chartGluing`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1243) | Open here |
+| [`Complete.CrystallineSite.QOmegaAlgebra.liftAffineReduction`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1256) | Depends on a gap |
+| [`Complete.CrystallineSite.QOmegaAlgebra.global_comparisons`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1402) | Depends on a gap |
 | [`ADII.Higher.TaylorQuotients.exists_tower`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact_Quotients.lean#L814) | No gap found |
+| [`ADII.Higher.TaylorQuotients.completion`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact_Quotients.lean#L861) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.Spans.extend`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact_Spans.lean#L181) | No gap found |
 | [`Complete.CrystallineSite.TaylorGlobal.qOmega_hyperdescent`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaHyperdescentExact.lean#L443) | No gap found |
 | [`Complete.CrystallineSite.TaylorGlobal.qOmegaEt_unit`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonGlobal.lean#L532) | No gap found |
 | [`Complete.CrystallineSite.TaylorGlobal.siteToOmega_isIso`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonGlobal.lean#L766) | No gap found |
@@ -838,9 +937,13 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.CrystallineSite.TaylorGlobal.omegaRestrict_isIso`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonGlobal.lean#L1124) | No gap found |
 | [`Complete.CrystallineSite.TaylorGlobal.zariskiComparison`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonGlobal.lean#L1169) | No gap found |
 | [`Complete.CrystallineSite.TaylorSite.existsUnique_completedPullback`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonSite.lean#L2081) | No gap found |
+| [`Complete.CrystallineSite.TaylorGlobal.siteOmega`](../../Masullo/PartI/Chapter3/QDeRham/TaylorPairPullback.lean#L47) | No gap found |
+| [`Complete.CrystallineSite.TaylorGlobal.omegaPairMap_eq`](../../Masullo/PartI/Chapter3/QDeRham/TaylorPairPullback.lean#L98) | No gap found |
+| [`Complete.CrystallineSite.TaylorGlobal.omegaPairMap_natural`](../../Masullo/PartI/Chapter3/QDeRham/TaylorPairPullback.lean#L112) | No gap found |
 | [`PartII.Chapter2.OnSlice.restrict_obj`](../../Masullo/PartII/Chapter2/UncompletedCrystals/EtaleDeRham_Etale.lean#L175) | No gap found |
 | [`PartII.Chapter2.OnSlice.isZero_H'_of_restrict`](../../Masullo/PartII/Chapter2/UncompletedCrystals/EtaleDeRham_Etale.lean#L207) | No gap found |
 | [`ADIV.UncompletedCoefficientComparison.Affine.isZero_H'_of_restrict`](../../Masullo/PartII/Chapter3/Crystals/CoefficientComparison/DeRhamUncompleted_Affine.lean#L154) | No gap found |
+| [`ADIII.LubinTateReduction.additiveTotalReductionIso_augmentation`](../../Masullo/PartIII/Chapter4/LubinTateSite_Reduction.lean#L252) | No gap found |
 
 <a id="lean-r-i-3-2-3-1"></a>
 ### [I.3.2.3.1](I.3.md#r-i-3-2-3-1)
@@ -889,6 +992,8 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.PrimePower.change_framed`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerComparisons.lean#L913) | No gap found |
+| [`Complete.Globalisation.frameTaylorF_presentation`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Taylor.lean#L292) | No gap found |
 | [`ADII.Scholze.specialFiberCochains_map_comp`](../../Masullo/PartI/Chapter3/Absolute/QOmegaBridge.lean#L547) | No gap found |
 | [`ADII.Scholze.qOmegaSh_joint`](../../Masullo/PartI/Chapter3/Absolute/QOmegaBridge.lean#L1043) | No gap found |
 | [`ADII.Affine.smooth_specialFiber`](../../Masullo/PartI/Chapter3/EtaleFrames/Comparison.lean#L27) | No gap found |
@@ -902,15 +1007,26 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Affine.framedEquiv_independent`](../../Masullo/PartI/Chapter3/EtaleFrames/Comparison.lean#L795) | No gap found |
 | [`ADII.Affine.framed_pullback_comp`](../../Masullo/PartI/Chapter3/EtaleFrames/Comparison.lean#L806) | No gap found |
 | [`ADII.Affine.framed_line_witness`](../../Masullo/PartI/Chapter3/EtaleFrames/Comparison.lean#L821) | No gap found |
+| [`ADII.Affine.DerivedPilot.inverseData_contractible`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedQuasicategoryPilot.lean#L239) | No gap found |
+| [`ADII.Affine.DerivedPilot.zigzag_equivalences`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedQuasicategoryPilot.lean#L361) | No gap found |
+| [`ADII.Affine.DerivedPilot.exists_prism`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedQuasicategoryPilot.lean#L619) | No gap found |
+| [`ADII.Affine.DerivedPilot.realize_pull`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedQuasicategoryPilot.lean#L688) | No gap found |
+| [`ADII.Affine.DerivedPilot.realize_pull_comp`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedQuasicategoryPilot.lean#L699) | No gap found |
+| [`ADII.Affine.DerivedPilot.family_contractible`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedQuasicategoryPilot.lean#L741) | No gap found |
+| [`ADII.Affine.DerivedPilot.enlargement`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedQuasicategoryPilot.lean#L828) | No gap found |
+| [`ADII.Affine.DerivedPilot.framedEdge_independent`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedQuasicategoryPilot.lean#L854) | No gap found |
+| [`Complete.EInfinity.framedBE_global`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure.lean#L169) | No gap found |
 | [`ADII.Affine.exists_framed_transport`](../../Masullo/PartI/Chapter3/EtaleFrames/Transport.lean#L745) | No gap found |
-| [`Complete.CrystallineSite.QOmegaAlgebra.framed_comparisons`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1040) | No gap found |
-| [`Complete.CrystallineSite.QOmegaAlgebra.frame_frobenius_witness`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1308) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.framed_comparisons`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1496) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.frame_frobenius_witness`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1764) | No gap found |
 
 <a id="lean-r-i-3-2-4-2"></a>
 ### [I.3.2.4.2](I.3.md#r-i-3-2-4-2)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.frameTaylorF_transition`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Taylor.lean#L277) | No gap found |
+| [`Complete.Globalisation.frameTaylorF_cocycle`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Taylor.lean#L314) | No gap found |
 | [`ADII.Affine.smooth_of_frame`](../../Masullo/PartI/Chapter3/QDeRham/FramedSpecialFibre.lean#L61) | No gap found |
 | [`ADII.Affine.exists_frameEquiv`](../../Masullo/PartI/Chapter3/QDeRham/FramedSpecialFibre.lean#L76) | No gap found |
 | [`ADII.Affine.frameEquiv_presentation`](../../Masullo/PartI/Chapter3/QDeRham/FramedSpecialFibre.lean#L111) | No gap found |
@@ -953,6 +1069,9 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.existsUnique_primeFactorF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Factors.lean#L26) | No gap found |
+| [`Complete.Globalisation.jointFactor_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Factors.lean#L104) | No gap found |
+| [`Complete.Globalisation.jointFactor_bijective`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Factors.lean#L142) | No gap found |
 | [`ADII.Setup.primeFactor_bijective`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope.lean#L2047) | No gap found |
 | [`ADII.Setup.exists_primeAugmentation`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope.lean#L2165) | No gap found |
 | [`ADII.prime_base_powerSeries`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope.lean#L2810) | No gap found |
@@ -964,15 +1083,24 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Setup.factorial_prime_reduction`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope.lean#L4947) | No gap found |
 | [`ADII.Setup.primeCcD_finite`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope.lean#L5200) | No gap found |
 | [`ADII.Setup.primeCcD_bijective`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope.lean#L5364) | No gap found |
-| [`ADII.Setup.primeFraction_bijective`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L482) | No gap found |
-| [`ADII.Setup.primeFactorToEf_and_includeFraction_bijective`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L500) | No gap found |
-| [`ADII.Setup.exists_primeAugmentation_Bf`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L541) | No gap found |
+| [`ADII.Setup.primeFraction_bijective`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L485) | No gap found |
+| [`ADII.Setup.primeFactorToEf_and_includeFraction_bijective`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L503) | No gap found |
+| [`ADII.Setup.exists_primeAugmentation_Bf`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L544) | No gap found |
+| [`ADII.Setup.augmentation_fractionEquiv_symm_eq_fractionAugmentation`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L616) | No gap found |
+| [`ADII.Setup.primeAugmentation_Bf_spec`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L635) | No gap found |
+| [`ADII.Setup.primeAugmentation_Bf_comp_primeFractionEquiv`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L647) | No gap found |
+| [`ADII.Setup.primeFactorAug_eq_primeAugmentation_Bf`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L665) | No gap found |
+| [`ADII.Setup.ker_primeFactorAug_eq_comap_primeAugmentation_Bf`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L697) | No gap found |
+| [`ADII.Setup.primeEnvelopeGSystem_bijective`](../../Masullo/PartI/Chapter3/PrimeComparison/PrimeEnvelope_BfBridge.lean#L956) | No gap found |
 
 <a id="lean-r-i-3-3-2-1"></a>
 ### [I.3.3.2.1](I.3.md#r-i-3-3-2-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.jointCompletion_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Taylor.lean#L348) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.JacksonLog.common_completion`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameJacksonLogarithmic_Frame.lean#L64) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.JacksonLog.completionIso`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameJacksonLogarithmic_Frame.lean#L75) | No gap found |
 | [`ADII.Scholze.derivedCompletionUnit_isDerivedCompletion`](../../Masullo/PartI/Chapter3/PrimeComparison/CompletedPrimeComplex.lean#L53) | No gap found |
 | [`ADII.Scholze.quasiIso_primeCechToCommon`](../../Masullo/PartI/Chapter3/PrimeComparison/CompletedPrimeComplex.lean#L239) | No gap found |
 | [`ADII.Scholze.commonToPrimeCech_isDerivedCompletion`](../../Masullo/PartI/Chapter3/PrimeComparison/CompletedPrimeComplex.lean#L272) | No gap found |
@@ -1082,7 +1210,44 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.listFrameMapF_equivalence`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Crystals.lean#L414) | No gap found |
+| [`Complete.Crystals.ordinaryTensor_nabla`](../../Masullo/PartI/Chapter3/CompletedCrystals/ClassicalCrystallineEquivalence.lean#L127) | No gap found |
+| [`Complete.Crystals.ClassicalSite.evaluate_equivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/ClassicalCrystallineEquivalence_Descent.lean#L117) | No gap found |
+| [`Complete.Crystals.specialVertex_nabla`](../../Masullo/PartI/Chapter3/CompletedCrystals/ClassicalCrystallineEquivalence_Operators.lean#L150) | No gap found |
+| [`Complete.Crystals.Presented.substLimit_enlarge`](../../Masullo/PartI/Chapter3/CompletedCrystals/CompletedCrystalPullback_Lists.lean#L143) | No gap found |
+| [`Complete.Crystals.list_bc_enlarge`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalListEvaluation.lean#L34) | No gap found |
+| [`Complete.Crystals.list_bc_frame`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalListEvaluation.lean#L40) | No gap found |
+| [`Complete.Crystals.evalList_isEquivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalListEvaluation.lean#L396) | No gap found |
+| [`Complete.Crystals.wholeQuot_evalList_isEquivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalListEvaluation.lean#L404) | No gap found |
+| [`Complete.Crystals.ListDescent.reduction_equivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalListEvaluation_Reduction.lean#L863) | No gap found |
+| [`Complete.Crystals.ListDescent.UnionData.equiv`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalListEvaluation_Union.lean#L289) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Coaction.effective`](../../Masullo/PartI/Chapter3/CompletedCrystals/EtaleCrystalDescent_Flat.lean#L89) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Compatible.effective`](../../Masullo/PartI/Chapter3/CompletedCrystals/EtaleCrystalDescent_Flat.lean#L287) | No gap found |
+| [`Complete.Crystals.EtaleDescent.complete`](../../Masullo/PartI/Chapter3/CompletedCrystals/EtaleCrystalDescent_Flat.lean#L382) | No gap found |
+| [`Complete.Crystals.diagonal_initial`](../../Masullo/PartI/Chapter3/CompletedCrystals/FixedListNerve.lean#L167) | No gap found |
+| [`Complete.Crystals.DV_regular`](../../Masullo/PartI/Chapter3/CompletedCrystals/FixedListNerve.lean#L713) | No gap found |
+| [`Complete.Crystals.existsUnique_listLift`](../../Masullo/PartI/Chapter3/CompletedCrystals/FixedListNerve.lean#L920) | No gap found |
+| [`Complete.Crystals.frameMap_poly`](../../Masullo/PartI/Chapter3/CompletedCrystals/FixedListNerve.lean#L1099) | No gap found |
+| [`Complete.Crystals.frameMap_symbol`](../../Masullo/PartI/Chapter3/CompletedCrystals/FixedListNerve.lean#L1119) | No gap found |
+| [`Complete.Crystals.frameMap_R`](../../Masullo/PartI/Chapter3/CompletedCrystals/FixedListNerve.lean#L1128) | No gap found |
+| [`Complete.Crystals.frame_bc_isEquivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedCrystalBridge.lean#L22) | No gap found |
+| [`Complete.Crystals.framedCrystal_special`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedCrystalMonoidal.lean#L775) | No gap found |
 | [`ADII.Site.Frame.crystal_equivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedEquivalence.lean#L336) | Open here |
+| [`Complete.Crystals.FramedEtale.ofCocycle`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedEtaleGluing_Coaction.lean#L81) | No gap found |
+| [`Complete.Crystals.FramedEtale.Cech.comparison_isEquivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedEtaleGluing_Descent.lean#L212) | No gap found |
+| [`Complete.Crystals.FramedEtale.Patch.list_square`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedEtaleGluing_Lists.lean#L158) | No gap found |
+| [`Complete.Crystals.FramedEtale.Patch.stage_endpoint`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedEtaleGluing_Rings.lean#L113) | No gap found |
+| [`Complete.Crystals.GlobalBasis.comparison_isEquivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalBasisEtaleGluing.lean#L46) | No gap found |
+| [`Complete.Crystals.GlobalBasis.Partial.effective`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalBasisEtaleGluing_Extension.lean#L72) | No gap found |
+| [`Complete.Crystals.GlobalBasis.via_effective`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalBasisEtaleGluing_Frames.lean#L58) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Rows.Atlas.descend`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Atlas.lean#L123) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Thickening.Parts.coactions`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Coactions.lean#L98) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Geometric.Family.comparison_isEquivalence`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Comparison.lean#L34) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Geometric.FramedFamily.glue`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Frames.lean#L57) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Geometric.Datum.effective`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Glued.lean#L94) | No gap found |
+| [`Complete.Crystals.EtaleDescent.throughOpen_effective`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Localization.lean#L145) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Geometric.Family.glue`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Members.lean#L87) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Geometric.Family.Comparisons.recover`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Specified.lean#L95) | No gap found |
 | [`ADII.Site.restrict_cartesian`](../../Masullo/PartI/Chapter3/CompletedCrystals/GluingAndClassical.lean#L20) | No gap found |
 | [`ADII.Site.glue_crystals`](../../Masullo/PartI/Chapter3/CompletedCrystals/GluingAndClassical.lean#L33) | Open here |
 | [`ADII.Site.classical_specialization`](../../Masullo/PartI/Chapter3/CompletedCrystals/GluingAndClassical.lean#L158) | Open here |
@@ -1090,6 +1255,13 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Site.FramedOpen.comparison_on_lists`](../../Masullo/PartI/Chapter3/CompletedCrystals/LabelledFramedComparison.lean#L53) | Open here |
 | [`ADII.Site.FramedOpen.single_list`](../../Masullo/PartI/Chapter3/CompletedCrystals/LabelledFramedComparison.lean#L89) | Open here |
 | [`ADII.Site.FramedOpen.list_line_witness`](../../Masullo/PartI/Chapter3/CompletedCrystals/LabelledFramedComparison.lean#L139) | Depends on a gap |
+| [`Complete.Crystals.reduced_bc_frame`](../../Masullo/PartI/Chapter3/CompletedCrystals/ReducedPDNerveComparison.lean#L58) | No gap found |
+| [`Complete.Crystals.reduced_bc`](../../Masullo/PartI/Chapter3/CompletedCrystals/ReducedPDNerveComparison.lean#L114) | No gap found |
+| [`Complete.Crystals.reduced_bc_enlarge`](../../Masullo/PartI/Chapter3/CompletedCrystals/ReducedPDNerveComparison_Enlarge.lean#L135) | No gap found |
+| [`Complete.Crystals.enlarge_special`](../../Masullo/PartI/Chapter3/CompletedCrystals/ReducedPDNerveComparison_List.lean#L367) | No gap found |
+| [`Complete.Crystals.PDPrism.homCech_homotopy`](../../Masullo/PartI/Chapter3/CompletedCrystals/ReducedPDNerveComparison_Prism.lean#L456) | No gap found |
+| [`Complete.Crystals.PDPrism.comparison`](../../Masullo/PartI/Chapter3/CompletedCrystals/ReducedPDNerveComparison_Prism.lean#L511) | No gap found |
+| [`Complete.Crystals.PDFrame.reduced_frame`](../../Masullo/PartI/Chapter3/CompletedCrystals/ReducedPDNerveComparison_Substitution.lean#L157) | No gap found |
 | [`ADII.Scholze.toSiteModule_quasiNilpotent`](../../Masullo/PartI/Chapter3/FrameChange/CrystalBridge.lean#L496) | No gap found |
 | [`ADII.Scholze.nonempty_tensorStructure`](../../Masullo/PartI/Chapter3/FrameChange/CrystalBridge.lean#L1199) | No gap found |
 
@@ -1098,6 +1270,30 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Crystals.DXalg_regular`](../../Masullo/PartI/Chapter3/CompletedCrystals/FixedListNerve.lean#L520) | No gap found |
+| [`ADII.Site.Frame.expansion`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L209) | No gap found |
+| [`ADII.Site.Frame.natCast_dvd_evalQ_d`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L266) | No gap found |
+| [`ADII.Site.Frame.evalQ_d_dvd_factorial`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L279) | No gap found |
+| [`ADII.Site.Frame.sums_restricted`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L300) | No gap found |
+| [`ADII.Site.Frame.summable_iff`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L351) | No gap found |
+| [`ADII.Site.Frame.powerEndpoint_unique`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L599) | No gap found |
+| [`ADII.Site.Frame.moduleExpansion`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L763) | No gap found |
+| [`ADII.Site.Frame.moduleSummable_iff`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L813) | No gap found |
+| [`ADII.Site.Frame.completedExpansion`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L838) | No gap found |
+| [`ADII.Site.Frame.completedSummable_iff`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L871) | No gap found |
+| [`ADII.Site.Frame.completedModuleExpansion`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L1038) | No gap found |
+| [`ADII.Site.Frame.completedModuleSummable_iff`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonConvergence.lean#L1045) | No gap found |
+| [`ADII.Site.Frame.truncPoly_surjective`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonLevels.lean#L98) | No gap found |
+| [`ADII.Site.Frame.gammaLevel_induction`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonLevels.lean#L459) | No gap found |
+| [`ADII.Site.Frame.newtonLevel_term`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonLevels.lean#L524) | No gap found |
+| [`ADII.Site.Frame.coeffIdeal_eq_bot`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonLevels.lean#L537) | No gap found |
+| [`ADII.Site.Frame.coeffIdeal_of_le_weight`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonLevels.lean#L545) | No gap found |
+| [`ADII.Site.Frame.p₀_transition`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonLevels.lean#L610) | No gap found |
+| [`ADII.Site.Frame.gammaLevel_transition`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonLevels.lean#L626) | No gap found |
+| [`ADII.Site.Frame.newtonLevel_transition`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonLevels.lean#L655) | No gap found |
+| [`ADII.Site.Frame.integralNewton_induction`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonPolynomial.lean#L321) | No gap found |
+| [`ADII.Site.Frame.integralNewton_coordinates`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedNewtonPolynomial.lean#L406) | No gap found |
+| [`ADII.Site.Frame.CompletedSums.proj`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorIteration.lean#L927) | No gap found |
 | [`ADII.Site.Frame.polynomial_labels`](../../Masullo/PartI/Chapter3/CompletedCrystals/NewtonDiagonal.lean#L18) | No gap found |
 | [`ADII.Site.Frame.poly_functorial`](../../Masullo/PartI/Chapter3/CompletedCrystals/NewtonDiagonal.lean#L49) | No gap found |
 | [`ADII.Site.Frame.exists_diagonal`](../../Masullo/PartI/Chapter3/CompletedCrystals/NewtonDiagonal.lean#L495) | No gap found |
@@ -1158,6 +1354,25 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Crystals.ordinaryTensor_nabla`](../../Masullo/PartI/Chapter3/CompletedCrystals/ClassicalCrystallineEquivalence.lean#L127) | No gap found |
+| [`Complete.Crystals.ClassicalSite.pdTriangle`](../../Masullo/PartI/Chapter3/CompletedCrystals/ClassicalCrystallineEquivalenceClosure_Jets.lean#L480) | No gap found |
+| [`Complete.Crystals.ClassicalSite.value_smul`](../../Masullo/PartI/Chapter3/CompletedCrystals/ClassicalCrystallineEquivalenceClosure_Series.lean#L189) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.comm_iff`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorEquivalence.lean#L61) | No gap found |
+| [`ADII.Site.Frame.iterate_small`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorIteration.lean#L293) | No gap found |
+| [`ADII.Site.Frame.lastD_mul`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorIteration.lean#L590) | No gap found |
+| [`ADII.Site.Frame.lastShift_endpoint`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorIteration.lean#L1107) | No gap found |
+| [`ADII.Site.Frame.lastD_endpoint`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorIteration.lean#L1126) | No gap found |
+| [`ADII.Site.Frame.lastD_gamma`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorIteration.lean#L1276) | No gap found |
+| [`ADII.Site.Frame.CompletedSums.lastD_shift`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorIteration.lean#L1319) | No gap found |
+| [`ADII.Site.Frame.taylorCoeff_zero`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorIteration.lean#L1470) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.triple_ext`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorJets.lean#L290) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.E_smul`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorSeries.lean#L319) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.tensorD_tmul`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorTensor.lean#L124) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.tensor_dilate`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorTensor.lean#L136) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.E_tensor`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorTensor.lean#L200) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.Edge.differential`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorTriangle.lean#L176) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.Edge.triangle_of_diff`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorTriangle.lean#L195) | No gap found |
+| [`ADII.Site.Frame.TaylorEquivalence.Edge.qn`](../../Masullo/PartI/Chapter3/CompletedCrystals/FramedTaylorTriangle.lean#L319) | No gap found |
 | [`ADII.Site.Frame.taylor_transport`](../../Masullo/PartI/Chapter3/CompletedCrystals/TaylorTransport.lean#L64) | Open here |
 | [`ADII.Scholze.toSite_braided_explicit`](../../Masullo/PartI/Chapter3/FrameChange/CrystalBridge.lean#L1021) | No gap found |
 | [`ADII.Scholze.toSiteFunctor_braided_of_dilate`](../../Masullo/PartI/Chapter3/FrameChange/CrystalBridge.lean#L1046) | No gap found |
@@ -1180,19 +1395,68 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADII.Site.Lifting.exists_extension`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L249) | No gap found |
-| [`ADII.Site.Lifting.exists_reduction`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L282) | No gap found |
-| [`ADII.Site.Lifting.reduction_spec`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L302) | No gap found |
-| [`ADII.Site.Lifting.lift_descent`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L408) | Open here |
-| [`ADII.Site.Lifting.lifting_point_witness`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L472) | No gap found |
+| [`ADII.Site.Lifting.nerveAt_edge`](../../Masullo/PartI/Chapter3/CompletedCrystals/CompletedStratificationNerve.lean#L869) | No gap found |
+| [`ADII.Site.Lifting.lowDegrees_iff`](../../Masullo/PartI/Chapter3/CompletedCrystals/CompletedStratificationNerve.lean#L1410) | No gap found |
+| [`ADII.Site.Lifting.lift_descent`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L15) | No gap found |
+| [`ADII.Site.Lifting.exists_extension`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLiftingCore.lean#L249) | No gap found |
+| [`ADII.Site.Lifting.exists_reduction`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLiftingCore.lean#L282) | No gap found |
+| [`ADII.Site.Lifting.reduction_spec`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLiftingCore.lean#L302) | No gap found |
+| [`ADII.Site.Lifting.lifting_point_witness`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLiftingCore.lean#L461) | No gap found |
+| [`ADII.Site.Lifting.lift_strat`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting.lean#L142) | No gap found |
+| [`ADII.Site.Lifting.lift_descent_of_strat`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting.lean#L152) | No gap found |
+| [`ADII.Site.Lifting.Step.hom_limit`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Adic.lean#L68) | No gap found |
+| [`ADII.Site.Lifting.Step.lift_vertex`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Adic.lean#L136) | No gap found |
+| [`ADII.Site.Lifting.Step.solve₂`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Cohomology.lean#L112) | No gap found |
+| [`ADII.Site.Lifting.Step.solve₁`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Cohomology.lean#L120) | No gap found |
+| [`ADII.Site.Lifting.Step.normalize`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Defect.lean#L119) | No gap found |
+| [`ADII.Site.Lifting.Step.Square.improve`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Induction.lean#L223) | No gap found |
+| [`ADII.Site.Lifting.Step.Square.improve_map`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Induction.lean#L261) | No gap found |
+| [`ADII.Site.Lifting.Step.Square.lift_obj`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Limit.lean#L47) | No gap found |
+| [`ADII.Site.Lifting.Step.Square.lift_map`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Limit.lean#L109) | No gap found |
+| [`ADII.Site.Lifting.Step.act_onto`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Linear.lean#L108) | No gap found |
+| [`ADII.Site.Lifting.Step.kernel_equiv`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Linear.lean#L256) | No gap found |
+| [`ADII.Site.Lifting.Step.lift_edge`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Linear.lean#L301) | No gap found |
+| [`ADII.Site.Lifting.Step.Model.kernel_face`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Obstruction.lean#L34) | No gap found |
+| [`ADII.Site.Lifting.Step.defect_formula`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Obstruction.lean#L126) | No gap found |
+| [`ADII.Site.Lifting.Step.defect_closed`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Obstruction.lean#L150) | No gap found |
+| [`ADII.Site.Lifting.Step.defect_change`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Obstruction.lean#L186) | No gap found |
+| [`ADII.Site.Lifting.Step.discrepancy_formula`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Obstruction.lean#L207) | No gap found |
+| [`ADII.Site.Lifting.Step.discrepancy_closed`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Obstruction.lean#L256) | No gap found |
+| [`ADII.Site.Lifting.Step.ext_limit`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Tower.lean#L152) | No gap found |
+| [`ADII.Site.Lifting.Step.power_ext`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Tower.lean#L191) | No gap found |
+| [`ADII.Site.Lifting.Step.one_step`](../../Masullo/PartI/Chapter3/CompletedCrystals/SquareZeroLifting_Tower.lean#L265) | No gap found |
 
 <a id="lean-r-i-3-4-3-1"></a>
 ### [I.3.4.3.1](I.3.md#r-i-3-4-3-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.CrystallineSite.RawSitePullback.rawPB_completed`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1787) | No gap found |
+| [`Complete.CrystallineSite.RawSitePullback.completed_raw_square`](../../Masullo/PartI/Chapter2/Crystals/RawSitePullback.lean#L1968) | No gap found |
+| [`Complete.Globalisation.pairPullF_squares`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Site.lean#L143) | No gap found |
+| [`Complete.Crystals.affineSubstitution_comp`](../../Masullo/PartI/Chapter3/CompletedCrystals/ClassicalCrystallineSpecialization.lean#L485) | No gap found |
+| [`Complete.Crystals.pullHat_comp_id_source`](../../Masullo/PartI/Chapter3/CompletedCrystals/CompletedCrystalPullback.lean#L81) | No gap found |
+| [`Complete.Crystals.pullHat_comp_id_target`](../../Masullo/PartI/Chapter3/CompletedCrystals/CompletedCrystalPullback.lean#L92) | No gap found |
+| [`Complete.Crystals.pullHat_assoc`](../../Masullo/PartI/Chapter3/CompletedCrystals/CompletedCrystalPullback.lean#L102) | No gap found |
+| [`Complete.Crystals.unit_raw_square`](../../Masullo/PartI/Chapter3/CompletedCrystals/CompletedCrystalPullback_Unit.lean#L189) | No gap found |
+| [`Complete.Crystals.crystalUnitPullback_raw`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalCohomologyFunctor.lean#L243) | No gap found |
+| [`Complete.Crystals.crystalUnitPullback_sections`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalCohomologyFunctor.lean#L297) | No gap found |
+| [`Complete.Crystals.crystalCohomologyPullbackUnit_raw`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalCohomologyFunctor.lean#L357) | No gap found |
+| [`Complete.Crystals.GlobalPull.crystalCohomologyPullbackUnit_joint_raw`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalCohomologyPullbackUnit.lean#L591) | No gap found |
+| [`Complete.Crystals.GlobalPull.geometricPullback_raw`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalCohomologyPullbackUnit.lean#L713) | No gap found |
+| [`Complete.Crystals.GlobalPull.geometricPullback_sections`](../../Masullo/PartI/Chapter3/CompletedCrystals/CrystalCohomologyPullbackUnit.lean#L739) | No gap found |
+| [`Complete.Crystals.descentAt_affine`](../../Masullo/PartI/Chapter3/CompletedCrystals/EtaleCrystalDescent_Affine.lean#L248) | No gap found |
+| [`Complete.Crystals.EtaleDescent.principalCover`](../../Masullo/PartI/Chapter3/CompletedCrystals/EtaleCrystalDescent_Local.lean#L74) | No gap found |
 | [`ADII.Site.functorial_pullback`](../../Masullo/PartI/Chapter3/CompletedCrystals/FunctorialPullback.lean#L104) | Open here |
 | [`ADII.Site.pullbacks_line_witness`](../../Masullo/PartI/Chapter3/CompletedCrystals/FunctorialPullback.lean#L108) | Depends on a gap |
+| [`Complete.Crystals.EtaleDescent.Rows.Evaluation.cocycle`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Cocycle.lean#L132) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Rows.common_cover`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Common.lean#L126) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Rows.profile_exists`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Existence.lean#L80) | No gap found |
+| [`Complete.Crystals.EtaleDescent.onCharts_faithful`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Faithful.lean#L85) | No gap found |
+| [`Complete.Crystals.EtaleDescent.onCharts_full`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Full.lean#L109) | No gap found |
+| [`Complete.Crystals.EtaleDescent.Thickening.glue`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Glue.lean#L72) | No gap found |
+| [`Complete.Crystals.EtaleDescent.throughOpen_effective`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Localization.lean#L145) | No gap found |
+| [`Complete.Crystals.descentAt`](../../Masullo/PartI/Chapter3/CompletedCrystals/GlobalEtaleCrystalDescent_Pullback.lean#L25) | No gap found |
 | [`ADII.Site.sections_pullback`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturality.lean#L50) | Open here |
 | [`ADII.Site.cone_point_witness`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturality.lean#L61) | Depends on a gap |
 | [`Complete.CrystallineSite.PairedSite.completionMap_completedPullback`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact.lean#L115) | No gap found |
@@ -1218,12 +1482,20 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.absolute_deRham`](../../Masullo/PartI/Chapter3/Absolute/TaylorComplex.lean#L248) | No gap found |
 | [`ADII.Scholze.absolute_line`](../../Masullo/PartI/Chapter3/Absolute/TaylorComplex.lean#L271) | No gap found |
 | [`ADII.Scholze.absolute_line_witness`](../../Masullo/PartI/Chapter3/Absolute/TaylorComplex.lean#L282) | No gap found |
-| [`Complete.CrystallineSite.QOmegaAlgebra.quotientCoproduct`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L745) | Open here |
-| [`Complete.CrystallineSite.QOmegaAlgebra.habiro_input_reductions`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1102) | No gap found |
-| [`Complete.CrystallineSite.QOmegaAlgebra.habiro_input`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1122) | Depends on a gap |
-| [`Complete.CrystallineSite.QOmegaAlgebra.intrinsic_comparison`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1141) | No gap found |
-| [`Complete.CrystallineSite.QOmegaAlgebra.intrinsic_algebra_limit`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1160) | Open here |
-| [`Complete.CrystallineSite.QOmegaAlgebra.limit_witness`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1334) | Depends on a gap |
+| [`Complete.EInfinity.CAlgEndpoint.taylorMaps`](../../Masullo/PartI/Chapter3/EtaleFrames/BEAlgebraToDerivedCAlg_Global.lean#L107) | No gap found |
+| [`Complete.EInfinity.affineTaylorSpan`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Affine.lean#L307) | No gap found |
+| [`Complete.EInfinity.regularTaylorTower`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Limits.lean#L165) | No gap found |
+| [`Complete.EInfinity.affineBETaylor`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Taylor.lean#L74) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.strictCoefficientActions`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L765) | Depends on a gap |
+| [`Complete.CrystallineSite.QOmegaAlgebra.quotientCoproduct`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L819) | Depends on a gap |
+| [`Complete.CrystallineSite.QOmegaAlgebra.habiro_input_reductions`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1558) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.habiro_input`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1578) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.intrinsic_comparison`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1597) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.intrinsic_algebra_limit`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1616) | Open here |
+| [`Complete.CrystallineSite.QOmegaAlgebra.limit_witness`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1790) | Depends on a gap |
+| [`Complete.CrystallineSite.QOmegaAlgebra.BaseChange.tower`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact_BaseChange.lean#L290) | No gap found |
+| [`ADII.Higher.RegularReplacement.cover`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact_Regular.lean#L614) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.Roofs.presents`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact_Roofs.lean#L429) | No gap found |
 | [`Complete.CrystallineSite.TaylorSite.qOmega_completedCohomology_natural`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonSite.lean#L2610) | No gap found |
 | [`Complete.CrystallineSite.TaylorSite.existsUnique_completedCohomology_iso_qOmegaSh`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonSite.lean#L2667) | No gap found |
 
@@ -1247,6 +1519,11 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.parameterAction_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Actions.lean#L66) | No gap found |
+| [`Complete.Globalisation.frobeniusAction_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Actions.lean#L100) | No gap found |
+| [`Complete.Globalisation.existsUnique_jointActionB`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Factors.lean#L195) | No gap found |
+| [`Complete.Globalisation.jointAction_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Factors.lean#L208) | No gap found |
+| [`Complete.Globalisation.jointToToricF_action`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Factors.lean#L235) | No gap found |
 | [`ADII.Scholze.quasiIso_completed_comparison`](../../Masullo/PartI/Chapter3/Absolute/Frobenius/AffineCompletion.lean#L28) | No gap found |
 | [`ADII.Scholze.quasiIso_completed_eta`](../../Masullo/PartI/Chapter3/Absolute/Frobenius/AffineCompletion.lean#L35) | No gap found |
 | [`ADII.Scholze.quasiIso_completed_iota`](../../Masullo/PartI/Chapter3/Absolute/Frobenius/AffineCompletion.lean#L42) | No gap found |
@@ -1399,21 +1676,126 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.framedFrobenius_shift`](../../Masullo/PartI/Chapter3/Absolute/TaylorComplex.lean#L762) | No gap found |
 | [`ADII.Scholze.framedFrobenius_witness`](../../Masullo/PartI/Chapter3/Absolute/TaylorComplex.lean#L794) | No gap found |
 | [`ADII.Scholze.framedDeg0ToCompleted_bijective`](../../Masullo/PartI/Chapter3/Absolute/TaylorComplex.lean#L934) | No gap found |
+| [`Complete.EInfinity.CAlgEndpoint.frobeniusMaps`](../../Masullo/PartI/Chapter3/EtaleFrames/BEAlgebraToDerivedCAlg_Global.lean#L148) | No gap found |
+| [`Complete.EInfinity.completedBE_frobenius`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Scalars.lean#L60) | No gap found |
 | [`ADII.Scholze.toPadicTaylor_qPow`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodPrism/Taylor.lean#L102) | No gap found |
-| [`Complete.CrystallineSite.QOmegaAlgebra.frobenius_on_completion`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1212) | No gap found |
+| [`Complete.CrystallineSite.QOmegaAlgebra.frobenius_on_completion`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact.lean#L1668) | No gap found |
 
 <a id="lean-r-i-3-5-3-1"></a>
 ### [I.3.5.3.1](I.3.md#r-i-3-5-3-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.secondComparison_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Periods.lean#L71) | No gap found |
+| [`Complete.Globalisation.periodReductionF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Taylor.lean#L203) | No gap found |
+| [`Complete.Globalisation.periodComparisonF`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Taylor.lean#L227) | No gap found |
 | [`ADII.Scholze.PrimeAction.universal_joint`](../../Masullo/PartI/Chapter3/Absolute/Frobenius/Universal.lean#L390) | No gap found |
 | [`ADII.Scholze.existsUnique_qOmegaSh_restrict_iso`](../../Masullo/PartI/Chapter3/Absolute/QOmegaBridge.lean#L418) | No gap found |
+| [`Complete.EInfinity.BEPeriods.comparisonBE_total`](../../Masullo/PartI/Chapter3/EtaleFrames/MultiplicativeBEDecalagePeriods.lean#L362) | No gap found |
+| [`Complete.EInfinity.BEPeriods.etaComparison_derived`](../../Masullo/PartI/Chapter3/EtaleFrames/MultiplicativeBEDecalagePeriods.lean#L498) | No gap found |
+| [`Complete.EInfinity.BEPeriods.periodBlock_mu_regular`](../../Masullo/PartI/Chapter3/EtaleFrames/MultiplicativeBEDecalagePeriods_Envelopes.lean#L476) | No gap found |
+| [`Complete.EInfinity.BEPeriods.smallEnvelope_regular`](../../Masullo/PartI/Chapter3/EtaleFrames/MultiplicativeBEDecalagePeriods_Envelopes.lean#L507) | No gap found |
+| [`Foundations.PrismaticSite.isIso_periodChangeDiagram_rawToCompletedHabiro`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentHabiroToTaylor_Affine.lean#L470) | No gap found |
+| [`Foundations.PrismaticSite.isIso_rawToTaylorTranspose_period`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentHabiroToTaylor_Affine.lean#L517) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.extendDiagramAdj_homEquiv_symm_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentHabiroToTaylor_Derived.lean#L611) | No gap found |
+| [`Foundations.PrismaticSite.CoherentLimit.genericCompare_map`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentNormalizationEval.lean#L236) | No gap found |
+| [`Foundations.PrismaticSite.CoherentLimit.genericCompare_transport`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentNormalizationEval.lean#L320) | No gap found |
+| [`Foundations.PrismaticSite.CoherentLimit.genericCompare_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentNormalizationEval.lean#L355) | No gap found |
+| [`Foundations.PrismaticSite.CoherentLimit.genericCompare_evaluation`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentNormalizationEval.lean#L368) | No gap found |
+| [`Foundations.PrismaticSite.CoherentLimit.genericCompare_derived_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentNormalizationEval.lean#L621) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.System.normalizedInclusion_quasiIso`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentNormalizationLimit.lean#L336) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.isIso_cechUnit_of_isDerivedComplete`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeLimit_Unit.lean#L787) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.isIso_completeDiagramUnit`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeLimit_Unit.lean#L1037) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.completeDiagramUnit_eval_iso`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeLimit_Unit.lean#L1107) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.exists_retract_with_idempotent`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodLabelsIdempotent.lean#L836) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.flatIso_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval_Calibration.lean#L329) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.completeDiagramUnit_evalCommute`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval_Calibration.lean#L373) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.completeDiagramUnit_evalCommute_derivedCompletionUnit`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval_Calibration.lean#L390) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.nonnegativeExtensionIso_comp`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval_Calibration.lean#L486) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.taylorDiagramAt_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval_Calibration.lean#L798) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.exists_retract`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentQSiteGlobalization_Labels.lean#L213) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.SystemHom.toPrimeNat_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorIdempotentDescent.lean#L179) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.System.primeMap_isIso`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorToPeriodLabels.lean#L174) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.System.exists_termwise`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorToPeriodLabels.lean#L195) | No gap found |
+| [`Foundations.PrismaticSite.EnlargedKummer.bs_17_2_enlargedKummer_perfectoid`](../../Masullo/PartI/Chapter3/Periods/Analytic/EnlargedKummerLiterature.lean#L22) | No gap found |
+| [`Foundations.PrismaticSite.EnlargedKummer.period_isIntegralPerfectoid`](../../Masullo/PartI/Chapter3/Periods/Analytic/EnlargedKummerPerfectoid.lean#L24) | No gap found |
+| [`Foundations.PrismaticSite.EnlargedKummer.period_closureFrobenius`](../../Masullo/PartI/Chapter3/Periods/Analytic/EnlargedKummerPerfectoid.lean#L35) | No gap found |
+| [`Foundations.PrismaticSite.EnlargedKummer.period_closureFrobenius_proved`](../../Masullo/PartI/Chapter3/Periods/Analytic/EnlargedKummerPerfectoidProof.lean#L348) | No gap found |
+| [`Foundations.PrismaticSite.EnlargedKummer.bs_17_2_enlargedKummer_perfectoid_proved`](../../Masullo/PartI/Chapter3/Periods/Analytic/EnlargedKummerPerfectoidProof.lean#L359) | No gap found |
+| [`Foundations.PrismaticSite.EtaleKummerTower.frameCoordinates`](../../Masullo/PartI/Chapter3/Periods/Analytic/EtaleKummerTower.lean#L64) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.fixedFrameComparison`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameAinfExpansion.lean#L46) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.frameIntegral_quasiIso`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameAinfExpansion_Comparison.lean#L146) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.zeroModel_comparison`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameAinfExpansion_Zero.lean#L153) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.FixedCech.frameNerveFunctions_perfectoid`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameCechMap_Nerve.lean#L564) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.FixedCech.frameNerveFunctions_plus`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameCechMap_Nerve.lean#L576) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.FixedCech.frameCechBoundary_apply`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameCechMap_Nerve.lean#L686) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.JacksonLog.coefficient_square`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameJacksonLogarithmic.lean#L107) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.JacksonLog.modelIso`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameJacksonLogarithmic_Actions.lean#L112) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.FixedAssembly.fixedFrameLocalComparison`](../../Masullo/PartI/Chapter3/Periods/Analytic/FixedFrameLocalComparisonAssembly.lean#L488) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.PullbackClosure.proChangeFlat`](../../Masullo/PartI/Chapter3/Periods/Analytic/FormalAOmegaPullbackClosure_Lex.lean#L164) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.proChangeContinuous`](../../Masullo/PartI/Chapter3/Periods/Analytic/FormalModelMorphisms.lean#L864) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.exists_unit_taylorCompletionTwist_comp`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_DegreeZeroBridge.lean#L75) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.exists_unit_twist_class`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_DegreeZeroBridge.lean#L303) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.taylorDegZeroMorph_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HabiroEval.lean#L248) | No gap found |
+| [`ADII.EtaleSection.blockMap_comp_etaleSection`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HorizontalCocycle.lean#L265) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.taylorCocycleClass_eq_toricZeroClass`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HorizontalCocycle.lean#L701) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.taylorCocycleClass_gaussianZeroZ`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HorizontalCocycle.lean#L725) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.taylorCocycleClass_gaussianOne`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HorizontalCocycle.lean#L735) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.taylorDegZeroMorph_commonPeriodComparison`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HorizontalCocycle.lean#L777) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.qSiteMorph_directContinuous`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Cech.lean#L167) | No gap found |
+| [`ADII.Scholze.ToricNerve.rightEval_finitePeriodComparison`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval.lean#L118) | No gap found |
+| [`ADII.Scholze.ToricNerve.rightEval_finitePeriodComparison_eq`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval.lean#L270) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_labelledComparison_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval.lean#L330) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_right_eval_morph_of_leg`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval.lean#L417) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_right_eval_taylorQ_of_legs`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval.lean#L469) | Uses literature assumption |
+| [`ADII.Scholze.ToricNerve.rightEvalChain_zero_val`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval_Legs.lean#L83) | No gap found |
+| [`ADII.Scholze.ToricNerve.periodAugmentation_taylor_polynomial`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval_Legs.lean#L141) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussianBlockCone_zero_one`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval_Legs.lean#L192) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.legΦ_gaussianToricZ`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval_Legs.lean#L368) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.rightEvalLeg_one`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval_Legs.lean#L388) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.rightEvalLeg_gaussZ`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval_Legs.lean#L397) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_right_eval_taylorQ`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightEval_Legs.lean#L426) | Uses literature assumption |
+| [`Foundations.PrismaticSite.CoherentChange.comp_app_eq_of_reflectionUnit`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge_Twist.lean#L38) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.exists_smul_of_derivedCompletion`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge_Twist.lean#L113) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.exists_unit_smul_of_derivedCompletion`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge_Twist.lean#L135) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.unitSingle_isDerivedComplete`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge_Twist.lean#L193) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.exists_unit_cechUnitToDerivedCompletionUnitIso`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge_Twist.lean#L205) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.exists_unit_taylorCompletionTwist`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge_Twist.lean#L224) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_enlargement`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_TaylorQEval.lean#L88) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.nerveAugmentation_nerveTotalMap`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_TaylorQEval.lean#L158) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.taylorQ_restrict_gaussian`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_TaylorQEval.lean#L311) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.taylorQ_eval_iff_labelled`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_TaylorQEval.lean#L318) | Uses literature assumption |
+| [`Foundations.PrismaticSite.AOmega.IntegralQPeriod.geometricEvaluation_sheaf`](../../Masullo/PartI/Chapter3/Periods/Analytic/IntegralQSiteToPeriodNerve_Evaluation.lean#L269) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.IntegralQPeriod.integral_square`](../../Masullo/PartI/Chapter3/Periods/Analytic/IntegralQSiteToPeriodNerve_Frame.lean#L96) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.IntegralQPeriod.toNerve_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/IntegralQSiteToPeriodNerve_Morphisms.lean#L129) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.periodIntegralPerfectoidCover`](../../Masullo/PartI/Chapter3/Periods/Analytic/KummerNerveIdentification.lean#L60) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.nerveBoundary_apply`](../../Masullo/PartI/Chapter3/Periods/Analytic/KummerNerveIdentification_Boundary.lean#L173) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.periodCechBoundary_apply`](../../Masullo/PartI/Chapter3/Periods/Analytic/KummerNerveIdentification_Cochains.lean#L140) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ModMuBypass.frameModMu`](../../Masullo/PartI/Chapter3/Periods/Analytic/ModMuCechDecalageBypass.lean#L357) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ModMuBypass.fixedFrameBypass`](../../Masullo/PartI/Chapter3/Periods/Analytic/ModMuCechDecalageBypass.lean#L373) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ModMuBypass.isIso_of_noSimultaneousTorsion`](../../Masullo/PartI/Chapter3/Periods/Analytic/ModMuCechDecalageBypass_Criterion.lean#L258) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.perfectoidCover`](../../Masullo/PartI/Chapter3/Periods/Analytic/PeriodSheafAOmega_Kummer.lean#L389) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.qOmegaToFormalAOmega_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/PrismaticAOmegaAffineClosure.lean#L79) | Uses literature assumption |
+| [`Foundations.PrismaticSite.AOmega.IntegralQPeriod.continuousEvaluation_sheaf`](../../Masullo/PartI/Chapter3/Periods/Analytic/PrismaticAOmegaComparison_Sheaf.lean#L88) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.periodNerveFunctions_perfectoid`](../../Masullo/PartI/Chapter3/Periods/Analytic/TiltedAcyclicityConsequences_Powers.lean#L249) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.periodNerveCompleted_perfectoid`](../../Masullo/PartI/Chapter3/Periods/Analytic/TiltedAcyclicityConsequences_Powers.lean#L261) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.periodNerveFunctions_plus`](../../Masullo/PartI/Chapter3/Periods/Analytic/TiltedAcyclicityConsequences_Powers.lean#L269) | No gap found |
+| [`Foundations.PrismaticSite.VerySmallFrame.period_verySmall`](../../Masullo/PartI/Chapter3/Periods/Analytic/VerySmallCover.lean#L770) | No gap found |
 | [`Foundations.PrismaticSite.algebraComparisons`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite.lean#L76) | No gap found |
 | [`Foundations.PrismaticSite.algebraRoof_isIso`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/Algebra.lean#L67) | No gap found |
+| [`Foundations.PrismaticSite.present_kernel`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/BlockPoint.lean#L115) | No gap found |
+| [`Foundations.PrismaticSite.blockIso_naturality`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/BlockSmallEnvelope.lean#L481) | Uses literature assumption |
+| [`Foundations.PrismaticSite.blockIso_substitution`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/BlockSmallEnvelope.lean#L588) | Uses literature assumption |
+| [`Foundations.PrismaticSite.blockNerveIso_substitution`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/BlockSmallEnvelope.lean#L736) | Uses literature assumption |
 | [`Foundations.PrismaticSite.period_structure`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/Envelope.lean#L37) | No gap found |
 | [`Foundations.PrismaticSite.period_xi_eq`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/Envelope.lean#L52) | No gap found |
 | [`Foundations.PrismaticSite.fraction_universal`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/Envelope.lean#L227) | No gap found |
+| [`Foundations.PrismaticSite.periodBasis_of_standardSmooth`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/GlobalPeriodComparison.lean#L351) | No gap found |
+| [`Foundations.PrismaticSite.exists_periodBasis_cover`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/GlobalPeriodComparison.lean#L392) | No gap found |
+| [`Foundations.PrismaticSite.smallRes_substitution`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/LocalPeriodComparison.lean#L108) | No gap found |
+| [`Foundations.PrismaticSite.labelledN_substitution`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/LocalPeriodComparison.lean#L313) | Uses literature assumption |
+| [`Foundations.PrismaticSite.period_graph_enlargement`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/LocalPeriodComparison.lean#L357) | No gap found |
+| [`Foundations.PrismaticSite.labelledPeriodIso_natural`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/LocalPeriodComparison.lean#L404) | Uses literature assumption |
 | [`Foundations.PrismaticSite.labelledComparison_natural`](../../Masullo/PartI/Chapter3/Periods/BMSAOmegaSite/Nerve.lean#L104) | No gap found |
 | [`ADII.Scholze.exists_xi`](../../Masullo/PartI/Chapter3/Periods/PeriodRing.lean#L371) | No gap found |
 | [`ADII.Scholze.xi_spec`](../../Masullo/PartI/Chapter3/Periods/PeriodRing.lean#L385) | No gap found |
@@ -1439,7 +1821,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.periodBaseDp_X`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodFlat.lean#L124) | No gap found |
 | [`ADII.Scholze.periodBaseDp_flat`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodFlat.lean#L218) | No gap found |
 | [`ADII.Scholze.periodBase_flat`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodFlat.lean#L281) | No gap found |
-| [`ADII.Hab.PeriodNormalization.isIso_periodMap_reduction`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodNormalization.lean#L193) | No gap found |
+| [`ADII.Hab.PeriodNormalization.isIso_periodMap_reduction`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodNormalization.lean#L204) | No gap found |
 | [`ADII.Scholze.periodPadicBase_q`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodPrism.lean#L72) | No gap found |
 | [`ADII.Scholze.periodPadicBase_map_X_le`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodPrism.lean#L103) | No gap found |
 | [`ADII.Scholze.periodBase_qPow`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodPrism.lean#L157) | No gap found |
@@ -1467,48 +1849,280 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.fQStarF_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons.lean#L531) | No gap found |
+| [`Complete.Globalisation.cohomologyDF_smul`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Betti.lean#L70) | No gap found |
+| [`Foundations.PrismaticSite.diagramRawToTaylorIso_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentHabiroToTaylor_Natural.lean#L1873) | No gap found |
+| [`Foundations.PrismaticSite.coherentRawToTaylorIso_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentHabiroToTaylor_Natural.lean#L2058) | No gap found |
+| [`Foundations.PrismaticSite.coherentRawToResolvedIso_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentHabiroToTaylor_Natural.lean#L2126) | No gap found |
+| [`Foundations.PrismaticSite.coherentHabiroToTaylorIso_taylorDiagram_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentHabiroToTaylor_Natural.lean#L2250) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.System.periodSiteIso_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentNormalizationLimit.lean#L519) | Uses literature assumption |
+| [`Foundations.PrismaticSite.PeriodLabels.System.qDiagram_periodRealization_retract`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentNormalizationLimit.lean#L533) | Uses literature assumption |
+| [`Foundations.PrismaticSite.RoosLimit.coverDerivedLimitRoosIso_pull`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeRoosLimit_Natural.lean#L108) | No gap found |
+| [`Foundations.PrismaticSite.RoosLimit.homotopyLimitRoosIso_pull`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeRoosLimit_Natural.lean#L239) | No gap found |
+| [`Foundations.PrismaticSite.periodCover_iso_rlim_periodDiagramCoherent_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeRoosLimit_Natural.lean#L555) | No gap found |
+| [`Foundations.PrismaticSite.RoosLimit.valuewise_rlim_iso_pull`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeRoosLimit_Reindex.lean#L108) | No gap found |
+| [`Foundations.PrismaticSite.RoosLimit.completeDiagram_rlim_iso_pull`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeRoosLimit_Reindex.lean#L288) | No gap found |
+| [`Foundations.PrismaticSite.RoosLimit.extendDiagram_rlim_iso_pull`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodChangeRoosLimit_Reindex.lean#L490) | No gap found |
+| [`Foundations.PrismaticSite.PeriodLabels.canonicalPeriodSiteIso_gaussian`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval.lean#L1750) | Uses literature assumption |
+| [`Foundations.PrismaticSite.taylorToQDiagramIso_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval.lean#L1943) | Uses literature assumption |
+| [`Foundations.PrismaticSite.taylorToQDiagramIsoAt_spectrumCover`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval.lean#L1969) | Uses literature assumption |
+| [`Foundations.PrismaticSite.taylorToQDiagramIsoAt_spectrumCover_combined`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval.lean#L2026) | Uses literature assumption |
+| [`Foundations.PrismaticSite.taylorToQDiagramIsoAt_gaussian`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval.lean#L2048) | Uses literature assumption |
+| [`Foundations.PrismaticSite.taylorToQDiagramIso_eval_spectrumTop`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval.lean#L2070) | Uses literature assumption |
+| [`Foundations.PrismaticSite.CoherentChange.realizeStep_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval_Calibration.lean#L547) | No gap found |
+| [`Foundations.PrismaticSite.taylorToQDiagramIsoAt_spectrumCover_eq_taylorQ`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentPeriodSiteEval_Calibration.lean#L906) | Uses literature assumption |
+| [`Foundations.PrismaticSite.PeriodLabels.System.canonicalTaylorSiteIso_natural_of_rings`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorIdempotentDescent_Natural.lean#L189) | Uses literature assumption |
+| [`Foundations.PrismaticSite.coherentTaylorToQSiteIsoOfRetract_natural_samePoset`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorIdempotentDescent_Natural.lean#L210) | Uses literature assumption |
+| [`Foundations.PrismaticSite.coherentTaylorToQSiteIsoOfRetract_eq`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorIdempotentDescent_Natural.lean#L231) | Uses literature assumption |
+| [`Foundations.PrismaticSite.coherentTaylorToQSiteIso_natural_samePoset`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorIdempotentDescent_Natural.lean#L265) | Uses literature assumption |
+| [`Foundations.PrismaticSite.coherentTaylorToQSiteIso_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorIdempotentDescent_Natural.lean#L352) | Uses literature assumption |
+| [`Foundations.PrismaticSite.taylorToQDiagramIso_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorIdempotentDescent_Natural.lean#L370) | Uses literature assumption |
+| [`Foundations.PrismaticSite.PeriodLabels.System.canonicalPeriodSiteIso_reindex`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorIdempotentDescent_SiteReindex.lean#L272) | Uses literature assumption |
+| [`Foundations.PrismaticSite.PeriodLabels.System.taylorSiteIso_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorToPeriodLabels.lean#L297) | Uses literature assumption |
+| [`Foundations.PrismaticSite.taylorCoverRetract`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoherentTaylorToPeriodLabels.lean#L334) | Uses literature assumption |
+| [`Foundations.PrismaticSite.AOmega.ConstantsArrow.invertMu_of_witt_annihilation`](../../Masullo/PartI/Chapter3/Periods/Analytic/ConstantsToAInfArrow_Localization.lean#L82) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ConstantsAssembly.localizedIsoLarge_naturality`](../../Masullo/PartI/Chapter3/Periods/Analytic/ConstantsToAInfAssembly.lean#L69) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.coverTaylorQObjectwiseIso_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoverTaylorQData.lean#L62) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.properIntegralQOfCover_eq_properIntegralQOfIso`](../../Masullo/PartI/Chapter3/Periods/Analytic/CoverTaylorQData.lean#L111) | Uses literature assumption |
+| [`Foundations.PrismaticSite.coverDescent_push`](../../Masullo/PartI/Chapter3/Periods/Analytic/FormalCoverPullbackCompatibility.lean#L266) | No gap found |
+| [`Foundations.PrismaticSite.coverDescent_sectionsMap`](../../Masullo/PartI/Chapter3/Periods/Analytic/FormalCoverPullbackCompatibility.lean#L427) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.formalCoverPullbackCompatibility`](../../Masullo/PartI/Chapter3/Periods/Analytic/FormalCoverPullbackCompatibility.lean#L503) | No gap found |
+| [`Foundations.PrismaticSite.CoherentChange.uliftDerived_preimage_unitSingle`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Calibration.lean#L79) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.degreeZeroCalibration_iff`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Calibration.lean#L213) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.degreeZeroCalibration_iff_forward`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Calibration.lean#L269) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.degreeZeroCalibration_gaussian_iff`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Calibration.lean#L313) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_objectwise_of_cover_and_classes`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Calibration.lean#L329) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.globalViaCoverOfIso_gaussian`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_DegreeZeroBridge.lean#L148) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.properIntegralQOfIso_gaussian`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_DegreeZeroBridge.lean#L177) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.exists_unit_properQToFormalObjectwise_eq`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_DegreeZeroBridge.lean#L468) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_objectwise_of_cover_and_splitPull`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_DegreeZeroBridge.lean#L510) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_objectwise_of_cover_and_affine_splitPull`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_DegreeZeroBridge.lean#L542) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_forward_calibrations`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Final.lean#L68) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_properBetaObjectwise`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Final.lean#L101) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_system_inducing_properBetaObjectwise_at_two`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Final.lean#L117) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_system_inducing_properBetaObjectwise`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Final.lean#L134) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.targetMap_witt`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_GeometricRight.lean#L80) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.projection_analyticMap_chartSection`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_GeometricRight.lean#L188) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.projection_analyticMap_etaleToIntegral`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_GeometricRight.lean#L210) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.splitPull_analyticToFormal`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_GeometricRight.lean#L395) | Uses literature assumption |
+| [`Foundations.PrismaticSite.exists_smul_periodChangeViaD_inv`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HabiroChainEval.lean#L245) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.exists_smul_degZeroUnitClass_periodChangeViaD_inv`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HabiroChainEval.lean#L363) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussianAlgebra_etale`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_HorizontalCocycle.lean#L409) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussianSingletonChain_constants`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftEval.lean#L681) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_left_eval_singletonChain_of_affine`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftEval.lean#L751) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_left_eval_of_formulas`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftEval_Affine.lean#L368) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_affine_classes_of_natural_frame`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftEval_Affine.lean#L444) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_left_eval_singletonChain`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftEval_Affine.lean#L487) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.splitEvalMod3_ratio_of_splitPull_ratio`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio.lean#L82) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.pointSplitEvalPlus_ratio_of_splitPull_ratio`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio.lean#L100) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.pointSplitEvalMinus_ratio_of_splitPull_ratio`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio.lean#L110) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.pointSplitEvalPlus_affine_ratio_of_splitPull`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio.lean#L123) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.pointSplitEvalMinus_affine_ratio_of_splitPull`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio.lean#L138) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_affine_comparison`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio.lean#L154) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.qSiteMorph_diff_direct`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Cech.lean#L194) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.exists_global_witt_z`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Cech.lean#L264) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.globalDiffSection_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Cech.lean#L464) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.qSiteMorph_diff_localized`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Cech.lean#L518) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.affineSplitPull_ratio_of_data`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Stage2.lean#L399) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.pulledAffineClassOfData_eq`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Stage2.lean#L547) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.pulledAffineClass_eq_affineFormalClass`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Stage2.lean#L559) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_objectwise_of_cover_and_affine_ratios`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Stage2.lean#L585) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_objectwise_of_forward_calibrations`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Stage2.lean#L633) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_properBetaObjectwise_of_forward_calibrations`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftMod3Ratio_Stage2.lean#L665) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.isIso_rigidBase_pointModel`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftPointWitt.lean#L339) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.pointModel_proEtale_sieve`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftPointWitt.lean#L625) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.sectionWittEval_wittBase`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftPointWitt.lean#L1051) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.sectionWittEval_ratio`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftPointWitt.lean#L1081) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.splitWittEval_gaussian`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftPointWitt.lean#L1111) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_left_mod3_ratios_of_equiv`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftPointWitt.lean#L1165) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_left_mod3_ratios_objectwise`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_LeftPointWitt.lean#L1182) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_descent_of_split_ratios`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Right.lean#L170) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_split_ratios`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Right.lean#L192) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.ratio₁_smul`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Right.lean#L232) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_betti_ratios`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_Right.lean#L244) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.point_sieve`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightClosure.lean#L228) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.pointStageOneEquiv_projection_bettiSection`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightClosure.lean#L497) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_mod3_q_ratios`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightClosure.lean#L558) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_section_values`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightClosure.lean#L588) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.chartSection_bijective`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightClosure_Stage.lean#L57) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_left_mod3_ratios_map`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2.lean#L163) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_left_mod3_ratios`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2.lean#L185) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.splitPoint_isOpenImmersion`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2_Cover.lean#L300) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.splitPoint_cover`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2_Cover.lean#L311) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.splitMap_isOpenImmersion`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2_Cover.lean#L552) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.splitMap_cover`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2_Cover.lean#L562) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_descent_of_mod3_matrix`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2_Matrix.lean#L222) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_betti_matrix_map`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2_Matrix.lean#L376) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_betti_matrix`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2_Matrix.lean#L423) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.eq_zero_of_splitSectionValue`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightGL2_Sheaf.lean#L282) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_descent_of_mod3_ratios`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightMod3.lean#L274) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_mod3_ratios`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightMod3.lean#L317) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.projection_analyticMap_bettiSection`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightMod3.lean#L397) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.splitEvalMod3_gaussianImage`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightMod3.lean#L469) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.no_gaussian_descent_of_point_values`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_RightMod3.lean#L542) | Uses literature assumption |
+| [`Foundations.PrismaticSite.coverTaylorQ_spectrumCover_eval`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge.lean#L132) | Uses literature assumption |
+| [`Foundations.PrismaticSite.coverTaylorQ_spectrumCover_eval_combined`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge.lean#L163) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.globalViaCover_gaussian`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge.lean#L282) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.globalViaCover_gaussian_eq`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge.lean#L307) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.globalViaCover_gaussian_singleton`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_SingletonBridge.lean#L341) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.gaussian_isStandardSmooth`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_TaylorQEval.lean#L54) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.qTestLiftConeOf_gaussianNerveSubst_π`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_TaylorQEval.lean#L245) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.GaussianSplit.qSiteMorph_smallRes_present`](../../Masullo/PartI/Chapter3/Periods/Analytic/GaussianSplitPoint_TaylorQEval.lean#L272) | Uses literature assumption |
+| [`Foundations.PrismaticSite.affinoid_isPullback`](../../Masullo/PartI/Chapter3/Periods/Analytic/GenericAffineAdic_Pullback.lean#L239) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.Gaussian.no_descent_of_degreeZero`](../../Masullo/PartI/Chapter3/Periods/Analytic/PrismaticAOmegaComparison.lean#L46) | Uses literature assumption |
+| [`Foundations.PrismaticSite.AOmega.periodCechToModel_comp_single`](../../Masullo/PartI/Chapter3/Periods/Analytic/PrismaticAOmegaComparison_DegreeZero.lean#L141) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.PrismaticAOmegaComparisonData.localized_comp_single`](../../Masullo/PartI/Chapter3/Periods/Analytic/PrismaticAOmegaComparison_DegreeZero.lean#L210) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.formalSections_pullback_eq_iff`](../../Masullo/PartI/Chapter3/Periods/Analytic/PrismaticAOmegaComparison_Pullback.lean#L54) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.Gaussian.no_descent_of_ring`](../../Masullo/PartI/Chapter3/Periods/Analytic/PrismaticAOmegaComparison_Values.lean#L114) | Uses literature assumption |
+| [`Foundations.PrismaticSite.AOmega.ProEtaleAcyclicity.rigid_comparison`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProEtaleConstantsAcyclicity.lean#L168) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ProEtaleAcyclicity.rigid_constants`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProEtaleConstantsAcyclicity.lean#L180) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.algToAnEtale_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge.lean#L50) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.algToAn_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Comparison.lean#L61) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.finiteEtale`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Finite.lean#L134) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.limOne_eq_zero`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Finite.lean#L145) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.padicGeometry`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Geometry.lean#L122) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.continuousEquiv_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Limit.lean#L167) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.derivedLimitEquiv_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Limit.lean#L202) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.point_lifting`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Points.lean#L204) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.crystalline_etale_periods`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Reduction.lean#L180) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.crystalline_etale_cokernel_of_projections`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Reduction.lean#L187) | No gap found |
+| [`Complete.BettiLattices.ProperBeta.crystalline_etale_cokernel`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperAnalyticEtaleBridge_Reduction.lean#L205) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.gaussian_no_descent`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaAnalyticBMS57Leg.lean#L100) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.gaussian_no_descent_from_values`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaAnalyticBMS57Leg.lean#L152) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.crystalline_etale_periods`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaAnalyticBMS57Leg_Comparison.lean#L108) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.crystalline_etale_cokernel`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaAnalyticBMS57Leg_Comparison.lean#L115) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.finite_stage`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaAnalyticBMS57Leg_Finite.lean#L85) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.analyticPi_lift`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaAnalyticBMS57Leg_Finite.lean#L149) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.gaussian_generators`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaAnalyticBMS57Leg_Gaussian.lean#L72) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.no_gaussian_descent`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaAnalyticBMS57Leg_Gaussian.lean#L133) | No gap found |
+| [`Complete.BettiLattices.ProperBetaMaster.crystalline_etale_periods`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly.lean#L57) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaMaster.properBeta_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly.lean#L90) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaMaster.properBeta_product`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly.lean#L136) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaMaster.gaussian_obstruction`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly.lean#L152) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaMaster.beta_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly_Betti.lean#L110) | No gap found |
+| [`Complete.BettiLattices.ProperBetaMaster.gaussian_no_descent`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly_Gaussian.lean#L76) | No gap found |
+| [`Complete.BettiLattices.ProperBetaMaster.coefficientLeg_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly_Localization.lean#L107) | No gap found |
+| [`Complete.BettiLattices.ProperBetaMaster.Maps.comparison_derived`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly_Pasting.lean#L116) | No gap found |
+| [`Complete.BettiLattices.ProperBetaMaster.gaussian_product`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaMasterAssembly_Product.lean#L79) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.properBetaObjectwise_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperBetaUnconditionalNatural.lean#L66) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.crystalline_etale_periods_of_data`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperObjectwiseComparison.lean#L163) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.crystalline_etale_periods_unconditional`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperObjectwiseComparison.lean#L190) | Uses literature assumption |
+| [`Complete.BettiLattices.ProperBetaBMS57.properBetaObjectwise_exists`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperObjectwiseComparison.lean#L201) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ProperPullback.removeFormalEta_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_DecalageFactor.lean#L513) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.properPullbackCompatibility_direct`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_DirectProof.lean#L37) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ProperPullback.formalSections_pullback_transfer`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_LocalizedDirect.lean#L104) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ProperPullback.truncateTower_pullback`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_LocalizedDirect.lean#L237) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ProperPullback.localized_pullback_negative`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_LocalizedDirect.lean#L691) | No gap found |
+| [`Complete.BettiLattices.ProperBetaBMS57.properPullbackCompatibility_of_witt_classes`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_LocalizedDirect.lean#L726) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ProperPullback.presheafRemoveEta_reindex`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_PresheafFactor.lean#L600) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ProperPullback.quotientTarget_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_WittSites.lean#L112) | No gap found |
+| [`Foundations.PrismaticSite.AOmega.ProperPullback.completedToWitt_natural`](../../Masullo/PartI/Chapter3/Periods/Analytic/ProperPullbackCompatibility_WittTowerFactor.lean#L95) | No gap found |
+| [`ADI.Scholze.bettiCoh_finite_int`](../../Masullo/PartI/Chapter3/Periods/BettiFiniteness.lean#L93) | No gap found |
 | [`ADII.Scholze.laurent_no_sqrt_neg_one`](../../Masullo/PartI/Chapter3/Periods/BettiLattices.lean#L505) | No gap found |
 | [`ADII.Scholze.split_obstruction`](../../Masullo/PartI/Chapter3/Periods/BettiLattices.lean#L513) | No gap found |
-| [`Complete.BettiLattices.existsUnique_dModule`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L903) | No gap found |
-| [`Complete.BettiLattices.finite_cohomologyD`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1471) | Depends on a gap |
-| [`Complete.BettiLattices.crystalline_etale_periods`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1675) | Open here |
-| [`Complete.BettiLattices.etale_betti_comparison`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1686) | Open here |
-| [`Complete.BettiLattices.exists_comparison`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1697) | Depends on a gap |
+| [`Complete.BettiLattices.crystalline_etale_periods`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L710) | Uses literature assumption |
+| [`Complete.BettiLattices.etale_betti_comparison`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L721) | Uses literature assumption |
+| [`Complete.BettiLattices.exists_comparison`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L733) | Uses literature assumption |
+| [`Complete.BettiLattices.existsUnique_dModule`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact_Defs.lean#L387) | No gap found |
+| [`Complete.BettiLattices.finite_cohomologyD`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact_Defs.lean#L955) | No gap found |
 | [`Complete.BettiLattices.comparison_of_etale`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact_Descent.lean#L975) | No gap found |
-| [`Complete.BettiLattices.comparison_of_section`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L500) | Depends on a gap |
-| [`Complete.BettiLattices.finite_complex_reductions`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1148) | Open here |
-| [`Complete.BettiLattices.crystalline_etale_cokernel`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1216) | Open here |
-| [`Complete.BettiLattices.period_cokernel`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1237) | Depends on a gap |
-| [`Complete.BettiLattices.exists_comparison_single`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1292) | Depends on a gap |
-| [`Complete.BettiLattices.projectiveLines_pullbacks`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1411) | Depends on a gap |
+| [`Complete.BettiLattices.comparison_of_section`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L124) | Uses literature assumption |
+| [`Complete.BettiLattices.finite_complex_reductions`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L801) | Uses literature assumption |
+| [`Complete.BettiLattices.crystalline_etale_cokernel`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L890) | Uses literature assumption |
+| [`Complete.BettiLattices.period_cokernel`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L914) | Uses literature assumption |
+| [`Complete.BettiLattices.exists_comparison_single`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L969) | Uses literature assumption |
+| [`Complete.BettiLattices.projectiveLines_pullbacks`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1088) | Depends on a gap |
 | [`Complete.BettiLattices.Coefficients.compare`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact_Coefficients.lean#L339) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.imageClass_bijective_of_proper`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/ClassicalSiteComparisonClosure_Torsion.lean#L355) | No gap found |
+| [`Complete.EtaleToClassicalSite.isLocalHomeomorph_pointMap`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/EtaleToClassicalSite_Points.lean#L416) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.changeClosed_pullback`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/FieldTransfer.lean#L482) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.changeClosed_reduce`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/FieldTransfer.lean#L505) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.changeClosed_eq_of_properRestriction`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/FieldTransfer.lean#L566) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.properRestriction`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/FieldTransferUnconditional.lean#L31) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.restrictPadic_bijective_unconditional`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/FieldTransferUnconditional.lean#L39) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.restrictComplex_bijective_unconditional`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/FieldTransferUnconditional.lean#L45) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.changeClosed_eq`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/FieldTransferUnconditional.lean#L51) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.etaleBettiOfFinite_naturality`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/IntegralEtaleBetti.lean#L421) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.actualPi_etaleBetti_symm_of_properRestriction`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/IntegralEtaleBetti.lean#L480) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.etaleBetti_naturality`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/IntegralEtaleBetti.lean#L489) | No gap found |
+| [`Complete.BettiLattices.EtaleComparison.bettiPi_etaleBetti_unconditional`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/IntegralEtaleBettiUnconditional.lean#L50) | Uses literature assumption |
+| [`Complete.BettiLattices.EtaleComparison.actualPi_etaleBetti_symm_unconditional`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/IntegralEtaleBettiUnconditional.lean#L60) | Uses literature assumption |
+| [`Complete.BettiLattices.EtaleComparison.etaleBetti_naturality_unconditional`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/IntegralEtaleBettiUnconditional.lean#L72) | Uses literature assumption |
+| [`Complete.SingularSheafComparison.naturality`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/SingularSheafComparison.lean#L533) | No gap found |
+| [`Complete.SingularSheafComparison.integral_naturality`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/SingularSheafComparison.lean#L785) | No gap found |
+| [`Complete.SingularSheafComparison.finite_naturality`](../../Masullo/PartI/Chapter3/Periods/EtaleComparison/SingularSheafComparison.lean#L801) | No gap found |
+| [`Complete.BettiLattices.gaussian_etale_algebra`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L65) | No gap found |
+| [`Complete.BettiLattices.gaussian_etale`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L81) | No gap found |
+| [`Complete.BettiLattices.gaussian_finite`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L87) | No gap found |
+| [`Complete.BettiLattices.gs`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L92) | No gap found |
+| [`Complete.BettiLattices.gp`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L97) | No gap found |
+| [`Complete.BettiLattices.gaussianLift_unique`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L135) | No gap found |
+| [`Complete.BettiLattices.gaussianSections_constant_frame`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L310) | No gap found |
+| [`Complete.BettiLattices.gaussianSections_constant_frame_apply`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L349) | No gap found |
+| [`Complete.BettiLattices.gaussianQ_root`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L553) | No gap found |
+| [`Complete.BettiLattices.gaussianQ_root_mod`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L583) | No gap found |
+| [`Complete.BettiLattices.gaussian_discrete`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L693) | No gap found |
+| [`Complete.BettiLattices.gaussian_no_multiplicative_equiv`](../../Masullo/PartI/Chapter3/Periods/GaussianObstruction.lean#L921) | No gap found |
 | [`ADII.Scholze.period_span_p_mu_ne_top`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodFlat.lean#L239) | No gap found |
 | [`ADII.Scholze.periodBaseDp_faithfullyFlat`](../../Masullo/PartI/Chapter3/Periods/PeriodRing/PeriodFlat.lean#L247) | No gap found |
+| [`Complete.BettiLattices.FiniteAffines.affine_meet`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/FiniteCoverDescent.lean#L78) | No gap found |
+| [`Complete.BettiLattices.FiniteAffines.augmentation_isIso`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/FiniteCoverDescent.lean#L408) | No gap found |
+| [`Complete.BettiLattices.habiroDescent_natural`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/FiniteCoverDescent.lean#L606) | No gap found |
+| [`Complete.BettiLattices.descentUnderlying_natural`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/FiniteCoverDescent.lean#L1723) | No gap found |
+| [`Complete.BettiLattices.siteDescent_natural`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/FiniteCoverDescent.lean#L1744) | No gap found |
+| [`Complete.BettiLattices.localizedH_naturality`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/LocalizedPeriodHomology.lean#L300) | No gap found |
+| [`Complete.BettiLattices.localizedH_one_tmul`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/LocalizedPeriodHomology.lean#L340) | No gap found |
+| [`Complete.BettiLattices.PeriodData.toTp_X`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/PeriodCoefficientBridge.lean#L103) | No gap found |
+| [`Complete.BettiLattices.completedLocalizedHOfIso_naturality`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/PeriodCoefficientBridge.lean#L129) | No gap found |
+| [`Complete.BettiLattices.PeriodData.dw_X`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/PeriodFlatCompleteness.lean#L109) | No gap found |
+| [`Complete.BettiLattices.DtoW_flat`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/PeriodFlatCompleteness.lean#L146) | No gap found |
+| [`Complete.BettiLattices.alreadyComplete`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/PeriodFlatCompleteness.lean#L283) | No gap found |
+| [`Complete.BettiLattices.extendDWH_naturality`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/PeriodFlatCompleteness.lean#L331) | No gap found |
+| [`Complete.BettiLattices.completionUnit_siteDPullback`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/PeriodFlatCompleteness.lean#L352) | No gap found |
+| [`Complete.BettiLattices.habiroToD_specialFibre`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/SiteOverD.lean#L121) | No gap found |
+| [`Complete.BettiLattices.habiroToD_unit_reduction`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/SiteOverD.lean#L405) | No gap found |
+| [`Complete.BettiLattices.siteDH_naturality`](../../Masullo/PartI/Chapter3/Periods/ScalarComparison/SiteOverD.lean#L627) | No gap found |
 
 <a id="lean-r-i-3-5-3-3"></a>
 ### [I.3.5.3.3](I.3.md#r-i-3-5-3-3)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.latticeImage_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Betti.lean#L139) | No gap found |
+| [`Complete.Globalisation.canonicalLattice_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Betti.lean#L176) | No gap found |
+| [`Complete.Globalisation.bettiLattice_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Lattices.lean#L161) | No gap found |
+| [`Complete.Globalisation.bettiQuotient_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Lattices.lean#L192) | No gap found |
 | [`ADII.Scholze.canonical_lattice`](../../Masullo/PartI/Chapter3/Periods/BettiLattices.lean#L428) | No gap found |
 | [`ADII.Scholze.canonical_lattice_witness`](../../Masullo/PartI/Chapter3/Periods/BettiLattices.lean#L493) | No gap found |
-| [`Complete.BettiLattices.existsUnique_dualEmbedding`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1630) | Depends on a gap |
-| [`Complete.BettiLattices.nonempty_basis_bettiFree`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1842) | Depends on a gap |
-| [`Complete.BettiLattices.finrank_QYfree`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1855) | Depends on a gap |
-| [`Complete.BettiLattices.nonempty_basis_QYfree`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1869) | Depends on a gap |
-| [`Complete.BettiLattices.comparisons_isTorsorUnder`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1886) | Depends on a gap |
-| [`Complete.BettiLattices.comparisons_trivialized`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1897) | Depends on a gap |
-| [`Complete.BettiLattices.freeComparisons_isTorsorUnder`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1912) | Depends on a gap |
-| [`Complete.BettiLattices.LambdaQ_isCanonicalLattice`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1938) | Depends on a gap |
-| [`Complete.BettiLattices.elliptic_nondegenerate`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L2009) | Depends on a gap |
-| [`Complete.BettiLattices.extendEquiv_square`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1336) | No gap found |
-| [`Complete.BettiLattices.compatibleComparisons`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1359) | Depends on a gap |
+| [`Complete.BettiLattices.existsUnique_dualEmbedding`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L665) | No gap found |
+| [`Complete.BettiLattices.nonempty_basis_bettiFree`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L878) | Uses literature assumption |
+| [`Complete.BettiLattices.finrank_QYfree`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L891) | Uses literature assumption |
+| [`Complete.BettiLattices.nonempty_basis_QYfree`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L905) | Uses literature assumption |
+| [`Complete.BettiLattices.comparisons_isTorsorUnder`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L922) | Uses literature assumption |
+| [`Complete.BettiLattices.comparisons_trivialized`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L933) | Uses literature assumption |
+| [`Complete.BettiLattices.freeComparisons_isTorsorUnder`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L948) | Uses literature assumption |
+| [`Complete.BettiLattices.LambdaQ_isCanonicalLattice`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L974) | Uses literature assumption |
+| [`Complete.BettiLattices.lambda_intrinsic`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1010) | No gap found |
+| [`Complete.BettiLattices.elliptic_nondegenerate`](../../Masullo/PartI/Chapter3/Periods/BettiLatticesExact.lean#L1081) | Depends on a gap |
+| [`Complete.BettiLattices.extendEquiv_square`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1013) | No gap found |
+| [`Complete.BettiLattices.compatibleComparisons`](../../Masullo/PartI/Chapter3/Periods/BettiPullbacksExact.lean#L1036) | Uses literature assumption |
+| [`Complete.BettiLattices.transportedLattice_spec`](../../Masullo/PartI/Chapter3/Periods/LoopQuotientFrames.lean#L542) | No gap found |
+| [`Complete.BettiLattices.transportedLattice_eq_iff`](../../Masullo/PartI/Chapter3/Periods/LoopQuotientFrames.lean#L566) | No gap found |
+| [`Complete.BettiLattices.loopLattice_stabilizer`](../../Masullo/PartI/Chapter3/Periods/LoopQuotientSheaf.lean#L291) | No gap found |
+| [`Complete.BettiLattices.comparisonLoop_lattice`](../../Masullo/PartI/Chapter3/Periods/LoopQuotientSheaf.lean#L320) | No gap found |
+| [`Complete.BettiLattices.quotientGrOfEquiv_independent`](../../Masullo/PartI/Chapter3/Periods/LoopQuotientSheaf.lean#L470) | No gap found |
+| [`Complete.BettiLattices.quotientGrOfEquiv_apply`](../../Masullo/PartI/Chapter3/Periods/LoopQuotientSheaf.lean#L476) | No gap found |
+| [`Complete.BettiLattices.grGL_stabilizer`](../../Masullo/PartI/Chapter3/Periods/LoopQuotientSheaf.lean#L614) | No gap found |
+| [`Complete.BettiLattices.quotientGrOfEquiv_eq_iff`](../../Masullo/PartI/Chapter3/Periods/LoopQuotientSheaf.lean#L631) | No gap found |
 
 <a id="lean-r-i-3-5-4-1"></a>
 ### [I.3.5.4.1](I.3.md#r-i-3-5-4-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.relativeNerveF_substitution`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Relative.lean#L83) | No gap found |
+| [`Complete.EInfinity.CAlgEndpoint.completion_exists`](../../Masullo/PartI/Chapter3/EtaleFrames/BEAlgebraToDerivedCAlg.lean#L208) | No gap found |
+| [`Complete.EInfinity.relativeBE_action`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Scalars.lean#L119) | No gap found |
 | [`ADII.Scholze.RelativeNerve.fractionalBase_level`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeNerve.lean#L48) | No gap found |
 | [`ADII.Scholze.RelativeNerve.fractionalMap_base`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeNerve.lean#L60) | No gap found |
 | [`ADII.Scholze.RelativeNerve.envelopeMap_stageBase`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeNerve.lean#L106) | No gap found |
@@ -1553,6 +2167,12 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.HabiroRelativeComplex.c5`](../../Masullo/PartI/Chapter3/Relative/HabiroRelativeComplex.lean#L1635) | No gap found |
 | [`ADII.Scholze.HabiroRelativeComplex.c6`](../../Masullo/PartI/Chapter3/Relative/HabiroRelativeComplex.lean#L1836) | No gap found |
 | [`ADII.Scholze.SpecialComparison.stageEvaluation_quasiIso`](../../Masullo/PartI/Chapter3/Relative/ProperCohomology/SpecialComparison/Stages.lean#L243) | No gap found |
+| [`Complete.Relative.BERealization.derived_quotient`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization_Habiro.lean#L109) | No gap found |
+| [`Complete.Relative.BERealization.habiro_limit`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization_Habiro.lean#L171) | No gap found |
+| [`Complete.Relative.BERealization.habiro_limit_family`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization_Habiro.lean#L177) | No gap found |
+| [`Complete.Relative.BERealization.action_eq`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization_Habiro.lean#L222) | No gap found |
+| [`Complete.Relative.BERealization.exists_completion`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization_Habiro.lean#L287) | No gap found |
+| [`Complete.Relative.BERealization.singleton_limit`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization_Quotients.lean#L404) | No gap found |
 
 <a id="lean-r-i-3-5-5-1"></a>
 ### [I.3.5.5.1](I.3.md#r-i-3-5-5-1)
@@ -1561,6 +2181,9 @@ The declaration index groups theorems by the paper, kind and number in their cit
 |---|---|
 | [`ADII.Scholze.relative_affine_etale`](../../Masullo/AppendixA/Relative/RelativeCohomology.lean#L53) | No gap found |
 | [`ADII.Scholze.relative_cohomology_and_projectivity`](../../Masullo/AppendixA/Relative/RelativeCohomology.lean#L63) | No gap found |
+| [`Complete.EInfinity.CAlgEndpoint.specialization_scalar`](../../Masullo/PartI/Chapter3/EtaleFrames/BEAlgebraToDerivedCAlg.lean#L257) | No gap found |
+| [`Complete.EInfinity.CAlgEndpoint.reduction_square`](../../Masullo/PartI/Chapter3/EtaleFrames/BEAlgebraToDerivedCAlg.lean#L265) | No gap found |
+| [`Complete.EInfinity.relativeBE_complex`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure_Scalars.lean#L146) | No gap found |
 | [`ADII.Scholze.smoothAlgebras_self`](../../Masullo/PartI/Chapter3/Relative/FramedComplex.lean#L438) | No gap found |
 | [`ADII.Scholze.RelFrame.total_etale`](../../Masullo/PartI/Chapter3/Relative/FramedComplex.lean#L464) | No gap found |
 | [`ADII.Scholze.RelFrame.relPartial_baseLinear`](../../Masullo/PartI/Chapter3/Relative/FramedComplex.lean#L537) | No gap found |
@@ -1571,7 +2194,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.order_ideal_le`](../../Masullo/PartI/Chapter3/Relative/FramedComplex.lean#L818) | No gap found |
 | [`ADII.Scholze.relComplex_zero`](../../Masullo/PartI/Chapter3/Relative/FramedComplex.lean#L824) | No gap found |
 | [`ADII.Scholze.relFrame_witness`](../../Masullo/PartI/Chapter3/Relative/FramedComplex.lean#L866) | No gap found |
-| [`ADII.Scholze.RelativeAlgebra.comparison`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeAlgebra.lean#L122) | No gap found |
+| [`ADII.Scholze.RelativeAlgebra.comparison`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeAlgebra.lean#L123) | No gap found |
 | [`ADII.Scholze.RelFrame.coord_D_constAug`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeForms.lean#L59) | No gap found |
 | [`ADII.Scholze.RelFrame.deRhamDifferential_coord`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeForms.lean#L118) | No gap found |
 | [`ADII.Scholze.RelFrame.deRhamDifferential_reduction`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeForms.lean#L149) | No gap found |
@@ -1718,6 +2341,9 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.SpecialComparison.specialToForms_quasiIso`](../../Masullo/PartI/Chapter3/Relative/ProperCohomology/SpecialComparison.lean#L32) | No gap found |
 | [`ADII.Scholze.SpecialComparison.chainModel_of_rational_and_frame`](../../Masullo/PartI/Chapter3/Relative/ProperCohomology/SpecialComparison.lean#L52) | No gap found |
 | [`ADII.Scholze.SpecialComparison.vertical_poincare`](../../Masullo/PartI/Chapter3/Relative/ProperCohomology/SpecialComparison/Exact.lean#L98) | No gap found |
+| [`Complete.Relative.BERealization.fibreIso_products`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization.lean#L78) | No gap found |
+| [`Complete.Relative.BERealization.specialFibre_square`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization.lean#L207) | No gap found |
+| [`Complete.Relative.BERealization.relativeDerivedReduction_square`](../../Masullo/PartI/Chapter3/Relative/RelativeBERealization.lean#L252) | No gap found |
 | [`ADII.Scholze.RelativeBridge.framed_limits`](../../Masullo/PartI/Chapter3/Relative/RelativeBridge.lean#L1648) | No gap found |
 | [`ADII.Scholze.RelativeBridge.qOmegaRel_spec`](../../Masullo/PartI/Chapter3/Relative/RelativeBridge.lean#L1660) | No gap found |
 | [`ADII.Scholze.RelativeBridge.relativeBridge_witness`](../../Masullo/PartI/Chapter3/Relative/RelativeBridge.lean#L1751) | No gap found |
@@ -1734,12 +2360,14 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.RelativeSheafLimit.printedReduction_eq_sheaf_sp`](../../Masullo/PartI/Chapter3/Relative/RelativeSheafLimit.lean#L1265) | No gap found |
 | [`ADII.Scholze.RelativeSheafLimit.printedRelCoh_full_smul_compat`](../../Masullo/PartI/Chapter3/Relative/RelativeSheafLimit.lean#L1288) | No gap found |
 | [`ADII.Scholze.RelativeSheafLimit.printedSheafLimit_spec`](../../Masullo/PartI/Chapter3/Relative/RelativeSheafLimit.lean#L1300) | No gap found |
+| [`PartIV.Shtukas.DirectImage.Cup.change_exists`](../../Masullo/PartIV/Chapter2/HigherDirectImages_Cup.lean#L904) | No gap found |
 
 <a id="lean-r-i-3-5-5-2"></a>
 ### [I.3.5.5.2](I.3.md#r-i-3-5-5-2)
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.relativePartialF_fraction`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Relative.lean#L156) | No gap found |
 | [`ADII.Scholze.RelFrame.basePartial_commute`](../../Masullo/PartI/Chapter3/Relative/FramedComplex.lean#L843) | No gap found |
 | [`ADII.Scholze.RelFrame.basePartial_leibniz`](../../Masullo/PartI/Chapter3/Relative/FramedComplex.lean#L851) | No gap found |
 | [`ADII.Scholze.RelativeNerve.relCoh_connection`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeOperators.lean#L107) | No gap found |
@@ -1747,6 +2375,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.RelativeNerve.coefficientEquiv_partial`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeOperators/Comparison.lean#L166) | No gap found |
 | [`ADII.Scholze.RelativeNerve.nervePartial_mul`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeOperators/Nerve.lean#L219) | No gap found |
 | [`ADII.Scholze.RelativeNerve.stageSection_natural`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeOperators/Section.lean#L228) | No gap found |
+| [`ADII.Scholze.RelativeBridge.ordinaryOperator_eq_katzOdaOperator`](../../Masullo/PartI/Chapter3/Relative/GaussManin_KatzOdaBridge.lean#L20) | No gap found |
 | [`ADII.Scholze.RelativeTotal.scalars_eq_scalar`](../../Masullo/PartI/Chapter3/Relative/ProperCohomology/ConnectionModel.lean#L96) | No gap found |
 | [`ADII.Scholze.RelativeTotal.relativeComplex_taylor_comparison`](../../Masullo/PartI/Chapter3/Relative/ProperCohomology/ConnectionModel.lean#L160) | No gap found |
 | [`ADII.Scholze.RelFrame.relCohConnection_D`](../../Masullo/PartI/Chapter3/Relative/ProperCohomology/Connections.lean#L97) | No gap found |
@@ -1791,6 +2420,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.integralFrame_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Mixed.lean#L148) | No gap found |
 | [`ADII.Scholze.QConnection.tensor_quasiNilpotent`](../../Masullo/PartI/Chapter3/CompletedCrystals/QConnections.lean#L791) | No gap found |
 | [`ADII.Scholze.QObj.tensor_finite`](../../Masullo/PartI/Chapter3/CompletedCrystals/QConnections.lean#L857) | No gap found |
 | [`ADII.Scholze.QObj.tensor_projective`](../../Masullo/PartI/Chapter3/CompletedCrystals/QConnections.lean#L865) | No gap found |
@@ -1884,6 +2514,10 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`exists_idempotent_matrix_lift`](../../Masullo/ForMathlib/RingTheory/AdicCompletion/FiniteProjectiveLift.lean#L34) | No gap found |
+| [`finite_projective_of_isDerivedComplete_of_isZero_Tor_one`](../../Masullo/ForMathlib/RingTheory/AdicCompletion/FiniteProjectiveLift.lean#L240) | No gap found |
+| [`finite_projective_of_isCompletelyFlatModule`](../../Masullo/ForMathlib/RingTheory/AdicCompletion/FiniteProjectiveLift.lean#L252) | No gap found |
+| [`Foundations.PrismaticSite.toric_universal_rank`](../../Masullo/Foundations/PrismaticSite/SmallEnvelopesProof.lean#L184) | No gap found |
 | [`ADII.Scholze.frobenius_linear`](../../Masullo/PartI/Chapter3/CompletedCrystals/FiniteLogarithm.lean#L1446) | No gap found |
 | [`ADII.Scholze.qn_exponent`](../../Masullo/PartI/Chapter3/CompletedCrystals/FiniteLogarithm.lean#L1474) | No gap found |
 | [`ADII.Scholze.qn_exponent_complete`](../../Masullo/PartI/Chapter3/CompletedCrystals/FiniteLogarithm.lean#L1491) | No gap found |
@@ -1891,6 +2525,17 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.QN.prime_leibniz`](../../Masullo/PartI/Chapter3/CompletedCrystals/FiniteLogarithm/QN.lean#L18) | No gap found |
 | [`ADII.Scholze.QN.uniform_bound`](../../Masullo/PartI/Chapter3/CompletedCrystals/FiniteLogarithm/QN.lean#L132) | No gap found |
 | [`ADII.Scholze.QN.completion_bound`](../../Masullo/PartI/Chapter3/CompletedCrystals/FiniteLogarithm/QN.lean#L156) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chCrystal_at`](../../Masullo/PartI/Chapter3/FrameChange/ChCrystalAttachment.lean#L241) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chCrystal_exists`](../../Masullo/PartI/Chapter3/FrameChange/ChCrystalAttachment.lean#L248) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.Attachment.effective`](../../Masullo/PartI/Chapter3/FrameChange/ChCrystalAttachment_Descent.lean#L535) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chTaylorIso_converges`](../../Masullo/PartI/Chapter3/FrameChange/ChCrystalAttachment_Taylor.lean#L105) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chTransport_cocycle`](../../Masullo/PartI/Chapter3/FrameChange/ChCrystalAttachment_Taylor.lean#L445) | No gap found |
+| [`ADII.Scholze.PComplete.ChEnvelope.hasChEnvelopes`](../../Masullo/PartI/Chapter3/FrameChange/ChEnvelopeUnconditional.lean#L141) | No gap found |
+| [`ADII.Scholze.PComplete.ChEnvelope.chEvalHom_bijective_unconditional`](../../Masullo/PartI/Chapter3/FrameChange/ChEnvelopeUnconditional.lean#L149) | No gap found |
+| [`ADII.Scholze.PComplete.ChRetraction.GeneralEnvelopeWitness.descend`](../../Masullo/PartI/Chapter3/FrameChange/ChRetraction.lean#L170) | No gap found |
+| [`ADII.Scholze.PComplete.ChRetraction.GeneralEnvelopeWitness.effective`](../../Masullo/PartI/Chapter3/FrameChange/ChRetraction.lean#L198) | No gap found |
+| [`ADII.Scholze.PComplete.ChRetraction.descend_of_frame`](../../Masullo/PartI/Chapter3/FrameChange/ChRetraction_Descent.lean#L111) | No gap found |
+| [`ADII.Scholze.PComplete.ChRetraction.finite_projective_descent`](../../Masullo/PartI/Chapter3/FrameChange/ChRetraction_Descent.lean#L124) | No gap found |
 | [`ADII.Scholze.pdTaylorCoeff_change`](../../Masullo/PartI/Chapter3/FrameChange/Equivalence/PDCoefficients.lean#L64) | No gap found |
 | [`ADII.Scholze.pdTaylorCoeff_dilation_succ`](../../Masullo/PartI/Chapter3/FrameChange/Equivalence/PDCoefficients.lean#L125) | No gap found |
 | [`ADII.Scholze.pdTaylorSum_dilation`](../../Masullo/PartI/Chapter3/FrameChange/Equivalence/PDCoefficients/Dilation.lean#L336) | No gap found |
@@ -1902,9 +2547,23 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Scholze.existsUnique_test_taylor_sum`](../../Masullo/PartI/Chapter3/FrameChange/Equivalence/Taylor.lean#L227) | No gap found |
 | [`ADII.Scholze.testTaylorSum_map`](../../Masullo/PartI/Chapter3/FrameChange/Equivalence/Taylor.lean#L321) | No gap found |
 | [`ADII.Scholze.pdTaylorCoeff_cocycle`](../../Masullo/PartI/Chapter3/FrameChange/Equivalence/TripleTransport/Convolution.lean#L579) | No gap found |
-| [`ADII.Scholze.PComplete.crystal_exists`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L692) | Open here |
-| [`ADII.Scholze.PComplete.evaluation_finite_projective`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L724) | No gap found |
-| [`ADII.Scholze.PComplete.evaluation_quasi_nilpotent`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L730) | No gap found |
+| [`ADII.Scholze.PComplete.crystal_exists`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L693) | Open here |
+| [`ADII.Scholze.PComplete.evaluation_finite_projective`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L725) | No gap found |
+| [`ADII.Scholze.PComplete.evaluation_quasi_nilpotent`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L731) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chEvaluation_finite_projective`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChEval.lean#L21) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chOperators_unique`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChQuasiNilpotent.lean#L378) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.ch_eval`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChQuasiNilpotent.lean#L397) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chEvaluation_quasi_nilpotent`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChQuasiNilpotent.lean#L424) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.ch_eval_source`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChQuasiNilpotent.lean#L436) | No gap found |
+| [`ADII.Scholze.PComplete.Lift.point_bijective`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L39) | No gap found |
+| [`ADII.Scholze.PComplete.Test.ideal_closed_of_bijective`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L93) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.unitChAssociated_at`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChUnit.lean#L212) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.unitChAssociated`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChUnit.lean#L225) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chEvalHom_bijective`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChUnit.lean#L761) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.ChIntertwines.horizontal`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChUnit.lean#L781) | No gap found |
+| [`ADII.Scholze.PComplete.pd_idealComplete`](../../Masullo/PartI/Chapter3/FrameChange/TestIdealComplete.lean#L161) | No gap found |
+| [`ADII.Scholze.PComplete.pd_idealComplete_qInt`](../../Masullo/PartI/Chapter3/FrameChange/TestIdealComplete.lean#L177) | No gap found |
+| [`ADII.Scholze.PComplete.ChEnvelope.bs_16_10_toric_completelyFlat_proved`](../../Masullo/PartI/Chapter3/FrameChange/ToricEnvelopeFlatnessProof.lean#L151) | No gap found |
 
 <a id="lean-r-i-3-5-7-1"></a>
 ### [I.3.5.7.1](I.3.md#r-i-3-5-7-1)
@@ -1955,13 +2614,37 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`Complete.Globalisation.mixedEvaluation_change`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Mixed.lean#L110) | No gap found |
+| [`Complete.Globalisation.mixedEvaluation_integral`](../../Masullo/PartI/Chapter2/Globalisation/PrimePowerNamedComparisons_Mixed.lean#L123) | No gap found |
 | [`ADII.Scholze.weyl_falling`](../../Masullo/PartI/Chapter3/FrameChange/MixedDiagonal.lean#L300) | No gap found |
 | [`ADII.Scholze.jackson_dual_basis`](../../Masullo/PartI/Chapter3/FrameChange/MixedDiagonal.lean#L341) | No gap found |
-| [`ADII.Scholze.PComplete.comparison_isIso`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L857) | No gap found |
-| [`ADII.Scholze.PComplete.comparison_horizontal`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L1540) | No gap found |
-| [`ADII.Scholze.PComplete.comparison_mul`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L1548) | No gap found |
-| [`ADII.Scholze.PComplete.comparison_truncate`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L1637) | No gap found |
-| [`ADII.Scholze.PComplete.comparison_integral`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L1873) | No gap found |
+| [`ADII.Scholze.PComplete.comparison_isIso`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L853) | No gap found |
+| [`ADII.Scholze.PComplete.comparison_horizontal`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L1536) | No gap found |
+| [`ADII.Scholze.PComplete.comparison_mul`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L1544) | No gap found |
+| [`ADII.Scholze.PComplete.comparison_truncate`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L1633) | No gap found |
+| [`ADII.Scholze.PComplete.comparison_integral`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals.lean#L1869) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chComparison_truncate`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChMixed.lean#L118) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chComparison_integral`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChMixed.lean#L348) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chComparison_unconditional`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChMixed.lean#L375) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chComparison_isIso`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChMixed_Comparison.lean#L67) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chComparison_horizontal`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChMixed_Comparison.lean#L860) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chComparison_mul`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChMixed_Comparison.lean#L868) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.chMixed_exists`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChMixed_Envelope.lean#L178) | No gap found |
+| [`ADII.Scholze.PComplete.mixedTest_aug_unique`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L258) | No gap found |
+| [`ADII.Scholze.PComplete.mixedTriple_aug_unique`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L268) | No gap found |
+| [`ADII.Scholze.PComplete.mixedTest_aug_spec`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L424) | No gap found |
+| [`ADII.Scholze.PComplete.mixedTriple_aug_spec`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L440) | No gap found |
+| [`ADII.Scholze.PComplete.mixedTestChPD_point_bijective`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L618) | No gap found |
+| [`ADII.Scholze.PComplete.mixedTripleChPD_point_bijective`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L624) | No gap found |
+| [`ADII.Scholze.PComplete.mixedTestChPD_toTriple`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L689) | No gap found |
+| [`ADII.Scholze.PComplete.mixedTestChPD_sigma`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChTest.lean#L700) | No gap found |
+| [`ADII.Scholze.PComplete.Ch.ch_plane_witness`](../../Masullo/PartI/Chapter3/FrameChange/PCompleteQCrystals_ChUnit.lean#L274) | No gap found |
+| [`ADII.Scholze.PComplete.pd_idealComplete`](../../Masullo/PartI/Chapter3/FrameChange/TestIdealComplete.lean#L161) | No gap found |
+| [`ADII.Scholze.PComplete.pd_idealComplete_qInt`](../../Masullo/PartI/Chapter3/FrameChange/TestIdealComplete.lean#L177) | No gap found |
+| [`ADII.Scholze.PComplete.ChEnvelope.Pointed.tor_special`](../../Masullo/PartI/Chapter3/FrameChange/ToricEnvelopeFlatnessProof.lean#L99) | No gap found |
+| [`ADII.Scholze.PComplete.ChEnvelope.flat_comparison`](../../Masullo/PartI/Chapter3/FrameChange/ToricEnvelopeFlatnessProof_Comparison.lean#L185) | No gap found |
+| [`ADII.Scholze.PComplete.ChEnvelope.Pointed.classical_completelyFlat`](../../Masullo/PartI/Chapter3/FrameChange/ToricEnvelopeFlatnessProof_Fibre.lean#L120) | No gap found |
+| [`ADII.Scholze.PComplete.ChEnvelope.Pointed.special_mod_p`](../../Masullo/PartI/Chapter3/FrameChange/ToricEnvelopeFlatnessProof_Fibre.lean#L139) | No gap found |
 
 <a id="lean-r-i-3-5-7-4"></a>
 ### [I.3.5.7.4](I.3.md#r-i-3-5-7-4)

@@ -2,6 +2,8 @@ module
 
 public import Masullo.PartI.Chapter3.Periods.BettiLattices
 public import Masullo.PartI.Chapter3.Periods.BettiLatticesExact_Descent
+public import Masullo.PartI.Chapter3.Periods.EtaleComparison.IntegralEtaleBettiUnconditional
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProperObjectwiseComparison
 public import StacksFrontier.Algebra.Homology.DerivedCategory.AcyclicPreservesHomology
 public import Masullo.AppendixA.SingularComparison.ElementaryDivisors
 public import Masullo.PartI.Chapter3.QDeRham.LabelledThickeningsExact

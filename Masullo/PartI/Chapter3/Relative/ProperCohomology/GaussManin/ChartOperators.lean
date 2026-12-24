@@ -143,4 +143,10 @@ theorem chartReduction_apply (n : ℕ) (V : X.AffineEtaleᵒᵖ)
     ((chartReduction F f).f n).app V x =
       ((reduction F).app ((relChartRings f).obj V)).f n x := by rfl
 
+
+theorem chartConnecting_apply (i : Fin d) (n : ℕ) (V : X.AffineEtaleᵒᵖ)
+    (x : (((U).obj K).X n).obj V) :
+    ((chartConnecting F f i).f n).app V x =
+      connecting F ((relChartRings f).obj V) n i x := by rfl
+
 end Masullo.ADII.Scholze.SpecialComparison.GaussManin

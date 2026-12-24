@@ -1,0 +1,137 @@
+module
+
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProEtaleSite_Topology
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProEtaleSite_Lex
+import Masullo.PartI.Chapter3.Periods.Analytic.ProEtaleSite_Sequence_Imports
+
+/-!
+# Coverings from inverse sequences
+
+Paper: Theorem I.3.5.3.1, p. 102 (BMS §5.2).
+An inverse sequence in the étale category, such as the analytic realization
+of a Kummer tower, gives a singleton covering of its zeroth stage. The only
+input on its maps is the finite étale surjection condition on successors.
+-/
+
+public section
+noncomputable section
+
+namespace Masullo.Foundations.PrismaticSite.ProEtale
+
+open CategoryTheory CategoryTheory.Limits Opposite
+
+universe v u u' w
+
+section
+
+variable {C : Type u} [Category.{v} C] {J : Type v} [LinearOrder J] [OrderBot J]
+    (U : Jᵒᵖ ⥤ C)
+
+/-- A presentation with the double opposite removed from the index. -/
+@[expose] def towerCocone : Cocone (U.rightOp ⋙ Ind.yoneda) :=
+  (colimit.cocone _).extend
+    (Functor.Final.colimitIso (unopUnop J) (U.rightOp ⋙ Ind.yoneda)).inv
+
+/-- The presentation cocone is colimiting in the opposite category. -/
+def towerColimit : IsColimit (towerCocone U) :=
+  IsColimit.extendIso _ (colimit.isColimit _)
+
+/-- The canonical projection of a well-ordered tower to its first stage. -/
+@[expose] def towerProjection : Pro.ofDiagram U ⟶ (constPro C).obj (U.obj (op ⊥)) :=
+  ((towerCocone U).ι.app ⊥).op
+
+variable (S : Data C) [HasFiniteLimits C] [SuccOrder J] [WellFoundedLT J]
+    [(U.rightOp ⋙ Ind.yoneda).IsWellOrderContinuous]
+
+/-- A continuous tower of constant systems supplies a transfinite presentation. -/
+@[expose] def towerPresentation
+    (h : ∀ {i j} (f : i ⟶ j), S.transition (U.map f)) :
+    (Tower.step S.transition.op).TransfiniteCompositionOfShape J ((towerCocone U).ι.app ⊥) := by
+  refine
+    { F := U.rightOp ⋙ Ind.yoneda
+      isoBot := Iso.refl _
+      incl := (towerCocone U).ι
+      isColimit := towerColimit U
+      fac := Category.id_comp _
+      map_mem := fun j _ => ?_ }
+  exact ⟨_, _, U.rightOp.map (homOfLE (Order.le_succ j)), 𝟙 _, 𝟙 _,
+    h (homOfLE (Order.le_succ j)).op, IsPushout.of_id_fst⟩
+
+theorem projection_tower
+    (h : ∀ {i j} (f : i ⟶ j), S.transition (U.map f)) :
+    FiniteEtaleTower S (towerProjection U) :=
+  Tower.block (towerPresentation U S h)
+
+theorem projection_arrow
+    (h : ∀ {i j} (f : i ⟶ j), S.transition (U.map f)) :
+    arrows S (ObjectProperty.homMk (X := ofTower S U h) (Y := (ν S).obj (U.obj (op ⊥)))
+      (towerProjection U)) := by
+  have hb := constant_mem S (U.obj (op ⊥))
+  refine ⟨_, towerProjection U, 𝟙 _, hb, .of _ ?_, Tower.step_iso _ (𝟙 _),
+    Category.comp_id _⟩
+  exact ⟨hb, (ofTower S U h).property, J, inferInstance, inferInstance, inferInstance,
+    inferInstance, towerPresentation U S h, fun j => constant_mem S (U.obj (op j))⟩
+
+theorem projection_isProEtale
+    (h : ∀ {i j} (f : i ⟶ j), S.transition (U.map f)) :
+    IsProEtale S (towerProjection U) :=
+  (isProEtale_iff S _).mpr ⟨_, _, 𝟙 _, projection_tower U S h,
+    Tower.step_iso _ (𝟙 _), Category.comp_id _⟩
+
+end
+
+section
+
+variable {C : Type u} [Category.{0} C] (S : Data C) (U : ℕᵒᵖ ⥤ C)
+
+/-- Checking successive maps suffices to verify the presentation condition. -/
+theorem sequence_transitions
+    (h : ∀ n, S.transition (U.map (homOfLE (Nat.le_succ n)).op)) :
+    ∀ {i j} (f : i ⟶ j), S.transition (U.map f) := by
+  rintro ⟨n⟩ ⟨m⟩ f
+  have e : m ≤ n := leOfHom f.unop
+  induction e with
+  | refl =>
+    rw [Subsingleton.elim f (𝟙 _), U.map_id]
+    exact S.transition.id_mem _
+  | @step k e ih =>
+    rw [Subsingleton.elim f ((homOfLE (Nat.le_succ k)).op ≫ (homOfLE e).op), U.map_comp]
+    exact S.transition.comp_mem _ _ (h k) (ih _)
+
+/-- The projection as a morphism of the full subcategory. -/
+@[expose] def sequenceProjection
+    (h : ∀ n, S.transition (U.map (homOfLE (Nat.le_succ n)).op)) :
+    ofTower S U (sequence_transitions S U h) ⟶ (ν S).obj (U.obj (op 0)) :=
+  ObjectProperty.homMk (towerProjection U)
+
+/-- Sequential choice lifts any point to the limit of a tower of surjections. -/
+theorem sequence_surjective
+    (h : ∀ n, S.transition (U.map (homOfLE (Nat.le_succ n)).op)) :
+    Function.Surjective ((proPoints S).map (sequenceProjection S U h)) := by
+  let c := (Pro.extend S.space).mapCone (towerCocone U).op
+  let e : (U.rightOp ⋙ Ind.yoneda).op ⋙ Pro.extend S.space ≅ U ⋙ S.space :=
+    Functor.isoWhiskerLeft U (Pro.extendConst S.space)
+  have hc : IsLimit ((Cone.postcompose e.hom).obj c) :=
+    (IsLimit.postcomposeHomEquiv e c).symm (Pro.isLimitOfPresentation S.space
+      (U := U.rightOp) (towerColimit U))
+  have hs := Concrete.surjective_π_app_zero_of_surjective_map hc
+    (fun n => (S.covering_iff _).mp (h n).2)
+  let a := (forget TopCat).map (Pro.atConstant S.space (U.obj (op 0)))
+  intro x
+  obtain ⟨y, hy⟩ := hs (a x)
+  exact ⟨y, ((isIso_iff_bijective a).mp inferInstance).1 hy⟩
+
+/-- The singleton sieve generated by a countable tower covers its first stage. -/
+theorem sequence_cover [HasFiniteLimits C]
+    (h : ∀ n, S.transition (U.map (homOfLE (Nat.le_succ n)).op)) :
+    Sieve.generate (Presieve.singleton (sequenceProjection S U h)) ∈
+      ProEtaleSite S ((ν S).obj (U.obj (op 0))) := by
+  apply covers
+  rw [mem_families]
+  refine ⟨?_, fun x => ⟨_, _, Presieve.singleton.mk, sequence_surjective S U h x⟩⟩
+  rintro _ _ ⟨⟩
+  exact projection_arrow U S (sequence_transitions S U h)
+
+end
+
+end Masullo.Foundations.PrismaticSite.ProEtale

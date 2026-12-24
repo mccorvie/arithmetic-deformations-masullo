@@ -1,0 +1,9 @@
+module
+
+public import Masullo.PartI.Chapter3.HodgeTate.PrimePowerRoots.Spectral_Finite
+public import StacksFrontier.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlusResolution
+public import Mathlib.Algebra.Homology.Factorizations.CM5a
+public import Mathlib.CategoryTheory.Adjunction.Additive
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+public import StacksFrontier.Algebra.Homology.DerivedCategory.CompositionOfRightDerivedFunctors

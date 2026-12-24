@@ -125,6 +125,515 @@ theorem le_mixedKernel {σ : Type} (J : Ideal (MvPolynomial σ (Polynomial ℤ))
 
 /-! ### The envelopes of Part I and the Adams algebras -/
 
+section EnvelopeBridge
+open Masullo.ADIV.AllOrders Masullo.ADII Masullo.ADII.Hab Masullo.ADII.ToricPresentation TauCeti
+open scoped Pointwise
+
+local notation "S" => Polynomial ℤ
+variable {G : AllOrders.Prism S} {N : AllOrders.Normalized G}
+variable {e : ℕ} {R : Type} [CommRing R] [Algebra S R]
+local notation "P" => MvPolynomial (Fin e) S
+variable (U : ToricPresentation e R)
+
+/-- Both constructions invert the same cyclotomic polynomials and nonzero integers. -/
+private theorem uht_common_denoms (hG : CyclotomicBase G N) :
+    commonDenominators e = Algebra.algebraMapSubmonoid P N.denoms := by
+  rw [commonDenominators, Normalized.denoms, Algebra.algebraMapSubmonoid, MonoidHom.map_mclosure]
+  congr 1
+  ext x
+  constructor
+  · rintro (⟨n, hn, rfl⟩ | ⟨k, hk, rfl⟩)
+    · exact ⟨N.d n, Or.inr ⟨n, hn, rfl⟩, by rw [hG.generator n hn]; rfl⟩
+    · exact ⟨(k : S), Or.inl ⟨k, hk, rfl⟩, map_intCast _ _⟩
+  · rintro ⟨z, (⟨k, hk, rfl⟩ | ⟨n, hn, rfl⟩), rfl⟩
+    · exact Or.inr ⟨k, hk, map_intCast _ _⟩
+    · exact Or.inl ⟨n, hn, by rw [hG.generator n hn]; rfl⟩
+
+/-- The Adams maps agree on the coefficient variable and the toric variables, at every positive order. -/
+private theorem uht_polyPsi (hG : CyclotomicBase G N) (n : ℕ) (hn : n ≠ 0) :
+    polyPsi G (Fin e) n hn = U.toAmbient.special.adamsRingHom hn := by
+  apply MvPolynomial.ringHom_ext
+  · intro f
+    have hcomp :
+        (polyPsi G (Fin e) n hn).comp (MvPolynomial.C : S →+* P) =
+          (U.toAmbient.special.adamsRingHom hn).comp (MvPolynomial.C : S →+* P) := by
+      apply Polynomial.ringHom_ext
+      · intro k
+        change (polyPsi G (Fin e) n hn) (MvPolynomial.C (Polynomial.C k)) =
+          (U.toAmbient.special.adamsRingHom hn) (MvPolynomial.C (Polynomial.C k))
+        rw [show (Polynomial.C k : S) = (k : S) from Polynomial.C_eq_intCast k,
+          map_intCast, map_intCast, map_intCast]
+      · simp only [RingHom.comp_apply]
+        rw [← MvPolynomial.algebraMap_eq, polyPsi_C, hG.adams n hn, map_pow,
+          U.toAmbient.special.coe_adamsRingHom, U.toAmbient.adams_q n hn]
+    exact RingHom.congr_fun hcomp f
+  · intro i
+    rw [polyPsi_X, U.toAmbient.special.coe_adamsRingHom]
+    symm
+    induction n using Nat.recOnMul with
+    | zero => exact absurd rfl hn
+    | one => rw [U.toAmbient.lambda.adams_one, AddMonoidHom.id_apply, pow_one]
+    | prime p hp => exact U.toric ⟨p, hp⟩ i
+    | mul a b ha hb =>
+      have ha0 : a ≠ 0 := fun h0 => hn (by rw [h0, zero_mul])
+      have hb0 : b ≠ 0 := fun h0 => hn (by rw [h0, mul_zero])
+      rw [← U.toAmbient.special.adams_adams, hb hb0, ← U.toAmbient.special.coe_adamsRingHom ha0,
+        map_pow, U.toAmbient.special.coe_adamsRingHom ha0, ha ha0, ← pow_mul]
+
+/-- The Frobenius orbit of the prime q-integer gives the successive cyclotomic denominators. -/
+private theorem uht_orbit (hG : CyclotomicBase G N) (p : Nat.Primes) (j : ℕ) :
+    (U.toAmbient.lambda.adams p.val)^[j] (algebraMap S P (Masullo.ADII.qInt p.val)) =
+      algebraMap S P (N.d (p.val ^ (j + 1))) := by
+  let φ := U.toAmbient.special.adamsRingHom p.property.ne_zero
+  have hφ : (φ : P → P) = U.toAmbient.lambda.adams p.val := U.toAmbient.special.coe_adamsRingHom _
+  have hq : φ (algebraMap S P Polynomial.X) = (algebraMap S P Polynomial.X) ^ p.val :=
+    (congrFun hφ _).trans (U.toAmbient.adams_q _ p.property.ne_zero)
+  have key : ∀ j, (φ : P → P)^[j] (algebraMap S P (Masullo.ADII.qInt p.val)) =
+      ∑ i ∈ Finset.range p.val, ((algebraMap S P Polynomial.X) ^ (p.val ^ j)) ^ i := by
+    intro j
+    induction j with
+    | zero =>
+      simp only [Function.iterate_zero_apply, pow_zero, pow_one, Masullo.ADII.qInt_eq_sum, map_sum, map_pow]
+    | succ j ih =>
+      rw [Function.iterate_succ_apply', ih, map_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [map_pow φ, map_pow φ, hq, pow_succ', pow_mul]
+  rw [← hφ, key, hG.generator _ (Nat.one_lt_pow (Nat.succ_ne_zero j) p.property.one_lt),
+    Polynomial.cyclotomic_prime_pow_eq_geom_sum p.property, map_sum]
+  simp only [map_pow]
+
+private theorem uht_prime_denoms_le (hG : CyclotomicBase G N) (p : Nat.Primes) :
+    Algebra.algebraMapSubmonoid P (N.primeDenoms p) ≤ U.toAmbient.denoms p := by
+  rw [Normalized.primeDenoms, Algebra.algebraMapSubmonoid, MonoidHom.map_mclosure, Submonoid.closure_le]
+  rintro x ⟨z, (rfl | ⟨j, rfl⟩), rfl⟩
+  · rw [map_natCast]
+    apply (le_sup_left : (nonZeroDivisors ℤ).map (Int.castRingHom P).toMonoidHom ≤ U.toAmbient.denoms p)
+    exact ⟨(p.val : ℤ), mem_nonZeroDivisors_of_ne_zero (Int.natCast_ne_zero.mpr p.property.ne_zero),
+      Int.cast_natCast _⟩
+  · apply (le_sup_right : Submonoid.closure _ ≤ U.toAmbient.denoms p)
+    exact Submonoid.subset_closure ⟨j, uht_orbit U hG p j⟩
+
+
+section Prime
+variable (p : Nat.Primes)
+local notation "T" => Localization (Algebra.algebraMapSubmonoid P (N.primeDenoms p))
+local notation "C" => Localization (U.toAmbient.denoms p)
+
+private def uht_prime_loc (hG : CyclotomicBase G N) : T →ₐ[P] C :=
+  IsLocalization.liftAlgHom (f := Algebra.ofId P C) fun s =>
+    IsLocalization.map_units C (⟨s.val, uht_prime_denoms_le U hG p s.property⟩ : U.toAmbient.denoms p)
+
+private theorem uht_prime_unit (hG : CyclotomicBase G N) : IsUnit (p.val : C) := by
+  have hs : (p.val : P) ∈ U.toAmbient.denoms p := by
+    apply uht_prime_denoms_le U hG p
+    exact ⟨(p.val : S), Submonoid.subset_closure (Or.inl rfl), map_natCast _ _⟩
+  simpa only [map_natCast] using IsLocalization.map_units C (⟨_, hs⟩ : U.toAmbient.denoms p)
+
+private theorem uht_prime_fraction (hG : CyclotomicBase G N) (x : P) :
+    uht_prime_loc U p hG (primeFraction N (Fin e) p x) = U.toAmbient.fraction p x := by
+  let f := uht_prime_loc U p hG
+  have hd : N.d p.val = Masullo.ADII.qInt p.val := by
+    let : Fact p.val.Prime := ⟨p.property⟩
+    rw [hG.generator _ p.property.one_lt, Polynomial.cyclotomic_prime, Masullo.ADII.qInt_eq_sum]
+  have hs : algebraMap S P (Masullo.ADII.qInt p.val) ∈ U.toAmbient.denoms p := by
+    apply (le_sup_right : Submonoid.closure _ ≤ U.toAmbient.denoms p)
+    exact Submonoid.subset_closure ⟨0, rfl⟩
+  apply (IsLocalization.map_units C (⟨_, hs⟩ : U.toAmbient.denoms p)).mul_left_cancel
+  have h₁ := congrArg f (mul_primeFraction N (Fin e) p x)
+  rw [map_mul, f.commutes, f.commutes, hd, uht_polyPsi U hG, U.toAmbient.special.coe_adamsRingHom] at h₁
+  refine h₁.trans ?_
+  symm
+  unfold Ambient.fraction
+  rw [Localization.mk_eq_mk'_apply]
+  exact IsLocalization.mk'_spec' C _ _
+
+private theorem uht_prime_delta (hG : CyclotomicBase G N) (z : T) :
+    uht_prime_loc U p hG (primeDelta N (Fin e) p z) =
+      (U.toAmbient.localizationDelta p).delta (uht_prime_loc U p hG z) := by
+  let : Fact p.val.Prime := ⟨p.property⟩
+  let := U.toAmbient.deltaRing p
+  let := U.toAmbient.localizationDelta p
+  let f := uht_prime_loc U p hG
+  let φ := DeltaRing.frobenius p.val C
+  have hφ : φ.comp f.toRingHom = f.toRingHom.comp (primePhi N (Fin e) p) := by
+    apply IsLocalization.ringHom_ext (Algebra.algebraMapSubmonoid P (N.primeDenoms p))
+    apply RingHom.ext
+    intro x
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
+      primePhi_algebraMap]
+    change DeltaRing.frobenius p.val C (algebraMap P C x) = _
+    rw [← (U.toAmbient.localizationCoeff_isDeltaMap p).map_frobenius,
+      uht_polyPsi U hG]
+    congr 1
+    rw [show DeltaRing.frobenius p.val P = U.toAmbient.special.adamsRingHom p.property.ne_zero from
+      DeltaRing.frobenius_ofFrobeniusLift _ _ _]
+  have h₁ := congrArg f (primePhi_eq N (Fin e) p z)
+  rw [map_add, map_mul, map_pow, map_natCast, ← show φ (f z) = f (primePhi N (Fin e) p z) from
+    RingHom.congr_fun hφ z, show φ (f z) = f z ^ p.val + p.val * DeltaRing.delta p.val (f z) from
+    DeltaRing.frobenius_apply _] at h₁
+  exact (uht_prime_unit U p hG).mul_left_cancel (add_left_cancel h₁.symm)
+
+/-- Paper: Complete Example II.3.2.1.2, p. 177 (proof). The primewise fraction algebras agree
+in the rational primewise localization; adding the equation h contributes no new fraction. -/
+private theorem uht_prime_compare (hG : CyclotomicBase G N) :
+    (primeFractions N (Fin e) p (mixedKernel U.J)).map (uht_prime_loc U p hG) =
+      U.toAmbient.Ef U.J p := by
+  let K := mixedKernel U.J
+  let E := primeFractions N (Fin e) p K
+  let f := uht_prime_loc U p hG
+  have hK : K = U.J ⊔ Ideal.span {algebraMap S P Masullo.ADII.h} := sup_comm _ _
+  rw [← fractional_add_h U.toAmbient U.J p, ← hK]
+  let D := U.toAmbient.Ef K p
+  have hbase (x : P) (hx : x ∈ K) : primeFraction N (Fin e) p x ∈ E :=
+    Algebra.mem_sInf.mpr fun _ h => h.1 x hx
+  have hclosed (z : T) (hz : z ∈ E) : primeDelta N (Fin e) p z ∈ E :=
+    Algebra.mem_sInf.mpr fun _ h => h.2 z (Algebra.mem_sInf.mp hz _ h)
+  apply le_antisymm
+  · rw [Subalgebra.map_le]
+    apply sInf_le
+    constructor
+    · intro x hx
+      change f (primeFraction N (Fin e) p x) ∈ D
+      rw [uht_prime_fraction U p hG]
+      exact (U.toAmbient.fractionGenerator K p x hx 0).property
+    · intro z hz
+      change f z ∈ D at hz
+      change f (primeDelta N (Fin e) p z) ∈ D
+      rw [uht_prime_delta U p hG]
+      exact U.toAmbient.delta_mem_Ef K p _ hz
+  · apply Algebra.adjoin_le
+    rintro z ⟨x, hx, j, rfl⟩
+    induction j with
+    | zero =>
+      exact ⟨primeFraction N (Fin e) p x, hbase x hx, uht_prime_fraction U p hG x⟩
+    | succ j ih =>
+      obtain ⟨y, hy, he⟩ := ih
+      refine ⟨primeDelta N (Fin e) p y, hclosed y hy, ?_⟩
+      change f (primeDelta N (Fin e) p y) = U.toAmbient.fractionIterate p x (j + 1)
+      calc
+        _ = (U.toAmbient.localizationDelta p).delta (f y) := uht_prime_delta U p hG y
+        _ = (U.toAmbient.localizationDelta p).delta (U.toAmbient.fractionIterate p x j) :=
+          congrArg (U.toAmbient.localizationDelta p).delta he
+        _ = _ := (Function.iterate_succ_apply' (U.toAmbient.localizationDelta p).delta j
+          (U.toAmbient.fraction p x)).symm
+
+end Prime
+
+local notation "L" => Localization (Algebra.algebraMapSubmonoid P N.denoms)
+local notation "L₀" => Localization (commonDenominators e)
+
+private def uht_common_equiv (hG : CyclotomicBase G N) : L₀ ≃ₐ[P] L :=
+  letI : IsLocalization (commonDenominators e) L := by
+    rw [uht_common_denoms hG]
+    infer_instance
+  IsLocalization.algEquiv (commonDenominators e) L₀ L
+
+private def uht_factor (p : Nat.Primes) : Localization (U.toAmbient.denoms p) →ₐ[P] L₀ :=
+  { factorToCommon U p with
+    commutes' := fun x => IsLocalization.map_eq (g := RingHom.id P)
+      (show U.toAmbient.denoms p ≤ (commonDenominators e).comap (RingHom.id P) from
+        fun _ hx => denoms_le_common U p hx) x }
+
+private theorem uht_prime_include (hG : CyclotomicBase G N) (p : Nat.Primes) :
+    ((uht_common_equiv (e := e) hG).toAlgHom.comp (uht_factor U p)).comp
+      (uht_prime_loc U p hG) = primeInclude N (Fin e) p := by
+  apply AlgHom.toRingHom_injective
+  apply IsLocalization.ringHom_ext (Algebra.algebraMapSubmonoid P (N.primeDenoms p))
+  exact RingHom.ext fun x => by
+    simp only [RingHom.comp_apply, RingHom.coe_coe, AlgHom.commutes]
+
+private theorem uht_prime_image (hG : CyclotomicBase G N) (p : Nat.Primes) :
+    (U.toAmbient.Ef U.J p).map ((uht_common_equiv (e := e) hG).toAlgHom.comp (uht_factor U p)) =
+      (primeFractions N (Fin e) p (mixedKernel U.J)).map (primeInclude N (Fin e) p) := by
+  rw [← uht_prime_compare U p hG, Subalgebra.map_map, uht_prime_include]
+
+private theorem uht_B_ext {A : Type} [CommRing A] [Algebra P A]
+    {f g : U.toAmbient.Bf U.J →ₐ[P] A}
+    (he : ∀ (p : Nat.Primes) (x : U.toAmbient.Ef U.J p),
+      f (U.toAmbient.includeFraction U.J p x) = g (U.toAmbient.includeFraction U.J p x)) :
+    f = g := by
+  have h : CommAlgCat.ofHom f = CommAlgCat.ofHom g := by
+    apply Sigma.hom_ext
+    intro p
+    exact CommAlgCat.hom_ext (AlgHom.ext (he p))
+  exact congrArg CommAlgCat.Hom.hom h
+
+/-- Paper: Complete Example II.3.2.1.2, p. 177 (proof). Multiplication maps the tensor product
+isomorphically onto the prime-power Adams algebra. -/
+private theorem uht_prime_equiv (hG : CyclotomicBase G N) :
+    ∃ E : U.toAmbient.Bf U.J ≃ₐ[P] AllOrders.adams N (Fin e) .primePower (mixedKernel U.J),
+      ∀ x, (E x).val = uht_common_equiv (e := e) hG (toCommon U x) := by
+  let c := uht_common_equiv (e := e) hG
+  let μ := c.toAlgHom.comp (toCommon U)
+  let F := AllOrders.adams N (Fin e) .primePower (mixedKernel U.J)
+  have hμ (p : Nat.Primes) (x : U.toAmbient.Ef U.J p) :
+      μ (U.toAmbient.includeFraction U.J p x) = c (uht_factor U p x.val) := by
+    change c (toCommon U (U.toAmbient.includeFraction U.J p x)) = _
+    rw [toCommon_includeFraction]
+    rfl
+  have hF : F = ⨆ p : Nat.Primes, (U.toAmbient.Ef U.J p).map
+      (c.toAlgHom.comp (uht_factor U p)) := by
+    change F = ⨆ p : Nat.Primes, (U.toAmbient.Ef U.J p).map
+      ((uht_common_equiv (e := e) hG).toAlgHom.comp (uht_factor U p))
+    simp only [uht_prime_image U hG]
+    change Algebra.adjoin P (⋃ p : Nat.Primes, primeInclude N (Fin e) p ''
+      (primeFractions N (Fin e) p (mixedKernel U.J) : Set _)) = _
+    apply le_antisymm
+    · refine Algebra.adjoin_le ?_
+      rintro z hz
+      obtain ⟨p, x, hx, rfl⟩ := Set.mem_iUnion.mp hz
+      exact le_iSup (fun p : Nat.Primes =>
+        (primeFractions N (Fin e) p (mixedKernel U.J)).map (primeInclude N (Fin e) p)) p
+          ⟨x, hx, rfl⟩
+    · apply iSup_le
+      rintro p z ⟨x, hx, rfl⟩
+      exact Algebra.subset_adjoin (Set.mem_iUnion.mpr ⟨p, x, hx, rfl⟩)
+  have hsub (p : Nat.Primes) (x : U.toAmbient.Ef U.J p) : μ (U.toAmbient.includeFraction U.J p x) ∈ F := by
+    rw [hμ, hF]
+    exact le_iSup (fun p : Nat.Primes => (U.toAmbient.Ef U.J p).map
+      (c.toAlgHom.comp (uht_factor U p))) p ⟨x.val, x.property, rfl⟩
+  let f (p : Nat.Primes) : U.toAmbient.Ef U.J p →ₐ[P] F :=
+    (μ.comp (U.toAmbient.includeFraction U.J p)).codRestrict F (hsub p)
+  let g : U.toAmbient.Bf U.J →ₐ[P] F :=
+    (Sigma.desc fun p => CommAlgCat.ofHom (f p)).hom
+  have hg : F.val.comp g = μ := by
+    apply uht_B_ext U
+    intro p x
+    have hh : g (U.toAmbient.includeFraction U.J p x) = f p x :=
+      congrArg (fun k => k.hom x) (Sigma.ι_comp_desc (fun p => CommAlgCat.ofHom (f p)) p)
+    rw [AlgHom.comp_apply, hh]
+    rfl
+  have hrange : μ.range = F := by
+    apply le_antisymm
+    · rintro _ ⟨x, rfl⟩
+      rw [← hg]
+      exact (g x).property
+    · rw [hF]
+      refine iSup_le fun p => ?_
+      rintro _ ⟨x, hx, rfl⟩
+      exact ⟨U.toAmbient.includeFraction U.J p ⟨x, hx⟩, hμ p ⟨x, hx⟩⟩
+  let E := (AlgEquiv.ofInjective μ (c.injective.comp (toCommon_injective U))).trans
+    (Subalgebra.equivOfEq _ _ hrange)
+  exact ⟨E, fun x => rfl⟩
+
+
+private theorem uht_two_primes {n : ℕ} (hn : MixedOrders.IsMixed n) : TwoPrimes n := by
+  rw [TwoPrimes]
+  have h1 : n.primeFactors.card ≠ 1 := fun h =>
+    hn.2 (isPrimePow_iff_card_primeFactors_eq_one.mpr h)
+  have h0 : n.primeFactors.card ≠ 0 := by
+    rw [Finset.card_ne_zero, Nat.nonempty_primeFactors]
+    have := hn.1
+    omega
+  omega
+
+/-- An extra mixed-order generator represents the same fraction after identifying the localizations. -/
+private theorem uht_mixed_fraction (hG : CyclotomicBase G N) (n : ℕ) (hn : MixedOrders.IsMixed n)
+    (x : P) :
+    uht_common_equiv (e := e) hG (Hab.frac (U.toAmbient.lambda.adams n x) hn.1) =
+      ↑(mixed_isUnit N (Fin e) n hn).unit⁻¹ * algebraMap P L (psiNat G (Fin e) n x) := by
+  let c := uht_common_equiv (e := e) hG
+  have hn0 := Nat.ne_zero_of_lt hn.1
+  have hclear : algebraMap P L₀ (algebraMap S P (cycl n)) *
+      Hab.frac (U.toAmbient.lambda.adams n x) hn.1 = algebraMap P L₀ (U.toAmbient.lambda.adams n x) := by
+    unfold Hab.frac
+    rw [Localization.mk_eq_mk'_apply]
+    exact IsLocalization.mk'_spec' L₀ (U.toAmbient.lambda.adams n x)
+      (⟨_, cycl_mem_commonDenominators e hn.1⟩ : commonDenominators e)
+  apply (mixed_isUnit N (Fin e) n hn).mul_left_cancel
+  rw [← mul_assoc, (mixed_isUnit N (Fin e) n hn).mul_val_inv, one_mul]
+  have h₁ := congrArg c hclear
+  rw [map_mul, c.commutes, c.commutes] at h₁
+  rw [IsScalarTower.algebraMap_apply S P L, hG.generator n hn.1, ← show cycl n = cyclotomic n ℤ from rfl,
+    psiNat_of_ne G (Fin e) hn0, uht_polyPsi U hG, U.toAmbient.special.coe_adamsRingHom]
+  exact h₁
+
+/-- Paper: Complete Example II.3.2.1.2, p. 177 (proof). Adjoining the mixed-order fractions
+on both sides gives the enlarged envelope, because the Adams fraction of h is integral. -/
+private theorem uht_all_equiv (hG : CyclotomicBase G N)
+    (E : U.toAmbient.Bf U.J ≃ₐ[P] AllOrders.adams N (Fin e) .primePower (mixedKernel U.J))
+    (hE : ∀ x, (E x).val = uht_common_equiv (e := e) hG (toCommon U x)) :
+    ∃ Eplus : U.enlarged .ad ≃ₐ[S] AllOrders.adams N (Fin e) .all (mixedKernel U.J),
+      ∀ x, (Eplus x).val = uht_common_equiv (e := e) hG x.val := by
+  let c := uht_common_equiv (e := e) hG
+  let K := mixedKernel U.J
+  let F := AllOrders.adams N (Fin e) .primePower K
+  let Fplus := AllOrders.adams N (Fin e) .all K
+  let D₀ := (U.enlarged .ad).map (c.restrictScalars S).toAlgHom
+  have hF : ∀ z ∈ F, z ∈ D₀ := by
+    intro z hz
+    obtain ⟨x, hx⟩ := E.surjective ⟨z, hz⟩
+    refine ⟨toCommon U x, Algebra.subset_adjoin (Or.inl ⟨x, rfl⟩), ?_⟩
+    exact (hE x).symm.trans (congrArg Subtype.val hx)
+  let D : Subalgebra P L :=
+    { D₀.toSubring with algebraMap_mem' := fun x => hF _ (F.algebraMap_mem x) }
+  have hJ (n : ℕ) (hn : MixedOrders.IsMixed n) (x : P) (hx : x ∈ U.J) :
+      ↑(mixed_isUnit N (Fin e) n hn).unit⁻¹ * algebraMap P L (psiNat G (Fin e) n x) ∈ D := by
+    change _ ∈ D₀
+    refine ⟨Hab.frac (U.toAmbient.lambda.adams n x) hn.1, Algebra.subset_adjoin (Or.inr ?_), ?_⟩
+    · exact ⟨x, hx, n, uht_two_primes hn, rfl⟩
+    · exact uht_mixed_fraction U hG n hn x
+  have hK (n : ℕ) (hn : MixedOrders.IsMixed n) (x : P) (hx : x ∈ K) :
+      ↑(mixed_isUnit N (Fin e) n hn).unit⁻¹ * algebraMap P L (psiNat G (Fin e) n x) ∈ D := by
+    let g := polyPsi G (Fin e) n (Nat.ne_zero_of_lt hn.1)
+    let u := (mixed_isUnit N (Fin e) n hn).unit⁻¹
+    obtain ⟨v, hv⟩ := (equation_fraction_integral hG n (Nat.zero_lt_of_lt hn.1)).resolve_right hn.1.ne'
+    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hx
+    obtain ⟨k, rfl⟩ := Ideal.mem_span_singleton.mp ha
+    have he : g (algebraMap S P (Polynomial.X - 1 : S)) = algebraMap S P (N.d n * v) := by
+      rw [show g (algebraMap S P (Polynomial.X - 1 : S)) =
+        algebraMap S P (G.psi n (Nat.ne_zero_of_lt hn.1) (Polynomial.X - 1 : S)) from polyPsi_C _ _ _ _ _, hv]
+    have hmul : (u : L) * algebraMap P L (g (algebraMap S P (Polynomial.X - 1 : S) * k)) =
+        algebraMap P L (algebraMap S P v * g k) := by
+      rw [map_mul g, he, map_mul (algebraMap S P), map_mul (algebraMap P L),
+        map_mul (algebraMap P L), ← mul_assoc, ← mul_assoc,
+        ← IsScalarTower.algebraMap_apply S P L, mul_comm (u : L),
+        (mixed_isUnit N (Fin e) n hn).mul_val_inv, one_mul, ← map_mul]
+    rw [psiNat_of_ne G (Fin e) (Nat.ne_zero_of_lt hn.1)]
+    change (u : L) * algebraMap P L (g (algebraMap S P (Polynomial.X - 1 : S) * k + b)) ∈ D
+    rw [map_add, map_add, mul_add, hmul]
+    have hb' := hJ n hn b hb
+    rw [psiNat_of_ne G (Fin e) (Nat.ne_zero_of_lt hn.1)] at hb'
+    exact D.add_mem (D.algebraMap_mem _) hb'
+  have hD : D₀ = Fplus.restrictScalars S := by
+    apply le_antisymm
+    · rw [Subalgebra.map_le]
+      apply Algebra.adjoin_le
+      rintro x (⟨b, rfl⟩ | hx)
+      · change c (toCommon U b) ∈ Fplus
+        rw [← hE]
+        exact MixedOrders.le_fractions _ _ _ _ _ (E b).property
+      · obtain ⟨f, hf, n, hn, rfl⟩ := hx
+        let hm : MixedOrders.IsMixed n := ⟨hn.one_lt, hn.not_isPrimePow⟩
+        change c (Hab.frac (U.toAmbient.lambda.adams n f) hn.one_lt) ∈ Fplus
+        rw [uht_mixed_fraction U hG n hm]
+        exact Algebra.subset_adjoin (Or.inr ⟨n, hm, f, le_mixedKernel U.J hf, rfl⟩)
+    · have hd : Fplus ≤ D := by
+        apply Algebra.adjoin_le
+        rintro x (hx | ⟨n, hn, f, hf, rfl⟩)
+        · exact hF x hx
+        · exact hK n hn f hf
+      exact fun _ hx => hd hx
+  let Eplus := ((U.enlarged .ad).equivMapOfInjective (c.restrictScalars S).toAlgHom
+      (c.restrictScalars S).injective).trans (Subalgebra.equivOfEq _ _ hD)
+  exact ⟨Eplus, fun x => rfl⟩
+
+
+/-- The cyclotomic factors of the q-factorial give the scalar factorial of the normalized prism. -/
+private theorem uht_scalar_factorial (hG : CyclotomicBase G N) (r : ℕ) :
+    N.b r = Masullo.ADII.d r := by
+  rw [Hab.d_eq_prod_cycl, Normalized.b, MixedOrders.weight]
+  refine Finset.prod_congr rfl fun n hn => ?_
+  rw [Hab.v_eq, Hab.cycl, hG.generator n (by have := Finset.mem_Icc.mp hn; omega)]
+
+/-- Paper: Complete Example II.3.2.1.2, p. 177 (proof). The two rational evaluations of a
+fraction agree after clearing its denominator; multiplication by the scalar factorial preserves the order ideals. -/
+private theorem uht_prime_level (hG : CyclotomicBase G N) (K : Ideal P)
+    (hK_eq : K = U.toPresentation.a)
+    (hK : G.I.map (algebraMap S P) ≤ K)
+    (E : U.toAmbient.Bf U.J ≃ₐ[P] AllOrders.adams N (Fin e) .primePower K)
+    (r : ℕ+) (x : U.toAmbient.Bf U.J) :
+    x ∈ U.fractional.G r.val ↔ E x ∈ N.factorialLevel .primePower hK r := by
+  subst K
+  let F := AllOrders.adams N (Fin e) .primePower U.toPresentation.a
+  let B := U.toAmbient.Bf U.J
+  let τ : B →+* U.toPresentation.T r := U.fractional.tau r
+  let g : F →+* U.toPresentation.T r := (N.evaluateJet hK r).comp F.val.toRingHom
+  have hg (v : P) : g (algebraMap P F v) = U.toPresentation.toT r v :=
+    N.evaluateJet_algebraMap hK r v
+  have he (b : B) : τ b = g (E b) := by
+    obtain ⟨⟨v, s⟩, hs⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid P N.denoms) (E b).val
+    have hclear : algebraMap P B s.val * b = algebraMap P B v := by
+      apply E.injective
+      rw [map_mul, E.commutes, E.commutes]
+      apply Subtype.ext
+      change algebraMap P L s.val * (E b).val = algebraMap P L v
+      rw [mul_comm]
+      exact hs
+    have ht := congrArg τ hclear
+    rw [map_mul, U.fractional.tau_coeff, U.fractional.tau_coeff] at ht
+    have hge := congrArg (g.comp E.toRingEquiv.toRingHom) hclear
+    change g (E (algebraMap P B s.val * b)) = g (E (algebraMap P B v)) at hge
+    rw [map_mul E, E.commutes, E.commutes, map_mul, hg, hg] at hge
+    exact (N.rationalJet_isUnit hK r s).mul_left_cancel (ht.trans hge.symm)
+  have hlevel : U.fractional.G r.val =
+      algebraMap P B (algebraMap S P (Masullo.ADII.d r.val)) • RingHom.ker τ := by
+    obtain ⟨_ | n, hn⟩ := r
+    · omega
+    · rfl
+  rw [hlevel, N.factorialLevel_def .primePower hK r, Normalized.factorialIdeal_eq, Ideal.map_span,
+    Set.image_singleton, uht_scalar_factorial hG, Submodule.mem_smul_pointwise_iff_exists,
+    Ideal.mem_span_singleton_mul]
+  change (∃ y, y ∈ RingHom.ker τ ∧ _ • y = x) ↔
+    ∃ z ∈ RingHom.ker g, algebraMap S F (Masullo.ADII.d r.val) * z = E x
+  have hscalar : E (algebraMap P B (algebraMap S P (Masullo.ADII.d r.val))) =
+      algebraMap S F (Masullo.ADII.d r.val) := by
+    rw [E.commutes, IsScalarTower.algebraMap_apply S P F]
+  simp only [RingHom.mem_ker, smul_eq_mul]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨E y, (he y).symm.trans hy, by rw [map_mul, hscalar]⟩
+  · rintro ⟨z, hz, hzx⟩
+    obtain ⟨y, rfl⟩ := E.surjective z
+    refine ⟨y, (he y).trans hz, E.injective ?_⟩
+    rw [map_mul, hscalar, hzx]
+
+/-- Paper: Complete Example II.3.2.1.2, p. 177 (proof). Evaluation in the rational quotient along
+(h, J) commutes with the common-localization equivalence, giving the enlarged factorial-level comparison. -/
+private theorem uht_all_level (hG : CyclotomicBase G N) (K : Ideal P)
+    (hK_eq : K = U.toPresentation.a)
+    (hK : G.I.map (algebraMap S P) ≤ K)
+    (Eplus : U.enlarged .ad ≃ₐ[S] AllOrders.adams N (Fin e) .all K)
+    (hEplus : ∀ x, (Eplus x).val = uht_common_equiv (e := e) hG x.val)
+    (r : ℕ+) (x : U.enlarged .ad) :
+    x ∈ U.Gν .ad r.val ↔ Eplus x ∈ N.factorialLevel .all hK r := by
+  subst K
+  let c := uht_common_equiv (e := e) hG
+  let j : L →+* U.toPresentation.T r := N.evaluateJet hK r
+  have hj_coeff (v : P) : j (algebraMap P L v) = U.toPresentation.toT r v :=
+    N.evaluateJet_algebraMap hK r v
+  have he : j.comp c.toRingHom = U.taylorExpansion r := by
+    apply IsLocalization.ringHom_ext (commonDenominators e)
+    apply RingHom.ext
+    intro v
+    change j (c (algebraMap P L₀ v)) = U.taylorExpansion r (algebraMap P L₀ v)
+    rw [c.commutes, hj_coeff]
+    exact (IsLocalization.lift_eq (isUnit_toT U r) v).symm
+  have hj (y : U.enlarged .ad) :
+      y ∈ U.Fν .ad r.val ↔ Eplus y ∈ N.orderIdeal .all hK r := by
+    change U.taylorExpansion r y.val = 0 ↔ j (Eplus y).val = 0
+    rw [hEplus]
+    exact Iff.of_eq (congrArg (fun z => z = 0) (RingHom.congr_fun he y.val).symm)
+  rw [Gν, Normalized.factorialLevel_def, Normalized.factorialIdeal_eq, Ideal.map_span, Set.image_singleton,
+    uht_scalar_factorial hG, Ideal.mem_span_singleton_mul, Ideal.mem_span_singleton_mul]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨Eplus y, (hj y).mp hy, by rw [map_mul, Eplus.commutes]⟩
+  · rintro ⟨z, hz, hzx⟩
+    obtain ⟨y, rfl⟩ := Eplus.surjective z
+    refine ⟨y, (hj y).mpr hz, Eplus.injective ?_⟩
+    rw [map_mul, Eplus.commutes, hzx]
+
+/-- The envelope comparison and its two filtration identities for a toric presentation. -/
+private theorem uht_bridge (hG : CyclotomicBase G N)
+    (hK : G.I.map (algebraMap S P) ≤ mixedKernel U.J) :
+    ∃ (E : U.toAmbient.Bf U.J ≃ₐ[P] AllOrders.adams N (Fin e) .primePower (mixedKernel U.J))
+      (Eplus : U.enlarged .ad ≃+* AllOrders.adams N (Fin e) .all (mixedKernel U.J)),
+      (∀ x, (Eplus (U.toEnlarged .ad x)).val = (E x).val) ∧
+      (∀ (r : ℕ+) (x : U.toAmbient.Bf U.J), x ∈ U.fractional.G r.val ↔
+        E x ∈ N.factorialLevel .primePower hK r) ∧
+      ∀ (r : ℕ+) (x : U.enlarged .ad), x ∈ U.Gν .ad r.val ↔
+        Eplus x ∈ N.factorialLevel .all hK r := by
+  obtain ⟨E, hE⟩ := uht_prime_equiv U hG
+  obtain ⟨Eplus, hEplus⟩ := uht_all_equiv U hG E hE
+  have hK_eq : mixedKernel U.J = U.toPresentation.a := sup_comm _ _
+  refine ⟨E, Eplus.toRingEquiv, ?_, uht_prime_level U hG _ hK_eq hK E,
+    uht_all_level U hG _ hK_eq hK Eplus hEplus⟩
+  intro x
+  exact (hEplus (U.toEnlarged .ad x)).trans (hE x).symm
+
+end EnvelopeBridge
+
 section Cycl
 open Masullo.ADII.Affine
 local notation "S" => Polynomial ℤ
@@ -152,7 +661,8 @@ theorem envelope_bridge (hG : CyclotomicBase G N) (R : smoothRings.FullSubcatego
         e x ∈ N.factorialLevel .primePower hK r) ∧
       ∀ (r : ℕ+) (x : U.enlarged .ad), x ∈ U.Gν .ad r.val ↔
         eplus x ∈ N.factorialLevel .all hK r := by
-  sorry
+  intro U P K F Fplus hK
+  exact uht_bridge U hG hK
 
 /-- Paper: Complete Example II.3.2.1.2, p. 177. The kernel `K = (h, J)` of the Part I presentation
 is the kernel of the presentation of `R` used in this Part: the map `ℤ[q][T_{j,v}] → R` with

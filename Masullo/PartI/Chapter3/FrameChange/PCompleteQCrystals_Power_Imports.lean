@@ -10,3 +10,4 @@ public import Masullo.PartI.Chapter3.FrameChange.Equivalence.TaylorCrystal.Trans
 public import Masullo.PartI.Chapter3.FrameChange.PCompleteQCrystals_Prism
 public import TauCeti.RingTheory.AdicCompletion.Principal
 public import Masullo.PartI.Chapter3.FrameChange.Equivalence.MixedTest.Comparison
+public import Masullo.PartI.Chapter3.FrameChange.TestIdealComplete

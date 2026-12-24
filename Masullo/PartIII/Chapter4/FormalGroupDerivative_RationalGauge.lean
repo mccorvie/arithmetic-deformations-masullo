@@ -2,6 +2,7 @@ module
 
 public import Masullo.PartIII.Chapter1.Principalizers.FramedComplex
 public import Masullo.PartIII.Chapter4.FormalGroupDerivative_Arithmetic
+public import Masullo.PartIII.Chapter4.FormalGroupDerivative_GaugeEstimate
 import Masullo.PartIII.Chapter4.FormalGroupDerivative_RationalGauge_Imports
 
 /-! Characteristic-zero conjugation of the framed derivative complex
@@ -1347,6 +1348,376 @@ theorem rationalComparison_reduction
       αZ.f i ≫ E.map (η.app ((L.extend embZ).X i))
   rw [← hα]
   exact extendReduction_f Q η E a αN (rationalComparisonNat_reduction M t t' αN hR hR') i
+
+section SlotCoefficients
+
+variable {k : ℕ}
+local notation "J" => Fin k ↪o Fin d
+local notation "J'" => Fin k ↪o Fin d'
+local notation "A" => ModuleCat.of PS ((Fin k ↪o Fin d) → PowerSeries R)
+local notation "A'" => ModuleCat.of PS ((Fin k ↪o Fin d') → PowerSeries R')
+local notation "Y" => ModuleCat.of PS ((Fin k ↪o Fin d) → PowerSeries T)
+local notation "Y'" => ModuleCat.of PS ((Fin k ↪o Fin d') → PowerSeries T')
+local notation "z" => PowerSeries.X (R := OB)
+
+private theorem localizedSeries_map
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    (hR' : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R' (n : R'))
+    (L : ((J) → R) →ₗ[OB] ((J') → R')) (L' : ((J) → T) →ₗ[OB] ((J') → T'))
+    (he : ∀ x, L' (coeffFamilyUnit (H := H) (R := R) _ x) =
+      coeffFamilyUnit (H := H) (R := R') _ (L x)) :
+    (QF).map (ModuleCat.ofHom (seriesFamilyMap L)) ≫
+      (rationalSeriesEquiv (B := OB) (ι := J') hR').toModuleIso.hom =
+    (rationalSeriesEquiv (B := OB) (ι := J) hR).toModuleIso.hom ≫
+      ModuleCat.ofHom (seriesFamilyMap L') := by
+  let η := parameterRationalUnit PS z
+  have hc : IsAdicComplete (Ideal.span {z}) (Y') := rationalSeries_complete
+  have := hc.toIsHausdorff
+  apply rationalCompletion_ext z rationalSeries_units
+  rw [← Category.assoc, ← η.naturality, Functor.id_map]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change rationalSeriesEquiv (B := OB) hR' (η.app (A') (seriesFamilyMap L x)) =
+    seriesFamilyMap L' (rationalSeriesEquiv (B := OB) hR (η.app (A) x))
+  rw [rationalSeriesEquiv_unit, rationalSeriesEquiv_unit]
+  funext i
+  apply PowerSeries.ext
+  intro n
+  simp only [seriesToRational_apply, PowerSeries.coeff_map, seriesFamilyMap_coeff]
+  exact congrFun (he (fun i ↦ PowerSeries.coeff n (x i))).symm i
+
+/-- The weighted divided derivative on a specified slot of a basis form,
+acting coefficientwise in the formal parameter. -/
+def slotTaylor (k : ℕ) (l : Fin k) (j r : ℕ) :
+    ModuleCat.of PS ((Fin k ↪o Fin d) → PowerSeries R) ⟶
+      ModuleCat.of PS ((Fin k ↪o Fin d) → PowerSeries R) :=
+  ModuleCat.ofHom (seriesFamilyMap (LinearMap.pi fun I : Fin k ↪o Fin d ↦
+    (weightedTaylor t (I l) (M.newtonCoeff j r) (r-1) (r-1)).comp (LinearMap.proj I)))
+
+theorem slotTaylor_coeff (l : Fin k) (j r : ℕ) (x : (A))
+    (I : J) (n : ℕ) :
+    PowerSeries.coeff n (slotTaylor M t k l j r x I) =
+      (algebraMap OB R (M.newtonCoeff j r) * f (MvPolynomial.X (I l)) ^ (r-1)) *
+        PowerSeries.coeff (r-1) (t.lift (I l) (PowerSeries.coeff n (x I))) := by
+  rw [slotTaylor, ModuleCat.ofHom_apply, seriesFamilyMap_coeff]
+  rfl
+
+private def rationalSlot (W : (J) → Module.End OB T) : (Y) ⟶ (Y) :=
+  ModuleCat.ofHom (seriesFamilyMap (LinearMap.pi fun I ↦ (W I).comp (LinearMap.proj I)))
+
+private theorem rationalSlot_coeff (W : (J) → Module.End OB T)
+    (x : (Y)) (I : J) (n : ℕ) :
+    PowerSeries.coeff n ((rationalSlot W).hom x I) = W I (PowerSeries.coeff n (x I)) := by
+  rw [rationalSlot, ModuleCat.hom_ofHom, seriesFamilyMap_coeff]
+  rfl
+
+private theorem slotTaylor_map (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    (l : Fin k) (j r : ℕ) :
+    let e := (rationalSeriesEquiv (B := OB) (ι := J) hR).toModuleIso
+    (QF).map (slotTaylor M t k l j r) ≫ e.hom =
+      e.hom ≫ rationalSlot (fun I : J ↦
+        rationalWeighted t (I l) (M.newtonCoeff j r) (r-1) (r-1)) := by
+  dsimp only [slotTaylor, rationalSlot]
+  apply localizedSeries_map (H := H) hR hR
+  intro x
+  funext I
+  exact localizedEnd_apply _ (x I)
+
+/-- The weighted Taylor coefficient in a single direction, before the
+coefficients of the different basis forms are assembled. -/
+def directionTaylor (i : Fin d) (j r : ℕ) :
+    ModuleCat.of PS (PowerSeries R) ⟶ ModuleCat.of PS (PowerSeries R) :=
+  ModuleCat.ofHom (seriesConvolution fun n ↦
+    if n = 0 then weightedTaylor t i (M.newtonCoeff j r) (r-1) (r-1) else 0)
+
+theorem directionTaylor_coeff (i : Fin d) (j r : ℕ) (x : PowerSeries R) (n : ℕ) :
+    PowerSeries.coeff n (directionTaylor M t i j r x) =
+      (algebraMap OB R (M.newtonCoeff j r) * f (MvPolynomial.X i) ^ (r-1)) *
+        PowerSeries.coeff (r-1) (t.lift i (PowerSeries.coeff n x)) := by
+  rw [directionTaylor, ModuleCat.ofHom_apply, coeff_seriesConvolution, Finset.sum_eq_single 0]
+  · rw [ite_eq_left rfl, Nat.sub_zero]
+    rfl
+  · intro m _ hm
+    rw [ite_eq_right hm, LinearMap.zero_apply]
+  · intro hn
+    exact (hn (Finset.mem_range.mpr (Nat.succ_pos n))).elim
+
+theorem slotTaylor_proj (l : Fin k) (j r : ℕ) (I : J) :
+    let π : (A) ⟶ ModuleCat.of PS (PowerSeries R) := ModuleCat.ofHom (LinearMap.proj I)
+    slotTaylor M t k l j r ≫ π = π ≫ directionTaylor M t (I l) j r := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  apply PowerSeries.ext
+  intro n
+  exact (slotTaylor_coeff M t l j r x I n).trans
+    (directionTaylor_coeff M t (I l) j r (x I) n).symm
+
+/-- Extend a sequence of coefficient operators by convolution in the
+parameter. The codomain still has integral coefficients. -/
+def convolutionHom (L : ℕ → Module.End (𝓞 H) R) :
+    ModuleCat.of PS (PowerSeries R) ⟶ ModuleCat.of PS (PowerSeries R) :=
+  ModuleCat.ofHom (seriesConvolution L)
+
+theorem convolutionHom_coeff (L : ℕ → Module.End (𝓞 H) R) (a : PowerSeries R) (k : ℕ) :
+    PowerSeries.coeff k (convolutionHom L a) =
+      ∑ j ∈ Finset.range (k+1), L j (PowerSeries.coeff (k-j) a) :=
+  coeff_seriesConvolution L a k
+
+/-- Taking one ordinary derivative before a Taylor coefficient. -/
+theorem taylorCoeff_after_first (i : Fin d) (a : R) (n : ℕ) :
+    PowerSeries.coeff n (t.lift i (PowerSeries.coeff 1 (t.lift i a))) =
+      PowerSeries.coeff (n+1) (t.lift i a) * (n+1) :=
+  taylor_first_then_coeff t i a n
+
+private theorem scalar_factorial {D j r : ℕ} (hr : 0 < r) (hd : r.factorial ∣ D ^ j)
+    (a : T) :
+    (D ^ j / r.factorial) • ((r-1).factorial • a) =
+      D ^ j • (Ring.inverse (r : T) * a) := by
+  obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
+  rw [Nat.succ_sub_one, nsmul_eq_mul, nsmul_eq_mul, nsmul_eq_mul]
+  have h : D^j / (s+1).factorial * s.factorial * (s+1) = D^j := by
+    rw [mul_assoc, mul_comm s.factorial, ← Nat.factorial_succ, Nat.div_mul_cancel hd]
+  rw [← mul_assoc, ← Nat.cast_mul, ← mul_assoc]
+  congr 1
+  conv_rhs => lhs; rw [← h, Nat.cast_mul]
+  rw [mul_assoc, Ring.mul_inverse_cancel _ (rational_nat_isUnit (Nat.succ_ne_zero s)),mul_one]
+
+private def gaugeTerm (l : Fin k) (j : ℕ) : (Y) ⟶ (Y) :=
+  rationalSlot (fun I : J ↦ gaugeCoefficient M t (I l) j)
+
+private theorem gaugeTerm_clear {D N : ℕ} (hd : Clears N D) (l : Fin k)
+    {j : ℕ} (hj : 0 < j) (hj' : j ≤ N) :
+    (∑ r ∈ Finset.Icc 1 (j+1), ((D ^ j / r.factorial : ℕ) : PS) • (((r-1).factorial : PS) •
+      rationalSlot (fun I : J ↦ rationalWeighted t (I l) (M.newtonCoeff j r) (r-1) (r-1)))) =
+    (D : PS) ^ j • gaugeTerm M t l j := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  funext I
+  apply PowerSeries.ext
+  intro n
+  rw [← Nat.cast_pow]
+  simp only [ModuleCat.hom_sum, ModuleCat.hom_smul, LinearMap.sum_apply, LinearMap.smul_apply,
+    Finset.sum_apply, Pi.smul_apply, Nat.cast_smul_eq_nsmul, map_sum, map_nsmul, gaugeTerm]
+  rw [rationalSlot_coeff (H := H) (R := R), gaugeCoefficient, LinearMap.sum_apply,
+    nsmul_eq_mul (D^j), Finset.mul_sum]
+  refine Finset.sum_congr rfl fun r hr ↦ ?_
+  obtain ⟨ha,hb⟩ := Finset.mem_Icc.mp hr
+  rw [rationalSlot_coeff (H := H) (R := R), LinearMap.smul_apply, smul_eq_mul, ← nsmul_eq_mul (D^j)]
+  exact scalar_factorial (R := R) ha ((Nat.factorial_dvd_factorial hb).trans (hd j hj hj')) _
+
+private theorem clearedSlot_map (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    {D N : ℕ} (hd : Clears N D) (l : Fin k) {j : ℕ} (hj : 0 < j) (hj' : j ≤ N) :
+    let e := (rationalSeriesEquiv (B := OB) (ι := J) hR).toModuleIso
+    (QF).map (clearedSlot D (slotTaylor M t k l) j) ≫ e.hom =
+      e.hom ≫ ((D : PS) ^ j • gaugeTerm M t l j) := by
+  have := parameterRational_linear z
+  dsimp only
+  rw [← gaugeTerm_clear M t hd l hj hj', clearedSlot, Functor.map_sum, Preadditive.sum_comp,
+    Preadditive.comp_sum]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Functor.map_smul, Functor.map_smul, Linear.smul_comp, Linear.smul_comp,
+    Linear.comp_smul, Linear.comp_smul, slotTaylor_map]
+
+private def gaugeRest (l : Fin k) (m : ℕ) : (Y) ⟶ (Y) :=
+  ModuleCat.ofHom (LinearMap.pi fun I : J ↦
+    (seriesConvolution (fun j ↦ gaugeCoefficient M t (I l) (j+m))).comp (LinearMap.proj I))
+
+private theorem gaugeRest_coeff (l : Fin k) (m : ℕ) (x : (Y)) (I : J) (n : ℕ) :
+    PowerSeries.coeff n (gaugeRest M t l m x I) =
+      ∑ j ∈ Finset.range (n+1), gaugeCoefficient M t (I l) (j+m)
+        (PowerSeries.coeff (n-j) (x I)) :=
+  coeff_seriesConvolution (fun j ↦ gaugeCoefficient M t (I l) (j+m)) (x I) n
+
+private theorem gaugeRest_step (l : Fin k) (m : ℕ) :
+    gaugeRest M t l m = gaugeTerm M t l m + z • gaugeRest M t l (m+1) := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  funext I
+  apply PowerSeries.ext
+  intro n
+  change PowerSeries.coeff n (gaugeRest M t l m x I) =
+    PowerSeries.coeff n ((gaugeTerm M t l m).hom x I +
+      PowerSeries.map (algebraMap OB T) z * gaugeRest M t l (m+1) x I)
+  rw [gaugeRest_coeff, gaugeTerm, map_add, rationalSlot_coeff, PowerSeries.map_X, mul_comm,
+    Finset.sum_range_succ', add_comm]
+  simp only [zero_add, Nat.sub_zero]
+  congr 1
+  cases n with
+  | zero =>
+    rw [Finset.sum_range_zero, PowerSeries.coeff_zero_eq_constantCoeff,
+      map_mul, PowerSeries.constantCoeff_X, mul_zero]
+  | succ n =>
+    rw [← pow_one (PowerSeries.X (R := T)), PowerSeries.coeff_mul_X_pow, gaugeRest_coeff]
+    simp only [Nat.succ_sub_succ_eq_sub, Nat.add_right_comm _ 1 m, Nat.add_assoc]
+
+private theorem gaugeTerm_zero (l : Fin k) : gaugeTerm M t l 0 = 𝟙 _ := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  funext I
+  apply PowerSeries.ext
+  intro n
+  change PowerSeries.coeff n ((gaugeTerm M t l 0).hom x I) = PowerSeries.coeff n (x I)
+  rw [gaugeTerm, rationalSlot_coeff, gaugeCoefficient_zero, LinearMap.id_apply]
+
+private theorem gaugeRest_trunc (l : Fin k) (n : ℕ) :
+    gaugeRest M t l 0 =
+    (𝟙 _ + ∑ j ∈ Finset.range n, z ^ (j+1) • gaugeTerm M t l (j+1)) +
+      z ^ (n+1) • gaugeRest M t l (n+1) := by
+  induction n with
+  | zero =>
+    rw [Finset.sum_range_zero, add_zero, pow_one, gaugeRest_step M t l 0, gaugeTerm_zero]
+  | succ n ih =>
+    rw [ih, gaugeRest_step M t l (n+1), smul_add, ← mul_smul, ← pow_succ,
+      Finset.sum_range_succ, ← add_assoc, ← add_assoc]
+
+local notation "eR" => (rationalSeriesEquiv (B := OB) (ι := J) (R := R))
+
+private theorem gaugeTail_map (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    {D N : ℕ} (hd : Clears N D) (l : Fin k) (n : ℕ) (hn : n ≤ N) :
+    let e := (eR hR).toModuleIso
+    (QF).map (gaugeTail z (D : PS) (clearedSlot D (slotTaylor M t k l)) n) ≫ e.hom =
+      e.hom ≫ ((D : PS) ^ n •
+        (∑ j ∈ Finset.range n, z ^ (j+1) • gaugeTerm M t l (j+1))) := by
+  have := parameterRational_linear z
+  dsimp only
+  rw [gaugeTail, Functor.map_sum, Preadditive.sum_comp, Finset.smul_sum, Preadditive.comp_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [Finset.mem_range] at hj
+  rw [Functor.map_smul, Functor.map_smul, Linear.smul_comp, Linear.smul_comp,
+    clearedSlot_map M t hR hd l (Nat.succ_pos _) (by omega), Linear.comp_smul,
+    Linear.comp_smul, Linear.comp_smul, ← mul_smul ((D : PS) ^ _), ← pow_add,
+    Nat.sub_add_cancel hj, smul_comm]
+
+private theorem gauge_expands (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    {D N : ℕ} (hd : Clears N D) (l : Fin k) :
+    let e := (eR hR).toModuleIso
+    Expands (QF) z (D : PS) N (clearedSlot D (slotTaylor M t k l))
+      (e.hom ≫ gaugeRest M t l 0 ≫ e.inv) := by
+  have := parameterRational_linear z
+  intro e n hn
+  refine ⟨(D : PS) ^ n • (e.hom ≫ gaugeRest M t l (n+1) ≫ e.inv), ?_⟩
+  apply (cancel_mono e.hom).mp
+  rw [Preadditive.sub_comp, Linear.smul_comp, Category.assoc, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id, Functor.map_add, Preadditive.add_comp,
+    Functor.map_smul, CategoryTheory.Functor.map_id, Linear.smul_comp, Category.id_comp,
+    gaugeTail_map M t hR hd l n hn, Linear.smul_comp, Linear.smul_comp, Category.assoc,
+    Category.assoc, Iso.inv_hom_id, Category.comp_id, gaugeRest_trunc M t l n]
+  simp only [Preadditive.comp_add, Category.comp_id, Linear.comp_smul, smul_add]
+  rw [add_sub_cancel_left, smul_comm]
+
+private def gaugePartial (s : Finset (Fin k)) : (Y) ≅ (Y) := by
+  let g : Module.End PS ((J) → PowerSeries T) := LinearMap.pi fun I ↦
+    (gaugeOn M t (s.image I)).comp (LinearMap.proj I)
+  have hg : Function.Bijective g := by
+    constructor
+    · intro a b he
+      funext I
+      exact ((Module.End.isUnit_iff _).mp
+        (gaugeOn_isUnit M t (s.image I))).injective (congrFun he I)
+    · intro b
+      choose a ha using fun I : J ↦ ((Module.End.isUnit_iff _).mp
+        (gaugeOn_isUnit M t (s.image I))).surjective (b I)
+      exact ⟨a, funext ha⟩
+  exact (LinearEquiv.ofBijective g hg).toModuleIso
+
+private theorem gaugePartial_empty : gaugePartial M t (∅ : Finset (Fin k)) = Iso.refl _ := by
+  apply Iso.ext
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  funext I
+  change gaugeOn M t ((∅ : Finset (Fin k)).image I) (x I) = x I
+  rw [Finset.image_empty, gaugeOn, Finset.noncommProd_empty]
+  rfl
+
+private theorem gaugePartial_insert (s : Finset (Fin k)) (i : Fin k) (hi : i ∉ s) :
+    (gaugePartial M t (insert i s)).hom =
+      (gaugePartial M t s).hom ≫ gaugeRest M t i 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  funext I
+  change gaugeOn M t ((insert i s).image I) (x I) =
+    gaugeOperator M t (I i) (gaugeOn M t (s.image I) (x I))
+  have hn : I i ∉ s.image I := by
+    intro h
+    obtain ⟨j,hj,hji⟩ := Finset.mem_image.mp h
+    exact hi (I.injective hji ▸ hj)
+  rw [Finset.image_insert, gaugeOn_insert M t _ hn]
+  rfl
+
+private def partialCoordinates (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    (s : Finset (Fin k)) : (QF).obj (A) ≅ (QF).obj (A) :=
+  let e := (eR hR).toModuleIso
+  e ≪≫ gaugePartial M t s ≪≫ e.symm
+
+private theorem partialCoordinates_slots
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R)) {D N : ℕ} (hd : Clears N D) :
+    SlotProduct (QF) z D N (slotTaylor M t k) (partialCoordinates M t hR) := by
+  constructor
+  · apply Iso.ext
+    simp only [partialCoordinates, gaugePartial_empty, Iso.trans_hom, Iso.refl_hom,
+      Iso.symm_hom, Category.id_comp, Iso.hom_inv_id]
+  intro s i hi
+  refine ⟨_,?_,gauge_expands M t hR hd i⟩
+  simp only [partialCoordinates, Iso.trans_hom, Iso.symm_hom, gaugePartial_insert M t s i hi,
+    Category.assoc, Iso.inv_hom_id_assoc]
+
+private theorem partialCoordinates_inv
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R)) :
+    (partialCoordinates M t hR (Finset.univ : Finset (Fin k))).inv ≫
+      (eR hR).toModuleIso.hom = (gaugeCoordinates M t hR k).toModuleIso.hom := by
+  simp only [partialCoordinates, Iso.trans_inv, Iso.symm_inv, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id]
+  rfl
+
+private theorem partialCoordinates_hom
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R)) :
+    (eR hR).toModuleIso.inv ≫ (partialCoordinates M t hR (Finset.univ : Finset (Fin k))).hom =
+      (gaugeCoordinates M t hR k).toModuleIso.inv := by
+  simp only [partialCoordinates, Iso.trans_hom, Iso.symm_hom, Iso.inv_hom_id_assoc]
+  rfl
+
+private theorem rationalComparisonNat_formula
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    (hR' : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R' (n : R')) (n : ℕ) :
+    (rationalComparisonNat M t t' α hR hR').f n =
+      (partialCoordinates M t hR (Finset.univ : Finset (Fin n))).inv ≫
+      (QF).map (ModuleCat.ofHom (seriesFamilyMap (alphaCoeff M t t' α n).hom)) ≫
+      (partialCoordinates M t' hR' (Finset.univ : Finset (Fin n))).hom := by
+  have he := localizedSeries_map hR hR' _ _ (alphaRationalCoeff_map M t t' α n)
+  have he' := (Iso.eq_comp_inv _).mpr he
+  dsimp only [rationalComparisonNat]
+  rw [he']
+  simp only [Category.assoc, partialCoordinates_hom]
+  rw [← Category.assoc (partialCoordinates M t hR
+    (Finset.univ : Finset (Fin n))).inv, partialCoordinates_inv]
+  rfl
+
+end SlotCoefficients
+
+/-- Paper: Complete (III.4.1.2.2), p. 305. In each nonnegative degree the
+comparison is a product of slot gauges around the integral coefficient map.
+The numerator of every slot has the given finite Taylor expansion. -/
+theorem rationalComparison_presentation
+    (hR : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R (n : R))
+    (hR' : ∀ n : ℕ, n ≠ 0 → IsSMulRegular R' (n : R')) (k : ℕ) :
+    GaugePresentation (QF) PowerSeries.X
+      ((M.framedComplex t).extendXIso embZ (i := k) rfl).hom
+      ((M.framedComplex t').extendXIso embZ (i := k) rfl).inv
+      (slotTaylor M t k) (slotTaylor M t' k) ((rationalComparison M t t' αZ hR hR').f k) := by
+  intro D N hd
+  let β := unextendBetweenMaps (EF) αZ
+  refine ⟨ModuleCat.ofHom (seriesFamilyMap (alphaCoeff M t t' β k).hom),
+    partialCoordinates M t hR,partialCoordinates M t' hR',
+    partialCoordinates_slots M t hR hd, partialCoordinates_slots M t' hR' hd, ?_⟩
+  rw [rationalComparison, extendBetweenMaps_f, rationalComparisonNat_formula]
+  rfl
 
 end IntegerComplex
 

@@ -1,6 +1,7 @@
 module
 
-public import Masullo.AppendixA.SingularComparison.ScalarDescent
+public import Masullo.AppendixA.SingularComparison.ElementaryDivisors
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Masullo.AppendixA.PeriodComparison.CoefficientMaps_Imports
 
 /-! Complete, Appendix A.

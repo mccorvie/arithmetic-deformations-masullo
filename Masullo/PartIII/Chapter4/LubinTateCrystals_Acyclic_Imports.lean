@@ -11,4 +11,9 @@ public import StacksFrontier.CategoryTheory.Sites.Cohomology.Acyclicity.TotallyA
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.CategoryTheory.Sites.Adjunction
 
-/-! Proof-only imports for whole-chart acyclicity in Complete (III.4.3.5.2). -/
+public import Mathlib.RingTheory.Finiteness.Small
+public import Masullo.PartIII.Chapter4.LubinTateCrystals_Points
+public import Masullo.PartIII.Chapter4.RamifiedCrystallineSite.Cartesian
+public import StacksFrontier.AlgebraicGeometry.EtaleCohomology.TopologicalInvarianceThickening
+
+/-! Proof-only imports for chart and crystalline acyclicity in Complete III.4.3.5.1. -/

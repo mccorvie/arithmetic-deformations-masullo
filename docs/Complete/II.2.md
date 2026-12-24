@@ -140,20 +140,25 @@ The declaration index groups theorems by the paper, kind and number in their cit
 |---|---|
 | [`PartII.Chapter2.exists_cyclotomicData`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1149) | No gap found |
 | [`PartII.Chapter2.six_point_fac`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1157) | No gap found |
-| [`PartII.Chapter2.six_point_etale`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1173) | Open here |
-| [`PartII.Chapter2.cyclotomicWitness`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1198) | No gap found |
+| [`PartII.Chapter2.six_point_etale`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1254) | No gap found |
+| [`PartII.Chapter2.cyclotomicWitness`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1299) | No gap found |
+| [`PartII.Chapter2.Six.chart_class`](../../Masullo/PartII/Chapter2/Globalisation/SixChart.lean#L232) | No gap found |
+| [`PartII.Chapter2.Six.detect_six`](../../Masullo/PartII/Chapter2/Globalisation/SixFraction.lean#L310) | No gap found |
+| [`PartII.Chapter2.Six.congruence`](../../Masullo/PartII/Chapter2/Globalisation/SixFraction.lean#L375) | No gap found |
+| [`PartII.Chapter2.Six.six_div`](../../Masullo/PartII/Chapter2/Globalisation/SixFraction.lean#L411) | No gap found |
+| [`PartII.Chapter2.Six.section_class`](../../Masullo/PartII/Chapter2/Globalisation/SixSection.lean#L115) | No gap found |
 
 <a id="lean-r-ii-2-3-2-1"></a>
 ### [II.2.3.2.1](II.2.md#r-ii-2-3-2-1)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartII.Chapter2.fac_classical_chart_iso`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1414) | No gap found |
-| [`PartII.Chapter2.fac_classical_chart_identification`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1597) | Depends on a gap |
-| [`PartII.Chapter2.fac_site_classical_equiv`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1749) | No gap found |
-| [`PartII.Chapter2.fac_site_classical_identification`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1758) | No gap found |
-| [`PartII.Chapter2.exists_crystalline_normalized`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1771) | No gap found |
-| [`PartII.Chapter2.comparisonWitness`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1823) | Depends on a gap |
+| [`PartII.Chapter2.fac_classical_chart_iso`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1515) | No gap found |
+| [`PartII.Chapter2.fac_classical_chart_identification`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1698) | Depends on a gap |
+| [`PartII.Chapter2.fac_site_classical_equiv`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1837) | No gap found |
+| [`PartII.Chapter2.fac_site_classical_identification`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1846) | No gap found |
+| [`PartII.Chapter2.exists_crystalline_normalized`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1859) | No gap found |
+| [`PartII.Chapter2.comparisonWitness`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1911) | Depends on a gap |
 | [`PartII.Chapter2.crystallineModules_forget`](../../Masullo/PartII/Chapter2/Globalisation/Classical.lean#L290) | Open here |
 | [`PartII.Chapter2.crystallineDiagram_iso`](../../Masullo/PartII/Chapter2/Globalisation/CrystallineDiagram.lean#L175) | Open here |
 | [`PartII.Chapter2.Basis.finiteCartesian_acyclic`](../../Masullo/PartII/Chapter2/Globalisation/EtaleAcyclicity.lean#L428) | No gap found |
@@ -175,17 +180,17 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartII.Chapter2.exists_primitiveRoot_fifteen`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1184) | No gap found |
-| [`PartII.Chapter2.residueModule_isPerfect`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1860) | No gap found |
-| [`PartII.Chapter2.etale_zariski_affine`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1873) | Open here |
-| [`PartII.Chapter2.etale_zariski_constantSheaf`](../../Masullo/PartII/Chapter2/Globalisation.lean#L3001) | Depends on a gap |
-| [`PartII.Chapter2.etale_zariski_example`](../../Masullo/PartII/Chapter2/Globalisation.lean#L3054) | Open here |
+| [`PartII.Chapter2.exists_primitiveRoot_fifteen`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1285) | No gap found |
+| [`PartII.Chapter2.residueModule_isPerfect`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1948) | No gap found |
+| [`PartII.Chapter2.etale_zariski_affine`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1961) | Open here |
+| [`PartII.Chapter2.etale_zariski_constantSheaf`](../../Masullo/PartII/Chapter2/Globalisation.lean#L3089) | Depends on a gap |
+| [`PartII.Chapter2.etale_zariski_example`](../../Masullo/PartII/Chapter2/Globalisation.lean#L3142) | Open here |
 
 <a id="lean-r-ii-2-3-3-2"></a>
 ### [II.2.3.3.2](II.2.md#r-ii-2-3-3-2)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`PartII.Chapter2.isUnit_two_away`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1854) | No gap found |
-| [`PartII.Chapter2.failure_of_quasiCoherence`](../../Masullo/PartII/Chapter2/Globalisation.lean#L3082) | No gap found |
-| [`PartII.Chapter2.failure_of_quasiCoherence_zariski`](../../Masullo/PartII/Chapter2/Globalisation.lean#L3133) | No gap found |
+| [`PartII.Chapter2.isUnit_two_away`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1942) | No gap found |
+| [`PartII.Chapter2.failure_of_quasiCoherence`](../../Masullo/PartII/Chapter2/Globalisation.lean#L3170) | No gap found |
+| [`PartII.Chapter2.failure_of_quasiCoherence_zariski`](../../Masullo/PartII/Chapter2/Globalisation.lean#L3221) | No gap found |

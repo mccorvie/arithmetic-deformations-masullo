@@ -260,4 +260,48 @@ theorem habiroNormalizedToCohomology_line :
     fun hz => h (hz.of_iso ((asIso (πN)).app A))
   exact ⟨A, e, hs, fun hz => hs (hz.of_iso (habiroNormalizedToCohomology.app A))⟩
 
+section Realization
+
+open Masullo.ADII.Higher Masullo.ADII.Scholze
+
+/-- Paper: Complete Theorem I.1.6.4.3, p. 46 (AD-II Theorem 7.2.1, pp. 14–15). Clauses c1–c2
+(unconditional underlying-complex realization in the commutative `ℐ`-chain algebra model):
+the underlying complex of `habiroAlgebraFunctor` on smooth `ℤ`-algebras is canonically and
+naturally isomorphic in `D(ℋ)` to `habiroCohomology`, via the cyclotomic completion unit
+`habiroCohomologyUnit` (complementing `habiroAlgebraFunctor_limit`). -/
+@[expose] def realizesAffine :
+    habiroAlgebraFunctor ⋙ ChainAlgebra.evaluation (CommRingCat.of Habiro) ⋙ DerivedCategory.Q ≅
+      habiroCohomology :=
+  habiroAlgebraCohomologyIso isIso_habiroCohomologyUnit
+
+/-- Paper: Complete Theorem I.1.6.4.3, p. 46. The underlying comparison `realizesAffine.hom`
+factors through `habiroAlgebraToAlternating` and the cyclotomic completion unit. -/
+theorem realizesAffine_hom :
+    realizesAffine.hom =
+      Functor.whiskerRight habiroAlgebraToAlternating DerivedCategory.Q ≫ habiroCohomologyUnit :=
+  habiroAlgebraCohomologyIso_hom isIso_habiroCohomologyUnit
+
+/-- Paper: Complete Theorem I.1.6.4.3, p. 46 (AD-II Theorem 7.2.1, pp. 14–15). Unconditional
+bundled statement of all three clauses (c1–c3) together with `habiroAlgebra_witness` (the
+2-variable toric presentation of `Polynomial ℤ` over the origin; direct non-degeneracy of
+`habiroCohomology` is witnessed above by `habiroNormalizedToCohomology_line`), discharging
+`habiroAlgebra_spec` via `isIso_habiroCohomologyUnit`. -/
+theorem habiroAlgebra_spec_unconditional :
+    (∃ e : habiroAlgebraFunctor ⋙ ChainAlgebra.evaluation (CommRingCat.of Habiro) ⋙
+        DerivedCategory.Q ≅ habiroCohomology,
+      e.hom = Functor.whiskerRight habiroAlgebraToAlternating DerivedCategory.Q ≫
+        habiroCohomologyUnit) ∧
+    IAlgebra.IsHomotopyLimit
+      (IAlgebra.diagramEquivalences (RelativeAlgebra.weakEquivalences Habiro) SmoothZ)
+      (commonFunctor habiroData ⋙ (Functor.whiskeringRight SimplexCategory _ _).obj
+        (RelativeAlgebra.discrete Habiro).embed).flip
+      habiroAlgebraFunctor ∧
+    (∀ A : SmoothZ, QuasiIso (habiroAlgebraToNormalized.app A)) ∧
+    (∃ U : ToricPresentation 2 (Polynomial ℤ),
+      ¬ IsZero (((ChainAlgebra.evaluation (CommRingCat.of Habiro)).obj
+        ((RelativeAlgebra.functor Habiro).obj (cech habiroData U))).homology 0)) :=
+  habiroAlgebra_spec isIso_habiroCohomologyUnit
+
+end Realization
+
 end Masullo.ADII.Hab

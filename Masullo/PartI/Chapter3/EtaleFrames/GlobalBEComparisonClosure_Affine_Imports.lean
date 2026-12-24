@@ -1,0 +1,8 @@
+module
+
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Affine
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Discrete
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Paths
+public import Masullo.PartI.Chapter3.QDeRham.QOmegaChainAlgebraExact_Regular
+public import StacksFrontier.Homology.DerivedComplete.PrincipalRecurrence
+public import Masullo.PartI.Chapter3.QDeRham.HabiroNormalizedTieExact

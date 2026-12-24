@@ -185,7 +185,7 @@ private theorem fbc345_cover {S L : Type*} [CommRing S] [CommRing L] (I : Ideal 
     apply RingHom.ext
     intro x
     change τ n (e (n + 1) (evalₐ I (n + 1) x)) = e n (evalₐ I n x)
-    rw [← factor_evalₐ n.le_succ x]
+    rw [← factor_evalₐTC n.le_succ x]
     obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
     rw [← hy, Ideal.Quotient.factor_mk, he]
   let d := lim.liftRingHom p hp

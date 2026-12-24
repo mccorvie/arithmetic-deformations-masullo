@@ -124,4 +124,9 @@ def comparison (hε : IsRootSystem p.val C ε) :
         ((period_tmul p C ε hε f x y).symm.trans
           (congrArg ((period p C ε hε).map f).hom (component_tmul p C ε hε D x y).symm))))
 
+/-- The components of `comparison` are `component`. -/
+theorem comparison_hom_app (hε : IsRootSystem p.val C ε) (D : Chart) :
+    (comparison p C ε hε).hom.app D = (component p C ε hε D).hom := by
+  rfl
+
 end Masullo.ADII.Scholze.ToricNerve

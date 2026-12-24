@@ -8,6 +8,7 @@ public import Masullo.PartIII.Chapter4.DeformedDeRhamFiltration.DirectImage
 public import Masullo.PartIII.Chapter4.LubinTateCrystals_Acyclic
 public import Masullo.PartIII.Chapter4.LubinTateCrystals_Envelopes
 public import Masullo.PartIII.Chapter4.LubinTateCrystals_Quotient
+public import Masullo.PartIII.Chapter4.LubinTateCrystals_Contracting
 public import Masullo.PartIII.Chapter4.LubinTateCrystals_Gluing
 public import Masullo.PartIII.Chapter4.LubinTateCrystals_Derived
 public import Masullo.PartIII.Chapter4.LubinTateCrystals_Range

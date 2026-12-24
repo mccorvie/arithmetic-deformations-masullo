@@ -135,6 +135,11 @@ theorem liftIso_inv_naturality (f : A ⟶ B) (U : ToricPresentation k R) (V : To
   exact (F.map_comp _ _).symm.trans
     ((congrArg F.map (liftMap_naturality f U V φ ψ s hs)).trans (F.map_comp _ _))
 
+/-- Defining formula of `liftIso` (additive, task 2486). -/
+theorem liftIso_hom (U : ToricPresentation k R) (A : Sm) (φ : red(R) ≃+* A.obj) :
+    (liftIso U A φ).hom = (Qh).map (normalizeMap (liftMap U A φ)) := by
+  rfl
+
 end Lift
 
 end Masullo.ADII.Hab.TaylorNatural

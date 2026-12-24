@@ -16,3 +16,4 @@ public import Masullo.PartI.Chapter3.FrameChange.PCompleteQCrystals_Diagonal
 public import Masullo.PartI.Chapter3.FrameChange.PCompleteQCrystals_Horizontal
 public import Masullo.PartI.Chapter3.FrameChange.PCompleteQCrystals_Power
 public import Masullo.PartI.Chapter3.FrameChange.PCompleteQCrystals_Specialization
+public import Masullo.PartI.Chapter3.FrameChange.TestIdealComplete

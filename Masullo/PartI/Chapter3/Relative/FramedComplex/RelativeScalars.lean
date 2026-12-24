@@ -8,7 +8,7 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Adjunction.Additive
-import StacksFrontier.Algebra.Homology.Embedding.ExtendMap
+public import StacksFrontier.Algebra.Homology.Embedding.ExtendMap
 import StacksFrontier.CategoryTheory.Limits.FunctorCategory.ShortExactColimit
 
 /-! Complete, Part I, Chapter 3.
@@ -248,6 +248,15 @@ def relativeDerivedReduction :
       (specialModules F ⋙ normalization R) ⋙ (emb).extendFunctor _ ⋙ DerivedCategory.Q :=
   derivedChange F (constAug R) (relativeComplex_constAug_comparison F) ≪≫
     Functor.isoWhiskerRight (relativeReduction F) ((emb).extendFunctor _ ⋙ DerivedCategory.Q)
+
+/-- Component formula for the comparison to the normalized special fibre. -/
+theorem relativeDerivedReduction_hom (E : Sm) :
+    (relativeDerivedReduction F).hom.app E =
+      ((totalDerivedExtensionScalars (constAug R)).comparison.app
+          (((relativeComplex F).obj E).extend emb) ≫
+        DerivedCategory.Q.map (mapHomologicalComplexExtendIso
+          (ModuleCat.extendScalars (constAug R)) ((relativeComplex F).obj E) emb).inv) ≫
+        DerivedCategory.Q.map (extendMap ((relativeReduction F).hom.app E) emb) := by rfl
 
 end
 

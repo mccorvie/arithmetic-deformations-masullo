@@ -262,7 +262,7 @@ private theorem exists_operation :
   have hc {m n : ℕ} (h : m ≤ n) : (Ideal.Quotient.factorPow I h).comp (g n) = g m := by
     refine gen_ext A a p (nil_residue p B m).1 ((hn n).map (Ideal.Quotient.factorPow I h)) (fun i x => ?_)
     rw [RingHom.comp_apply, hg, hg]
-    exact AdicCompletion.factor_evalₐ h _
+    exact AdicCompletion.factor_evalₐTC h _
   refine ⟨AdicCompletion.liftRingHom I g hc, fun i x => AdicCompletion.ext_evalₐ fun n => ?_⟩
   exact (AdicCompletion.evalₐ_liftRingHom I g hc n _).trans (hg n i x)
 

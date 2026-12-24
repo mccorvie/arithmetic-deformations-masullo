@@ -1,5 +1,6 @@
 module
 
+public import Masullo.PartI.Chapter1.Jackson.AllOrdersDerivative
 public import Masullo.PartI.Chapter2.Globalisation.EnvelopeMaps
 public import Masullo.PartI.Chapter2.Crystals.Newton
 public import Masullo.PartI.Chapter3.QDeRham.TaylorComparison
@@ -109,40 +110,6 @@ theorem newton_fraction (a : ℕ) (c d : Fin (a + 1)) (hcd : c ≠ d) (ν : Crys
   · rintro rfl
     exact key
 
-/-- The substitution `σ_i : X_i ↦ q X_i` preserves the cyclotomic denominators. -/
-theorem adamsDenoms_le_shift (i : Fin e) :
-    adamsDenoms P[e] ≤ (adamsDenoms P[e]).comap (jacksonShift i).toRingHom.toMonoidHom := by
-  refine Submonoid.closure_le.mpr ?_
-  rintro _ ⟨m, hm, rfl⟩
-  exact Submonoid.subset_closure ⟨m, hm, (jacksonShift i).commutes _⟩
-
-/-- Paper: Complete Theorem I.2.3.5.1 (proof), p. 69. The substitution `σ_i : X_i ↦ q X_i` on the common
-localization `P[1/t_m : m > 1]`. -/
-@[expose] def shiftAdams (i : Fin e) : Localization (adamsDenoms P[e]) →+* Localization (adamsDenoms P[e]) :=
-  IsLocalization.map _ (jacksonShift i).toRingHom (adamsDenoms_le_shift i)
-
-/-- Paper: Complete Theorem I.2.3.5.1 (proof), p. 69. The Jackson operator `∂_{q,i}` of the common
-localization preserves `F`: for `z` in `F` there is exactly one `w` in `F` with
-`h X_i w = σ_i(z) − z`. -/
-theorem existsUnique_partialF (i : Fin e) (z : FV U) : ∃! w : FV U,
-    algebraMap P[e] _ (MvPolynomial.C h * MvPolynomial.X i) * inclF U w =
-      shiftAdams i (inclF U z) - inclF U z := by
-  sorry
-
-/-- Paper: Complete Theorem I.2.3.5.1 (proof), p. 69. The Jackson operator `∂_{q,i}` on `F`. -/
-@[expose] def partialF (i : Fin e) (z : FV U) : FV U := (existsUnique_partialF U i z).exists.choose
-
-theorem partialF_spec (i : Fin e) (z : FV U) :
-    algebraMap P[e] _ (MvPolynomial.C h * MvPolynomial.X i) * inclF U (partialF U i z) =
-      shiftAdams i (inclF U z) - inclF U z :=
-  (existsUnique_partialF U i z).exists.choose_spec
-
-/-- Paper: Complete Theorem I.2.3.5.1 (proof), p. 69. The Jackson operators on the polynomial
-presentations agree in the two descriptions of the envelope. -/
-theorem toF_fractionPartial (i : Fin e) (b : U.toAmbient.Bf U.J) :
-    toF U (fractionPartial U i b) = partialF U i (toF U b) := by
-  sorry
-
 /-- Paper: Complete Theorem I.2.3.5.1 (proof), p. 69. The representatives of the classes at a root of
 unity of order `n = p^a`: for `x` in `J` there is an element `b` of `B` with `t_n b = ψ^n(x)`, and its
 image in `F` is the fraction `ψ^n(x)/t_n`. -/
@@ -153,7 +120,14 @@ theorem exists_root_fraction {n : ℕ} (hn : IsPrimePow n) {x : P[e]} (hx : x �
       inclF U (toF U b) = IsLocalization.mk' (Localization (adamsDenoms P[e]))
         (U.toAmbient.lambda.adams n x)
         (⟨_, cyclotomic_mem_adamsDenoms P[e] hn.one_lt⟩ : adamsDenoms P[e]) := by
-  sorry
+  obtain ⟨b, hb⟩ := U.adams_frac_mem_range hx hn
+  refine ⟨b, U.toCommon_injective ?_, adamsToCommon_injective e ?_⟩
+  · rw [map_mul, AlgHom.commutes, AlgHom.commutes, hb, frac,
+      Localization.mk_eq_mk'_apply]
+    exact IsLocalization.mk'_spec' (Localization (commonDenominators e))
+      (U.toAmbient.lambda.adams n x) ⟨_, cycl_mem_commonDenominators e hn.one_lt⟩
+  · rw [inclF_toF, adamsToCommon_multiplication, hb, ← Localization.mk_eq_mk'_apply]
+    exact (adamsToCommon_fraction U x hn.one_lt).symm
 
 end Fractions
 

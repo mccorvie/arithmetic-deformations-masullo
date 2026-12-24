@@ -3,6 +3,8 @@ module
 public import Masullo.PartIV.Chapter1.LocalCompletionDescent
 public import Masullo.PartIV.Chapter1.LocalCompletionRestriction_Bands
 public import Masullo.PartIV.Chapter1.LocalCompletionComparison_Connected
+public import Masullo.PartIV.Chapter1.LocalCompletionComparison_GenericDescent
+public import Masullo.PartIV.Chapter1.LocalCompletionComparison_GenericUniform
 public import Masullo.PartIV.Chapter1.LocalCompletionComparison_Hopf
 public import Masullo.PartIV.Chapter1.LocalCompletionComparison_Orbits
 public import Masullo.PartIII.Chapter2.PrimePowerDivision

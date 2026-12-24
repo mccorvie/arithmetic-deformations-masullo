@@ -3,3 +3,13 @@ module
 public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Tate
 public import Masullo.PartIII.Chapter4.DecalageComparison.SpecialFibreEpsilon
 public import TauCeti.RingTheory.AdicCompletion.Algebra
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Operators
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Tower
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Algebra
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Pairs
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Taylor
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Differentials
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Retract
+public import Mathlib.RingTheory.Flat.TorsionFree
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_BarNormalization
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_BarComparison

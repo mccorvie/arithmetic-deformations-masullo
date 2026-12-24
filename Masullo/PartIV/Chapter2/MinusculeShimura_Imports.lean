@@ -1,5 +1,9 @@
 module
 
+public import Masullo.PartIV.Chapter2.LocalSpaces_ChartSheaf
+public import Masullo.PartIV.Chapter2.LocalSpaces_PeriodPoint
+public import Masullo.PartIV.Chapter2.MinusculeShimura_Blocks
+public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Prod

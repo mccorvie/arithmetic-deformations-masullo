@@ -833,6 +833,72 @@ def ramifiedCrisPushforwardDerivedFunctor (X : Over (specB H)) :
   (ramifiedCrisPushforwardDerivedFunctor M X).obj ℱ
 
 
+section HypercohomologyInterfaces
+
+variable (X : Over (specB H))
+local notation "J" => ramifiedCrisTopology M X
+local notation "K" => X.left.smallEtaleTopology
+
+attribute [local instance] crisCocontinuous
+
+private def cris_pushforwardRanIso :
+    (crisProj M X).sheafPushforwardCocontinuous (ModuleCat.{1} (ULift.{1} (𝓞 H))) J K ≅
+      ramifiedCrisPushforwardFunctor M X := by
+  let L := (crisProj M X).op
+  refine NatIso.ofComponents (fun ℱ ↦ (fullyFaithfulSheafToPresheaf K _).preimageIso
+    (NatIso.ofComponents (crisRanIso M ℱ) (fun _ ↦ crisRanIso_nat M ℱ _))) ?_
+  intro ℱ 𝒢 η
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext U
+  change (L.ran.map η.hom).app U ≫ (crisRanIso M 𝒢 U).hom =
+    (crisRanIso M ℱ U).hom ≫ lim.map (Functor.whiskerLeft _ η.hom)
+  apply limit.hom_ext
+  intro T
+  let i := (crisIndex M U).obj T
+  have hn := (L.ran.map η.hom).naturality i.hom
+  have hc := NatTrans.congr_app (L.ranCounit.naturality η.hom) i.right
+  have hp := crisRanIso_π M 𝒢 U T
+  have hq := crisRanIso_π M ℱ U T
+  have hl := limit.map_π (Functor.whiskerLeft (ramifiedCrisRestrictFunctor M U.unop).op η.hom) T
+  have hleft := (Category.assoc ((L.ran.map η.hom).app U) (crisRanIso M 𝒢 U).hom
+    (limit.π ((ramifiedCrisRestrictFunctor M U.unop).op ⋙ 𝒢.obj) T)).trans
+      (congrArg ((L.ran.map η.hom).app U ≫ ·) hp)
+  have hmiddle :=
+    (Category.assoc ((L.ran.map η.hom).app U) ((L.ran.obj 𝒢.obj).map i.hom)
+      ((L.ranCounit.app 𝒢.obj).app i.right)).symm.trans
+    ((congrArg (· ≫ (L.ranCounit.app 𝒢.obj).app i.right) hn.symm).trans
+      ((Category.assoc _ _ _).trans (congrArg ((L.ran.obj ℱ.obj).map i.hom ≫ ·) hc)))
+  have hright := (Category.assoc (crisRanIso M ℱ U).hom
+    (lim.map (Functor.whiskerLeft (ramifiedCrisRestrictFunctor M U.unop).op η.hom))
+    (limit.π ((ramifiedCrisRestrictFunctor M U.unop).op ⋙ 𝒢.obj) T)).trans
+    ((congrArg ((crisRanIso M ℱ U).hom ≫ ·) hl).trans
+      ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ η.hom.app i.right) hq).trans
+        (Category.assoc _ _ _))))
+  exact hleft.trans (hmiddle.trans hright.symm)
+
+/-- Paper: Complete III.4.2.3.4, p. 318. The cochain model for direct image
+applies right Kan extension along the crystalline projection to the chosen
+functorial resolution. -/
+theorem exists_ramifiedCris_projection_model :
+    let u : RamifiedCrisObj M X ⥤ X.left.Etale :=
+      { obj := fun T ↦ T.U
+        map := fun f ↦ f.u
+        map_id := fun _ ↦ rfl
+        map_comp := fun _ _ ↦ rfl }
+    ∃ (_ : u.IsCocontinuous J K)
+      (P : Sheaf J (ModuleCat.{1} (ULift.{1} (𝓞 H))) ⥤
+        Sheaf K (ModuleCat.{1} (ULift.{1} (𝓞 H)))) (_ : P.PreservesZeroMorphisms),
+      Nonempty (u.sheafPushforwardCocontinuous (ModuleCat.{1} (ULift.{1} (𝓞 H))) J K ≅ P) ∧
+      ramifiedCrisPushforwardDerivedFunctor M X =
+        ((exists_ramifiedCrisResolutions M X).some.I ⋙
+          P.mapHomologicalComplex (ComplexShape.up ℕ) ⋙
+            ComplexShape.embeddingUpNat.extendFunctor _) ⋙ DerivedCategory.Q := by
+  exact ⟨crisCocontinuous M X, ramifiedCrisPushforwardFunctor M X, inferInstance,
+    ⟨cris_pushforwardRanIso M X⟩, rfl⟩
+
+end HypercohomologyInterfaces
+
 end PushforwardAndBerthelot
 
 end Masullo.ADIII

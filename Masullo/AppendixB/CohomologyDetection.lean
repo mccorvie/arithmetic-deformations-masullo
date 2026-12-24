@@ -844,7 +844,11 @@ For the cohomological data in `CohomologyRealization`, identified with the geome
 `Q ∣ v` of `𝓞_Ω` for each finite prime `v ∤ ℓ`. As in the print, `ψ_v^*` specializes to the pullback
 along the reduction of `ψ_v`, which is `(Frob_{q_v})^*` by the full `Λ` congruence, and geometric
 Frobenius specializes to the geometric Frobenius of `k̄_v / k_v`, which acts as `(Frob_{q_v})^*`.
-The identifications in `RealizesB4` fix the meaning of `V_ℓ^i`. The proof does not use them. -/
+The identifications in `RealizesB4` fix the meaning of `V_ℓ^i`. The proof does not use them.
+Deviation: stated over the accepted stand-in `CohomologyRealization` (with `RealizesB4`) for the
+printed `ℓ`-adic étale cohomology `H^i_ét(V, ℚ_ℓ)` and its Galois, specialization, purity, and
+`p`-adic Hodge comparison interfaces, which supplies those representations and comparisons as
+bundled inputs. -/
 theorem etaleCoh_psiPullback_eq_geomFrob {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -866,7 +870,11 @@ theorem etaleCoh_psiPullback_eq_geomFrob {PHT : PadicHodgeTheory F Ω ℓ}
 /-- Paper: Complete Proposition B.4.1.1 (`B:prop:abelian`), p. 610 (first assertion).
 Given the cohomological data and geometric identifications in `CohomologyRealization` and
 `RealizesB4`, the image of `G_F = Gal(Ω/F)` on each `V_ℓ^i = H^i_ét(V, ℚ_ℓ)` is abelian
-for a smooth projective full `Λ_{𝓞_F}`-scheme with geometrically connected fibres. -/
+for a smooth projective full `Λ_{𝓞_F}`-scheme with geometrically connected fibres.
+Deviation: stated over the accepted stand-in `CohomologyRealization` (with `RealizesB4`) for the
+printed `ℓ`-adic étale cohomology `H^i_ét(V, ℚ_ℓ)` and its Galois, specialization, purity, and
+`p`-adic Hodge comparison interfaces, which supplies those representations and comparisons as
+bundled inputs. -/
 theorem etaleCoh_galoisAction_abelian {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -890,7 +898,11 @@ theorem etaleCoh_galoisAction_abelian {PHT : PadicHodgeTheory F Ω ℓ}
 Given the specialization and special-fibre purity inputs in `CohomologyRealization`, with
 the geometric identifications in `RealizesB4`, all complex eigenvalues of `ψ_v^*` on `V_ℓ^i`
 have absolute value `q_v^{i/2}` for every finite prime `v ∤ ℓ` ([Del2, Theorem 1.6]). Purity is
-assumed for `(Frob_{q_v})^*` and reaches `ψ_v^*` through the full `Λ` congruence. -/
+assumed for `(Frob_{q_v})^*` and reaches `ψ_v^*` through the full `Λ` congruence.
+Deviation: stated over the accepted stand-in `CohomologyRealization` (with `RealizesB4`) for the
+printed `ℓ`-adic étale cohomology `H^i_ét(V, ℚ_ℓ)` and its Galois, specialization, purity, and
+`p`-adic Hodge comparison interfaces, which supplies those representations and comparisons as
+bundled inputs. -/
 theorem etaleCoh_psiPullback_pure {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -1260,7 +1272,11 @@ variable (ℓ : ℕ) [Fact ℓ.Prime]
 /-- Paper: Complete Theorem B.4.2.1 (`B:thm:hodge`), p. 611 (first assertion, Hodge numbers).
 Under the comparison and character-theoretic inputs in `PadicHodgeTheory` and
 `CohomologyRealization`, with the identifications in `RealizesB4`, the geometric generic fibre
-`V = 𝒳_{F̄}` has diagonal Hodge numbers when `F` contains no CM subfield. -/
+`V = 𝒳_{F̄}` has diagonal Hodge numbers when `F` contains no CM subfield.
+Deviation: stated over the accepted stand-in `CohomologyRealization` (with `RealizesB4`) for the
+printed `ℓ`-adic étale cohomology `H^i_ét(V, ℚ_ℓ)` and its Galois, specialization, purity, and
+`p`-adic Hodge comparison interfaces, which supplies those representations and comparisons as
+bundled inputs. -/
 theorem diagonalHodgeNumbers_of_noCMSubfield {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -1320,7 +1336,11 @@ theorem diagonalHodgeNumbers_of_noCMSubfield {PHT : PadicHodgeTheory F Ω ℓ}
 
 /-- Paper: Complete Theorem B.4.2.1 (`B:thm:hodge`), p. 611. Given the joint geometric inputs
 for the chosen functor and embedding, the coherent cohomology `H^b(V_ℂ, Ω^a)` vanishes
-for `a ≠ b` when `F` has no CM subfield. -/
+for `a ≠ b` when `F` has no CM subfield.
+Deviation: stated over the accepted stand-in `CohomologyRealization` (with `RealizesB4`) for the
+printed `ℓ`-adic étale cohomology `H^i_ét(V, ℚ_ℓ)` and its Galois, specialization, purity, and
+`p`-adic Hodge comparison interfaces, which supplies those representations and comparisons as
+bundled inputs. -/
 theorem hodge_vanishing_of_jointInputs (F Ω : Type) [Field F] [NumberField F] [Field Ω]
     [Algebra F Ω] [IsAlgClosure F Ω] (ℓ : ℕ) [Fact ℓ.Prime] (ι : Ω →+* ℂ)
     (H : ℕ → Scheme.{0}ᵒᵖ ⥤ ModuleCat.{0} ℚ_[ℓ]) (hJ : JointGeometricInputs F Ω ℓ ι H)
@@ -1381,7 +1401,11 @@ end OddDegree
 /-- Paper: Complete Theorem B.4.2.1 (`B:thm:hodge`), p. 611 (first assertion, odd degrees).
 With the character-theoretic, purity, and geometric comparison inputs in `PadicHodgeTheory`,
 `CohomologyRealization`, and `RealizesB4`, if `F` contains no CM subfield, then
-`V_ℓ^{2r+1} = 0` for all `r : ℕ`. -/
+`V_ℓ^{2r+1} = 0` for all `r : ℕ`.
+Deviation: stated over the accepted stand-in `CohomologyRealization` (with `RealizesB4`) for the
+printed `ℓ`-adic étale cohomology `H^i_ét(V, ℚ_ℓ)` and its Galois, specialization, purity, and
+`p`-adic Hodge comparison interfaces, which supplies those representations and comparisons as
+bundled inputs. -/
 theorem oddEtaleCoh_subsingleton_of_noCMSubfield {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -1397,7 +1421,11 @@ theorem oddEtaleCoh_subsingleton_of_noCMSubfield {PHT : PadicHodgeTheory F Ω �
 Over any number field `F`, if `V` has diagonal Hodge numbers, then the Galois action on the Tate
 twist `V_ℓ^{2r}(r) = H^{2r}_ét(V, ℚ_ℓ(r))` factors through the narrow ideal class group
 `Cl^+(F)`, given the local and geometric inputs in `PadicHodgeTheory`, `CohomologyRealization`,
-and `RealizesB4`. -/
+and `RealizesB4`.
+Deviation: stated over the accepted stand-in `CohomologyRealization` (with `RealizesB4`) for the
+printed `ℓ`-adic étale cohomology `H^i_ét(V, ℚ_ℓ)` and its Galois, specialization, purity, and
+`p`-adic Hodge comparison interfaces, which supplies those representations and comparisons as
+bundled inputs. -/
 theorem evenTwistedEtaleCoh_factorsThrough_narrowClassGroup {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -1443,7 +1471,11 @@ theorem evenTwistedEtaleCoh_factorsThrough_narrowClassGroup {PHT : PadicHodgeThe
 Given the local theory and geometric comparisons in `PadicHodgeTheory`, `CohomologyRealization`,
 and `RealizesB4`, assume that `V` has diagonal Hodge numbers and the rational Tate conjecture
 over the narrow Hilbert class field `F^+` holds in every codimension. Then odd Betti cohomology
-vanishes and `cl_B^r : CH^r(𝒳_{F^+})_ℚ → H^{2r}_B(V_ℂ, ℚ)` is surjective for every `r`. -/
+vanishes and `cl_B^r : CH^r(𝒳_{F^+})_ℚ → H^{2r}_B(V_ℂ, ℚ)` is surjective for every `r`.
+Deviation: stated over the accepted stand-ins `CohomologyRealization` and `GeometricCycleClasses`
+(with `RealizesB4`) for the printed `ℓ`-adic étale cohomology and Betti/`ℓ`-adic cycle class maps
+`cl_B^r`, `cl_ℓ^r`, which supply the cohomology/comparison interfaces and normalized cycle-class
+maps as bundled inputs. -/
 theorem bettiCoh_spanned_by_cycles_over_narrowHilbert {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -1490,7 +1522,8 @@ theorem bettiCoh_spanned_by_cycles_over_narrowHilbert {PHT : PadicHodgeTheory F 
 /-- Paper: Complete §B.4.2, remark after Theorem B.4.2.1, p. 612.
 Under the diagonality assumption, on `G_{F^+} = Gal(F̄/F^+)` the untwisted Galois representation in
 even degree `2r` is scalar with character `χ_ℓ^{-r}` and odd degrees vanish. The statement
-formalizes the scalar action used for the paper’s connected Zariski closure bound. -/
+formalizes the scalar action used for the paper’s connected Zariski closure bound.
+Deviation: Uses the accepted stand-in `CohomologyRealization` (`Masullo.AppendixB.CohomologyRealization`, Ruling C) axiomatizing rational Betti, étale, and de Rham realizations with their comparison isomorphisms and Hodge filtration rather than constructing them natively for algebraic varieties; accepted stand-in `GeometricCycleClasses` (`Masullo.AppendixB.GeometricCycleClasses`, Ruling C) axiomatizing algebraic cycle classes and their compatibility with the rational realizations rather than constructing cycle-class maps natively. -/
 theorem untwisted_action_scalar_on_narrowHilbert {PHT : PadicHodgeTheory F Ω ℓ}
     {𝒳 : SmoothProjectiveFullLambdaScheme F}
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳)
@@ -1795,7 +1828,8 @@ With the local theory and geometric comparisons in `PadicHodgeTheory`, `Cohomolo
 and `RealizesB4`, a smooth projective full `Λ`-scheme of relative dimension `2` over
 `𝓞_{ℚ(√2)}` with geometrically connected fibres has `h^{0,2}(V_ℂ) = 0`. Rational divisor
 classes over `ℚ(√2)` span `H^2_B(V_ℂ, ℚ)` by geometric Lefschetz spanning and averaging the
-transferred classes using the trivial action on `V_ℓ^2(1)`. -/
+transferred classes using the trivial action on `V_ℓ^2(1)`.
+Deviation: Uses the accepted stand-in `CohomologyRealization` (`Masullo.AppendixB.CohomologyRealization`, Ruling C) axiomatizing rational Betti, étale, and de Rham realizations with their comparison isomorphisms and Hodge filtration rather than constructing them natively for algebraic varieties; accepted stand-in `GeometricCycleClasses` (`Masullo.AppendixB.GeometricCycleClasses`, Ruling C) axiomatizing algebraic cycle classes and their compatibility with the rational realizations rather than constructing cycle-class maps natively. -/
 theorem realQuadraticTwo_surface_bettiH2_spanned_by_divisors
     (Ω : Type) [Field Ω] [Algebra realQuadraticTwo Ω] [IsAlgClosure realQuadraticTwo Ω]
     (ℓ : ℕ) [Fact ℓ.Prime] :
@@ -2221,7 +2255,8 @@ theorem projLine_realQuadraticTwo_cohomology_witness
 
 /-- Paper: Complete Example B.4.2.2, p. 612. The product of two power-lift projective
 lines over `ℚ(√2)` witnesses the hypotheses of the surface statement, and its two rulings
-span a two-dimensional Betti cohomology group in degree two. -/
+span a two-dimensional Betti cohomology group in degree two.
+Deviation: Uses the accepted stand-in `CohomologyRealization` (`Masullo.AppendixB.CohomologyRealization`, Ruling C) axiomatizing rational Betti, étale, and de Rham realizations with their comparison isomorphisms and Hodge filtration rather than constructing them natively for algebraic varieties; accepted stand-in `GeometricCycleClasses` (`Masullo.AppendixB.GeometricCycleClasses`, Ruling C) axiomatizing algebraic cycle classes and their compatibility with the rational realizations rather than constructing cycle-class maps natively. -/
 theorem surface_example (ι : AlgebraicClosure realQuadraticTwo →+* ℂ) :
     haveI : NumberField realQuadraticTwo := realQuadraticTwo_numberField
     let F := realQuadraticTwo
@@ -2307,7 +2342,8 @@ end RationalFrobenius
 
 /-- Paper: Complete Proposition B.4.1.1, p. 610. At `v = 2` and `ℓ = 3` over `ℚ`,
 geometric Frobenius has cyclotomic value `1/2` and acts by `2` on the line's degree-two
-cohomology. This witnesses the good-prime, Frobenius, and purity hypotheses jointly. -/
+cohomology. This witnesses the good-prime, Frobenius, and purity hypotheses jointly.
+Deviation: Uses the accepted stand-in `CohomologyRealization` (`Masullo.AppendixB.CohomologyRealization`, Ruling C) axiomatizing rational Betti, étale, and de Rham realizations with their comparison isomorphisms and Hodge filtration rather than constructing them natively for algebraic varieties; accepted stand-in `GeometricCycleClasses` (`Masullo.AppendixB.GeometricCycleClasses`, Ruling C) axiomatizing algebraic cycle classes and their compatibility with the rational realizations rather than constructing cycle-class maps natively. -/
 theorem frobenius_example (ι : AlgebraicClosure ℚ →+* ℂ) :
     let Ω := AlgebraicClosure ℚ
     ∃ (v : HeightOneSpectrum (𝓞 ℚ)) (Q : Ideal (𝓞 Ω)) (σ : Gal(Ω/ℚ))

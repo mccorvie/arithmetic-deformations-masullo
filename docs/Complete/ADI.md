@@ -2,7 +2,7 @@
 
 [All chapters](README.md) · [Priorities](PRIORITIES.md)
 
-Source revision `496b03317417`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
+Source revision `a0dbf64ca2b1`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
 
 <a id="r-adi-2-1-3"></a>
 
@@ -2092,11 +2092,11 @@ Complete · [A.7.6.2](A.md#r-a-7-6-2)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADI.Scholze.period_scalars`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L230) | No gap found |
-| [`ADI.Scholze.period_topologies_agree`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L271) | No gap found |
-| [`ADI.Scholze.periodMapDp_ideal_le`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L332) | No gap found |
-| [`ADI.Scholze.period_finite_flat`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L377) | No gap found |
-| [`ADI.Scholze.periodComplete_iff_ideals`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L552) | No gap found |
+| [`ADI.Scholze.period_scalars`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L231) | No gap found |
+| [`ADI.Scholze.period_topologies_agree`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L272) | No gap found |
+| [`ADI.Scholze.periodMapDp_ideal_le`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L333) | No gap found |
+| [`ADI.Scholze.period_finite_flat`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L378) | No gap found |
+| [`ADI.Scholze.periodComplete_iff_ideals`](../../Masullo/AppendixA/PeriodComparison/CoefficientMaps.lean#L553) | No gap found |
 | [`ADI.Scholze.period_baseModRing_equiv`](../../Masullo/AppendixA/PeriodComparison/TestPrisms.lean#L883) | Open here |
 
 <a id="r-adi-7-6-3"></a>

@@ -541,4 +541,8 @@ theorem rank_one_obstruction : ∃ (F : Frame) (i : Fin F.dim) (e : F.R.obj ≃+
     rintro ⟨w, z, hwz⟩
     exact s8h_one_not_div w z hwz
 
+/-- Paper: Complete (I.3.4.2.4), p. 94. The mixed iterate in increasing order. -/
+theorem Connection.iterate_apply (M : F.Connection) (ν : Fin F.dim → ℕ) (v : M.M) :
+    M.iterate ν v = (List.finRange F.dim).foldr (fun i w => (M.D i)^[ν i] w) v := by rfl
+
 end Masullo.ADII.Site.Frame

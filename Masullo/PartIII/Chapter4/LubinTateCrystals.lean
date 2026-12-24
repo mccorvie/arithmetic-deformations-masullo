@@ -1439,7 +1439,10 @@ private theorem affine_crystal_acyclic (T : RamifiedCrisObj M X.obj) (_ : IsAffi
     (A : FiniteCrisCrystal M X.obj)
     (R' : Resolutions (Sheaf (ramifiedCrisTopology M X.obj) (ModuleCat.{1} (ULift.{1} B₀)))) :
     QuasiIso ((((CategoryTheory.evaluation _ _).obj (op T)).mapHomologicalComplex (.up ℕ)).map
-      (((sheafToPresheaf _ _).mapHomologicalComplex _).map (R'.ι.app A.sheaf))) := by sorry
+      (((sheafToPresheaf _ _).mapHomologicalComplex _).map (R'.ι.app A.sheaf))) := by
+  have hT : IsAffine T.T.left := by assumption
+  exact ChartLimit.CrystallineFibre.acyclic T hT A.toRamifiedCrisCrystal
+    (A.finite_projective T hT).1 R'
 
 -- The diagram category has small homs, while the module category and
 -- the objects of the diagram live in universe one.
@@ -1459,7 +1462,9 @@ private theorem injective_limit_acyclic {I : Type 1} [Category.{0} I]
     (K : I ⥤ (RamifiedCrisObj M X.obj)ᵒᵖ) (_ : LocalContraction K)
     (P : Sheaf (ramifiedCrisTopology M X.obj) (ModuleCat.{1} (ULift.{1} B₀)))
     (_ : Injective P) :
-    _root_.Stacks.RightDerivedComp.acyclic lim (K ⋙ P.obj) := by sorry
+    _root_.Stacks.RightDerivedComp.acyclic lim (K ⋙ P.obj) := by
+  have : Injective P := by assumption
+  exact acyclic_of_contracts K (by assumption) P
 
 /-- Paper: Complete Theorem III.4.3.5.1, p. 335, descent step. An affine diagram
 whose categories of maps are locally contractible computes crystalline sections

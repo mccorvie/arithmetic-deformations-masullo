@@ -81,4 +81,22 @@ theorem normalizedComparison_substitution (hε : IsRootSystem p.val C ε)
         (periodCochains p C ε hε).map (substitution q s f v hv) :=
   (normalizedComparison p C ε hε).hom.naturality (substitution q s f v hv)
 
+/-- On ambient terms `normalizedComparison` is the image of the inclusion followed by
+`comparison`. -/
+theorem normalizedComparison_inclusion (hε : IsRootSystem p.val C ε)
+    (X : CosimplicialObject Chart) (n : ℕ) :
+    ((normalizedComparison p C ε hε).hom.app X).f n ≫
+        inclusion (X ⋙ period p C ε hε ⋙ modules Ainf) n =
+      (extendScalars β(hε) ⋙ complete I(hε)).map (inclusion (X ⋙ prime p ⋙ modules Dp) n) ≫
+        (comparison p C ε hε).hom.app (X.obj (SimplexCategory.mk n)) := by
+  have : (extendScalars.{0,0,0} β(hε)).IsLeftAdjoint :=
+    (extendRestrictScalarsAdj β(hε)).isLeftAdjoint
+  have : PreservesBinaryBiproducts (extendScalars.{0,0,0} β(hε)) :=
+    preservesBinaryBiproducts_of_preservesBinaryCoproducts _
+  have : (extendScalars.{0,0,0} β(hε)).Additive :=
+    Functor.additive_of_preservesBinaryBiproducts _
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
+    (normalizedMap_inclusion _ n)).trans ((Category.assoc _ _ _).symm.trans
+      (congrArg (· ≫ _) (moduleNormalizationIso_inclusion _ _ n))))
+
 end Masullo.ADII.Scholze.ToricNerve

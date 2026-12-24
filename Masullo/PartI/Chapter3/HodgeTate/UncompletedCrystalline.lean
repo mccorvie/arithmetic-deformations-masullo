@@ -408,7 +408,7 @@ the derived limit. A single K-injective model over this category of
 points suffices, with no compatibility between schemes. -/
 private theorem crystallinePointSections (X : SmSch) (_h : ¬ IsAffine X.obj) :
     AffineRestriction.ComputesSections Sp CR (op X) := by
-  sorry
+  exact CrystallineSections.computes X
 
 /-- Paper: Complete Theorem I.3.1.1.1, p. 74. Restriction to smooth affines determines
 maps into the crystalline bar. This is descent for the structure modules of thickenings. -/
@@ -719,7 +719,10 @@ For normalized Taylor cochains the derived change of rings from ℋ to Ŝ
 followed by augmentation induces the usual map between the two quotients by h. -/
 private theorem normalized_quotient (A : SmoothZ) :
     nerveReduction A ≫ (Qₙ).map (normalizedToReduced.app A) = counitFibre A := by
-  sorry
+  have hf : cochainFibre.hom.app A = derivedFibre.app (cochains.obj A) := rfl
+  erw [counitFibre, TaylorBaseChange.restrictionIso_inv_app, hf, derivedFibre_app]
+  exact derived_tower_counit taylor completedBaseAug (cochains.obj A)
+    (normalizedToReduced.app A) (normalizedToReduced_f A)
 
 /-- Precompose the counit with the comparison on the common nerve. Naturality
 of the adjunction then identifies the map from the completed model. -/
@@ -980,7 +983,7 @@ private theorem site_pullbacks {P : SmSchᵒᵖ ⥤ CxH}
         (g : Y ⟶ X) (f : R ⟶ S), g.hom ≫ c.hom = d.hom ≫ Spec.map f.hom →
         p g ≫ (SmoothSite.affine_value (F.M Y) S d).hom =
           (SmoothSite.affine_value (F.M X) R c).hom ≫ Q.map (habiroCohomologyComplex.map f) := by
-  sorry
+  exact RawSite.pullbacks e B F.M F.u F.compare
 
 attribute [local instance] SmoothSite.sheafifyZar SmoothSite.sheafifyEt
 

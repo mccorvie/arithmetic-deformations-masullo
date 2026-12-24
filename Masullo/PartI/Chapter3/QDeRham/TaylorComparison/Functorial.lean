@@ -228,4 +228,10 @@ def habiroCohomologyShiftedRecovery :
     Functor.rightUnitor _
 
 end Shifted
+
+/-- The affine transformation evaluates to the cyclotomic completion unit. -/
+theorem habiroCohomologyUnit_app (A : SmoothZ) :
+    habiroCohomologyUnit.app A =
+      cyclotomicCompletionUnit.app ((derivedTotalFunctor habiroData).obj A) := by rfl
+
 end Masullo.ADII.Hab

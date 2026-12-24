@@ -1,0 +1,7 @@
+module
+
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Masullo.PartI.Chapter3.Periods.Analytic.GenericAffineAdic_Discriminant
+public import Masullo.PartI.Chapter3.Periods.Analytic.GenericAffineAdic_Presentation
+public import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
+public import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries

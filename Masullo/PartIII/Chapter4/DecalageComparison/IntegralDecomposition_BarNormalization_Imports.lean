@@ -1,0 +1,7 @@
+module
+
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Taylor
+public import Masullo.PartIII.Chapter4.DecalageComparison.IntegralDecomposition_Operators
+public import Masullo.PartIII.Chapter4.RamifiedCrystallineSite.TaylorEvaluation
+public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion

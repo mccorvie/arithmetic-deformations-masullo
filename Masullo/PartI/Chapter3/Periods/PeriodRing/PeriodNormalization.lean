@@ -79,6 +79,17 @@ def nonnegativeExtensionIso (f : R →+* B) (hf : f.Flat) :
         (emb).extendFunctor _ ⋙ DerivedCategory.Q :=
   flatExtensionIso f hf
 
+/-- Defining formula of `nonnegativeExtensionIso`: the derived extension comparison on the
+extended complex, followed by commuting extension by zero with extension of scalars
+(additive, task 2486). -/
+theorem nonnegativeExtensionIso_hom_app (f : R →+* B) (hf : f.Flat)
+    (K : CochainComplex (ModuleCat.{0} R) ℕ) :
+    (nonnegativeExtensionIso f hf).hom.app K =
+      (totalDerivedExtensionScalars.{0,0,0} f).comparison.app ((emb).extendFunctor _ |>.obj K) ≫
+        DerivedCategory.Q.map (HomologicalComplex.mapHomologicalComplexExtendIso
+          (ModuleCat.extendScalars f) K (emb)).inv := by
+  rfl
+
 end Flat
 
 section Taylor

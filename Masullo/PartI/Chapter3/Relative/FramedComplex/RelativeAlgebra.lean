@@ -4,6 +4,7 @@ public import Masullo.PartI.Chapter3.Relative.FramedComplex.RelativeAlgebra.Disc
 public import Masullo.PartI.Chapter1.TaylorModel.RelativeProjection
 public import Masullo.PartI.Chapter1.TaylorModel.Weights.SingletonDiscrete
 public import Masullo.PartI.Chapter1.TaylorModel.Totalization.WeightUnit
+public import Masullo.PartI.Chapter1.TaylorModel.Totalization.CellProducts
 import Masullo.PartI.Chapter1.TaylorModel.Weights.SingletonHomotopy
 import Masullo.PartI.Chapter1.TaylorModel.Weights.TotalSwap
 import Masullo.PartI.Chapter1.TaylorModel.Totalization.CellAssoc
@@ -302,6 +303,27 @@ theorem of_weightPresentation
     unfold operations
     exact W.operations_values _ _ _ _
   exact h (weights B) W (operations B) he.1 he.2
+
+/-- Present the algebra and its singleton evaluation simultaneously over all
+bases. The orders used to orient the cell weights are independent of the ring. -/
+theorem cellPresentation_def :
+    ∃ o : Cell.Orders, ∀ (B : Type) [CommRing B] (X : SimplexCategory ⥤ CommAlgCat.{0} B)
+      (T : ∀ A : ChainAlgebra (CommRingCat.of B), (A.level oneI ⟶
+        (((alternatingCofaceMapComplex _).obj ((modules B).obj X)).extend
+          ComplexShape.embeddingUpNat)) → Prop),
+      let D := Cell.diagram (CommRingCat.of B) o
+      let P := Cell.products (CommRingCat.of B) o
+      let U := underlying B ⋙ HomologicalComplex.single (ModuleCat B) (ComplexShape.up ℤ) 0
+      ∀ hn hu hc ha,
+      let F := (Functor.whiskeringRight SimplexCategory _ _).obj (discrete B).embed ⋙
+        D.toSimplexWeights.functor (P.operations hn hu hc ha)
+      ∀ e : F ⋙ ChainAlgebra.evaluation (CommRingCat.of B) =
+          (Functor.whiskeringRight SimplexCategory _ _).obj U ⋙ D.toSimplexWeights.total oneI,
+        T ((functor B).obj X) ((toAlternating B).app X) =
+          T (F.obj X) ((eqToHom e ≫ Functor.whiskerLeft
+            ((Functor.whiskeringRight SimplexCategory _ _).obj U) (D.toSimplexTotal oneI ⟨0⟩) ≫
+            Functor.whiskerLeft (modules B) (singletonDiscreteIso B).inv).app X) :=
+  ⟨orders, fun _ _ _ _ _ _ _ _ _ => by rfl⟩
 
 end Evaluation
 end Masullo.ADII.Scholze.RelativeAlgebra

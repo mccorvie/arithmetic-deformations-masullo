@@ -1,0 +1,6 @@
+module
+
+public import Masullo.PartI.Chapter3.Periods.Analytic.CoherentTaylorToPeriodLabels_Generic
+public import Masullo.PartI.Chapter3.Periods.PeriodRing.TaylorBaseChange
+public import StacksFrontier.Algebra.Homology.Embedding.ExtendMap
+public import StacksFrontier.Homology.DerivedComplete.CompleteRestrictScalars

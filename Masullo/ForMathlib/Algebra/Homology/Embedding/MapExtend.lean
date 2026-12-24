@@ -39,4 +39,12 @@ def mapExtendIso :
   Hom.isoOfComponents (fun i' => mapExtendXIso F K (e.r i'))
     (fun i' j' _ => mapExtendXIso_comm F K (e.r i') (e.r j'))
 
+/-- The map on a degree of the extended complex is the corresponding component. -/
+theorem mapExtendIso_hom_f (i' : ι') :
+    (mapExtendIso F K e).hom.f i' = (mapExtendXIso F K (e.r i')).hom := by rfl
+
+/-- On an original degree the component is the identity. -/
+theorem mapExtendXIso_hom_some (i : ι) :
+    (mapExtendXIso F K (some i)).hom = 𝟙 (F.obj (K.X i)) := by rfl
+
 end HomologicalComplex

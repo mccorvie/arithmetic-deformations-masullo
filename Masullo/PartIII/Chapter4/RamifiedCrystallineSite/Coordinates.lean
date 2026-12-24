@@ -1555,6 +1555,13 @@ theorem localDividedOp_pow_p (_g : Ground F H) {R : Type*} [CommRing R] [Algebra
   rw [localDividedOp_iterate, localDividedOp_apply, hmul, ← mul_smul]
   exact congrArg (fun a : V ↦ a • frameTaylorDir t 0 (p ^ (j + 1)) x) hscalar
 
+/-- Paper: Complete III.4.2.3.3, p. 317. The scalar complex is the
+coefficient complex with the trivial connection. -/
+theorem dividedDiffComplex_def {l : ℕ} {R : Type} [CommRing R] [Algebra (𝓞 H) R]
+    {f : MvPolynomial (Fin l) (𝓞 H) →ₐ[𝓞 H] R} (t : FrameTaylor f) :
+    dividedDiffComplex M t =
+      dividedDiffComplexWithConn M (trivialConnectionOperators M t.ofFrameTaylor) := by rfl
+
 end CoordinateComplex
 
 end Masullo.ADIII

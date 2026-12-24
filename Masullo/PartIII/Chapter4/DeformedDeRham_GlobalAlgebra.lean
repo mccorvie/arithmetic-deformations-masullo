@@ -374,6 +374,16 @@ theorem globalAugmentation_quasiIso [U.Full] [U.Faithful] (X : Cᵒᵖ) :
   rw [hc]
   exact quasiIso_comp _ _ (hφ' := quasiIso_comp _ _ (hφ := h))
 
+/-- Paper: Complete Theorem III.4.2.4.2, p. 323. The global cosimplicial
+algebra is a diagonal whose rows are products of values on affine charts. -/
+theorem globalDiagram_obj (X : Dᵒᵖ) :
+    ∃ Y : SimplexCategory ⥤ SimplexCategory ⥤ CommAlgCat.{0} B,
+      (∀ a, ∃ (I : Type) (k : I → Cᵒᵖ), Y.obj a = ∏ᶜ fun i ↦ A.obj (k i)) ∧
+      (globalDiagram U A).obj X = Functor.diag _ ⋙ Functor.uncurry.obj Y :=
+  let e := (smallEquiv (C := C)).functor
+  ⟨(bar (e ⋙ U) (e.op ⋙ A)).obj X, fun a ↦ ⟨Index (e ⋙ U) X.unop a,
+    fun i ↦ op (e.obj (i.chain.obj 0)), rfl⟩, rfl⟩
+
 end ExtendBar
 
 end Masullo.ADIII.DeformedDeRhamGlobal

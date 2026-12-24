@@ -957,4 +957,54 @@ theorem factorialSpecialization_countable_witness :
     exact ψ.domain_nontrivial
   exact ⟨V, hIndices, hX, hXne, hnontrivial h hh, hnontrivial _ hc⟩
 
+section ParameterNaturality
+
+/-- Paper: Complete Equation (I.1.4.2.2), p. 39. A map of presentations acts on
+the limit of B/(GᵣB + hˢB) by the tensor map at each index r. -/
+@[expose] def mixedMap {U : Presentation P R} {V : Presentation P' R'}
+    (f : PresentationMap U.toAmbient U.J V.toAmbient V.J) (s : ℕ) :
+    (U.factorialGSystem.addIdeal (Ideal.span {U.factorialScalar (h ^ s)})).limit →+*
+      (V.factorialGSystem.addIdeal (Ideal.span {V.factorialScalar (h ^ s)})).limit :=
+  (U.factorialGSystem.addIdeal (Ideal.span {U.factorialScalar (h ^ s)})).map
+    (V.factorialGSystem.addIdeal (Ideal.span {V.factorialScalar (h ^ s)}))
+    f.tensorMap id monotone_id (by
+      intro r
+      rw [Masullo.System.addIdeal_level, Masullo.System.addIdeal_level]
+      exact sup_le
+        ((sw332_29_factorialG_map f r).trans (Ideal.comap_mono le_sup_left))
+        ((sw332_29_span_le_comap_span _ (f.tensorMap_scalar (h ^ s))).trans
+          (Ideal.comap_mono le_sup_right)))
+
+private theorem addIdealMap_natural {A A' : Type*} [CommRing A] [CommRing A']
+    (F : Masullo.System A) (G : Masullo.System A') (g : A →+* A') (I : Ideal A) (J : Ideal A')
+    (hg : ∀ r, F.level r ≤ (G.level r).comap g)
+    (hIJ : ∀ r, (F.addIdeal I).level r ≤ ((G.addIdeal J).level r).comap g) (x : F.limit) :
+    (F.addIdeal I).map (G.addIdeal J) g id monotone_id hIJ (F.addIdealMap I x) =
+      G.addIdealMap J (F.map G g id monotone_id hg x) := by
+  apply Subtype.ext
+  funext r
+  rw [G.addIdealMap_apply]
+  change Ideal.quotientMap _ g (hIJ r) ((F.addIdealMap I x).val r) =
+    Ideal.Quotient.factor _ (Ideal.quotientMap _ g (hg r) (x.val r))
+  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (x.val r)
+  rw [F.addIdealMap_apply, ← hb, Ideal.Quotient.factor_mk, Ideal.quotientMap_mk,
+    Ideal.quotientMap_mk, Ideal.Quotient.factor_mk]
+
+/-- Paper: Complete Theorem I.1.4.2.1, p. 39. Clause c9.
+For s ≥ 1 the identification of D_H/hˢ with the limit of B/(GᵣB + hˢB)
+commutes with every ambient Λ-map carrying (h,J) into (h,J′). -/
+theorem factorialParameterReduction_natural {U : Presentation P R} {V : Presentation P' R'}
+    (_hU : U.HasFactorialEquations) (_hV : V.HasFactorialEquations)
+    (f : PresentationMap U.toAmbient U.J V.toAmbient V.J) {s : ℕ} (hs : 1 ≤ s) :
+    (mixedMap (U := U) (V := V) f s).comp (U.factorialParameterReduction s) =
+      (V.factorialParameterReduction s).comp (factorialScalarTargetMap (U := U) (V := V) f (h ^ s)) := by
+  have _ := hs
+  apply Ideal.Quotient.ringHom_ext
+  apply RingHom.ext
+  intro x
+  exact addIdealMap_natural U.factorialGSystem V.factorialGSystem f.tensorMap
+    (Ideal.span {U.factorialScalar (h ^ s)}) (Ideal.span {V.factorialScalar (h ^ s)}) _ _ x
+
+end ParameterNaturality
+
 end Masullo.ADII.Presentation

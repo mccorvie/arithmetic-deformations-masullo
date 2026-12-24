@@ -1328,11 +1328,11 @@ private theorem lgc354_fixed (r : Eˣ → GE) (hr : IsLocalArtinMap D.v r)
       IntermediateField.fixedField (Subgroup.zpowers (r x)) := by
     apply IntermediateField.adjoin_le_iff.mpr
     rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, IntermediateField.mem_fixedField_zpowers_iff]
+    rw [SetLike.mem_coe, IntermediateField.mem_fixedField_zpowers_iffTC]
     have hz := IntermediateField.subset_adjoin E (Set.range z) (Set.mem_range_self i)
     apply (r (y * π ^ n)).injective
     rw [← hmul _ _ _ hz, hσ, hmul _ _ _ hz, hπ _ hz, hy]
-  exact fun t ht ↦ (IntermediateField.mem_fixedField_zpowers_iff _ _).mp (hle ht)
+  exact fun t ht ↦ (IntermediateField.mem_fixedField_zpowers_iffTC _ _).mp (hle ht)
 
 private theorem lgc354_level (σ : GE) (n : ℕ) (a : DivisionAction e.b e.j σ n)
     (d : RelativeLubinTateDatum D.v D.v) (hπ : (d.xi : E) = D.π)
@@ -1872,7 +1872,7 @@ private theorem arithmetic_frobenius_generates [Fintype k] :
       (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic k (AlgebraicClosure k))) = ⊥ := by
     apply eq_bot_iff.mpr
     intro x hx
-    rw [mem_fixedField_zpowers_iff, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic] at hx
+    rw [mem_fixedField_zpowers_iffTC, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic] at hx
     have hroot : ((Polynomial.X ^ Nat.card k - Polynomial.X : k[X]).map
         (algebraMap k (AlgebraicClosure k))).IsRoot x := by
       simp only [Polynomial.map_sub, Polynomial.map_pow, map_X, IsRoot.def, eval_sub, eval_pow,

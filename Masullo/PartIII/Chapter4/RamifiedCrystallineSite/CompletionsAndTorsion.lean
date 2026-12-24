@@ -521,7 +521,7 @@ private theorem sw340_n02_factorial_bij (hi : ∀ m, Function.Bijective (reduce 
   have hc (m : ℕ) : factor (Ideal.pow_le_pow_right (Nat.le_succ m)) (y (m + 1)) = y m := by
     obtain ⟨a, ha⟩ := AdicCompletion.surjective_evalₐ I[T.limit] (m + 1) (y (m + 1))
     apply (hi m).1
-    rw [← ha, AdicCompletion.factor_evalₐ (Nat.le_succ m), ← sw328_64_reduce_compat, ha, hy, hy]
+    rw [← ha, AdicCompletion.factor_evalₐTC (Nat.le_succ m), ← sw328_64_reduce_compat, ha, hy, hy]
     exact TauCeti.mem_ringTowerLimit.mp x.property m
   obtain ⟨a, ha⟩ := sw340_n02_lift _ y hc
   exact ⟨a, Subtype.ext (funext fun m ↦ (congrArg (reduce t T m) (ha m)).trans (hy m))⟩

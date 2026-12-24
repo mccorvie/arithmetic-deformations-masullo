@@ -696,7 +696,73 @@ dimension one and connected reduction, hence supersingular. -/
     (V : Submodule U.C (Fin 2 → U.C)) : Prop :=
   (S.group V).HasDimension S.s 1 ∧ ∀ x : (S.group V).pts S.s, p • x = 0 → x = 0
 
+section GeometricOrbits
+
+variable {Y : LegCurve p} {D : ShtukaDatum p n} {K : TateLevel p n}
+
+private theorem restrict_orbit {W Z : LegTest p} (f : LegMap W Z) (z : LocalShtukaChart Y D Z) :
+    ∃ w : LocalShtukaChart Y D W,
+      (orbitChartPresheaf Y D K).map f.arrow.op (orbitChartClass K z) = orbitChartClass K w ∧
+      w.β = map (Y.pull f) z.β := by
+  have comp {A B C : Type} [CommRing A] [CommRing B] [CommRing C]
+      (i : A →+* B) (j : B →+* C) (a : GL (Fin n) A) : map j (map i a) = map (j.comp i) a := rfl
+  refine ⟨⟨map (Y.pull f) z.β, ?_, ?_⟩, orbitChartClass_natural K f _ z rfl, rfl⟩
+  · have h := congrArg (map (Y.pull f)) z.descent
+    rw [map_mul, comp, Y.pull_coeff, comp, Y.pull_φ] at h
+    exact h
+  · intro V h l
+    rw [comp (Y.pull f) (Y.expand W), Y.pull_expand]
+    exact z.bound V h (l.arrow ≫ f.arrow)
+
+-- Orbit equivalence is tested on geometric pullbacks, so injectivity
+-- of the sheafification map there implies injectivity everywhere.
+private theorem separated_orbits
+    (h : ∀ W : LegTest p, W.Geometric → Function.Injective ((orbitChartUnit Y D K).app (op W)))
+    (Z : LegTest p) : Function.Injective ((orbitChartUnit Y D K).app (op Z)) := by
+  intro a b hab
+  obtain ⟨x, rfl⟩ := orbitChartClass_surjective K a
+  obtain ⟨y, rfl⟩ := orbitChartClass_surjective K b
+  apply (orbitChartClass_eq_iff _ _ _).mpr
+  intro W hW f
+  obtain ⟨u, hu, eu⟩ := restrict_orbit (K := K) f x
+  obtain ⟨v, hv, ev⟩ := restrict_orbit (K := K) f y
+  have e : orbitChartClass K u = orbitChartClass K v := by
+    apply h W hW
+    rw [← hu, ← hv, NatTrans.naturality_apply, NatTrans.naturality_apply, hab]
+  obtain ⟨k, hk⟩ := (orbitChartClass_eq_iff K _ _).mp e W hW (𝟙 W)
+  rw [Y.pull_id, RingHom.comp_id, eu, ev] at hk
+  exact ⟨k, hk⟩
+
+end GeometricOrbits
+
 section CyclotomicPeriods
+
+/-- Paper: Complete IV.2.8.1 and IV.2.9.2–3, pp. 435, 439–440.
+Reconstruction: realize the complete regular ring and its Gauss valuations
+at the specified untilt on a relative curve. On geometric tests the chart
+quotient for the supersingular datum at integral level must already give
+the sections of its v-sheafification on this same curve. -/
+private theorem annulus_gauss_realization (ℓ : FirstDivision M p)
+    (K : TateLevel p 2) (_ : K.K = ⊤) :
+    ∃ Y : LegCurve p, Nonempty (Annulus.GaussModel ℓ.C Y) ∧
+      ∀ W : LegTest p, W.Geometric →
+        Function.Bijective ((orbitChartUnit Y (Annulus.datum p) K).app (op W)) := by sorry
+
+/-- Paper: Complete IV.2.9.2–3, pp. 439–440.
+Reconstruction: scalar input for a direct proof using the supersingular
+matrix of Example IV.2.9.3.2. On a curve supporting the hyperspecial
+space for this datum, sum the Frobenius orbit of one Witt vector [t]v
+with v a unit, compute its leading indices and identify regular
+anti-invariant sections as constants. No line is prescribed here. -/
+private theorem scalar_annulus_sections (ℓ : FirstDivision M p) :
+    ∃ (Y : LegCurve p) (K : TateLevel p 2), K.K = ⊤ ∧
+      Nonempty (LocalShtukaSpace Y (Annulus.datum p) K) ∧
+      Nonempty (Annulus.ScalarPeriods ℓ.C Y) := by
+  obtain ⟨K, hK⟩ := integralLevel_exists p 2
+  obtain ⟨Y, ⟨H⟩, h⟩ := annulus_gauss_realization ℓ K hK
+  refine ⟨Y, K, hK, ?_, Annulus.scalarPeriods_of_gauss H⟩
+  exact ⟨localShtukaSpaceOfOrbitSheaf Y (Annulus.datum p) K
+    (separated_orbits (fun W hW => (h W hW).1)) (fun W hW => (h W hW).2)⟩
 
 /-- Paper: Complete IV.2.9.2–3, pp. 439–440. The remaining framing problem at
 the original period point, restricted to the annulus between |p| and 1.
@@ -705,7 +771,9 @@ annihilates (ι(x),1). This is the matrix form of choosing an isomorphism
 of the modified bundle with some E_b. -/
 private theorem cyclotomic_annulus_periods (ℓ : FirstDivision M p) (x : ℓ.k.E)
     (h₀ : ‖(p : ℂ_[p])‖ < ‖ℓ.k.ι x‖) (h₁ : ‖ℓ.k.ι x‖ < 1) :
-    PlaneFraming.HasPeriods ℓ.C (ℓ.k.ι x) := by sorry
+    PlaneFraming.HasPeriods ℓ.C (ℓ.k.ι x) := by
+  obtain ⟨Y, K, hK, ⟨S⟩, ⟨H⟩⟩ := scalar_annulus_sections ℓ
+  exact Annulus.hasPeriods_of_scalar H K hK S _ h₀ h₁
 
 end CyclotomicPeriods
 

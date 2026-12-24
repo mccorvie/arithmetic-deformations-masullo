@@ -1141,7 +1141,8 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {PHT : PadicHodgeTheory F Ω ℓ}
 variable {𝒳 : SmoothProjectiveFullLambdaScheme F}
 
 /-- Paper: Complete §B.4.1 and (B.4.1.2), p. 610. Since `ψ_v` reduces to the `q_v`-power Frobenius
-on the `v`-fibre (the full `Λ` condition), the pullback along its reduction is `(Frob_{q_v})^*`. -/
+on the `v`-fibre (the full `Λ` condition), the pullback along its reduction is `(Frob_{q_v})^*`.
+Deviation: Uses the accepted stand-in `CohomologyRealization` (`Masullo.AppendixB.CohomologyRealization`, Ruling C) axiomatizing rational Betti, étale, and de Rham realizations with their comparison isomorphisms and Hodge filtration rather than constructing them natively for algebraic varieties. -/
 theorem CohomologyRealization.specialPullback_lift_eq_specialFrob
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳) (v : HeightOneSpectrum (𝓞 F)) (i : ℕ) :
     coh.specialPullback v i (geomSpecialFiberLift F (𝒳.lambda.psi (primeIdeal v)) v) =
@@ -1150,7 +1151,8 @@ theorem CohomologyRealization.specialPullback_lift_eq_specialFrob
     (𝒳.lambda.frobenius v)).symm
 
 /-- Paper: Complete Proposition B.4.1.1, proof, p. 610. The bottom arrow `(Frob_{q_v})^*` of
-(B.4.1.2) acts as geometric Frobenius on `H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)`. -/
+(B.4.1.2) acts as geometric Frobenius on `H^i_ét(𝒳_{k̄_v}, ℚ_ℓ)`.
+Deviation: Uses the accepted stand-in `CohomologyRealization` (`Masullo.AppendixB.CohomologyRealization`, Ruling C) axiomatizing rational Betti, étale, and de Rham realizations with their comparison isomorphisms and Hodge filtration rather than constructing them natively for algebraic varieties. -/
 theorem CohomologyRealization.specialPullback_geomFrob_eq_specialFrob
     (coh : CohomologyRealization F Ω ℓ PHT 𝒳) (v : HeightOneSpectrum (𝓞 F)) (i : ℕ)
     {g : geomSpecialFiber F 𝒳.scheme v ⟶ geomSpecialFiber F 𝒳.scheme v}
@@ -1174,7 +1176,8 @@ theorem CohomologyRealization.specialPullback_geomFrob_eq_specialFrob
 end SpecialFibreOperators
 
 /-- Paper: Complete §B.4.2, p. 611. `V` has diagonal Hodge numbers when `h^{a,b}(V_ℂ) = 0` for
-all `a ≠ b`. -/
+all `a ≠ b`.
+Deviation: Uses the accepted stand-in `CohomologyRealization` (`Masullo.AppendixB.CohomologyRealization`, Ruling C) axiomatizing rational Betti, étale, and de Rham realizations with their comparison isomorphisms and Hodge filtration rather than constructing them natively for algebraic varieties. -/
 @[expose] def CohomologyRealization.HasDiagonalHodgeNumbers {F Ω : Type u} [Field F]
     [NumberField F] [Field Ω] [Algebra F Ω] [IsAlgClosure F Ω] {ℓ : ℕ} [Fact ℓ.Prime]
     {PHT : PadicHodgeTheory F Ω ℓ} {𝒳 : SmoothProjectiveFullLambdaScheme F}
@@ -1191,7 +1194,8 @@ class field `F^+` ([Tat2, Conjecture 1]): the `ℓ`-adic cycle class map
   ∀ r : ℕ, Function.Surjective (coh.cycleMapEtale r)
 
 /-- Paper: Complete §B.4.2, pp. 611–612. Hodge–Betti dimension identity:
-`∑_{a=0}^i h^{a, i - a}(V_ℂ) = dim_ℚ H^i_B(V_ℂ, ℚ) = dim_{ℚ_ℓ} V_ℓ^i`. -/
+`∑_{a=0}^i h^{a, i - a}(V_ℂ) = dim_ℚ H^i_B(V_ℂ, ℚ) = dim_{ℚ_ℓ} V_ℓ^i`.
+Deviation: Uses the accepted stand-in `CohomologyRealization` (`Masullo.AppendixB.CohomologyRealization`, Ruling C) axiomatizing rational Betti, étale, and de Rham realizations with their comparison isomorphisms and Hodge filtration rather than constructing them natively for algebraic varieties. -/
 theorem CohomologyRealization.sum_hodgeNumber_eq_betti_finrank {F Ω : Type u} [Field F]
     [NumberField F] [Field Ω] [Algebra F Ω] [IsAlgClosure F Ω] {ℓ : ℕ} [Fact ℓ.Prime]
     {PHT : PadicHodgeTheory F Ω ℓ} {𝒳 : SmoothProjectiveFullLambdaScheme F}

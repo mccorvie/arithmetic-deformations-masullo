@@ -1270,7 +1270,7 @@ private theorem chart_regular_completion {A : Type*} [CommRing A] (a t : A)
   have hm : a * w ∈ I ^ (n + 1 + n) := by
     apply Ideal.Quotient.eq_zero_iff_mem.mp
     rw [map_mul, hw, ← AdicCompletion.evalₐ_of I (n + 1 + n) a, ← map_mul, hz', map_zero]
-  rw [← AdicCompletion.factor_evalₐ (I := I) (show n ≤ n + 1 + n by omega) z,
+  rw [← AdicCompletion.factor_evalₐTC (I := I) (show n ≤ n + 1 + n by omega) z,
     ← hw, Ideal.Quotient.factor_mk, map_zero]
   exact Ideal.Quotient.eq_zero_iff_mem.mpr (hcancel n w hm)
 

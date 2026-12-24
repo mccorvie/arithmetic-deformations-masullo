@@ -122,6 +122,18 @@ private theorem natural_ideal_locus (A B : ∀ (R : CommRingCat.{u}), (Spec R �
   refine ⟨Z,i,hi,fun R a => ?_⟩
   rw [he, hI, hJ, (ideal_test R (A R a)).1, (ideal_test R (B R a)).2]
 
+/-- A natural family of point ideals gives both the vanishing and unit
+ideal tests for one ideal sheaf, over arbitrary affine test rings. -/
+theorem point_ideal_tests (A : ∀ (R : CommRingCat.{u}), (Spec R ⟶ X) → Ideal R)
+    (hn : ∀ (R S : CommRingCat.{u}) (f : R ⟶ S) (a : Spec R ⟶ X),
+      (A R a).map f.hom = A S (Spec.map f ≫ a)) :
+    ∃ I : X.IdealSheafData, ∀ (R : CommRingCat.{u}) (a : Spec R ⟶ X),
+      (I ≤ a.ker ↔ A R a = ⊥) ∧ (a ⁻¹ᵁ I.support.compl = ⊤ ↔ A R a = ⊤) := by
+  obtain ⟨I,hI⟩ := ideal_family A hn
+  refine ⟨I,fun R a => ?_⟩
+  rw [le_ker_iff_comap_eq_bot, ← comap_eq_top_iff, hI]
+  exact ideal_test R _
+
 end Ideals
 
 section ExactFittingRank

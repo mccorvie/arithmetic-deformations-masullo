@@ -1,0 +1,8 @@
+module
+
+public import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_LeftMod3Ratio_Model
+public import Masullo.PartI.Chapter3.Periods.Analytic.PrismaticAOmegaComparison_DegreeZero
+public import Masullo.PartI.Chapter3.Periods.Analytic.IntegralQSiteToPeriodNerve_Cochains
+public import Masullo.PartI.Chapter3.Periods.Analytic.PrismaticAOmegaComparison_Cech
+public import Masullo.PartI.Chapter3.Periods.Analytic.PrismaticAOmegaComparison_Augmentation
+public import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_Left_Algebra

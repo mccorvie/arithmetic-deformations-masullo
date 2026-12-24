@@ -945,6 +945,302 @@ private theorem large_maps_unique {Y Z : LargeGenericCover M} (f g' : Y ⟶ Z)
     · exact large_maps_on_integral f g' h V v W hW
   exact (f.naturality φ r).symm.trans ((DFunLike.congr_fun he _).trans (g'.naturality φ r))
 
+section FamilyBaseChange
+
+private def large_baseIso {Y Z : LargeGenericCover M} {U V : LargeGenericTest M}
+    (φ : U.toTestOverX ⟶ V.toTestOverX)
+    (k : (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj) :
+    (Z.alg V).obj ≃ₐ[V.test.carrier] (Y.alg V).obj :=
+  letI := φ.hom.toRingHom.toAlgebra
+  (AlgEquiv.ofBijective (baseChangeHom M φ (Z.pull φ) (Z.over φ)) (Z.cartesian φ)).symm.trans
+    ((Algebra.TensorProduct.congr AlgEquiv.refl k).trans
+      (AlgEquiv.ofBijective (baseChangeHom M φ (Y.pull φ) (Y.over φ)) (Y.cartesian φ)))
+
+private theorem large_baseIso_apply {Y Z : LargeGenericCover M} {U V : LargeGenericTest M}
+    (φ : U.toTestOverX ⟶ V.toTestOverX)
+    (k : (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj) (r : (Z.alg U).obj) :
+    large_baseIso φ k (Z.pull φ r) = Y.pull φ (k r) := by
+  let := φ.hom.toRingHom.toAlgebra
+  let e := AlgEquiv.ofBijective (baseChangeHom M φ (Z.pull φ) (Z.over φ)) (Z.cartesian φ)
+  have he : e (1 ⊗ₜ[U.test.carrier] r) = Z.pull φ r := large_pull_one_tmul Z φ r
+  change baseChangeHom M φ (Y.pull φ) (Y.over φ)
+    (Algebra.TensorProduct.congr AlgEquiv.refl k (e.symm (Z.pull φ r))) = _
+  rw [← he, e.symm_apply_apply, Algebra.TensorProduct.congr_apply,
+    Algebra.TensorProduct.map_tmul, map_one, large_pull_one_tmul]
+  rfl
+
+private theorem large_pull_injective {U V : LargeGenericTest M} (Y : LargeGenericCover M)
+    (φ : U.toTestOverX ⟶ V.toTestOverX) (hφ : Function.Injective φ.hom.toRingHom) :
+    Function.Injective (Y.pull φ) := by
+  let := φ.hom.toRingHom.toAlgebra
+  let E : Type u := (Y.alg U).obj
+  let f := Algebra.ofId U.test.carrier V.test.carrier
+  have hf : Function.Injective f := hφ
+  intro a b h
+  have h₁ : (1 : V.test.carrier) ⊗ₜ[U.test.carrier] a = 1 ⊗ₜ[U.test.carrier] b := by
+    apply (Y.cartesian φ).1
+    rw [large_pull_one_tmul, large_pull_one_tmul, h]
+  have h₂ : (1 : U.test.carrier) ⊗ₜ[U.test.carrier] a = 1 ⊗ₜ[U.test.carrier] b :=
+    Module.Flat.rTensor_preserves_injective_linearMap (M := E) f.toLinearMap hf
+      (by simpa only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] using h₁)
+  simpa only [TensorProduct.lid_tmul, one_smul] using
+    congrArg (TensorProduct.lid U.test.carrier E) h₂
+
+private theorem large_baseIso_injective {Y Z : LargeGenericCover M} {U V : LargeGenericTest M}
+    (φ : U.toTestOverX ⟶ V.toTestOverX) (hφ : Function.Injective φ.hom.toRingHom) :
+    Function.Injective (large_baseIso (Y := Y) (Z := Z) φ) := by
+  intro k l h
+  apply AlgEquiv.ext
+  intro r
+  exact large_pull_injective Y φ hφ ((large_baseIso_apply φ k r).symm.trans
+    ((DFunLike.congr_fun h _).trans (large_baseIso_apply φ l r)))
+
+private theorem large_iso_ext {Z : LargeGenericCover M} {U V : LargeGenericTest M}
+    (φ : U.toTestOverX ⟶ V.toTestOverX)
+    {E : Type u} [CommRing E] [Algebra V.test.carrier E]
+    {k l : (Z.alg V).obj ≃ₐ[V.test.carrier] E}
+    (h : ∀ r, k (Z.pull φ r) = l (Z.pull φ r)) : k = l := by
+  let := φ.hom.toRingHom.toAlgebra
+  let q := baseChangeHom M φ (Z.pull φ) (Z.over φ)
+  have he : k.toAlgHom.comp q = l.toAlgHom.comp q := by
+    apply large_tensor_map_ext
+    intro r
+    exact (congrArg k (large_pull_one_tmul Z φ r)).trans
+      ((h r).trans (congrArg l (large_pull_one_tmul Z φ r)).symm)
+  refine AlgEquiv.ext fun x ↦ ?_
+  obtain ⟨r, rfl⟩ := (Z.cartesian φ).2 x
+  exact DFunLike.congr_fun he r
+
+private theorem large_baseIso_comp {Y Z : LargeGenericCover M} {U V W : LargeGenericTest M}
+    (φ : U.toTestOverX ⟶ V.toTestOverX) (ψ : V.toTestOverX ⟶ W.toTestOverX)
+    (k : (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj) :
+    large_baseIso ψ (large_baseIso φ k) = large_baseIso (φ ≫ ψ) k := by
+  apply large_iso_ext (φ ≫ ψ)
+  intro r
+  rw [large_baseIso_apply (φ ≫ ψ) k, Z.pull_comp φ ψ, RingHom.comp_apply,
+    large_baseIso_apply, large_baseIso_apply, ← RingHom.comp_apply, ← Y.pull_comp φ ψ]
+
+private def large_horizontalValue {Y Z : LargeGenericCover M}
+    (e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z) :
+    (Z.alg (LargeGenericTest.horizontal M)).obj ≃ₐ[(LargeGenericTest.horizontal M).test.carrier]
+      (Y.alg (LargeGenericTest.horizontal M)).obj :=
+  AlgEquiv.ofAlgHom e.hom.toAlgHom e.inv.toAlgHom
+    (congrArg (fun f : (restrictLargeToHorizontal M).obj Y ⟶ _ ↦ f.toAlgHom) e.hom_inv_id)
+    (congrArg (fun f : (restrictLargeToHorizontal M).obj Z ⟶ _ ↦ f.toAlgHom) e.inv_hom_id)
+
+private theorem large_baseChange_comp {U V W : LargeGenericTest M}
+    (Y : LargeGenericCover M) (φ : U.toTestOverX ⟶ V.toTestOverX)
+    (ψ : V.toTestOverX ⟶ W.toTestOverX) (θ : U.toTestOverX ⟶ W.toTestOverX)
+    (hθ : φ ≫ ψ = θ) :
+    letI := φ.hom.toRingHom.toAlgebra
+    letI := θ.hom.toRingHom.toAlgebra
+    let p : V.test.carrier →ₐ[U.test.carrier] W.test.carrier :=
+      { ψ.hom.toRingHom with commutes' := fun r ↦ RingHom.congr_fun (congrArg (fun f ↦ f.hom.toRingHom) hθ) r }
+    ∀ w : V.test.carrier ⊗[U.test.carrier] (Y.alg U).obj,
+      Y.pull ψ (baseChangeHom M φ (Y.pull φ) (Y.over φ) w) =
+        baseChangeHom M θ (Y.pull θ) (Y.over θ)
+          (Algebra.TensorProduct.map p (AlgHom.id _ (Y.alg U).obj) w) := by
+  subst θ
+  let := φ.hom.toRingHom.toAlgebra
+  let := (φ ≫ ψ).hom.toRingHom.toAlgebra
+  let p : V.test.carrier →ₐ[U.test.carrier] W.test.carrier :=
+    { ψ.hom.toRingHom with commutes' := fun _ ↦ rfl }
+  dsimp only
+  intro w
+  induction w using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
+  | tmul b r =>
+    rw [large_pull_tmul, map_mul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      large_pull_tmul, Y.pull_comp φ ψ, RingHom.comp_apply]
+    exact congrArg (· * Y.pull ψ (Y.pull φ r)) (RingHom.congr_fun (Y.over ψ) b)
+
+/-- Paper: Complete Lemma IV.1.3.1.1, p. 384, and Corollary IV.1.5.2.1, p. 390.
+Extend the horizontal identification of the two covers over a family tail,
+using the finite étale algebra representing isomorphisms. -/
+private theorem large_family_boundary_exists {Y Z : LargeGenericCover M}
+    (e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z)
+    {ρ : ℝ} (A : AdmissibleFamily M ρ)
+    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b)) :
+    ∃ N : ℕ,
+      let T := A.tail N
+      let hT : ∀ i b, b ≠ 0 → IsUnit ((T.member i).test.algebraMapB b) := fun i ↦ hA (i + N)
+      let V := largeFamilyTest T hT
+      ∃ k : (Z.alg V).obj ≃ₐ[V.test.carrier] (Y.alg V).obj,
+        large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom T) k =
+          large_horizontalValue e := by
+  let U := largeFamilyTest A hA
+  let W := LargeGenericTest.horizontal M
+  let π : U.toTestOverX ⟶ W.toTestOverX := familyTestToHorizontalHom A
+  let _ : Algebra U.test.carrier W.test.carrier := π.hom.toRingHom.toAlgebra
+  let bZ := AlgEquiv.ofBijective (baseChangeHom M π (Z.pull π) (Z.over π)) (Z.cartesian π)
+  let bY := AlgEquiv.ofBijective (baseChangeHom M π (Y.pull π) (Y.over π)) (Y.cartesian π)
+  let j := bZ.trans ((large_horizontalValue e).trans bY.symm)
+  let EZ : CommAlgCat.FiniteEtale.{u} (FamilyTestRing A) := Z.alg U
+  let EY : CommAlgCat.FiniteEtale.{u} (FamilyTestRing A) := Y.alg U
+  obtain ⟨N, l, hl⟩ := large_family_tensor_iso A EZ.obj EY.obj j
+  let T := A.tail N
+  let V := largeFamilyTest T (fun i ↦ hA (i + N))
+  let d := large_subfamilyMap A (fun i ↦ i + N) (Nat.cofinite_eq_atTop ▸ tendsto_add_atTop_nat N)
+  let φ : U.toTestOverX ⟶ V.toTestOverX := d.val
+  let ψ : V.toTestOverX ⟶ W.toTestOverX := familyTestToHorizontalHom T
+  have hπ : φ ≫ ψ = π := d.property.2.2
+  let _ : Algebra U.test.carrier V.test.carrier := φ.hom.toRingHom.toAlgebra
+  let cZ := AlgEquiv.ofBijective (baseChangeHom M φ (Z.pull φ) (Z.over φ)) (Z.cartesian φ)
+  let cY := AlgEquiv.ofBijective (baseChangeHom M φ (Y.pull φ) (Y.over φ)) (Y.cartesian φ)
+  let l' : V.test.carrier ⊗[U.test.carrier] (Z.alg U).obj ≃ₐ[V.test.carrier]
+      V.test.carrier ⊗[U.test.carrier] (Y.alg U).obj := l
+  let k := cZ.symm.trans (l'.trans cY)
+  refine ⟨N, k, ?_⟩
+  apply large_iso_ext (φ ≫ ψ)
+  intro r
+  have hZ : Z.pull (φ ≫ ψ) r = Z.pull ψ (Z.pull φ r) := RingHom.congr_fun (Z.pull_comp φ ψ) r
+  have hk : k (Z.pull φ r) = cY (l' (1 ⊗ₜ[U.test.carrier] r)) := by
+    change cY (l' (cZ.symm (Z.pull φ r))) = _
+    have hc : cZ (1 ⊗ₜ[U.test.carrier] r) = Z.pull φ r := large_pull_one_tmul Z φ r
+    rw [← hc, cZ.symm_apply_apply]
+  have hcomp := large_baseChange_comp Y φ ψ π hπ (l' (1 ⊗ₜ[U.test.carrier] r))
+  change large_baseIso ψ k (Z.pull (φ ≫ ψ) r) = _
+  calc
+    _ = large_baseIso ψ k (Z.pull ψ (Z.pull φ r)) := congrArg (large_baseIso ψ k) hZ
+    _ = Y.pull ψ (k (Z.pull φ r)) := large_baseIso_apply ψ k _
+    _ = Y.pull ψ (cY (l' (1 ⊗ₜ[U.test.carrier] r))) := congrArg (Y.pull ψ) hk
+    _ = bY (j (1 ⊗ₜ[U.test.carrier] r)) := hcomp.trans
+      (congrArg bY (hl r))
+    _ = large_horizontalValue e (bZ (1 ⊗ₜ[U.test.carrier] r)) := bY.apply_symm_apply _
+    _ = large_horizontalValue e (Z.pull (φ ≫ ψ) r) := congrArg (large_horizontalValue e)
+      ((large_pull_one_tmul Z π r).trans (congrArg (fun z ↦ Z.pull (U := U) (V := W) z r) hπ.symm))
+
+end FamilyBaseChange
+
+section MixedFieldTests
+
+private theorem large_integral_to_local {U : LargeGenericTest M} (v : ChartPlace H)
+    (W : IntegralLocalTest M v.w) (hW : W.toTestOverX = U.toTestOverX) :
+    ∃ W' : LocalTestOverX M v.w, W'.toTestOverX = U.toTestOverX := by
+  have hp : IsUnit (W.test.algebraMapB (v.p : 𝓞 H)) :=
+    hW.symm ▸ U.inverts (v.p : 𝓞 H) (Nat.cast_ne_zero.mpr v.prime.ne_zero)
+  have hπ := integral_pi_isUnit v W hp
+  let V := (v.w.adicCompletionIntegers H).toSubring
+  let : Algebra V (v.w.adicCompletion H) := Algebra.ofSubsemiring V
+  have hV : IsOpen (V : Set (v.w.adicCompletion H)) := Valued.isOpen_valuationSubring _
+  have hv : (v.π : v.w.adicCompletion H) ≠ 0 := by
+    intro h
+    have ht := v.uniformizer
+    rw [h, map_zero] at ht
+    exact WithZero.exp_ne_zero ht.symm
+  have : IsLocalization.Away (v.π : V) (v.w.adicCompletion H) :=
+    V.isLocalizationAway_of_isOpen hV _ (Valued.tendsto_zero_pow_of_le_exp_neg_one v.uniformizer.le)
+      hv.isUnit
+  let f : v.w.adicCompletion H →+* W.test.carrier :=
+    IsLocalization.Away.lift (S := v.w.adicCompletion H) (v.π : V) hπ
+  have he (b : V) : f b = W.toV b := IsLocalization.Away.lift_eq v.π hπ b
+  have hcont : Continuous f := by
+    apply continuous_of_continuousAt_zero f
+    have hm : Filter.map (fun b : V ↦ (b : v.w.adicCompletion H)) (nhds 0) = nhds 0 :=
+      hV.isOpenEmbedding_subtypeVal.map_nhds_eq (0 : V)
+    rw [ContinuousAt, ← hm, Filter.tendsto_map'_iff]
+    simpa only [Function.comp_def, he, map_zero] using W.continuous_toV.tendsto 0
+  refine ⟨⟨W.toTestOverX, f, hcont, fun b hb ↦ ?_, RingHom.ext fun b ↦ ?_⟩, hW⟩
+  · rw [he (⟨b, hb⟩ : V)]
+    exact W.map_plus _
+  · exact (he (algebraMap (𝓞 H) (v.w.adicCompletionIntegers H) b)).trans
+      (RingHom.congr_fun W.commutes b)
+
+private theorem large_field_local {U : LargeGenericTest M} (hU : RankOneFieldTest U.toTestOverX) :
+    Nonempty (horizontalTestObj M ⟶ U.toTestOverX) ∨
+      ∃ (v : ChartPlace H) (W : LocalTestOverX M v.w), W.toTestOverX = U.toTestOverX := by
+  rcases hU.cases with h | ⟨v, W, hW⟩
+  · exact Or.inl h
+  · obtain ⟨W', hW'⟩ := large_integral_to_local v W hW
+    exact Or.inr ⟨v, W', hW'⟩
+
+private theorem large_field_point {U : TestOverX M} (hU : RankOneFieldTest U) :
+    ∃ t : U.test.carrier, Huber.IsPseudoUniformizer t ∧
+      Nonempty (RankOneSpectrum U.test t (1 / 2)) := by
+  let := hU.1.toField
+  obtain ⟨t, ht⟩ := Huber.IsTateRing.exists_isPseudoUniformizer (A := U.test.carrier)
+  refine ⟨t, ht, ?_⟩
+  by_contra! h
+  have hz := (normalizedSpectralNorm_spec U.test t ht.isUnit ht.isTopologicallyNilpotent
+    (1 / 2) (by norm_num) (by norm_num)).2.2.2.2.2.2.1 1
+  exact one_ne_zero (hz.mp (by rw [normalizedSpectralNorm, Set.range_eq_empty, Real.sSup_empty]))
+
+private theorem large_horizontal_point {U : TestOverX M} (φ : horizontalTestObj M ⟶ U)
+    {t : U.test.carrier} {ρ : ℝ} (x : RankOneSpectrum U.test t ρ) : IsHorizontal x := by
+  intro b hb
+  let a := algebraMap (𝓞 H) H b
+  have ha : a ≠ 0 := (IsFractionRing.injective (𝓞 H) H).ne hb
+  let k : H →+* (horizontalTestObj M).test.carrier := algebraMap H (HorizontalField H)
+  have hm : k a⁻¹ ∈ (horizontalTestObj M).test.plus := ⟨PowerSeries.C a⁻¹, trivial, rfl⟩
+  have he : φ.hom.toRingHom (k a) = U.test.algebraMapB b := RingHom.congr_fun φ.hom.commutes b
+  refine (x.le_one_on_plus _ (U.test.map_mem_plus b)).antisymm ?_
+  rw [← he]
+  have h := mul_le_of_le_one_right (apply_nonneg x.seminorm (φ.hom.toRingHom (k a)))
+    (x.le_one_on_plus _ (φ.hom.map_mem_plus _ hm))
+  rwa [← map_mul, ← map_mul, ← map_mul, mul_inv_cancel₀ ha, map_one, map_one, map_one] at h
+
+private theorem large_horizontal_unique {U : TestOverX M} (hU : RankOneFieldTest U)
+    (φ ψ : horizontalTestObj M ⟶ U) : φ = ψ := by
+  let := hU.1.toField
+  obtain ⟨t, ht, ⟨x⟩⟩ := large_field_point hU
+  have hρ : (0 : ℝ) < 1 / 2 := by norm_num
+  have hρ' : (1 / 2 : ℝ) < 1 := by norm_num
+  let f := x.residueFieldTestHom hρ hρ'
+  have hm (θ : horizontalTestObj M ⟶ U) :
+      (horizontalPoint M).map (θ.hom ≫ f) = U.pt.map f :=
+    (PuncturedTowerPoint.map_comp _ _ _).trans (congrArg (PuncturedTowerPoint.map f) θ.map_pt)
+  have he := (horizontal_factors_through_horizontalTest M U ht hρ hρ' x
+    (large_horizontal_point φ x)).2.unique (hm φ) (hm ψ)
+  have hi : Function.Injective f.toRingHom := by
+    rw [show f = x.residueFieldTestHom hρ hρ' from rfl, x.residueFieldTestHom_toRingHom]
+    exact x.residueMap.injective
+  exact TestOverX.Hom.ext (UniformTateTest.Hom.ext (RingHom.ext fun a ↦
+    hi (congrArg (fun θ ↦ θ.toRingHom a) he)))
+
+private theorem large_local_disjoint {w : HeightOneSpectrum (𝓞 H)} (W : LocalTestOverX M w)
+    (hW : RankOneFieldTest W.toTestOverX) (φ : horizontalTestObj M ⟶ W.toTestOverX) : False := by
+  obtain ⟨t, _, ⟨x⟩⟩ := large_field_point hW
+  obtain ⟨b, hb, hb0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot w.ne_bot
+  let i := algebraMap (𝓞 H) (w.adicCompletionIntegers H)
+  have ha : i b ∈ IsLocalRing.maximalIdeal (w.adicCompletionIntegers H) := by
+    rw [← w.under_maximalIdeal_adicCompletionIntegers (K := H)] at hb
+    exact hb
+  have ht : IsTopologicallyNilpotent (i b) := by
+    intro S hS
+    obtain ⟨n, hn⟩ := w.exists_maximalIdeal_pow_subset_of_mem_nhds (K := H) hS
+    exact Filter.mem_map.mpr ((Filter.eventually_ge_atTop n).mono fun k hk ↦
+      hn (Ideal.pow_le_pow_right hk (Ideal.pow_mem_pow ha k)))
+  have hnil : IsTopologicallyNilpotent (W.test.algebraMapB b) :=
+    (RingHom.congr_fun W.integral.commutes b) ▸ ht.map W.integral.continuous_toV
+  have h : Tendsto (fun n : ℕ ↦ x.seminorm (W.test.algebraMapB b) ^ n) atTop (nhds 0) := by
+    simpa only [Function.comp_def, map_zero, map_pow] using (x.continuous_seminorm.tendsto 0).comp hnil
+  rw [large_horizontal_point φ x b hb0] at h
+  exact zero_ne_one (tendsto_nhds_unique h (by simpa only [one_pow] using tendsto_const_nhds))
+
+private def largeIsMixed (U : LargeGenericTest M) : Prop :=
+  ∃ (w : HeightOneSpectrum (𝓞 H)) (W : LocalTestOverX M w), W.toTestOverX = U.toTestOverX
+
+private theorem largeIsMixed_map {U V : LargeGenericTest M} (φ : U.toTestOverX ⟶ V.toTestOverX)
+    (hU : largeIsMixed U) : largeIsMixed V := by
+  obtain ⟨w, W, hW⟩ := hU
+  let φ' : W.toTestOverX ⟶ V.toTestOverX := hW.symm ▸ φ
+  refine ⟨w, ⟨V.toTestOverX, φ'.hom.toRingHom.comp W.toK,
+    φ'.hom.continuous_toRingHom.comp W.continuous_toK,
+    fun b hb ↦ φ'.hom.map_mem_plus _ (W.toK_map_plus b hb), ?_⟩, rfl⟩
+  rw [RingHom.comp_assoc, W.toK_comp_algebraMapB, φ'.hom.commutes]
+
+private theorem largeIsMixed_scalar {U : LargeGenericTest M} (a : Fˣ)
+    (hU : largeIsMixed U) : largeIsMixed (U.scalar a) := by
+  obtain ⟨w, W, hW⟩ := hU
+  exact ⟨w, W.scalarAct a, congrArg (fun T ↦ (scalarEndo M a).obj T) hW⟩
+
+private theorem largeIsMixed_disjoint {U : LargeGenericTest M} (hU : RankOneFieldTest U.toTestOverX)
+    (h : largeIsMixed U) (φ : horizontalTestObj M ⟶ U.toTestOverX) : False := by
+  obtain ⟨w, W, hW⟩ := h
+  exact large_local_disjoint W (hW.symm ▸ hU) (hW.symm ▸ φ)
+
+end MixedFieldTests
+
 /-- Paper: Complete IV.1.4.2 and IV.1.5.2, pp. 387, 390. The prescribed
 identification on rank-one fields, with the horizontal value and scalar
 equivariance. The algebra maps have geometric variance. -/
@@ -1015,25 +1311,6 @@ when the logarithm is invertible. -/
 
 end LargeFieldComparison
 
-/-- Paper: Complete Corollary IV.1.5.2.1, p. 390, invoking IV.1.3.2 and
-Lemma IV.1.4.2.1. The local mixed identification of two covers with a
-specified horizontal identification, including the logarithm-zero locus.
-The choice on the invertible-log locus is normalized by the p-iteration
-families. -/
-theorem largeFieldComparison_exists {Y Z : LargeGenericCover M}
-    (e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z) :
-    ∃ D : LargeFieldComparison e, D.LocalAgreement ∧ D.IterationAgreement := by sorry
-
-/-- Paper: Complete Lemma IV.1.5.1.1, pp. 388–389, as used in Corollary
-IV.1.5.2.1. The compatibility across fixed-place and distinct-prime
-families of rank-one fields, using only the mixed-characteristic charts. -/
-theorem largeFieldComparison_familyAgreement {Y Z : LargeGenericCover M}
-    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
-    (D : LargeFieldComparison e) (hlocal : D.LocalAgreement) (hiter : D.IterationAgreement)
-    {ρ : ℝ} (A : AdmissibleFamily M ρ)
-    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
-    (hfield : ∀ i, RankOneFieldTest (A.member i)) : D.FamilyAgreement A hA hfield := by sorry
-
 /-- Paper: Complete IV.1.5.1, pp. 387–389, and IV.1.5.2, p. 390. The
 finite étale scheme of isomorphisms on a larger-locus test. -/
 structure LargeIsoRepresentation (Y Z : LargeGenericCover M) (U : LargeGenericTest M) where
@@ -1080,6 +1357,619 @@ private theorem points_apply_pull {V : LargeGenericTest M} (φ : U.toTestOverX �
   have h : e.symm (Z.pull φ r) = 1 ⊗ₜ[U.test.carrier] r := (congrArg e.symm he).symm.trans (e.symm_apply_apply _)
   exact congrArg (fun q ↦ baseChangeHom M φ (Y.pull φ) (Y.over φ) (rep.classify V.test.carrier s q)) h
 
+private theorem points_comp {V W : LargeGenericTest M} (φ : U.toTestOverX ⟶ V.toTestOverX)
+    (ψ : V.toTestOverX ⟶ W.toTestOverX) (θ : U.toTestOverX ⟶ W.toTestOverX) (hθ : φ ≫ ψ = θ) :
+    letI := φ.hom.toRingHom.toAlgebra
+    letI := θ.hom.toRingHom.toAlgebra
+    let q : V.test.carrier →ₐ[U.test.carrier] W.test.carrier :=
+      { ψ.hom.toRingHom with commutes' := fun r ↦ RingHom.congr_fun (congrArg (fun f ↦ f.hom.toRingHom) hθ) r }
+    ∀ s : rep.alg.obj →ₐ[U.test.carrier] V.test.carrier,
+      rep.points θ (q.comp s) = large_baseIso ψ (rep.points φ s) := by
+  let _ := φ.hom.toRingHom.toAlgebra
+  let _ := θ.hom.toRingHom.toAlgebra
+  let q : V.test.carrier →ₐ[U.test.carrier] W.test.carrier :=
+    { ψ.hom.toRingHom with commutes' := fun r ↦ RingHom.congr_fun (congrArg (fun f ↦ f.hom.toRingHom) hθ) r }
+  dsimp only
+  intro s
+  apply large_iso_ext θ
+  intro r
+  have hz : Z.pull θ r = Z.pull ψ (Z.pull φ r) :=
+    (congrArg (fun p ↦ Z.pull (U := U) (V := W) p r) hθ.symm).trans (RingHom.congr_fun (Z.pull_comp φ ψ) r)
+  have hcomp := large_baseChange_comp Y φ ψ θ hθ (rep.classify V.test.carrier s (1 ⊗ₜ[U.test.carrier] r))
+  calc
+    rep.points θ (q.comp s) (Z.pull θ r) = _ := rep.points_apply_pull θ _ r
+    _ = baseChangeHom M θ (Y.pull θ) (Y.over θ)
+        (Algebra.TensorProduct.map q (AlgHom.id _ (Y.alg U).obj)
+          (rep.classify V.test.carrier s (1 ⊗ₜ[U.test.carrier] r))) :=
+      congrArg (baseChangeHom M θ (Y.pull θ) (Y.over θ)) (rep.natural q s r).symm
+    _ = Y.pull ψ (baseChangeHom M φ (Y.pull φ) (Y.over φ)
+        (rep.classify V.test.carrier s (1 ⊗ₜ[U.test.carrier] r))) := hcomp.symm
+    _ = Y.pull ψ (rep.points φ s (Z.pull φ r)) := congrArg (Y.pull ψ) (rep.points_apply_pull φ s r).symm
+    _ = large_baseIso ψ (rep.points φ s) (Z.pull ψ (Z.pull φ r)) := (large_baseIso_apply ψ _ _).symm
+    _ = large_baseIso ψ (rep.points φ s) (Z.pull θ r) := congrArg (large_baseIso ψ (rep.points φ s)) hz.symm
+
+end LargeIsoRepresentation
+
+private theorem large_family_eventual_eq {Y Z : LargeGenericCover M}
+    {ρ : ℝ} (A : AdmissibleFamily M ρ)
+    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+    (k l : (Z.alg (largeFamilyTest A hA)).obj ≃ₐ[(largeFamilyTest A hA).test.carrier]
+      (Y.alg (largeFamilyTest A hA)).obj)
+    (h : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom A) k =
+      large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom A) l) :
+    ∀ᶠ i in cofinite, large_baseIso (V := largeFamilyMember A hA i) (familyTestProjHom A i) k =
+      large_baseIso (V := largeFamilyMember A hA i) (familyTestProjHom A i) l := by
+  let U := largeFamilyTest A hA
+  let V := LargeGenericTest.horizontal M
+  let π : U.toTestOverX ⟶ V.toTestOverX := familyTestToHorizontalHom A
+  let d := Algebra.FormallyUnramified.equalizerIdempotent k.toAlgHom l.toAlgHom
+  let := ((algebraMap V.test.carrier (Y.alg V).obj).comp π.hom.toRingHom).toAlgebra
+  let q : (Y.alg U).obj →ₐ[U.test.carrier] (Y.alg V).obj :=
+    { Y.pull (U := U) (V := V) π with commutes' := fun r ↦ RingHom.congr_fun (Y.over π) r }
+  have hq : q.comp k.toAlgHom = q.comp l.toAlgHom := by
+    apply AlgHom.ext
+    intro r
+    exact (large_baseIso_apply π k r).symm.trans
+      ((DFunLike.congr_fun h _).trans (large_baseIso_apply π l r))
+  have hd : q d = 1 := by
+    rw [Algebra.FormallyUnramified.map_equalizerIdempotent, hq,
+      Algebra.FormallyUnramified.equalizerIdempotent_self]
+  have hz : q (1 - d) = 0 := by rw [map_sub, map_one, hd, sub_self]
+  filter_upwards [family_pull_idempotent_eventually_zero A hA Y (1 - d)
+    (Algebra.FormallyUnramified.isIdempotentElem_equalizerIdempotent _ _).one_sub hz] with i hi
+  let W := largeFamilyMember A hA i
+  let φ : U.toTestOverX ⟶ W.toTestOverX := familyTestProjHom A i
+  let p := Y.pull (U := U) (V := W) φ
+  have he : p d = 1 := by
+    change p (1 - d) = 0 at hi
+    rwa [map_sub, map_one, sub_eq_zero, eq_comm] at hi
+  apply large_iso_ext φ
+  intro r
+  have hmul := congrArg p (Algebra.FormallyUnramified.apply_mul_equalizerIdempotent
+    (f := k.toAlgHom) (g := l.toAlgHom) r)
+  rw [map_mul, map_mul, he, mul_one, mul_one] at hmul
+  exact (large_baseIso_apply φ k r).trans (hmul.trans (large_baseIso_apply φ l r).symm)
+
+section ConstructFieldComparison
+
+private def largeIsLog (U : LargeGenericTest M) : Prop :=
+  ∃ (w : HeightOneSpectrum (𝓞 H)) (W : InvertibleLogTest M w), W.toTestOverX = U.toTestOverX
+
+private theorem largeIsLog_mixed {U : LargeGenericTest M} (h : largeIsLog U) : largeIsMixed U := by
+  obtain ⟨w, W, hW⟩ := h
+  exact ⟨w, W.toLocalTestOverX, hW⟩
+
+private theorem large_log_member (v : ChartPlace H) (W : InvertibleLogTest M v.w)
+    (ρ : ℝ) (h₀ : 0 < ρ) (h₁ : ρ < 1) (i : ℕ) :
+    largeIsLog (largeFamilyMember (pIterationFamily M v.w v.p v.prime v.above W ρ h₀ h₁)
+      (fun _ b hb ↦ (LargeGenericTest.ofLocal W.toLocalTestOverX).inverts b hb) i) :=
+  ⟨v.w, W.scalarAct (pUnit F v.p v.prime ^ i), rfl⟩
+
+private structure LargeLocalIsoFamily (Y Z : LargeGenericCover M)
+    (P : LargeGenericTest M → Prop) where
+  iso : ∀ U, P U → (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj
+  natural : ∀ {U V} (hU : P U) (hV : P V) (φ : U.toTestOverX ⟶ V.toTestOverX)
+    (r : (Z.alg U).obj), Y.pull φ (iso U hU r) = iso V hV (Z.pull φ r)
+  equivariant : ∀ U (a : Fˣ) (hU : P U) (hV : P (U.scalar a)) (r : (Z.alg (U.scalar a)).obj),
+    Y.act a U (iso (U.scalar a) hV r) = iso U hU (Z.act a U r)
+
+section IsomorphismTransport
+
+open LargeComparison
+
+variable {Y Z : LargeGenericCover M}
+
+private def large_translate (Y Z : LargeGenericCover M) (U : LargeGenericTest M) (a : Fˣ) :
+    ((Z.alg (U.scalar a)).obj ≃ₐ[U.test.carrier] (Y.alg (U.scalar a)).obj) ≃
+      ((Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj) :=
+  AlgEquiv.equivCongr (Z.act a U) (Y.act a U)
+
+private theorem large_translate_act (U : LargeGenericTest M) (a : Fˣ)
+    (k : (Z.alg (U.scalar a)).obj ≃ₐ[U.test.carrier] (Y.alg (U.scalar a)).obj)
+    (r : (Z.alg (U.scalar a)).obj) :
+    large_translate Y Z U a k (Z.act a U r) = Y.act a U (k r) :=
+  congrArg (fun x ↦ Y.act a U (k x)) ((Z.act a U).symm_apply_apply r)
+
+private theorem large_translate_natural {U V : LargeGenericTest M}
+    (p : U.toTestOverX ⟶ V.toTestOverX) (a : Fˣ)
+    (k : (Z.alg (U.scalar a)).obj ≃ₐ[U.test.carrier] (Y.alg (U.scalar a)).obj) :
+    large_baseIso p (large_translate Y Z U a k) =
+      large_translate Y Z V a (large_baseIso (U := U.scalar a) (V := V.scalar a) (scalarEndoMap M a p) k) := by
+  apply large_iso_ext p
+  intro r
+  obtain ⟨z, rfl⟩ := (Z.act a U).surjective r
+  rw [large_baseIso_apply, large_translate_act, ← Z.natural a p, large_translate_act,
+    large_baseIso_apply, Y.natural a p]
+
+private theorem large_translate_mul (U : LargeGenericTest M) (a b : Fˣ)
+    (k : (Z.alg (U.scalar (a*b))).obj ≃ₐ[U.test.carrier] (Y.alg (U.scalar (a*b))).obj) :
+    large_translate Y Z U (a*b) k = large_translate Y Z U b (large_translate Y Z (U.scalar b) a
+      (large_baseIso (U := U.scalar (a*b)) (V := (U.scalar b).scalar a) (scalarEndoMulIso M a b U.toTestOverX).hom k)) := by
+  apply AlgEquiv.ext
+  intro z
+  obtain ⟨x, rfl⟩ := (Z.act (a*b) U).surjective z
+  rw [large_translate_act, Z.act_mul, large_translate_act, large_translate_act,
+    large_baseIso_apply, Y.act_mul]
+
+private def large_transport (Y Z : LargeGenericCover M) : Transport M where
+  I U := (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj
+  pull := large_baseIso
+  id {U} x := by
+    apply large_iso_ext (Z := Z) (𝟙 U.toTestOverX)
+    intro r
+    rw [large_baseIso_apply, Y.pull_id, Z.pull_id]
+    rfl
+  comp := large_baseIso_comp
+  act := large_translate Y Z
+  natural := large_translate_natural
+  mul := large_translate_mul
+  injective := large_baseIso_injective
+
+private theorem large_represented (Y Z : LargeGenericCover M) (U : LargeGenericTest M) :
+    Nonempty (Rep (large_transport Y Z) U) := by
+  obtain ⟨rep⟩ := large_isoRepresentation_nonempty Y Z U
+  exact ⟨⟨rep.alg, rep.points, rep.points_comp⟩⟩
+
+private def large_boundary
+    (e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z) :
+    Boundary (large_transport Y Z) where
+  inv A := (largeFamily_inverts_iff A).mpr
+  value := large_horizontalValue e
+  lift := large_family_boundary_exists e
+  unique := large_family_eventual_eq
+  scalar a := by
+    let U := LargeGenericTest.horizontal M
+    let p : U.toTestOverX ⟶ (U.scalar a).toTestOverX := horizontalActionTestHom M a
+    let k := large_baseIso (V := U.scalar a) p (large_horizontalValue e)
+    have h : k.trans (Y.act a U) = (Z.act a U).trans (large_horizontalValue e) := by
+      apply large_iso_ext (Z := Z) p
+      intro r
+      simp only [k, AlgEquiv.trans_apply, large_baseIso_apply]
+      exact e.hom.comm a r
+    change large_translate Y Z U a k = large_horizontalValue e
+    refine AlgEquiv.ext fun r ↦ ?_
+    obtain ⟨x, rfl⟩ := (Z.act a U).surjective r
+    exact (large_translate_act U a k x).trans (DFunLike.congr_fun h x)
+
+private def large_localFamily {P : LargeGenericTest M → Prop}
+    (s : Section (large_transport Y Z) P) : LargeLocalIsoFamily Y Z P where
+  iso := s.val
+  natural {U V} hU hV p r :=
+    (large_baseIso_apply (Y := Y) (Z := Z) (U := U) (V := V) p (s.val U hU) r).symm.trans
+      (DFunLike.congr_fun (show large_baseIso p (Y := Y) (Z := Z) (U := U) (V := V) (s.val U hU) =
+        s.val V hV from s.natural hU hV p) _)
+  equivariant U a hU hV r := by
+    let x : (Z.alg (U.scalar a)).obj ≃ₐ[U.test.carrier] (Y.alg (U.scalar a)).obj :=
+      s.val _ hV
+    have eq : large_translate Y Z U a x = s.val U hU := s.scalar U a hU hV
+    exact (large_translate_act U a x r).symm.trans (DFunLike.congr_fun eq _)
+
+private def large_section {P : LargeGenericTest M → Prop}
+    (f : LargeLocalIsoFamily Y Z P) : Section (large_transport Y Z) P where
+  val := f.iso
+  natural {U V} hu hv p := by
+    change large_baseIso p (f.iso U hu) = f.iso V hv
+    apply large_iso_ext p
+    exact fun r ↦ (large_baseIso_apply p _ r).trans (f.natural hu hv p r)
+  scalar U a hu hv := by
+    change large_translate Y Z U a (f.iso _ hv) = f.iso U hu
+    refine AlgEquiv.ext fun r ↦ ?_
+    obtain ⟨x, rfl⟩ := (Z.act a U).surjective r
+    exact (large_translate_act U a _ x).trans (f.equivariant U a hu hv x)
+
+end IsomorphismTransport
+
+/-- Paper: Complete IV.1.3.2, pp. 384–385, in the larger locus of IV.1.5.2.
+Construct the canonical comparison on invertible-log tests, by stabilizing the
+isomorphism of two covers along the iteration families and comparing their shifts. -/
+private theorem large_logIso_exists {Y Z : LargeGenericCover M}
+    (e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z) :
+    ∃ f : LargeLocalIsoFamily Y Z largeIsLog,
+      ∀ (v : ChartPlace H) (W : InvertibleLogTest M v.w) (ρ : ℝ) (h₀ : 0 < ρ) (h₁ : ρ < 1),
+        let A := pIterationFamily M v.w v.p v.prime v.above W ρ h₀ h₁
+        let hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b) :=
+          fun _ b hb ↦ (LargeGenericTest.ofLocal W.toLocalTestOverX).inverts b hb
+        ∃ N : ℕ,
+          let T := A.tail N
+          let hT : ∀ i b, b ≠ 0 → IsUnit ((T.member i).test.algebraMapB b) := fun i ↦ hA (i + N)
+          let U := largeFamilyTest T hT
+          ∃ k : (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj,
+            large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom T) k =
+              large_horizontalValue e ∧
+            ∀ i, large_baseIso (V := largeFamilyMember T hT i) (familyTestProjHom T i) k =
+              f.iso (largeFamilyMember A hA (i + N)) (large_log_member v W ρ h₀ h₁ (i + N)) := by
+  let E := large_boundary e
+  obtain ⟨s, hs⟩ := E.specialize (large_represented Y Z)
+  refine ⟨large_localFamily s, fun v W ρ h₀ h₁ ↦ ?_⟩
+  let A := pIterationFamily M v.w v.p v.prime v.above W ρ h₀ h₁
+  let h : LargeComparison.Inverts A := fun _ ↦ (LargeGenericTest.ofLocal W.toLocalTestOverX).inverts
+  exact E.realize h (fun i ↦ s.val _ (large_log_member v W ρ h₀ h₁ i)) (hs v W ρ h₀ h₁)
+
+/-- Paper: Complete Lemma IV.1.4.2.1, pp. 386–387. Extend the natural
+invertible-log comparison over mixed charts at the zeros of the logarithm.
+The extension is a natural comparison of the two covers on the local mixed tests. -/
+private theorem large_logIso_extend {Y Z : LargeGenericCover M}
+    (f : LargeLocalIsoFamily Y Z largeIsLog) :
+    ∃ k : LargeLocalIsoFamily Y Z largeIsMixed,
+      ∀ (U : LargeGenericTest M) (h : largeIsLog U), k.iso U (largeIsLog_mixed h) = f.iso U h := by
+  obtain ⟨s, hs⟩ := LargeComparison.extend (large_represented Y Z) (large_section f)
+  exact ⟨large_localFamily s, fun U h ↦ hs U h (largeIsLog_mixed h)⟩
+
+private theorem large_horizontal_scalar {Y Z : LargeGenericCover M}
+    (e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z)
+    {U : LargeGenericTest M} (θ : horizontalTestObj M ⟶ U.toTestOverX) (a : Fˣ)
+    (r : (Z.alg (U.scalar a)).obj) :
+    let V := LargeGenericTest.horizontal M
+    let θa : V.toTestOverX ⟶ (U.scalar a).toTestOverX :=
+      horizontalActionTestHom M a ≫ scalarEndoMap M a θ
+    Y.act a U (large_baseIso θa (large_horizontalValue e) r) =
+      large_baseIso θ (large_horizontalValue e) (Z.act a U r) := by
+  let V := LargeGenericTest.horizontal M
+  let θa : V.toTestOverX ⟶ (U.scalar a).toTestOverX :=
+    horizontalActionTestHom M a ≫ scalarEndoMap M a θ
+  dsimp only
+  have he : (large_baseIso θa (large_horizontalValue e)).trans (Y.act a U) =
+      (Z.act a U).trans (large_baseIso θ (large_horizontalValue e)) := by
+    apply large_iso_ext (Z := Z) θa
+    intro s
+    -- Both sides are evaluated using the horizontal scalar substitution.
+    simp only [AlgEquiv.trans_apply, large_baseIso_apply]
+    have hp (X : LargeGenericCover M) (z : (X.alg V).obj) :
+        X.act a U (X.pull θa z) = X.pull θ (X.horizontalAct a z) := by
+      rw [show θa = horizontalActionTestHom M a ≫ scalarEndoMap M a θ from rfl,
+        X.pull_comp (U := V) (V := V.scalar a) (W := U.scalar a), RingHom.comp_apply,
+        X.natural (U := V) (V := U)]
+      rfl
+    rw [hp Y, hp Z, large_baseIso_apply]
+    exact congrArg (Y.pull θ) (e.hom.comm a s)
+  exact DFunLike.congr_fun he r
+
+end ConstructFieldComparison
+
+/-- Paper: Complete Corollary IV.1.5.2.1, p. 390, invoking IV.1.3.2 and
+Lemma IV.1.4.2.1. The local mixed identification of two covers with a
+specified horizontal identification, including the logarithm-zero locus.
+The choice on the invertible-log locus is normalized by the p-iteration
+families. -/
+theorem largeFieldComparison_exists {Y Z : LargeGenericCover M}
+    (e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z) :
+    ∃ D : LargeFieldComparison e, D.LocalAgreement ∧ D.IterationAgreement := by
+  classical
+  obtain ⟨f, hf⟩ := large_logIso_exists e
+  obtain ⟨k, hk⟩ := large_logIso_extend f
+  have hcase (U : LargeGenericTest M) (hU : RankOneFieldTest U.toTestOverX)
+      (hn : ¬ largeIsMixed U) : Nonempty (horizontalTestObj M ⟶ U.toTestOverX) := by
+    rcases large_field_local hU with h | ⟨v, W, hW⟩
+    · exact h
+    · exact (hn ⟨v.w, W, hW⟩).elim
+  let Fiso (U : LargeGenericTest M) (hU : RankOneFieldTest U.toTestOverX) :
+      (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj :=
+    if h : largeIsMixed U then k.iso U h else large_baseIso (hcase U hU h).some (large_horizontalValue e)
+  have hm (U : LargeGenericTest M) (hU : RankOneFieldTest U.toTestOverX) (h : largeIsMixed U) :
+      Fiso U hU = k.iso U h := dite_eq_left h
+  have hh (U : LargeGenericTest M) (hU : RankOneFieldTest U.toTestOverX)
+      (φ : horizontalTestObj M ⟶ U.toTestOverX) :
+      Fiso U hU = large_baseIso φ (large_horizontalValue e) := by
+    have hn : ¬ largeIsMixed U := fun h ↦ largeIsMixed_disjoint hU h φ
+    exact (dite_eq_right hn).trans (congrArg (fun ψ ↦ large_baseIso ψ (large_horizontalValue e))
+      (large_horizontal_unique hU (hcase U hU hn).some φ))
+  let D : LargeFieldComparison e := {
+    iso := Fiso
+    naturality := by
+      intro U V hU hV φ r
+      rcases large_field_local hU with hθ | ⟨v, W, hW⟩
+      · obtain ⟨θ⟩ := hθ
+        rw [hh U hU θ, hh V hV (θ ≫ φ), ← large_baseIso_comp (U := LargeGenericTest.horizontal M) θ φ, large_baseIso_apply]
+      · have h := show largeIsMixed U from ⟨v.w, W, hW⟩
+        rw [hm U hU h, hm V hV (largeIsMixed_map φ h)]
+        exact k.natural h (largeIsMixed_map φ h) φ r
+    equivariant := by
+      intro U hU a r
+      rcases large_field_local hU with hθ | ⟨v, W, hW⟩
+      · obtain ⟨θ⟩ := hθ
+        rw [hh U hU θ, hh (U.scalar a) hU (horizontalActionTestHom M a ≫ scalarEndoMap M a θ)]
+        exact large_horizontal_scalar e θ a r
+      · have h := show largeIsMixed U from ⟨v.w, W, hW⟩
+        rw [hm U hU h, hm (U.scalar a) hU (largeIsMixed_scalar a h)]
+        exact k.equivariant U a h (largeIsMixed_scalar a h) r
+    horizontal := by
+      intro U hU φ r
+      rw [hh U hU φ, large_baseIso_apply]
+      rfl }
+  refine ⟨D, ?_, ?_⟩
+  · intro w W U
+    have h : largeIsMixed U := ⟨w, W, rfl⟩
+    refine ⟨k.iso U h, fun V hV φ r ↦ ?_⟩
+    exact (k.natural h (largeIsMixed_map φ h) φ r).trans
+      (congrArg (fun f ↦ f (Z.pull φ r)) (hm V hV (largeIsMixed_map φ h)).symm)
+  · intro v W hW ρ h₀ h₁
+    obtain ⟨N, l, hl, hi⟩ := hf v W ρ h₀ h₁
+    refine ⟨N, l, ?_, ?_⟩
+    · intro r
+      exact (large_baseIso_apply _ l r).symm.trans (DFunLike.congr_fun hl _)
+    · intro i r
+      have h := large_log_member v W ρ h₀ h₁ (i + N)
+      exact (large_baseIso_apply _ l r).symm.trans ((DFunLike.congr_fun (hi i) _).trans
+        (DFunLike.congr_fun ((hk _ h).symm.trans (hm _ hW (largeIsLog_mixed h)).symm) _))
+
+section FamilyComparison
+
+section FieldValues
+
+open LargeComparison
+
+variable {Y Z : LargeGenericCover M}
+  {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+
+private theorem large_baseIso_eq_of {U V : LargeGenericTest M}
+    (p : U.toTestOverX ⟶ V.toTestOverX)
+    (k : (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj)
+    (l : (Z.alg V).obj ≃ₐ[V.test.carrier] (Y.alg V).obj)
+    (h : ∀ r, Y.pull p (k r) = l (Z.pull p r)) : large_baseIso p k = l :=
+  large_iso_ext (Z := Z) p fun r ↦ (large_baseIso_apply p k r).trans (h r)
+
+private theorem large_prescribed_local (D : LargeFieldComparison e) (hlocal : D.LocalAgreement)
+    (w : HeightOneSpectrum (𝓞 H)) (W : LocalTestOverX M w) :
+    let U := LargeGenericTest.ofLocal W
+    ∃ k : (Z.alg U).obj ≃ₐ[U.test.carrier] (Y.alg U).obj,
+      ∀ (V : LargeGenericTest M) (hv : RankOneFieldTest V.toTestOverX)
+        (p : W.toTestOverX ⟶ V.toTestOverX), large_baseIso (U := U) p k = D.iso V hv :=
+  (hlocal w W).imp fun k hk V hv p ↦
+    large_baseIso_eq_of (U := LargeGenericTest.ofLocal W) (V := V) p k (D.iso V hv) (hk V hv p)
+
+private theorem large_prescribed_tail (D : LargeFieldComparison e)
+    {ρ : ℝ} (A : AdmissibleFamily M ρ) (h : Inverts A)
+    (hf : ∀ i, RankOneFieldTest (A.member i)) (hiter : D.FamilyAgreement A h hf) :
+    ∀ᶠ i in cofinite, (large_boundary e).At A h i (D.iso (largeFamilyMember A h i) (hf i)) := by
+  obtain ⟨n, k, hk, hi⟩ := hiter
+  let T := A.tail n
+  let ht : Inverts T := fun i ↦ h (i+n)
+  have hx : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom T) k =
+      large_horizontalValue e := by
+    exact large_baseIso_eq_of (U := largeFamilyTest T ht) (V := LargeGenericTest.horizontal M)
+      (familyTestToHorizontalHom T) k (large_horizontalValue e) hk
+  apply (Boundary.shift_iff _ n).mp
+  filter_upwards [(large_boundary e).from_tail h n k hx] with i hval
+  have he : large_baseIso (V := largeFamilyMember T ht i) (familyTestProjHom T i) k =
+      D.iso (largeFamilyMember T ht i) (hf (i+n)) := by
+    exact large_baseIso_eq_of (U := largeFamilyTest T ht) (V := largeFamilyMember T ht i)
+      (familyTestProjHom T i) k (D.iso (largeFamilyMember T ht i) (hf (i+n))) (hi i)
+  exact he ▸ hval
+
+private def large_prescription
+    (D : LargeFieldComparison e) (hlocal : D.LocalAgreement) (hiter : D.IterationAgreement) :
+    Prescription (large_boundary e) where
+  val := D.iso
+  natural {U V} hu hv p := by
+    change large_baseIso p (D.iso U hu) = D.iso V hv
+    apply large_iso_ext p
+    exact fun r ↦ (large_baseIso_apply p _ r).trans (D.naturality hu hv p r)
+  scalar U a hu := by
+    change large_translate Y Z U a (D.iso (U.scalar a) hu) = D.iso U hu
+    refine AlgEquiv.ext fun r ↦ ?_
+    obtain ⟨x, rfl⟩ := (Z.act a U).surjective r
+    exact (large_translate_act U a _ x).trans (D.equivariant U hu a x)
+  localValue := large_prescribed_local D hlocal
+  iterate v W hf ρ h₀ h₁ := large_prescribed_tail D _ _ _ (hiter v W hf ρ h₀ h₁)
+
+end FieldValues
+
+private theorem large_family_horizontal_compare {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) {ρ : ℝ} (A : AdmissibleFamily M ρ)
+    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+    (hfield : ∀ i, RankOneFieldTest (A.member i))
+    (h : ∀ i, Nonempty (horizontalTestObj M ⟶ A.member i))
+    (k : (Z.alg (largeFamilyTest A hA)).obj ≃ₐ[(largeFamilyTest A hA).test.carrier]
+      (Y.alg (largeFamilyTest A hA)).obj)
+    (hk : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom A) k =
+      large_horizontalValue e) :
+    ∀ᶠ i in cofinite, large_baseIso (V := largeFamilyMember A hA i) (familyTestProjHom A i) k =
+      D.iso (largeFamilyMember A hA i) (hfield i) := by
+  obtain ⟨θ, hθ⟩ := large_family_horizontal_factor A h
+  let T := LargeGenericTest.horizontal M
+  let U := largeFamilyTest A hA
+  let l := large_baseIso (U := T) (V := U) θ (large_horizontalValue e)
+  have hl : large_baseIso (V := T) (familyTestToHorizontalHom A) l = large_horizontalValue e := by
+    have hid : large_baseIso (U := T) (V := T) (𝟙 T.toTestOverX) (large_horizontalValue e) =
+        large_horizontalValue e := by
+      apply large_iso_ext (U := T) (V := T) (𝟙 T.toTestOverX)
+      intro r
+      exact (large_baseIso_apply _ _ r).trans
+        ((RingHom.congr_fun (Y.pull_id T) _).trans
+          (congrArg (large_horizontalValue e) (RingHom.congr_fun (Z.pull_id T) r)).symm)
+    exact (large_baseIso_comp (U := T) (V := U) (W := T) θ (familyTestToHorizontalHom A) _).trans
+      ((congrArg (fun φ ↦ large_baseIso (U := T) (V := T) φ (large_horizontalValue e)) hθ).trans hid)
+
+  filter_upwards [large_family_eventual_eq A hA k l (hk.trans hl.symm)] with i hi
+  rw [hi, large_baseIso_comp (U := T) (V := U) (W := largeFamilyMember A hA i) θ (familyTestProjHom A i)]
+  apply large_iso_ext (U := T) (θ ≫ familyTestProjHom A i)
+  intro r
+  exact (large_baseIso_apply _ _ r).trans (D.horizontal (largeFamilyMember A hA i) (hfield i) _ r)
+
+/-- Paper: Complete Lemma IV.1.5.1.1, p. 388, fixed-place branch. Starting from
+an isomorphism already defined over a family with the correct boundary,
+compare it with the field prescription using the double iteration array. -/
+private theorem large_family_fixed_compare {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (hlocal : D.LocalAgreement) (hiter : D.IterationAgreement)
+    {ρ : ℝ} (A : AdmissibleFamily M ρ)
+    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+    (hfield : ∀ i, RankOneFieldTest (A.member i)) (v : ChartPlace H)
+    (hW : ∀ i, ∃ W : LocalTestOverX M v.w, W.toTestOverX = A.member i)
+    (k : (Z.alg (largeFamilyTest A hA)).obj ≃ₐ[(largeFamilyTest A hA).test.carrier]
+      (Y.alg (largeFamilyTest A hA)).obj)
+    (hk : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom A) k =
+      large_horizontalValue e) :
+    ∀ᶠ i in cofinite, large_baseIso (V := largeFamilyMember A hA i) (familyTestProjHom A i) k =
+      D.iso (largeFamilyMember A hA i) (hfield i) := by
+  let P := large_prescription D hlocal hiter
+  exact P.compare hA hfield k hk (P.fixed hA hfield v hW)
+
+/-- Paper: Complete Lemma IV.1.5.1.1, pp. 388–389, distinct-prime branch.
+Compare a family isomorphism having the prescribed boundary with the local
+prescriptions by iteration in each row followed by mixed-characteristic arcs. -/
+private theorem large_family_distinct_compare {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (hlocal : D.LocalAgreement) (hiter : D.IterationAgreement)
+    {ρ : ℝ} (A : AdmissibleFamily M ρ)
+    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+    (hfield : ∀ i, RankOneFieldTest (A.member i)) (v : ℕ → ChartPlace H)
+    (hv : Function.Injective (fun i ↦ (v i).p))
+    (hW : ∀ i, ∃ W : LocalTestOverX M (v i).w, W.toTestOverX = A.member i)
+    (k : (Z.alg (largeFamilyTest A hA)).obj ≃ₐ[(largeFamilyTest A hA).test.carrier]
+      (Y.alg (largeFamilyTest A hA)).obj)
+    (hk : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom A) k =
+      large_horizontalValue e) :
+    ∀ᶠ i in cofinite, large_baseIso (V := largeFamilyMember A hA i) (familyTestProjHom A i) k =
+      D.iso (largeFamilyMember A hA i) (hfield i) := by
+  let P := large_prescription D hlocal hiter
+  exact P.compare hA hfield k hk (P.distinct (large_represented Y Z) hA hfield v hv hW)
+
+private theorem large_family_compare {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (hlocal : D.LocalAgreement) (hiter : D.IterationAgreement)
+    {ρ : ℝ} (A : AdmissibleFamily M ρ)
+    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+    (hfield : ∀ i, RankOneFieldTest (A.member i))
+    (k : (Z.alg (largeFamilyTest A hA)).obj ≃ₐ[(largeFamilyTest A hA).test.carrier]
+      (Y.alg (largeFamilyTest A hA)).obj)
+    (hk : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom A) k =
+      large_horizontalValue e) :
+    ∀ᶠ i in cofinite, large_baseIso (V := largeFamilyMember A hA i) (familyTestProjHom A i) k =
+      D.iso (largeFamilyMember A hA i) (hfield i) := by
+  classical
+  let good (i : ℕ) := large_baseIso (V := largeFamilyMember A hA i) (familyTestProjHom A i) k =
+    D.iso (largeFamilyMember A hA i) (hfield i)
+  have subfamily (σ : ℕ → ℕ) (hσ : StrictMono σ) :
+      let Fam := A.subfamily σ hσ.injective.tendsto_cofinite
+      let hB := fun i ↦ hA (σ i)
+      ∃ l : (Z.alg (largeFamilyTest Fam hB)).obj ≃ₐ[(largeFamilyTest Fam hB).test.carrier]
+        (Y.alg (largeFamilyTest Fam hB)).obj,
+        large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom Fam) l =
+          large_horizontalValue e ∧
+        ∀ i, good (σ i) ↔ large_baseIso (V := largeFamilyMember Fam hB i) (familyTestProjHom Fam i) l =
+          D.iso (largeFamilyMember Fam hB i) (hfield (σ i)) := by
+    let hco := hσ.injective.tendsto_cofinite
+    let Fam := A.subfamily σ hco
+    let hB := fun i ↦ hA (σ i)
+    obtain ⟨φ, _, hp, hπ⟩ := large_subfamily_map A σ hco
+    let l := large_baseIso (U := largeFamilyTest A hA) (V := largeFamilyTest Fam hB) φ k
+    refine ⟨l, ?_, fun i ↦ ?_⟩
+    · change large_baseIso _ l = _
+      exact (large_baseIso_comp (U := largeFamilyTest A hA) (V := largeFamilyTest Fam hB)
+        (W := LargeGenericTest.horizontal M) φ (familyTestToHorizontalHom Fam) k).trans
+        ((congrArg (fun ψ ↦ large_baseIso (U := largeFamilyTest A hA) (V := LargeGenericTest.horizontal M) ψ k) hπ).trans hk)
+    · change good (σ i) ↔ large_baseIso _ l = _
+      have he := (large_baseIso_comp (U := largeFamilyTest A hA) (V := largeFamilyTest Fam hB)
+        (W := largeFamilyMember Fam hB i) φ (familyTestProjHom Fam i) k).trans
+        (congrArg (fun ψ ↦ large_baseIso (U := largeFamilyTest A hA) (V := largeFamilyMember Fam hB i) ψ k) (hp i))
+      exact ⟨fun h ↦ he.trans h, fun h ↦ he.symm.trans h⟩
+  apply cofinite_two_kinds (fun i ↦ Nonempty (horizontalTestObj M ⟶ A.member i)) good
+  · intro σ hσ hs
+    obtain ⟨l, hl, hi⟩ := subfamily σ hσ
+    exact (large_family_horizontal_compare D (A.subfamily σ hσ.injective.tendsto_cofinite)
+      (fun i ↦ hA (σ i)) (fun i ↦ hfield (σ i)) hs l hl).mono fun i h ↦ (hi i).mpr h
+  · intro σ hσ hs
+    by_contra hn
+    have hbad : {i | ¬ good (σ i)}.Infinite := fun h ↦ hn (eventually_cofinite.mpr h)
+    let τ := Nat.nth (fun i ↦ ¬ good (σ i))
+    have hτ : StrictMono τ := Nat.nth_strictMono hbad
+    have ht (i : ℕ) : ¬ good (σ (τ i)) := Nat.nth_mem_of_infinite hbad i
+    have hplace (i : ℕ) : ∃ (v : ChartPlace H) (W : LocalTestOverX M v.w),
+        W.toTestOverX = A.member (σ (τ i)) :=
+      (large_field_local (U := largeFamilyMember A hA (σ (τ i))) (hfield (σ (τ i)))).resolve_left
+        (hs (τ i))
+    choose v W hW using hplace
+    obtain ⟨κ, hκ, hc⟩ := large_family_place_dichotomy v
+    let μ := σ ∘ τ ∘ κ
+    have hμ : StrictMono μ := hσ.comp (hτ.comp hκ)
+    obtain ⟨l, hl, hi⟩ := subfamily μ hμ
+    have he : ∀ᶠ i in cofinite, good (μ i) := by
+      rcases hc with ⟨w, hw⟩ | hp
+      · let v₀ := v (κ 0)
+        have hlocal' (i : ℕ) : ∃ Q : LocalTestOverX M v₀.w, Q.toTestOverX = A.member (μ i) := by
+          have h : (v (κ i)).w = v₀.w := (hw i).trans (hw 0).symm
+          have h' : ∃ Q : LocalTestOverX M (v (κ i)).w, Q.toTestOverX = A.member (μ i) :=
+            ⟨W (κ i), hW (κ i)⟩
+          exact h ▸ h'
+        exact (large_family_fixed_compare D hlocal hiter (A.subfamily μ hμ.injective.tendsto_cofinite)
+          (fun i ↦ hA (μ i)) (fun i ↦ hfield (μ i)) v₀ hlocal' l hl).mono fun i h ↦ (hi i).mpr h
+      · exact (large_family_distinct_compare D hlocal hiter (A.subfamily μ hμ.injective.tendsto_cofinite)
+          (fun i ↦ hA (μ i)) (fun i ↦ hfield (μ i)) (v ∘ κ) hp
+          (fun i ↦ ⟨W (κ i), hW (κ i)⟩) l hl).mono fun i h ↦ (hi i).mpr h
+    obtain ⟨i, h⟩ := he.exists
+    exact ht (κ i) h
+
+end FamilyComparison
+
+/-- Paper: Complete Lemma IV.1.5.1.1, pp. 388–389, as used in Corollary
+IV.1.5.2.1. The compatibility across fixed-place and distinct-prime
+families of rank-one fields, using only the mixed-characteristic charts. -/
+theorem largeFieldComparison_familyAgreement {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (hlocal : D.LocalAgreement) (hiter : D.IterationAgreement)
+    {ρ : ℝ} (A : AdmissibleFamily M ρ)
+    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+    (hfield : ∀ i, RankOneFieldTest (A.member i)) : D.FamilyAgreement A hA hfield := by
+  obtain ⟨N, k, hk⟩ := large_family_boundary_exists e A hA
+  let T := A.tail N
+  let hT := fun i ↦ hA (i + N)
+  have he := large_family_compare D hlocal hiter T hT (fun i ↦ hfield (i + N)) k hk
+  rw [Nat.cofinite_eq_atTop] at he
+  obtain ⟨K, hK⟩ := eventually_atTop.mp he
+  let σ (i : ℕ) := i + K
+  have hσ : Tendsto σ cofinite cofinite := Nat.cofinite_eq_atTop ▸ tendsto_add_atTop_nat K
+  obtain ⟨φ, _, hp, hπ⟩ := large_subfamily_map T σ hσ
+  let S := T.tail K
+  let hS := fun i ↦ hT (i + K)
+  let V := largeFamilyTest S hS
+  let l := large_baseIso (U := largeFamilyTest T hT) (V := V) φ k
+  have hl : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom S) l =
+      large_horizontalValue e := by
+    exact (large_baseIso_comp (U := largeFamilyTest T hT) (V := V)
+      (W := LargeGenericTest.horizontal M) φ (familyTestToHorizontalHom S) k).trans
+      ((congrArg (fun ψ ↦ large_baseIso (U := largeFamilyTest T hT) (V := LargeGenericTest.horizontal M) ψ k) hπ).trans hk)
+  have hi (i : ℕ) : large_baseIso (V := largeFamilyMember S hS i) (familyTestProjHom S i) l =
+      D.iso (largeFamilyMember S hS i) (hfield (i + K + N)) := by
+    exact (large_baseIso_comp (U := largeFamilyTest T hT) (V := V)
+      (W := largeFamilyMember S hS i) φ (familyTestProjHom S i) k).trans
+      ((congrArg (fun ψ ↦ large_baseIso (U := largeFamilyTest T hT) (V := largeFamilyMember S hS i) ψ k)
+        (hp i)).trans (hK (i + K) (Nat.le_add_left _ _)))
+  have htail : S = A.tail (K + N) := by
+    have hm : S.member = (A.tail (K + N)).member := by
+      funext i
+      change A.member (i + K + N) = A.member (i + (K + N))
+      rw [Nat.add_assoc]
+    generalize S = Fam at hm ⊢
+    generalize A.tail (K + N) = C at hm ⊢
+    cases Fam
+    cases C
+    cases hm
+    rfl
+  let P (Fam : AdmissibleFamily M ρ) :=
+    ∀ (hB : ∀ i b, b ≠ 0 → IsUnit ((Fam.member i).test.algebraMapB b))
+      (hf : ∀ i, RankOneFieldTest (Fam.member i)),
+      ∃ m : (Z.alg (largeFamilyTest Fam hB)).obj ≃ₐ[(largeFamilyTest Fam hB).test.carrier]
+          (Y.alg (largeFamilyTest Fam hB)).obj,
+        (∀ r, Y.pull (U := largeFamilyTest Fam hB) (V := LargeGenericTest.horizontal M)
+          (familyTestToHorizontalHom Fam) (m r) = e.hom.toAlgHom
+            (Z.pull (U := largeFamilyTest Fam hB) (V := LargeGenericTest.horizontal M)
+              (familyTestToHorizontalHom Fam) r)) ∧
+        ∀ i r, Y.pull (U := largeFamilyTest Fam hB) (V := largeFamilyMember Fam hB i)
+          (familyTestProjHom Fam i) (m r) = D.iso (largeFamilyMember Fam hB i) (hf i)
+            (Z.pull (U := largeFamilyTest Fam hB) (V := largeFamilyMember Fam hB i) (familyTestProjHom Fam i) r)
+  have hP : P S := by
+    intro hB hf
+    refine ⟨l, fun r ↦ ?_, fun i r ↦ ?_⟩
+    · exact (large_baseIso_apply _ l r).symm.trans (DFunLike.congr_fun hl _)
+    · exact (large_baseIso_apply _ l r).symm.trans (DFunLike.congr_fun (hi i) _)
+  exact ⟨K + N, (htail ▸ hP : P (A.tail (K + N))) (fun i ↦ hA (i + (K + N)))
+    (fun i ↦ hfield (i + (K + N)))⟩
+
+namespace LargeIsoRepresentation
+
+variable {Y Z : LargeGenericCover M} {U : LargeGenericTest M} (rep : LargeIsoRepresentation Y Z U)
 variable {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
 
 /-- Paper: Complete IV.1.5.1, p. 387. The point of the representing algebra
@@ -1108,6 +1998,566 @@ private theorem prescribedPoint_apply (D : LargeFieldComparison e)
 
 end LargeIsoRepresentation
 
+section LargeGraphClosedness
+
+private def large_graph {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (U : LargeGenericTest M) (rep : LargeIsoRepresentation Y Z U)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1) :
+    Set (RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj) :=
+  RankOneSpectrum.sectionGraph (fun x ↦ rep.prescribedPoint D x hρ hρ')
+
+private theorem large_graph_ringMaps {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (U : LargeGenericTest M) (rep : LargeIsoRepresentation Y Z U)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1)
+    (z : RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj)
+    {K : Type u} [NormedField K] (f : rep.alg.obj →+* K)
+    (i : z.basePoint.CompletedResidueField →+* K) (hi : Isometry i)
+    (hf : ∀ a, f (algebraMap U.test.carrier rep.alg.obj a) = i (z.basePoint.residueMap a))
+    (hn : ∀ a, ‖f a‖ = z.seminorm a) :
+    z ∈ large_graph D U rep hρ hρ' ↔ ∀ a, f a = i (rep.prescribedPoint D z.basePoint hρ hρ' a) := by
+  let x := z.basePoint
+  let _ := x.residueMap.toAlgebra
+  let σ := rep.prescribedPoint D x hρ hρ'
+  constructor
+  · rintro ⟨w, hw⟩
+    have hb : (w.liftPoint (rep.prescribedPoint D w hρ hρ')).basePoint = w :=
+      RankOneSpectrum.ext (MulRingSeminorm.ext fun a ↦ Torsion.over_lift w (rep.prescribedPoint D w hρ hρ') a)
+    have he : w = x := hb.symm.trans (congrArg RankOneSpectrumOver.basePoint hw)
+    subst w
+    exact Torsion.ringMaps_eq_of_norms x f σ.toRingHom i (hi.norm_map_of_map_zero (map_zero i))
+      hf σ.commutes (fun a ↦ (hn a).trans ((congrArg (fun y ↦ y.seminorm a) hw).symm.trans
+        (x.liftPoint_seminorm σ a)))
+  · intro h
+    exact ⟨x, RankOneSpectrumOver.ext (MulRingSeminorm.ext fun a ↦
+      (x.liftPoint_seminorm σ a).trans ((hi.norm_map_of_map_zero (map_zero i) (σ a)).symm.trans
+        ((congrArg norm (h a)).symm.trans (hn a))))⟩
+
+private theorem large_prescribed_at_baseChange {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) {U V : LargeGenericTest M} (rep : LargeIsoRepresentation Y Z U)
+    (p : U.toTestOverX ⟶ V.toTestOverX) {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1)
+    (x : RankOneSpectrum U.test (U.pt.coord 1) ρ) (q : RankOneSpectrum V.test (V.pt.coord 1) ρ)
+    (j : x.CompletedResidueField →+* q.CompletedResidueField) (hj : Isometry j)
+    (hbase : ∀ a, j (x.residueMap a) = q.residueMap (p.hom.toRingHom a)) :
+    letI := p.hom.toRingHom.toAlgebra
+    ∀ (s : rep.alg.obj →ₐ[U.test.carrier] V.test.carrier),
+      large_baseIso (V := largeResidueTest V q hρ hρ') (V.toTestOverX.toRankOne q hρ hρ') (rep.points p s) =
+        D.iso (largeResidueTest V q hρ hρ') (V.toTestOverX.atRankOne_isFieldTest q hρ hρ') →
+      ∀ a, q.residueMap (s a) = j (rep.prescribedPoint D x hρ hρ' a) := by
+  let _ := p.hom.toRingHom.toAlgebra
+  intro s hs
+  let U' := largeResidueTest U x hρ hρ'
+  let V' := largeResidueTest V q hρ hρ'
+  let u : U.toTestOverX ⟶ U'.toTestOverX := U.toTestOverX.toRankOne x hρ hρ'
+  let v : V.toTestOverX ⟶ V'.toTestOverX := V.toTestOverX.toRankOne q hρ hρ'
+  obtain ⟨ψ, hψ, hc⟩ := large_residue_test_map p hρ hρ' x q j hj hbase
+  let t : U'.toTestOverX ⟶ V'.toTestOverX := ψ
+  let _ := u.hom.toRingHom.toAlgebra
+  let _ := (p ≫ v).hom.toRingHom.toAlgebra
+  let s₀ := (rep.points u).symm (D.iso U' (U.toTestOverX.atRankOne_isFieldTest x hρ hρ'))
+  let g : V.test.carrier →ₐ[U.test.carrier] V'.test.carrier :=
+    { v.hom.toRingHom with commutes' := fun _ ↦ rfl }
+  let j' : U'.test.carrier →ₐ[U.test.carrier] V'.test.carrier :=
+    { t.hom.toRingHom with commutes' := fun a ↦ RingHom.congr_fun (congrArg (fun f ↦ f.hom.toRingHom) hc) a }
+  have ht : large_baseIso t (D.iso U' (U.toTestOverX.atRankOne_isFieldTest x hρ hρ')) =
+      D.iso V' (V.toTestOverX.atRankOne_isFieldTest q hρ hρ') := by
+    apply large_iso_ext t
+    intro r
+    exact (large_baseIso_apply t _ r).trans (D.naturality _ _ t r)
+  have he : rep.points (p ≫ v) (g.comp s) = rep.points (p ≫ v) (j'.comp s₀) := by
+    refine (rep.points_comp p v (p ≫ v) rfl s).trans (hs.trans ?_)
+    exact (ht.symm.trans (congrArg (large_baseIso t) ((rep.points u).apply_symm_apply _).symm)).trans
+      (rep.points_comp u t (p ≫ v) hc s₀).symm
+  have hv := (rep.points (p ≫ v)).injective he
+  intro a
+  have ha := DFunLike.congr_fun hv a
+  change v.hom.toRingHom (s a) = t.hom.toRingHom (s₀ a) at ha
+  rw [show t.hom.toRingHom = j from hψ, show v.hom.toRingHom = q.residueMap from
+    q.residueFieldTestHom_toRingHom hρ hρ'] at ha
+  exact ha.trans (congrArg j (rep.prescribedPoint_apply D x hρ hρ' a).symm)
+
+-- The diagonal in the base-changed isomorphism algebra measures agreement with a section.
+private def large_graph_idempotent {Y Z : LargeGenericCover M}
+    {U V : LargeGenericTest M} (rep : LargeIsoRepresentation Y Z U)
+    (p : U.toTestOverX ⟶ V.toTestOverX) :
+    letI := p.hom.toRingHom.toAlgebra
+    (rep.alg.obj →ₐ[U.test.carrier] V.test.carrier) → V.test.carrier ⊗[U.test.carrier] rep.alg.obj :=
+  letI := p.hom.toRingHom.toAlgebra
+  fun s ↦ Algebra.FormallyUnramified.equalizerIdempotent
+    (Algebra.TensorProduct.includeLeft.comp s) Algebra.TensorProduct.includeRight
+
+private theorem large_graph_baseChange_criterion {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) {U V : LargeGenericTest M} (rep : LargeIsoRepresentation Y Z U)
+    (p : U.toTestOverX ⟶ V.toTestOverX) {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1) :
+    letI := p.hom.toRingHom.toAlgebra
+    ∀ (s : rep.alg.obj →ₐ[U.test.carrier] V.test.carrier)
+      (y : RankOneSpectrumOver V.test (V.pt.coord 1) ρ (V.test.carrier ⊗[U.test.carrier] rep.alg.obj)),
+      let q := y.basePoint
+      large_baseIso (V := largeResidueTest V q hρ hρ') (V.toTestOverX.toRankOne q hρ hρ') (rep.points p s) =
+        D.iso (largeResidueTest V q hρ hρ') (V.toTestOverX.atRankOne_isFieldTest q hρ hρ') →
+      (large_spectrumPull p rep.alg.obj y ∈ large_graph D U rep hρ hρ' ↔
+        y.seminorm (large_graph_idempotent rep p s) = 1) := by
+  let _ := p.hom.toRingHom.toAlgebra
+  dsimp only
+  intro s y hs
+  let E := rep.alg.obj
+  let I := V.test.carrier ⊗[U.test.carrier] E
+  let z := large_spectrumPull p E y
+  let x := z.basePoint
+  let q := y.basePoint
+  let i : E →ₐ[U.test.carrier] I := Algebra.TensorProduct.includeRight
+  let b : V.test.carrier →ₐ[U.test.carrier] I := Algebra.TensorProduct.includeLeft
+  have hcomm (a : U.test.carrier) : i (algebraMap U.test.carrier E a) = b (p.hom.toRingHom a) := by
+    rw [i.commutes, Algebra.TensorProduct.algebraMap_apply]
+    rfl
+  obtain ⟨j, hj, hjbase⟩ := Torsion.extendResidue x (q.residueMap.comp p.hom.toRingHom) fun a ↦
+    (q.norm_residueMap _).trans (congrArg y.seminorm (hcomm a).symm)
+  have hval := large_prescribed_at_baseChange D rep p hρ hρ' x q j hj hjbase s hs
+  obtain ⟨K, _, _, f, hf⟩ := large_complete_realization y.seminorm
+  obtain ⟨l, hl, hlbase⟩ := Torsion.extendResidue q (f.comp (algebraMap V.test.carrier I))
+    (fun a ↦ hf (algebraMap V.test.carrier I a))
+  let m := l.comp j
+  have hm (a : U.test.carrier) : (f.comp i.toRingHom) (algebraMap U.test.carrier E a) = m (x.residueMap a) :=
+    (congrArg f (hcomm a)).trans ((hlbase _).symm.trans (congrArg l (hjbase a).symm))
+  have he := large_graph_ringMaps D U rep hρ hρ' z (f.comp i.toRingHom) m (hl.comp hj) hm
+    (fun a ↦ hf (i a))
+  let _ : Algebra U.test.carrier K := (f.comp (algebraMap U.test.carrier I)).toAlgebra
+  let f' : I →ₐ[U.test.carrier] K := { f with commutes' := fun _ ↦ rfl }
+  let d := large_graph_idempotent rep p s
+  have hd : IsIdempotentElem d := Algebra.FormallyUnramified.isIdempotentElem_equalizerIdempotent _ _
+  have hδ : f' d = 1 ↔ f'.comp (b.comp s) = f'.comp i := by
+    rw [show d = Algebra.FormallyUnramified.equalizerIdempotent (b.comp s) i from rfl,
+      Algebra.FormallyUnramified.map_equalizerIdempotent, Algebra.FormallyUnramified.equalizerIdempotent_eq_one_iff]
+  have htest : (∀ a, f (i a) = m (rep.prescribedPoint D x hρ hρ' a)) ↔ f' d = 1 := by
+    rw [hδ]
+    refine ⟨fun h ↦ AlgHom.ext fun a ↦ ?_, fun h a ↦ ?_⟩
+    · exact (hlbase _).symm.trans ((congrArg l (hval a)).trans (h a).symm)
+    · exact (DFunLike.congr_fun h a).symm.trans ((hlbase _).symm.trans (congrArg l (hval a)))
+  have hnorm : f' d = 1 ↔ y.seminorm d = 1 := by
+    rw [← hf d]
+    change f' d = 1 ↔ ‖f' d‖ = 1
+    rcases (hd.map f').eq_zero_or_one with h0 | h1
+    · simp only [h0, norm_zero, zero_ne_one]
+    · simp only [h1, norm_one]
+  exact he.trans (htest.trans hnorm)
+
+private theorem large_graph_idem_clopen {Y Z : LargeGenericCover M}
+    {U V : LargeGenericTest M} (rep : LargeIsoRepresentation Y Z U)
+    (p : U.toTestOverX ⟶ V.toTestOverX) {ρ : ℝ} :
+    letI := p.hom.toRingHom.toAlgebra
+    ∀ s : rep.alg.obj →ₐ[U.test.carrier] V.test.carrier,
+      IsClopen {y : RankOneSpectrumOver V.test (V.pt.coord 1) ρ (V.test.carrier ⊗[U.test.carrier] rep.alg.obj) |
+        y.seminorm (large_graph_idempotent rep p s) = 1} := by
+  let _ := p.hom.toRingHom.toAlgebra
+  intro s
+  let I := V.test.carrier ⊗[U.test.carrier] rep.alg.obj
+  let d := large_graph_idempotent rep p s
+  have hd : IsIdempotentElem d := Algebra.FormallyUnramified.isIdempotentElem_equalizerIdempotent _ _
+  have hc : Continuous (fun y : RankOneSpectrumOver V.test (V.pt.coord 1) ρ I ↦ y.seminorm d) :=
+    (continuous_apply d).comp continuous_induced_dom
+  refine ⟨isClosed_eq hc continuous_const, ?_⟩
+  have he : {y : RankOneSpectrumOver V.test (V.pt.coord 1) ρ I | y.seminorm d = 1} =
+      {y : RankOneSpectrumOver V.test (V.pt.coord 1) ρ I | y.seminorm d = 0}ᶜ := by
+    ext y
+    exact ⟨fun h h0 ↦ one_ne_zero ((h : y.seminorm d = 1).symm.trans h0),
+      fun h ↦ (hd.map y.seminorm).eq_zero_or_one.resolve_left h⟩
+  rw [he]
+  exact (isClosed_eq hc continuous_const).isOpen_compl
+
+private theorem large_horizontal_agrees {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) {V : LargeGenericTest M}
+    (θ : horizontalTestObj M ⟶ V.toTestOverX) :
+    D.AgreesOn V (large_baseIso (U := LargeGenericTest.horizontal M) θ (large_horizontalValue e)) := by
+  intro W hW φ r
+  have he : large_baseIso φ (large_baseIso (U := LargeGenericTest.horizontal M) θ (large_horizontalValue e)) =
+      D.iso W hW := by
+    refine (large_baseIso_comp (U := LargeGenericTest.horizontal M) θ φ _).trans ?_
+    apply large_iso_ext (U := LargeGenericTest.horizontal M) (θ ≫ φ)
+    intro a
+    exact (large_baseIso_apply _ _ a).trans (D.horizontal W hW _ a)
+  exact (large_baseIso_apply φ _ r).symm.trans (DFunLike.congr_fun he _)
+
+private theorem large_graph_pullback_clopen {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) {U V : LargeGenericTest M} (rep : LargeIsoRepresentation Y Z U)
+    (p : U.toTestOverX ⟶ V.toTestOverX) {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1)
+    (k : (Z.alg V).obj ≃ₐ[V.test.carrier] (Y.alg V).obj) (hk : D.AgreesOn V k) :
+    IsClopen (large_spectrumPull p rep.alg.obj ⁻¹' large_graph D U rep hρ hρ') := by
+  let _ := p.hom.toRingHom.toAlgebra
+  let s := (rep.points p).symm k
+  have hs : rep.points p s = k := (rep.points p).apply_symm_apply k
+  have hc := large_graph_idem_clopen (ρ := ρ) rep p s
+  refine (show large_spectrumPull p rep.alg.obj ⁻¹' large_graph D U rep hρ hρ' = _ from ?_).symm ▸ hc
+  ext y
+  refine large_graph_baseChange_criterion D rep p hρ hρ' s y ?_
+  let q := y.basePoint
+  let W := largeResidueTest V q hρ hρ'
+  let φ : V.toTestOverX ⟶ W.toTestOverX := V.toTestOverX.toRankOne q hρ hρ'
+  have he : large_baseIso φ k = D.iso W (V.toTestOverX.atRankOne_isFieldTest q hρ hρ') := by
+    apply large_iso_ext φ
+    intro r
+    exact (large_baseIso_apply _ k r).trans (hk W _ φ r)
+  exact (congrArg (large_baseIso φ) hs).trans he
+
+/-- Paper: Complete IV.1.5.1, p. 389. At a nonhorizontal point choose a
+neighbourhood in a mixed local chart and use the testwise local isomorphism. -/
+private theorem large_graph_local {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (hlocal : D.LocalAgreement)
+    (U : LargeGenericTest M) (hu : IsUnit (U.pt.coord 1)) (rep : LargeIsoRepresentation Y Z U)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1)
+    (y : RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj)
+    (hy : ¬ IsHorizontal y.basePoint) :
+    ∃ V : Set (RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj),
+      IsOpen V ∧ y ∈ V ∧ ∀ z ∈ V, z ∈ large_graph D U rep hρ hρ' ↔ y ∈ large_graph D U rep hρ hρ' := by
+  obtain ⟨v, δ, O, _, hδ, hO, hyO, hsmall⟩ := large_centre_neighbourhood_of_nonhorizontal y hy
+  obtain ⟨Q⟩ := PointProduct.exists_product hu hρ hρ' (fun i : O ↦ i.val.basePoint)
+  let V := largeTestOfMap U Q.obj Q.eval
+  let p : U.toTestOverX ⟶ V.toTestOverX := Q.eval
+  let _ := p.hom.toRingHom.toAlgebra
+  obtain ⟨W, hW⟩ := large_product_integralLocal Q v hδ (fun i ↦ hsmall i.val i.property)
+  obtain ⟨W', hW'⟩ := large_integral_to_local (U := V) v W hW
+  have hV : LargeGenericTest.ofLocal W' = V := large_eq_of_base_eq hW'
+  have hex : ∃ k : (Z.alg V).obj ≃ₐ[V.test.carrier] (Y.alg V).obj, D.AgreesOn V k :=
+    hV ▸ hlocal v.w W'
+  obtain ⟨k, hk⟩ := hex
+  have hcl := large_graph_pullback_clopen D rep p hρ hρ' k hk
+  let I := V.test.carrier ⊗[U.test.carrier] rep.alg.obj
+  have hunit : IsUnit (V.pt.coord 1) := congrArg (fun p ↦ p.coord 1) Q.eval.map_pt ▸ hu.map Q.eval.hom.toRingHom
+  have : CompactSpace (RankOneSpectrum V.test (V.pt.coord 1) ρ) :=
+    RankOneSpectrum.compactSpace_rankOneSpectrum
+      (Huber.isPseudoUniformizer_iff.mpr ⟨hunit, V.pt.isTopologicallyNilpotent 1⟩) hρ hρ'
+  have : CompactSpace (RankOneSpectrumOver V.test (V.pt.coord 1) ρ I) := Torsion.compactSpace_spectrumOver
+  have : T2Space (RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj) := by
+    let ev : RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj → rep.alg.obj → ℝ := fun x a ↦ x.seminorm a
+    have hi : Topology.IsInducing ev := ⟨rfl⟩
+    have hinj : Function.Injective ev := fun x y h ↦ RankOneSpectrumOver.ext (DFunLike.coe_injective h)
+    exact (⟨hi, hinj⟩ : Topology.IsEmbedding ev).t2Space
+  have hcov : O ⊆ Set.range (large_spectrumPull p rep.alg.obj (ρ := ρ)) := by
+    intro z hz
+    let i : O := ⟨z, hz⟩
+    obtain ⟨x, hx, _⟩ := large_spectrumLift p rep.alg.obj hρ hρ' i.val (Q.proj i) (Q.eval_proj i)
+    exact ⟨x, hx⟩
+  obtain ⟨hopen, hopen'⟩ := large_open_on_image (large_spectrumPull_continuous p rep.alg.obj) hO hcov hcl
+  by_cases hy' : y ∈ large_graph D U rep hρ hρ'
+  · exact ⟨O ∩ large_graph D U rep hρ hρ', hopen, ⟨hyO, hy'⟩, fun z hz ↦ ⟨fun _ ↦ hy', fun _ ↦ hz.2⟩⟩
+  · exact ⟨O \ large_graph D U rep hρ hρ', hopen', ⟨hyO, hy'⟩,
+      fun z hz ↦ ⟨fun h ↦ (hz.2 h).elim, fun h ↦ (hy' h).elim⟩⟩
+
+/-- Paper: Complete IV.1.5.1, p. 389. For a family of horizontal points,
+the bounded product factors through the horizontal test. The equality
+locus with the horizontal section is clopen and is preserved by ultralimits. -/
+private theorem large_graph_horizontal_limit {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (U : LargeGenericTest M) (hu : IsUnit (U.pt.coord 1))
+    (rep : LargeIsoRepresentation Y Z U) {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1)
+    {ι : Type u} (z : ι → RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj)
+    (hz : ∀ i, IsHorizontal (z i).basePoint) (l : Ultrafilter ι) :
+    ∃ y, Tendsto z l.toFilter (nhds y) ∧ IsHorizontal y.basePoint ∧
+      (y ∈ large_graph D U rep hρ hρ' ↔ ∀ᶠ i in l.toFilter, z i ∈ large_graph D U rep hρ hρ') := by
+  obtain ⟨Q⟩ := PointProduct.exists_product hu hρ hρ' (fun i ↦ (z i).basePoint)
+  let V := largeTestOfMap U Q.obj Q.eval
+  let p : U.toTestOverX ⟶ V.toTestOverX := Q.eval
+  let _ := p.hom.toRingHom.toAlgebra
+  obtain ⟨θ⟩ := Q.horizontal hz
+  let k := large_baseIso (U := LargeGenericTest.horizontal M) (V := V) θ (large_horizontalValue e)
+  have hk := large_horizontal_agrees D (V := V) θ
+  let s := (rep.points p).symm k
+  have hs : rep.points p s = k := (rep.points p).apply_symm_apply k
+  let I := V.test.carrier ⊗[U.test.carrier] rep.alg.obj
+  let d := large_graph_idempotent rep p s
+  let A := {y : RankOneSpectrumOver V.test (V.pt.coord 1) ρ I | y.seminorm d = 1}
+  have hc : IsClopen A := large_graph_idem_clopen rep p s
+  have hmem (y : RankOneSpectrumOver V.test (V.pt.coord 1) ρ I) :
+      large_spectrumPull p rep.alg.obj y ∈ large_graph D U rep hρ hρ' ↔ y ∈ A := by
+    refine large_graph_baseChange_criterion D rep p hρ hρ' s y ?_
+    have he : large_baseIso (V := largeResidueTest V y.basePoint hρ hρ')
+        (V.toTestOverX.toRankOne y.basePoint hρ hρ') k =
+      D.iso (largeResidueTest V y.basePoint hρ hρ')
+        (V.toTestOverX.atRankOne_isFieldTest y.basePoint hρ hρ') := by
+      apply large_iso_ext (V.toTestOverX.toRankOne y.basePoint hρ hρ')
+      intro r
+      exact (large_baseIso_apply _ k r).trans
+        (hk _ (V.toTestOverX.atRankOne_isFieldTest y.basePoint hρ hρ') _ r)
+    exact (congrArg (large_baseIso (V := largeResidueTest V y.basePoint hρ hρ')
+      (V.toTestOverX.toRankOne y.basePoint hρ hρ')) hs).trans he
+  obtain ⟨w, y, hw, _, hy, _⟩ := large_product_lift_limit rep.alg.obj z Q l
+  let y' := large_spectrumPull p rep.alg.obj y
+  have hy' : Tendsto z l.toFilter (nhds y') :=
+    (((large_spectrumPull_continuous p rep.alg.obj).tendsto y).comp hy).congr hw
+  refine ⟨y', hy', ?_, (hmem y).trans ?_⟩
+  · intro b hb
+    have he : Continuous (fun t : RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj ↦
+        t.basePoint.seminorm (U.test.algebraMapB b)) :=
+      (continuous_apply (algebraMap U.test.carrier rep.alg.obj (U.test.algebraMapB b))).comp continuous_induced_dom
+    exact tendsto_nhds_unique ((he.tendsto y').comp hy') (tendsto_const_nhds.congr fun i ↦ (hz i b hb).symm)
+  · refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · filter_upwards [hy.eventually (hc.isOpen.mem_nhds h)] with i hi
+      exact (hw i) ▸ (hmem (w i)).mpr hi
+    · apply hc.isClosed.mem_of_tendsto hy
+      exact h.mono fun i hi ↦ (hmem (w i)).mp ((hw i).symm ▸ hi)
+
+private theorem large_baseIso_descend_agreement {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) {S V W W' : LargeGenericTest M}
+    (t : S.toTestOverX ⟶ V.toTestOverX) (v : V.toTestOverX ⟶ W.toTestOverX)
+    (w : W.toTestOverX ⟶ W'.toTestOverX) (hW : RankOneFieldTest W.toTestOverX)
+    (hW' : RankOneFieldTest W'.toTestOverX) (hw : Function.Injective w.hom.toRingHom)
+    (k : (Z.alg S).obj ≃ₐ[S.test.carrier] (Y.alg S).obj)
+    (h : large_baseIso ((t ≫ v) ≫ w) k = D.iso W' hW') :
+    large_baseIso v (large_baseIso t k) = D.iso W hW := by
+  apply large_baseIso_injective w hw
+  have he : large_baseIso w (D.iso W hW) = D.iso W' hW' := by
+    apply large_iso_ext w
+    intro r
+    exact (large_baseIso_apply w _ r).trans (D.naturality hW hW' w r)
+  exact (congrArg (large_baseIso w) (large_baseIso_comp t v k)).trans
+    ((large_baseIso_comp (t ≫ v) w k).trans (h.trans he.symm))
+
+private theorem large_baseIso_boundary_agreement {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) {S V W : LargeGenericTest M}
+    (t : S.toTestOverX ⟶ V.toTestOverX) (v : V.toTestOverX ⟶ W.toTestOverX)
+    (π : S.toTestOverX ⟶ (LargeGenericTest.horizontal M).toTestOverX)
+    (θ : (LargeGenericTest.horizontal M).toTestOverX ⟶ W.toTestOverX)
+    (hpath : t ≫ v = π ≫ θ) (hW : RankOneFieldTest W.toTestOverX)
+    (k : (Z.alg S).obj ≃ₐ[S.test.carrier] (Y.alg S).obj)
+    (hk : large_baseIso π k = large_horizontalValue e) :
+    large_baseIso v (large_baseIso t k) = D.iso W hW := by
+  have h : large_baseIso θ (large_horizontalValue e) = D.iso W hW := by
+    apply large_iso_ext (U := LargeGenericTest.horizontal M) θ
+    intro r
+    exact (large_baseIso_apply _ _ r).trans (D.horizontal W hW θ r)
+  exact (large_baseIso_comp t v k).trans
+    ((congrArg (fun m ↦ large_baseIso (U := S) (V := W) m k) hpath).trans
+      ((large_baseIso_comp π θ k).symm.trans ((congrArg (large_baseIso θ) hk).trans h)))
+
+private theorem large_graph_tail_limit {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (U : LargeGenericTest M) (hu : IsUnit (U.pt.coord 1))
+    (rep : LargeIsoRepresentation Y Z U) {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1)
+    (z : ℕ → RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj)
+    (A : AdmissibleFamily M ρ)
+    (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+    (φ : ∀ i, A.member i ⟶ U.toTestOverX.atRankOne (z i).basePoint hρ hρ')
+    (k : (Z.alg (largeFamilyTest A hA)).obj ≃ₐ[(largeFamilyTest A hA).test.carrier]
+      (Y.alg (largeFamilyTest A hA)).obj)
+    (hk : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom A) k =
+      large_horizontalValue e)
+    (hi : ∀ i, large_baseIso (V := largeResidueTest U (z i).basePoint hρ hρ') (familyTestProjHom A i ≫ φ i) k =
+      D.iso (largeResidueTest U (z i).basePoint hρ hρ')
+        (U.toTestOverX.atRankOne_isFieldTest (z i).basePoint hρ hρ'))
+    (l : Ultrafilter ℕ) (hl : l.toFilter ≤ cofinite) :
+    ∃ y, Tendsto z l.toFilter (nhds y) ∧
+      (y ∈ large_graph D U rep hρ hρ' ↔ ∀ᶠ i in l.toFilter, z i ∈ large_graph D U rep hρ hρ') := by
+  obtain ⟨Q⟩ := PointProduct.exists_product hu hρ hρ' (fun i ↦ (z i).basePoint)
+  let V := largeTestOfMap U Q.obj Q.eval
+  let S := largeFamilyTest A hA
+  let p : U.toTestOverX ⟶ V.toTestOverX := Q.eval
+  let _ := p.hom.toRingHom.toAlgebra
+  obtain ⟨incl, hproj⟩ := large_prod_lift A Q φ
+  let t : S.toTestOverX ⟶ V.toTestOverX := incl
+  let kV := large_baseIso t k
+  let s := (rep.points p).symm kV
+  have hs : rep.points p s = kV := (rep.points p).apply_symm_apply kV
+  have hcoordinate (i : ℕ) :
+      large_baseIso (V := largeResidueTest V (Q.point (pure i)) hρ hρ')
+        (V.toTestOverX.toRankOne (Q.point (pure i)) hρ hρ') kV =
+        D.iso (largeResidueTest V (Q.point (pure i)) hρ hρ')
+          (V.toTestOverX.atRankOne_isFieldTest (Q.point (pure i)) hρ hρ') := by
+    let q := Q.point (pure i)
+    let W := largeResidueTest V q hρ hρ'
+    let W' := largeResidueTest U (z i).basePoint hρ hρ'
+    let v : V.toTestOverX ⟶ W.toTestOverX := V.toTestOverX.toRankOne q hρ hρ'
+    obtain ⟨ψ, hψ, hι⟩ := large_product_coordinate_factor Q i
+    let w : W.toTestOverX ⟶ W'.toTestOverX := ψ
+    have hcomp : (t ≫ v) ≫ w = familyTestProjHom A i ≫ φ i :=
+      (Category.assoc t v w).trans ((congrArg (fun m ↦ t ≫ m) hψ).trans (hproj i).symm)
+    exact large_baseIso_descend_agreement D t v w _ _ hι k
+      ((congrArg (fun m ↦ large_baseIso (U := S) (V := W') m k) hcomp).trans (hi i))
+  have hlimit : large_baseIso (V := largeResidueTest V (Q.point l) hρ hρ')
+      (V.toTestOverX.toRankOne (Q.point l) hρ hρ') kV =
+      D.iso (largeResidueTest V (Q.point l) hρ hρ')
+        (V.toTestOverX.atRankOne_isFieldTest (Q.point l) hρ hρ') := by
+    let W := largeResidueTest V (Q.point l) hρ hρ'
+    let v : V.toTestOverX ⟶ W.toTestOverX := V.toTestOverX.toRankOne (Q.point l) hρ hρ'
+    let T := LargeGenericTest.horizontal M
+    let π : S.toTestOverX ⟶ T.toTestOverX := familyTestToHorizontalHom A
+    obtain ⟨θ, hθ⟩ := large_free_boundary A Q incl φ hproj l hl
+    exact large_baseIso_boundary_agreement D t v π θ hθ _ k hk
+  let I := V.test.carrier ⊗[U.test.carrier] rep.alg.obj
+  let d := large_graph_idempotent rep p s
+  let C := {y : RankOneSpectrumOver V.test (V.pt.coord 1) ρ I | y.seminorm d = 1}
+  have hc : IsClopen C := large_graph_idem_clopen rep p s
+  obtain ⟨w, y, hw, hq, hy, hyq⟩ := large_product_lift_limit rep.alg.obj z Q l
+  have hmem (x : RankOneSpectrumOver V.test (V.pt.coord 1) ρ I)
+      (hx : large_baseIso (V := largeResidueTest V x.basePoint hρ hρ')
+        (V.toTestOverX.toRankOne x.basePoint hρ hρ') kV =
+        D.iso (largeResidueTest V x.basePoint hρ hρ')
+          (V.toTestOverX.atRankOne_isFieldTest x.basePoint hρ hρ')) :
+      large_spectrumPull p rep.alg.obj x ∈ large_graph D U rep hρ hρ' ↔ x ∈ C :=
+    large_graph_baseChange_criterion D rep p hρ hρ' s x
+      ((congrArg (large_baseIso (V := largeResidueTest V x.basePoint hρ hρ')
+        (V.toTestOverX.toRankOne x.basePoint hρ hρ')) hs).trans hx)
+  have hmi (i : ℕ) : z i ∈ large_graph D U rep hρ hρ' ↔ w i ∈ C :=
+    (congrArg (· ∈ large_graph D U rep hρ hρ') (hw i)).symm.to_iff.trans
+      (hmem (w i) ((hq i).symm ▸ hcoordinate i))
+  let y' := large_spectrumPull p rep.alg.obj y
+  have hy' : Tendsto z l.toFilter (nhds y') :=
+    (((large_spectrumPull_continuous p rep.alg.obj).tendsto y).comp hy).congr hw
+  refine ⟨y', hy', (hmem y (hyq.symm ▸ hlimit)).trans ?_⟩
+  exact ⟨fun h ↦ (hy.eventually (hc.isOpen.mem_nhds h)).mono fun i hi ↦ (hmi i).mpr hi,
+    fun h ↦ hc.isClosed.mem_of_tendsto hy (h.mono fun i hi ↦ (hmi i).mp hi)⟩
+
+/-- Paper: Complete IV.1.5.1, p. 389. For a sequence of nonhorizontal points
+with constants tending to norm one, use the isomorphism over the family
+tail and its horizontal boundary value at a free ultrafilter. -/
+private theorem large_graph_family_limit {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e)
+    (hfam : ∀ {ρ : ℝ} (A : AdmissibleFamily M ρ)
+      (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+      (hfield : ∀ i, RankOneFieldTest (A.member i)), D.FamilyAgreement A hA hfield)
+    (U : LargeGenericTest M) (hu : IsUnit (U.pt.coord 1)) (rep : LargeIsoRepresentation Y Z U)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1)
+    (z : ℕ → RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj)
+    (hz : ∀ i, ¬ IsHorizontal (z i).basePoint)
+    (hc : ∀ b : 𝓞 H, b ≠ 0 → Tendsto (fun i ↦ (z i).basePoint.seminorm (U.test.algebraMapB b))
+      cofinite (nhds 1)) (l : Ultrafilter ℕ) (hl : l.toFilter ≤ cofinite) :
+    ∃ y, Tendsto z l.toFilter (nhds y) ∧
+      (y ∈ large_graph D U rep hρ hρ' ↔ ∀ᶠ i in l.toFilter, z i ∈ large_graph D U rep hρ hρ') := by
+  let X : Approach U.toTestOverX ρ := ⟨hρ, hρ', hu, fun i ↦ (z i).basePoint, hz, hc⟩
+  let A := X.family
+  have hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b) :=
+    fun i ↦ (largeResidueTest U (z i).basePoint hρ hρ').inverts
+  have hfield (i : ℕ) : RankOneFieldTest (A.member i) :=
+    U.toTestOverX.atRankOne_isFieldTest (z i).basePoint hρ hρ'
+  obtain ⟨N, k, hb, hi⟩ := hfam A hA hfield
+  let Fam := A.tail N
+  let hB := fun i ↦ hA (i + N)
+  have hb' : large_baseIso (V := LargeGenericTest.horizontal M) (familyTestToHorizontalHom Fam) k =
+      large_horizontalValue e := by
+    apply large_iso_ext (U := largeFamilyTest Fam hB) (V := LargeGenericTest.horizontal M)
+      (familyTestToHorizontalHom Fam)
+    intro r
+    exact (large_baseIso_apply _ k r).trans (hb r)
+  let z' (i : ℕ) := z (i + N)
+  let φ (i : ℕ) : Fam.member i ⟶ U.toTestOverX.atRankOne (z' i).basePoint hρ hρ' := 𝟙 _
+  have hi' (i : ℕ) : large_baseIso (V := largeResidueTest U (z' i).basePoint hρ hρ')
+      (familyTestProjHom Fam i ≫ φ i) k = D.iso (largeResidueTest U (z' i).basePoint hρ hρ')
+        (U.toTestOverX.atRankOne_isFieldTest (z' i).basePoint hρ hρ') := by
+    have h : familyTestProjHom Fam i ≫ φ i = familyTestProjHom Fam i := Category.comp_id _
+    refine (congrArg (fun m ↦ large_baseIso (U := largeFamilyTest Fam hB)
+      (V := largeResidueTest U (z' i).basePoint hρ hρ') m k) h).trans ?_
+    apply large_iso_ext (U := largeFamilyTest Fam hB) (V := largeResidueTest U (z' i).basePoint hρ hρ')
+      (familyTestProjHom Fam i)
+    intro r
+    exact (large_baseIso_apply _ k r).trans (hi i r)
+  let l' := l.map (fun i ↦ i - N)
+  have hl' : l'.toFilter ≤ cofinite := by
+    rw [Ultrafilter.coe_map]
+    exact (Nat.cofinite_eq_atTop ▸ tendsto_sub_atTop_nat N).mono_left hl
+  have hlate : ∀ᶠ i in l.toFilter, N ≤ i := hl (Nat.cofinite_eq_atTop.symm ▸ eventually_ge_atTop N)
+  have hmap : Filter.map (fun i ↦ i + N) l'.toFilter = l.toFilter := by
+    rw [Ultrafilter.coe_map, Filter.map_map,
+      Filter.map_congr (show (fun i ↦ i + N) ∘ (fun i ↦ i - N) =ᶠ[l.toFilter] id from
+        hlate.mono fun i hi ↦ Nat.sub_add_cancel hi), Filter.map_id]
+  obtain ⟨y, hy, hm⟩ := large_graph_tail_limit D U hu rep hρ hρ' z' Fam hB φ k hb' hi' l' hl'
+  have hy' : Tendsto z (Filter.map (fun i ↦ i + N) l'.toFilter) (nhds y) := tendsto_map' hy
+  refine ⟨y, hmap ▸ hy', hm.trans ?_⟩
+  have he := (Filter.eventually_map (P := fun i ↦ z i ∈ large_graph D U rep hρ hρ')
+    (m := fun i ↦ i + N) (f := l'.toFilter)).symm
+  rw [hmap] at he
+  exact he
+
+private theorem large_graph_side_closed {Y Z : LargeGenericCover M}
+    {e : (restrictLargeToHorizontal M).obj Y ≅ (restrictLargeToHorizontal M).obj Z}
+    (D : LargeFieldComparison e) (hlocal : D.LocalAgreement)
+    (hfam : ∀ {ρ : ℝ} (A : AdmissibleFamily M ρ)
+      (hA : ∀ i b, b ≠ 0 → IsUnit ((A.member i).test.algebraMapB b))
+      (hfield : ∀ i, RankOneFieldTest (A.member i)), D.FamilyAgreement A hA hfield)
+    (U : LargeGenericTest M) (hu : IsUnit (U.pt.coord 1)) (rep : LargeIsoRepresentation Y Z U)
+    {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1)
+    (A : Set (RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj))
+    (hA : A = large_graph D U rep hρ hρ' ∨ A = (large_graph D U rep hρ hρ')ᶜ) : IsClosed A := by
+  classical
+  let X := RankOneSpectrumOver U.test (U.pt.coord 1) ρ rep.alg.obj
+  let G := large_graph D U rep hρ hρ'
+  have : CompactSpace (RankOneSpectrum U.test (U.pt.coord 1) ρ) :=
+    RankOneSpectrum.compactSpace_rankOneSpectrum
+      (Huber.isPseudoUniformizer_iff.mpr ⟨hu, U.pt.isTopologicallyNilpotent 1⟩) hρ hρ'
+  have : CompactSpace X := Torsion.compactSpace_spectrumOver
+  have : T2Space X := by
+    let ev : X → rep.alg.obj → ℝ := fun x a ↦ x.seminorm a
+    have hi : Topology.IsInducing ev := ⟨rfl⟩
+    have hinj : Function.Injective ev := fun x y h ↦ RankOneSpectrumOver.ext (DFunLike.coe_injective h)
+    exact (⟨hi, hinj⟩ : Topology.IsEmbedding ev).t2Space
+  have hmem {ι : Type u} (z : ι → X) (l : Ultrafilter ι) (y : X)
+      (hm : y ∈ G ↔ ∀ᶠ i in l.toFilter, z i ∈ G) :
+      (∀ i, z i ∈ A) → y ∈ A := by
+    intro hz
+    rcases hA with rfl | rfl
+    · exact hm.mpr (Eventually.of_forall hz)
+    · intro hy
+      obtain ⟨i, hi⟩ := (hm.mp hy).exists
+      exact hz i hi
+  have hc : IsCompact {z : X | z ∈ A ∧ IsHorizontal z.basePoint} := by
+    rw [isCompact_iff_compactSpace]
+    refine ⟨isCompact_iff_ultrafilter_le_nhds'.mpr fun l _ ↦ ?_⟩
+    obtain ⟨y, hy, hyh, hym⟩ := large_graph_horizontal_limit D U hu rep hρ hρ'
+      Subtype.val (fun i ↦ i.2.2) l
+    exact ⟨⟨y, hmem Subtype.val l y hym (fun i ↦ i.2.1), hyh⟩, Set.mem_univ _,
+      Topology.IsInducing.subtypeVal.tendsto_nhds_iff.mpr hy⟩
+  have : Countable H := Countable.of_moduleFinite (R := ℚ)
+  have : Countable (𝓞 H) := (RingOfIntegers.coe_injective (K := H)).countable
+  have : Nonempty {b : 𝓞 H // b ≠ 0} := ⟨⟨1, one_ne_zero⟩⟩
+  obtain ⟨b, hb⟩ := exists_surjective_nat {b : 𝓞 H // b ≠ 0}
+  let test (n : ℕ) (z : X) := z.basePoint.seminorm (U.test.algebraMapB (b n))
+  have ht (n : ℕ) : Continuous (test n) :=
+    (continuous_apply (algebraMap U.test.carrier rep.alg.obj (U.test.algebraMapB (b n)))).comp
+      continuous_induced_dom
+  have hh (z : X) : (∀ n, test n z = 1) ↔ IsHorizontal z.basePoint := by
+    refine ⟨fun h a ha ↦ ?_, fun h n ↦ h (b n) (b n).property⟩
+    obtain ⟨n, hn⟩ := hb ⟨a, ha⟩
+    exact (congrArg (fun a : {a : 𝓞 H // a ≠ 0} ↦ z.basePoint.seminorm (U.test.algebraMapB a)) hn) ▸ h n
+  apply closed_of_free_limits A test ht
+  · have he : A ∩ {z | ∀ n, test n z = 1} = {z : X | z ∈ A ∧ IsHorizontal z.basePoint} :=
+      Set.ext fun z ↦ and_congr_right' (hh z)
+    exact he.symm ▸ hc
+  · intro y hy hv
+    by_contra hn
+    have hnh : ¬ IsHorizontal y.basePoint := fun h ↦ by
+      obtain ⟨n, hn⟩ := hv
+      exact hn ((hh y).mpr h n)
+    obtain ⟨V, hV, hyV, hVU⟩ := large_graph_local D hlocal U hu rep hρ hρ' y hnh
+    obtain ⟨z, hzV, hzA⟩ := mem_closure_iff_nhds.mp hy V (hV.mem_nhds hyV)
+    apply hn
+    rcases hA with rfl | rfl
+    · exact (hVU z hzV).mp hzA
+    · exact fun hy' ↦ hzA ((hVU z hzV).mpr hy')
+  · intro z hz hv hc l hl
+    have hnh (i : ℕ) : ¬ IsHorizontal (z i).basePoint := fun h ↦ by
+      obtain ⟨n, hn⟩ := hv i
+      exact hn ((hh (z i)).mpr h n)
+    have hconst (a : 𝓞 H) (ha : a ≠ 0) :
+        Tendsto (fun i ↦ (z i).basePoint.seminorm (U.test.algebraMapB a)) cofinite (nhds 1) := by
+      obtain ⟨n, hn⟩ := hb ⟨a, ha⟩
+      exact (hc n).congr fun i ↦ congrArg (fun a : {a : 𝓞 H // a ≠ 0} ↦
+        (z i).basePoint.seminorm (U.test.algebraMapB a)) hn
+    obtain ⟨y, hy, hm⟩ := large_graph_family_limit D hfam U hu rep hρ hρ' z hnh hconst l hl
+    refine ⟨y, ?_, hy⟩
+    rcases hA with rfl | rfl
+    · exact hm.mpr (Eventually.of_forall hz)
+    · intro hy'
+      obtain ⟨i, hi⟩ := (hm.mp hy').exists
+      exact hz i hi
+
+end LargeGraphClosedness
+
 /-- Paper: Complete IV.1.5.1, p. 389, as used in Corollary IV.1.5.2.1.
 The graph of the prescribed rank-one section of the isomorphism scheme
 is clopen on every test with unit first coordinate. This is the
@@ -1121,7 +2571,9 @@ theorem largeFieldComparison_graph_clopen {Y Z : LargeGenericCover M}
     (U : LargeGenericTest M) (hu : IsUnit (U.pt.coord 1))
     (rep : LargeIsoRepresentation Y Z U) {ρ : ℝ} (hρ : 0 < ρ) (hρ' : ρ < 1) :
     IsClopen (RankOneSpectrum.sectionGraph (fun x : RankOneSpectrum U.test (U.pt.coord 1) ρ ↦
-      rep.prescribedPoint D x hρ hρ')) := by sorry
+      rep.prescribedPoint D x hρ hρ')) := by
+  exact ⟨large_graph_side_closed D hlocal hfam U hu rep hρ hρ' _ (Or.inl rfl),
+    isClosed_compl_iff.mp (large_graph_side_closed D hlocal hfam U hu rep hρ hρ' _ (Or.inr rfl))⟩
 
 private theorem large_lid_pull {Y : LargeGenericCover M} {U V : LargeGenericTest M}
     (φ : U.toTestOverX ⟶ V.toTestOverX)
@@ -1177,23 +2629,6 @@ private theorem large_unitIso_residue {Y Z : LargeGenericCover M}
     ((large_lid_pull φ _).trans
       ((congrArg (baseChangeHom M φ (Y.pull φ) (Y.over φ)) (rep.natural p s r)).trans
         (hp.symm.trans hq)))
-
-private theorem large_pull_injective {U V : LargeGenericTest M} (Y : LargeGenericCover M)
-    (φ : U.toTestOverX ⟶ V.toTestOverX) (hφ : Function.Injective φ.hom.toRingHom) :
-    Function.Injective (Y.pull φ) := by
-  let := φ.hom.toRingHom.toAlgebra
-  let E : Type u := (Y.alg U).obj
-  let f := Algebra.ofId U.test.carrier V.test.carrier
-  have hf : Function.Injective f := hφ
-  intro a b h
-  have h₁ : (1 : V.test.carrier) ⊗ₜ[U.test.carrier] a = 1 ⊗ₜ[U.test.carrier] b := by
-    apply (Y.cartesian φ).1
-    rw [large_pull_one_tmul, large_pull_one_tmul, h]
-  have h₂ : (1 : U.test.carrier) ⊗ₜ[U.test.carrier] a = 1 ⊗ₜ[U.test.carrier] b :=
-    Module.Flat.rTensor_preserves_injective_linearMap (M := E) f.toLinearMap hf
-      (by simpa only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] using h₁)
-  simpa only [TensorProduct.lid_tmul, one_smul] using
-    congrArg (TensorProduct.lid U.test.carrier E) h₂
 
 private theorem large_fieldTest_factor {U V : TestOverX M} (φ : U ⟶ V)
     (hV : RankOneFieldTest V) (hu : IsUnit (U.pt.coord 1)) {ρ : ℝ}

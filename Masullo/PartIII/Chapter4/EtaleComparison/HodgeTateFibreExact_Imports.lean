@@ -1,5 +1,8 @@
 module
 
+public import Masullo.PartIII.Chapter4.EtaleComparison.HodgeTateFibreExact_Vertices
+public import Masullo.PartIII.Chapter4.EtaleComparison.HodgeTateFibreExact_Words
+public import Masullo.PartIII.Chapter4.EtaleComparison.HodgeTateFibreExact_Homology
 public import Masullo.PartII.Chapter3.Comparisons.Classical.HodgeTateCup.Cochains
 public import Mathlib.Algebra.MvPolynomial.Coeff
 public import Masullo.PartI.Chapter3.HodgeTate.RationalComparison.Bockstein

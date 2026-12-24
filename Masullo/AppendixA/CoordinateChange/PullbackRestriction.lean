@@ -144,7 +144,7 @@ private theorem rh_factor_evalOne (A : Type) [CommRing A] [Algebra S A] {n : ℕ
     (x : AdicCompletion (hIdeal A) A) :
     Ideal.Quotient.factor (Ideal.pow_le_self hn.ne' : hIdeal A ^ n ≤ hIdeal A)
       (AdicCompletion.evalₐ (hIdeal A) n x) = AdicCompletion.evalOneₐ (hIdeal A) x := by
-  rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐ hn x,
+  rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐTC hn x,
     Ideal.Quotient.factor_comp_apply]
 
 /-- Elements of the kernel of `evalₐ n` on the completion are multiples of `h ^ n`. -/
@@ -466,7 +466,7 @@ private theorem sw340_n20_section_ext {A : Type} [CommRing A] [Algebra S A]
   have hfactor (y : AdicCompletion I A) : p (e y) = AdicCompletion.evalOneₐ I y := by
     change Ideal.Quotient.factor (Ideal.pow_le_self (Nat.succ_ne_zero n) : I ^ (n+1) ≤ I)
       (AdicCompletion.evalₐ I (n+1) y) = _
-    rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐ (Nat.succ_le_succ
+    rw [← AdicCompletion.factorₐ_evalₐ_one, ← AdicCompletion.factor_evalₐTC (Nat.succ_le_succ
       (Nat.zero_le n)) y, Ideal.Quotient.factor_comp_apply]
   have he := Chart.rh_unique_lift g p hp ((e.comp f₁).comp ι) ((e.comp f₂).comp ι)
     (AlgHom.ext fun b ↦ by

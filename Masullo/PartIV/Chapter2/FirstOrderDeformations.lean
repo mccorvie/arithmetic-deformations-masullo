@@ -570,7 +570,7 @@ private theorem adicCompletion_tower {A : Type*} [CommRing A] (I : Ideal A) :
       (fun n => (AdicCompletion.evalₐ I n).toRingHom) := by
   have hcompat (x : AdicCompletion I A) {m n : ℕ} (h : m ≤ n) :
       Ideal.Quotient.factorPow I h (AdicCompletion.evalₐ I n x) =
-        AdicCompletion.evalₐ I m x := AdicCompletion.factor_evalₐ h x
+        AdicCompletion.evalₐ I m x := AdicCompletion.factor_evalₐTC h x
   refine ⟨fun n => RingHom.ext fun x => hcompat x (Nat.le_succ n), ?_⟩
   intro x hx
   let step (n : ℕ) := Ideal.Quotient.factorPow I (Nat.le_succ n)

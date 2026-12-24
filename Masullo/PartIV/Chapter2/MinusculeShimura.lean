@@ -652,6 +652,370 @@ structure SmoothPeriodAtlas {Y : LegCurve p} (S : Sheaf Y.v (Type 1)) where
   cover (Z : LegTest p) (_ : Z.Geometric) (x : S.obj.obj (op Z)) :
     ∃ i f h, app i Z f h = x
 
+section MinusculeCriterion
+
+-- For a decreasing zero / minus-one tuple, dominance at fixed total
+-- is equivalent to the two endpoint bounds, including in rank zero.
+private theorem minusculeDominance {ν v : Fin n → ℚ} (hν : Antitone ν)
+    (hv : Antitone v) (h01 : ∀ i, v i = 0 ∨ v i = -1) (hs : ∑ i, ν i = ∑ i, v i) :
+    (∀ k, ∑ i ∈ Finset.Iic k, ν i ≤ ∑ i ∈ Finset.Iic k, v i) ↔
+    ∀ i, -1 ≤ ν i ∧ ν i ≤ 0 := by
+  constructor
+  · intro h i
+    cases n with
+    | zero => exact Fin.elim0 i
+    | succ n =>
+      have h0 : Finset.Iic (0 : Fin (n + 1)) = {0} := by
+        ext j
+        rw [Finset.mem_Iic, Finset.mem_singleton, Fin.le_zero_iff]
+      have htop := h 0
+      rw [h0, Finset.sum_singleton, Finset.sum_singleton] at htop
+      let k := Fin.last n
+      have hpre : ∑ j ∈ Finset.univ.erase k, ν j ≤ ∑ j ∈ Finset.univ.erase k, v j := by
+        by_cases hn : n = 0
+        · have hempty : Finset.univ.erase k = ∅ := by
+            ext j
+            simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.notMem_empty, iff_false,
+              not_ne_iff]
+            exact Fin.ext (by simp only [k, Fin.val_last]; omega)
+          rw [hempty, Finset.sum_empty, Finset.sum_empty]
+        · let l : Fin (n + 1) := ⟨n - 1, by omega⟩
+          have hset : Finset.univ.erase k = Finset.Iic l := by
+            ext j
+            simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_Iic, Fin.le_def,
+              Ne, Fin.ext_iff, k, Fin.val_last, l]
+            omega
+          rw [hset]
+          exact h l
+      rw [← Finset.sum_erase_add _ ν (Finset.mem_univ k),
+        ← Finset.sum_erase_add _ v (Finset.mem_univ k)] at hs
+      have hk : v k ≤ ν k := by linarith only [hs, hpre]
+      refine ⟨le_trans ?_ (hk.trans (hν (Fin.le_last i))),
+        (hν (Fin.zero_le i)).trans (htop.trans ?_)⟩
+      · rcases h01 k with h | h <;> norm_num [h]
+      · rcases h01 0 with h | h <;> norm_num [h]
+  · intro h k
+    rcases h01 k with hk | hk
+    · exact Finset.sum_le_sum fun i hi =>
+        (h i).2.trans (hk ▸ hv (Finset.mem_Iic.mp hi))
+    · have hc : ∑ i ∈ (Finset.Iic k)ᶜ, v i ≤ ∑ i ∈ (Finset.Iic k)ᶜ, ν i := by
+        apply Finset.sum_le_sum
+        intro i hi
+        have hki := lt_of_not_ge (fun e => Finset.mem_compl.mp hi (Finset.mem_Iic.mpr e))
+        exact (hv hki.le).trans (hk.symm ▸ (h i).1)
+      rw [← Finset.sum_add_sum_compl (Finset.Iic k) ν,
+        ← Finset.sum_add_sum_compl (Finset.Iic k) v] at hs
+      linarith only [hc, hs]
+
+private theorem minusculeNumerics (D : ShtukaDatum p n) (d : Fin (n+1))
+    (hμ : D.μ = shimuraMu n d) {ν : Fin n → ℚ} (hn : Antitone ν)
+    (m : ℕ) (hm : 0 < m) (a : Fin n → ℤ) (he : ∀ i, ν i * m = a i) :
+    ((∀ k : Fin n, ∑ i ∈ Finset.Iic k, ν i ≤ ∑ i ∈ Finset.Iic k, -(D.μ i.rev : ℚ)) ∧
+      ∑ i, ν i = ∑ i : Fin n, -(D.μ i.rev : ℚ)) ↔
+    (∀ i, -(m : ℤ) ≤ a i ∧ a i ≤ 0) ∧ ∑ i, a i = -(∑ i, D.μ i) * m := by
+  let v := fun i : Fin n => -(D.μ i.rev : ℚ)
+  have hv : Antitone v := fun _ _ h =>
+    neg_le_neg (Int.cast_le.mpr (D.dominant (Fin.rev_anti h)))
+  have h01 : ∀ i, v i = 0 ∨ v i = -1 := by
+    intro i
+    dsimp only [v]
+    rw [hμ, shimuraMu_def]
+    split <;> norm_num
+  have hp : (0 : ℚ) < m := by exact_mod_cast hm
+  have tot : (∑ i, ν i = ∑ i, v i) ↔ ∑ i, a i = -(∑ i, D.μ i) * m := by
+    have hv' : ∑ i, v i = -((∑ i, D.μ i : ℤ) : ℚ) := by
+      rw [Int.cast_sum, ← Finset.sum_neg_distrib]
+      exact Equiv.sum_comp Fin.revPerm (fun i => -(D.μ i : ℚ))
+    rw [hv', ← mul_left_inj' hp.ne', Finset.sum_mul]
+    simp_rw [he]
+    exact_mod_cast Iff.rfl
+  have bounds : (∀ i, -1 ≤ ν i ∧ ν i ≤ 0) ↔ ∀ i, -(m : ℤ) ≤ a i ∧ a i ≤ 0 := by
+    apply forall_congr'
+    intro i
+    rw [← mul_le_mul_iff_left₀ hp, ← mul_le_mul_iff_left₀ hp (b := ν i),
+      he, neg_one_mul, zero_mul]
+    exact_mod_cast Iff.rfl
+  rw [← tot, ← bounds, and_comm, and_comm (b := ∑ i, ν i = ∑ i, v i)]
+  exact and_congr_right (minusculeDominance hn hv h01)
+
+private theorem shimuraBinary {D : ShtukaDatum p n} {d : Fin (n+1)}
+    (hμ : D.μ = shimuraMu n d) (i) : D.μ i = 0 ∨ D.μ i = 1 := by
+  rw [hμ, shimuraMu_def]
+  split <;> simp only [true_or, or_true]
+
+-- The spatial and basic-point clauses of localShtukaSpaces, restricted
+-- to zero-one bounds. Both clauses must hold on the curve of the period map.
+private def MinusculeSpaces (Y : LegCurve p) : Prop :=
+  ∀ (n : ℕ) (D : ShtukaDatum p n), (∀ i, D.μ i = 0 ∨ D.μ i = 1) →
+    ∀ K : TateLevel p n, ∃ S : LocalShtukaSpace Y D K, LocallySpatialLegDiamond S.sht ∧
+      ((n = 1 ∨ D.IsBasic) → D.HasDegree (∑ i, D.μ i) →
+        ∃ W : LegTest p, W.Geometric ∧ Nonempty (S.sht.obj.obj (op W)))
+
+private theorem minusculeSpacesOfBasic (Y : LegCurve p)
+    (spatial : ∀ (n : ℕ) (D : ShtukaDatum p n), (∀ i, D.μ i = 0 ∨ D.μ i = 1) →
+      ∀ K : TateLevel p n, ∃ S : LocalShtukaSpace Y D K, LocallySpatialLegDiamond S.sht)
+    (basic : ∀ (n : ℕ) (D : ShtukaDatum p n), 2 ≤ n →
+      (∀ i, D.μ i = 0 ∨ D.μ i = 1) → D.IsBasic → D.HasDegree (∑ i, D.μ i) →
+      ∃ W : LegTest p, W.Geometric ∧ Nonempty (LocalShtukaChart Y D W)) :
+    MinusculeSpaces Y := by
+  intro n D hu K
+  obtain ⟨S, hS⟩ := spatial n D hu K
+  refine ⟨S, hS, fun hb hd => ?_⟩
+  obtain ⟨P, _⟩ := deRhamPeriods_exist p
+  obtain ⟨C⟩ := complexPeriodPoint P
+  by_cases hzero : n = 0
+  · subst n
+    obtain ⟨x⟩ := rankZeroChart_exists Y C.test D
+    exact ⟨C.test, C.geometric, ⟨S.point x⟩⟩
+  by_cases hone : n = 1
+  · subst n
+    obtain ⟨x⟩ := rankOneChart_exists Y C.test C.geometric D hd
+    exact ⟨C.test, C.geometric, ⟨S.point x⟩⟩
+  obtain ⟨Z, hZ, ⟨x⟩⟩ := basic n D (by omega) hu (hb.resolve_left hone) hd
+  exact ⟨Z, hZ, ⟨S.point x⟩⟩
+
+private theorem minusculeSufficient (Y : LegCurve p)
+    (spaces : MinusculeSpaces Y)
+    (n : ℕ) (D : ShtukaDatum p n) (d : Fin (n+1))
+    (hμ : D.μ = shimuraMu n d) (_ : n ≠ 1) (hb : ¬ D.IsBasic) (ha : D.ShimuraAdmissible) :
+    ∃ W : LegTest p, W.Geometric ∧ Nonempty (LocalShtukaChart Y D W) := by
+  obtain ⟨_, ν, ⟨hn, m, hm, a, b, he⟩, h⟩ := ha
+  obtain ⟨hi, hs⟩ := (minusculeNumerics D d hμ hn m hm a (fun i => (he i).2)).mp h
+  refine minusculeChartOfBasicPoints Y ?_ D hb (shimuraBinary hμ) m hm a hi hs b
+    (fun i => (he i).1)
+  intro k E hu hE hd
+  obtain ⟨K, _⟩ := integralLevel_exists p k
+  obtain ⟨S, _, hS⟩ := spaces k E hu K
+  exact ⟨K, S, hS (.inr hE) hd⟩
+
+-- One common iterate on a basis, with the exponents in arbitrary order.
+private def HasFrobeniusBasis (D : ShtukaDatum p n) : Prop :=
+  let σ := WittVector.FractionRing.frobenius p 𝕜[p]
+  ∃ (m : ℕ) (_ : 0 < m) (a : Fin n → ℤ) (e : Module.Basis (Fin n) Q₀[p] (Fin n → Q₀[p])),
+    ∀ i, (fun x : Fin n → Q₀[p] =>
+      (GeneralLinearGroup.toLin D.b).toLinearEquiv (σ ∘ x))^[m] (e i) = (p : Q₀[p]) ^ a i • e i
+
+private theorem newtonOfBasis (D : ShtukaDatum p n) (h : HasFrobeniusBasis D) :
+    ∃ ν, D.Newton ν := by
+  obtain ⟨m, hm, a, e, he⟩ := h
+  let v := fun i => (a i : ℚ) / m
+  let τ := Tuple.sortDesc v
+  refine ⟨v ∘ τ, Tuple.antitone_sortDesc v, m, hm, a ∘ τ, e.reindex τ.symm, fun i => ?_⟩
+  rw [Module.Basis.reindex_apply, Equiv.symm_symm]
+  exact ⟨he (τ i), div_mul_cancel₀ _ (by exact_mod_cast hm.ne')⟩
+
+private theorem minusculeNecessary (Y : LegCurve p)
+    (vanish : ∀ W : LegTest p, W.Geometric → ∀ z : Y.M W, Y.φ W z = z →
+      ∀ v : W.R, Y.expand W z = W.uniformizer.val * algebraMap W.R W.K v → z = 0)
+    (basis : ∀ (n : ℕ) (D : ShtukaDatum p n) (d : Fin (n+1)),
+      D.μ = shimuraMu n d → ¬ D.IsBasic →
+      (∃ W : LegTest p, W.Geometric ∧ Nonempty (LocalShtukaChart Y D W)) →
+      HasFrobeniusBasis D)
+    (n : ℕ) (D : ShtukaDatum p n) (d : Fin (n+1))
+    (hμ : D.μ = shimuraMu n d)
+    (h : ∃ W : LegTest p, W.Geometric ∧ Nonempty (LocalShtukaChart Y D W)) :
+    D.ShimuraAdmissible := by
+  have hF : HasFrobeniusBasis D := by
+    by_cases hb : D.IsBasic
+    · obtain ⟨m, hm, c, b, he⟩ := hb
+      exact ⟨m, hm, fun _ => c, b, he⟩
+    exact basis n D d hμ hb h
+  obtain ⟨ν, hn⟩ := newtonOfBasis D hF
+  obtain ⟨hd, m, hm, a, b, he⟩ := hn
+  obtain ⟨W, hW, ⟨x⟩⟩ := h
+  obtain ⟨hg, ho⟩ := minusculeOrdersOfChart (vanish W hW) x hW (shimuraBinary hμ)
+    m hm a b (fun i => (he i).1)
+  exact ⟨hg, ν, ⟨hd, m, hm, a, b, he⟩,
+    (minusculeNumerics D d hμ hd m hm a (fun i => (he i).2)).mpr ho⟩
+
+end MinusculeCriterion
+
+section Transport
+
+variable {Y : LegCurve p} {D : ShtukaDatum p n} {K : TateLevel p n}
+
+-- A single open smooth affinoid of a presentation of the diamond.
+private structure PeriodNeighborhood (S : LocalShtukaSpace Y D K) where
+  chart : SmoothPeriodChart p
+  app (Z : LegTest p) (f : chart.A →+* Z.O)
+    (_ : f.comp chart.coeff = (WittVector.fontaineTheta Z.O p).comp
+      (WittVector.map Z.residue)) : S.sht.obj.obj (op Z)
+  mono (Z f g h k) : app Z f h = app Z g k → f = g
+  natural (Z f h) {W} (a : LegMap W Z) (k) :
+    S.sht.obj.map a.arrow.op (app Z f h) = app W (a.plus.comp f) k
+  opens (Z) (x : S.sht.obj.obj (op Z)) :
+    LegOpen (Z := Z) (fun W a => ∃ f h, app W f h = S.sht.obj.map a.op x)
+
+private def HasPeriodNeighborhoods (S : LocalShtukaSpace Y D K) : Prop :=
+  ∀ (Z : LegTest p), Z.Geometric → ∀ z : LocalShtukaChart Y D Z,
+    ∃ U : PeriodNeighborhood S, ∃ f h, U.app Z f h = S.point z
+
+private theorem atlasOfNeighborhoods (S : LocalShtukaSpace Y D K)
+    (H : HasPeriodNeighborhoods S) : Nonempty (SmoothPeriodAtlas (Y := Y) S.sht) := by
+  refine ⟨{ I := PeriodNeighborhood S
+            chart := fun U => U.chart
+            app := fun U => U.app
+            mono := fun U => U.mono
+            natural := fun U => U.natural
+            opens := fun U => U.opens
+            cover := ?_ }⟩
+  intro Z hZ x
+  obtain ⟨z, rfl⟩ := S.geometric hZ x
+  exact H Z hZ z
+
+-- At a fixed level, the unique forgetful maps are inverse.
+private theorem spaceIso (S T : LocalShtukaSpace Y D K) : Nonempty (S.sht ≅ T.sht) := by
+  obtain ⟨f, hf, _⟩ := forgetTateLevel S T le_rfl
+  obtain ⟨g, hg, _⟩ := forgetTateLevel T S le_rfl
+  refine ⟨⟨f, g, ?_, ?_⟩⟩
+  · apply (forgetTateLevel S S le_rfl).unique
+    · intro Z z
+      change g.hom.app (op Z) (f.hom.app (op Z) (S.point z)) = S.point z
+      rw [hf, hg]
+    · intro Z z
+      rfl
+  · apply (forgetTateLevel T T le_rfl).unique
+    · intro Z z
+      change f.hom.app (op Z) (g.hom.app (op Z) (T.point z)) = T.point z
+      rw [hg, hf]
+    · intro Z z
+      rfl
+
+-- Transport the smooth atlas along an isomorphism of the sheaves.
+private def transferAtlas {S T : Sheaf Y.v (Type 1)} (e : S ≅ T)
+    (A : SmoothPeriodAtlas (Y := Y) S) : SmoothPeriodAtlas (Y := Y) T := by
+  have left (Z : LegTest p) (x : S.obj.obj (op Z)) :
+      e.inv.hom.app (op Z) (e.hom.hom.app (op Z) x) = x := by
+    change (e.hom ≫ e.inv).hom.app (op Z) x = x
+    rw [e.hom_inv_id]
+    rfl
+  have right (Z : LegTest p) (x : T.obj.obj (op Z)) :
+      e.hom.hom.app (op Z) (e.inv.hom.app (op Z) x) = x := by
+    change (e.inv ≫ e.hom).hom.app (op Z) x = x
+    rw [e.inv_hom_id]
+    rfl
+  have hinj (Z : LegTest p) : Function.Injective (e.hom.hom.app (op Z)) := by
+    intro a b h
+    exact (left Z a).symm.trans ((congrArg (e.inv.hom.app (op Z)) h).trans (left Z b))
+  refine { I := A.I
+           chart := A.chart
+           app := fun i Z f h => e.hom.hom.app (op Z) (A.app i Z f h)
+           mono := ?_
+           natural := ?_
+           opens := ?_
+           cover := ?_ }
+  · intro i Z f g h k he
+    exact A.mono i Z f g h k (hinj Z he)
+  · intro i Z f h W a k
+    rw [← NatTrans.naturality_apply, A.natural i Z f h a k]
+  · intro i Z x
+    obtain ⟨U, hU, hU'⟩ := A.opens i Z (e.inv.hom.app (op Z) x)
+    refine ⟨U, hU, fun W a => ?_⟩
+    rw [← hU' W a]
+    have eq : T.obj.map a.op x =
+        e.hom.hom.app (op W) (S.obj.map a.op (e.inv.hom.app (op Z) x)) := by
+      rw [NatTrans.naturality_apply, right]
+    dsimp only
+    rw [eq]
+    constructor
+    · rintro ⟨f, h, hf⟩
+      exact ⟨f, h, hinj W hf⟩
+    · rintro ⟨f, h, hf⟩
+      exact ⟨f, h, congrArg (e.hom.hom.app (op W)) hf⟩
+  · intro Z hZ x
+    obtain ⟨i, f, h, hf⟩ := A.cover Z hZ (e.inv.hom.app (op Z) x)
+    exact ⟨i, f, h, by rw [hf, right]⟩
+
+end Transport
+
+section Reduction
+
+-- The only remaining nonemptiness inputs on the chosen curve are necessity
+-- for every minuscule datum, and sufficiency outside the basic and line cases.
+-- The period theorem need only construct one presentation at each open level.
+private theorem minusculeReduction (p : ℕ) [Fact p.Prime] (Y : LegCurve p) (ES : LegEndSystem Y)
+    (spaces : MinusculeSpaces Y)
+    (necessary : ∀ (n : ℕ) (D : ShtukaDatum p n) (d : Fin (n+1)),
+      D.μ = shimuraMu n d →
+      (∃ W : LegTest p, W.Geometric ∧ Nonempty (LocalShtukaChart Y D W)) → D.ShimuraAdmissible)
+    (sufficient : ∀ (n : ℕ) (D : ShtukaDatum p n) (d : Fin (n+1)),
+      D.μ = shimuraMu n d → n ≠ 1 → ¬ D.IsBasic → D.ShimuraAdmissible →
+      ∃ W : LegTest p, W.Geometric ∧ Nonempty (LocalShtukaChart Y D W))
+    (period : ∀ (n : ℕ) (D : ShtukaDatum p n) (d : Fin (n+1)),
+      D.μ = shimuraMu n d → D.ShimuraAdmissible →
+      ∀ (K : TateLevel p n), IsOpen (K.K : Set (GL (Fin n) ℤ_[p])) →
+        ∃ S : LocalShtukaSpace Y D K, Nonempty (SmoothPeriodAtlas (Y := Y) S.sht)) :
+    ∃ (Y : LegCurve p) (_ : LegEndSystem Y), ∀ (n : ℕ) (D : ShtukaDatum p n)
+      (d : Fin (n+1)), D.μ = shimuraMu n d →
+      ∃ S : ∀ K : TateLevel p n, LocalShtukaSpace Y D K,
+        (∀ K, LocallySpatialLegDiamond (S K).sht ∧
+          (D.ShimuraAdmissible ↔ ∃ Z : LegTest p, Z.Geometric ∧
+            Nonempty ((S K).sht.obj.obj (op Z))) ∧
+          (IsOpen (K.K : Set (GL (Fin n) ℤ_[p])) → Nonempty (SmoothPeriodAtlas (Y := Y) (S K).sht))) ∧
+        ∀ K L, K.K ≤ L.K → ∃! f : (S K).sht ⟶ (S L).sht, ∀ (Z) (z : LocalShtukaChart Y D Z),
+          f.hom.app (op Z) ((S K).point z) = (S L).point z := by
+  refine ⟨Y, ES, ?_⟩
+  intro n D d hμ
+  choose S hS using spaces n D (shimuraBinary hμ)
+  refine ⟨S, ?_, fun K L h => forgetTateLevel (S K) (S L) h⟩
+  intro K
+  have eq : D.ShimuraAdmissible ↔ ∃ Z : LegTest p, Z.Geometric ∧
+      Nonempty ((S K).sht.obj.obj (op Z)) := by
+    constructor
+    · intro ha
+      by_cases hb : n = 1 ∨ D.IsBasic
+      · exact (hS K).2 hb ha.1
+      · obtain ⟨Z, hZ, ⟨z⟩⟩ := sufficient n D d hμ (fun h => hb (Or.inl h))
+          (fun h => hb (Or.inr h)) ha
+        exact ⟨Z, hZ, ⟨(S K).point z⟩⟩
+    · rintro ⟨Z, hZ, ⟨s⟩⟩
+      obtain ⟨z, _⟩ := (S K).geometric hZ s
+      exact necessary n D d hμ ⟨Z, hZ, ⟨z⟩⟩
+  refine ⟨(hS K).1, eq, fun hK => ?_⟩
+  by_cases ha : D.ShimuraAdmissible
+  · obtain ⟨T, ⟨A⟩⟩ := period n D d hμ ha K hK
+    obtain ⟨e⟩ := spaceIso T (S K)
+    exact ⟨transferAtlas e A⟩
+  exact ⟨{ I := PEmpty
+           chart := fun i => i.elim
+           app := fun i => i.elim
+           mono := fun i => i.elim
+           natural := fun i => i.elim
+           opens := fun i => i.elim
+           cover := fun Z hZ s => (ha (eq.mpr ⟨Z, hZ, ⟨s⟩⟩)).elim }⟩
+
+/-- Paper: Complete IV.2.9.1, p. 438. Reconstruction: existence of a basis
+diagonalizing some positive iterate of Frobenius, restricted to nonbasic
+data admitting a geometric modification. This is the existence part of
+Dieudonné–Manin. No ordering, slope bounds or degree formula are assumed. -/
+private theorem minusculeNonbasicBasis (Y : LegCurve p) :
+    ∀ (n : ℕ) (D : ShtukaDatum p n) (d : Fin (n+1)),
+      D.μ = shimuraMu n d → ¬ D.IsBasic →
+      (∃ W : LegTest p, W.Geometric ∧ Nonempty (LocalShtukaChart Y D W)) →
+      HasFrobeniusBasis D := by sorry
+
+/-- Paper: Complete IV.2.9.1, p. 438. Reconstruction: analytic input for
+the period map [SW2, Proposition 23.3.3 and §24.1]. On the same curve as
+the spatial presentations and basic points of IV.2.8.1, an invariant
+section of positive order vanishes, and each framed geometric point at
+admissible open level has a smooth affinoid neighborhood. The existential
+curve in localShtukaSpaces alone does not specify these properties. -/
+private theorem minusculePeriodData (p : ℕ) [Fact p.Prime] :
+    ∃ (Y : LegCurve p) (_ : LegEndSystem Y),
+      (∀ (n : ℕ) (D : ShtukaDatum p n), (∀ i, D.μ i = 0 ∨ D.μ i = 1) →
+        ∀ K : TateLevel p n, ∃ S : LocalShtukaSpace Y D K, LocallySpatialLegDiamond S.sht) ∧
+      (∀ (n : ℕ) (D : ShtukaDatum p n), 2 ≤ n →
+        (∀ i, D.μ i = 0 ∨ D.μ i = 1) → D.IsBasic → D.HasDegree (∑ i, D.μ i) →
+        ∃ W : LegTest p, W.Geometric ∧ Nonempty (LocalShtukaChart Y D W)) ∧
+      (∀ W : LegTest p, W.Geometric → ∀ z : Y.M W, Y.φ W z = z →
+        ∀ v : W.R, Y.expand W z = W.uniformizer.val * algebraMap W.R W.K v → z = 0) ∧
+      ∀ (n : ℕ) (D : ShtukaDatum p n) (d : Fin (n+1)),
+        D.μ = shimuraMu n d → D.ShimuraAdmissible →
+        ∀ (K : TateLevel p n), IsOpen (K.K : Set (GL (Fin n) ℤ_[p])) →
+          ∃ S : LocalShtukaSpace Y D K, HasPeriodNeighborhoods S := by sorry
+
+end Reduction
+
 /-- Paper: Complete IV.2.9.1, p. 438. Rapoport's criterion and the
 period map [SW2, Propositions 24.1.2 and 23.3.3, §24.1]. One curve and
 one system of ends suffice at all levels. The transition maps are
@@ -665,7 +1029,14 @@ theorem minuscule_local_shimura (p : ℕ) [Fact p.Prime] :
             Nonempty ((S K).sht.obj.obj (op Z))) ∧
           (IsOpen (K.K : Set (GL (Fin n) ℤ_[p])) → Nonempty (SmoothPeriodAtlas (Y := Y) (S K).sht))) ∧
         ∀ K L, K.K ≤ L.K → ∃! f : (S K).sht ⟶ (S L).sht, ∀ (Z) (z : LocalShtukaChart Y D Z),
-          f.hom.app (op Z) ((S K).point z) = (S L).point z := by sorry
+          f.hom.app (op Z) ((S K).point z) = (S L).point z := by
+  obtain ⟨Y, ES, spatial, basic, vanish, neighborhoods⟩ := minusculePeriodData p
+  have spaces := minusculeSpacesOfBasic Y spatial basic
+  refine minusculeReduction p Y ES spaces
+    (minusculeNecessary Y vanish (minusculeNonbasicBasis Y)) (minusculeSufficient Y spaces) ?_
+  intro n D d hμ ha K hK
+  obtain ⟨S, hS⟩ := neighborhoods n D d hμ ha K hK
+  exact ⟨S, atlasOfNeighborhoods S hS⟩
 
 /-- Paper: Complete IV.2.9.1, p. 438. The multiplicative formal group
 over the integers, with the positive prime generators of III.1.2.2.5.
@@ -1145,7 +1516,8 @@ structure AdicMatrixExample (A : Matrix (Fin n) (Fin n) Dₜ)
 
 /-- Paper: Complete Example IV.2.9.1.1 (sht:Tate), p. 438. The
 covariant line has multiplier t⁻¹, specializing to i₁(t)⁻¹ and then
-p⁻¹. The dual is the first-factor twist of §IV.2.1 and has a simple zero. -/
+p⁻¹. The dual is the first-factor twist of §IV.2.1 and has a simple zero.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem tate_line_and_dual :
     let A := Matrix.diagonal (fun _ : Fin 1 => δ⁻¹.val)
     ∃ (D : ShtukaDatum p 1) (X : AdicMatrixExample ℓ A D),

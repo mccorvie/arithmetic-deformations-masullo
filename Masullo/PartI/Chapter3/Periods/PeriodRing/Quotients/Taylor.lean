@@ -106,7 +106,7 @@ theorem completionTaylorEquiv_natural {m n : ℕ} (hm : m ≤ n) :
   apply AlgHom.ext
   intro x
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact AdicCompletion.factor_evalₐ hm x
+  exact AdicCompletion.factor_evalₐTC hm x
 
 /-- The Taylor homomorphism induces this isomorphism at every precision. -/
 def taylorQuotient (m : ℕ) : (Habiro ⧸ Hpow(Habiro,m)) ≃ₐ[S] (Sh ⧸ Hpow(Sh,m)) :=

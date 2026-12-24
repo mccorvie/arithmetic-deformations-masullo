@@ -1600,6 +1600,14 @@ theorem completions_derived_agreement {R ι : Type} [CommRing R] [Algebra (𝓞 
 
 end DerivedAgreementHelpers
 
+/-- Paper: Complete (III.4.2.4.3), p. 321. Compute the mixed projection
+by factoring the component at the maximum of the two indices. -/
+theorem diagonalMixedProjection_apply {ι : Type} (K : Ideal P[ι])
+    (hh : MvPolynomial.C PowerSeries.X ∈ K) (m r : ℕ)
+    (h : (diagonalMixedSystem M K hh).level (max m r) ≤ (modHFactorialSystem M K hh m).level r)
+    (x : (diagonalMixedSystem M K hh).limit) :
+    diagonalMixedProjection M K hh m r x = Ideal.Quotient.factor h (x.val (max m r)) := by rfl
+
 end CommutationOfCompletions
 
 /-! ### §III.4.2.4.1: The site of the deformation `𝒮_G(X)` and `(III.4.2.4.4)` -/
@@ -2353,12 +2361,1100 @@ def deformationSiteCohomology (X : (smoothBSchemes H).FullSubcategory) :
     DerivedCategory (ModuleCat.{1} (ULift.{1} S)) :=
   DerivedCategory.Q.obj (deformationSiteSheafComplex M X (deformationStructureSheaf M X))
 
+section DeformationComparisonHelpers
+
+variable (X : (smoothBSchemes H).FullSubcategory)
+
+private local instance siteSheafify :
+    HasSheafify (deformationSiteTopology M X) (ModuleCat.{1} (ULift.{1} S)) :=
+  HasSheafify.mk' _ _ (plusPlusAdjunction _ _)
+
+private def comparisonChartIndex : DeformationSiteObj M X ⥤ DeformationChart X where
+  obj o := o.chart
+  map f := f.chartHom
+
+private def comparisonWholeChart (b : DeformationChart X) : DeformationSiteObj M X :=
+  ⟨b, MorphismProperty.Over.mk ⊤ (𝟙 (deformationChartScheme M b)) inferInstance⟩
+
+private def comparisonWholeInclusion : DeformationChart X ⥤ DeformationSiteObj M X where
+  obj := comparisonWholeChart M X
+  map f := ⟨f, deformationChartSchemeMap M f, (Category.comp_id _).trans (Category.id_comp _).symm⟩
+  map_id b := by
+    have h := DeformationSiteHom.comm (𝟙 (comparisonWholeChart M X b))
+    exact DeformationSiteHom.ext rfl (((Category.id_comp _).symm.trans h.symm).trans (Category.id_comp _))
+  map_comp {a b d} f k := by
+    let u : comparisonWholeChart M X a ⟶ comparisonWholeChart M X b :=
+      ⟨f, deformationChartSchemeMap M f, (Category.comp_id _).trans (Category.id_comp _).symm⟩
+    let v : comparisonWholeChart M X b ⟶ comparisonWholeChart M X d :=
+      ⟨k, deformationChartSchemeMap M k, (Category.comp_id _).trans (Category.id_comp _).symm⟩
+    have h := DeformationSiteHom.comm (u ≫ v)
+    exact DeformationSiteHom.ext rfl (((Category.id_comp _).symm.trans h.symm).trans (Category.comp_id _))
+
+private def comparisonChartAdjunction : comparisonChartIndex M X ⊣ comparisonWholeInclusion M X :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := fun o b ↦
+        { toFun := fun f ↦ ⟨f, o.etale.hom ≫ deformationChartSchemeMap M f, Category.comp_id _⟩
+          invFun := fun g ↦ g.chartHom
+          left_inv := fun _ ↦ rfl
+          right_inv := fun g ↦ DeformationSiteHom.ext rfl (g.comm.symm.trans (Category.comp_id _)) }
+      homEquiv_naturality_left_symm := fun _ _ ↦ rfl
+      homEquiv_naturality_right := fun {o b d} f k ↦ by
+        have h := congrArg (fun u ↦ DeformationSiteHom.schemeHom u) ((comparisonWholeInclusion M X).map_comp f k)
+        exact DeformationSiteHom.ext rfl ((congrArg (o.etale.hom ≫ ·) h).trans (Category.assoc _ _ _).symm) }
+
+private def comparisonSections : Sheaf (deformationSiteTopology M X) (ModuleCat.{1} (ULift.{1} S)) ⥤ ModuleCat.{1} (ULift.{1} S) :=
+  sheafToPresheaf _ _ ⋙ (Functor.whiskeringLeft _ _ _).obj (comparisonWholeInclusion M X).op ⋙ lim
+
+private def comparisonSectionsIso : comparisonSections M X ≅ sheafToPresheaf (deformationSiteTopology M X) (ModuleCat.{1} (ULift.{1} S)) ⋙ lim := by
+  have : (comparisonWholeInclusion M X).Final := Functor.final_of_adjunction (comparisonChartAdjunction M X)
+  exact Functor.isoWhiskerLeft (sheafToPresheaf (deformationSiteTopology M X) (ModuleCat.{1} (ULift.{1} S)))
+    (Functor.Initial.limIso (comparisonWholeInclusion M X).op)
+
+private instance comparisonSectionsZero : (comparisonSections M X).PreservesZeroMorphisms :=
+  Functor.preservesZeroMorphisms_of_iso (comparisonSectionsIso M X).symm
+
+private theorem comparisonSiteResolution :
+    ∃ (I : CochainComplex (Sheaf (deformationSiteTopology M X) (ModuleCat.{1} (ULift.{1} S))) ℕ)
+      (ι : (CochainComplex.single₀ _).obj (deformationStructureSheaf M X) ⟶ I),
+      QuasiIso ι ∧ (∀ n, Injective (I.X n)) ∧
+      Nonempty (deformationSiteCohomology M X ≅ DerivedCategory.Q.obj
+        ((((comparisonSections M X).mapHomologicalComplex (ComplexShape.up ℕ)).obj I).extend
+          ComplexShape.embeddingUpNat)) := by
+  let h := exists_deformationSite_injectiveResolution M X (deformationStructureSheaf M X)
+  let I := h.choose
+  let i := h.choose_spec.choose
+  let u := (NatIso.mapHomologicalComplex (comparisonSectionsIso M X).symm (ComplexShape.up ℕ)).app I
+  exact ⟨I, i, h.choose_spec.choose_spec.1, h.choose_spec.choose_spec.2,
+    ⟨DerivedCategory.Q.mapIso ((ComplexShape.embeddingUpNat.extendFunctor _).mapIso u)⟩⟩
+
+local notation "J" => deformationSiteTopology M X
+local notation "B" => (DeformationChart X)ᵒᵖ
+local notation "O" => deformationStructureSheaf M X
+
+private def comparisonEvaluation : Sheaf J (ModuleCat.{1} (ULift.{1} S)) ⥤ (B ⥤ (ModuleCat.{1} (ULift.{1} S))) :=
+  sheafToPresheaf J (ModuleCat.{1} (ULift.{1} S)) ⋙ (Functor.whiskeringLeft _ _ _).obj (comparisonWholeInclusion M X).op
+
+private instance comparisonEvaluationLeftExact : PreservesFiniteLimits (comparisonEvaluation M X) :=
+  inferInstanceAs (PreservesFiniteLimits (sheafToPresheaf J (ModuleCat.{1} (ULift.{1} S)) ⋙
+    (Functor.whiskeringLeft _ _ _).obj (comparisonWholeInclusion M X).op))
+
+private instance comparisonEvaluationAdditive : (comparisonEvaluation M X).Additive :=
+  preservesFiniteLimits_le_additiveFunctor _ _ _ (comparisonEvaluationLeftExact M X)
+
+private instance comparisonEvaluationInjectives : (comparisonEvaluation M X).PreservesInjectiveObjects := by
+  let adj := ((comparisonChartAdjunction M X).op.whiskerLeft (ModuleCat.{1} (ULift.{1} S))).comp (sheafificationAdjunction J (ModuleCat.{1} (ULift.{1} S)))
+  exact Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms adj
+
+private theorem comparisonRingMapId (b : DeformationChart X) :
+    CommRingCat.ofHom (deformationChartRingHom M (𝟙 b)).toRingHom = 𝟙 _ := by
+  apply Quiver.Hom.op_inj
+  apply Scheme.Spec.map_injective
+  have e := congrArg (fun u ↦ DeformationSiteHom.schemeHom u) ((comparisonWholeInclusion M X).map_id b)
+  exact e.trans (CategoryTheory.Functor.map_id Scheme.Spec _).symm
+
+private theorem comparisonRingMapComp {a b d : DeformationChart X} (f : a ⟶ b) (k : b ⟶ d) :
+    CommRingCat.ofHom (deformationChartRingHom M (f ≫ k)).toRingHom =
+      CommRingCat.ofHom (deformationChartRingHom M k).toRingHom ≫
+        CommRingCat.ofHom (deformationChartRingHom M f).toRingHom := by
+  apply Quiver.Hom.op_inj
+  apply Scheme.Spec.map_injective
+  have e := congrArg (fun u ↦ DeformationSiteHom.schemeHom u) ((comparisonWholeInclusion M X).map_comp f k)
+  exact e.trans (CategoryTheory.Functor.map_comp Scheme.Spec _ _).symm
+
+private def comparisonRingDiagram : B ⥤ ModuleCat.{0} S where
+  obj b := ModuleCat.of S (deformationChartRing M b.unop)
+  map f := ModuleCat.ofHom (deformationChartRingHom M f.unop).toLinearMap
+  map_id b := ModuleCat.hom_ext (LinearMap.ext (fun x ↦
+    ConcreteCategory.congr_hom (comparisonRingMapId M X b.unop) x))
+  map_comp f k := ModuleCat.hom_ext (LinearMap.ext (fun x ↦
+    ConcreteCategory.congr_hom (comparisonRingMapComp M X k.unop f.unop) x))
+
+private def comparisonAffineSections (b : DeformationChart X) :
+    letI : Algebra S Γ((deformationChartScheme M b), ⊤) :=
+      (deformationObjAlgMap M (comparisonWholeChart M X b)).toAlgebra
+    deformationChartRing M b ≃ₐ[S] Γ((deformationChartScheme M b), ⊤) := by
+  letI : Algebra S Γ((deformationChartScheme M b), ⊤) :=
+    (deformationObjAlgMap M (comparisonWholeChart M X b)).toAlgebra
+  let e := Scheme.ΓSpecIso (CommRingCat.of (deformationChartRing M b))
+  refine AlgEquiv.ofCommutes e.symm.commRingCatIsoToRingEquiv (fun s ↦ ?_)
+  exact (ConcreteCategory.congr_hom (Scheme.Hom.id_appTop (X := deformationChartScheme M b))
+    (e.inv.hom (algebraMap S (deformationChartRing M b) s))).symm
+
+private def comparisonStructureObjIso (o : DeformationSiteObj M X) :
+    letI : Algebra S Γ(o.etale.left, ⊤) := (deformationObjAlgMap M o).toAlgebra
+    letI : Module S Γ(o.etale.left, ⊤) := Algebra.toModule
+    (deformationStructureSheaf M X).obj.obj (op o) ≅
+      (moduleCatLift S).obj (ModuleCat.of S Γ(o.etale.left, ⊤)) :=
+  Iso.refl _
+
+private theorem comparisonStructureMap {o' o : DeformationSiteObj M X}
+    (f : o' ⟶ o) (x : (deformationStructureSheaf M X).obj.obj (op o)) :
+    ((comparisonStructureObjIso M X o').hom
+      ((deformationStructureSheaf M X).obj.map f.op x)).down =
+      f.schemeHom.appTop.hom ((comparisonStructureObjIso M X o).hom x).down := by
+  rfl
+
+private def comparisonRingSections (b : B) : ((comparisonRingDiagram M X) ⋙ moduleCatLift S).obj b ≅
+    ((comparisonEvaluation M X).obj O).obj b :=
+  letI : Algebra S Γ((deformationChartScheme M b.unop), ⊤) :=
+    (deformationObjAlgMap M (comparisonWholeChart M X b.unop)).toAlgebra
+  (moduleCatLift S).mapIso (comparisonAffineSections M X b.unop).toLinearEquiv.toModuleIso ≪≫
+    (comparisonStructureObjIso M X (comparisonWholeChart M X b.unop)).symm
+
+private theorem comparisonRingSections_apply (b : B) (x : deformationChartRing M b.unop) :
+    ((comparisonStructureObjIso M X (comparisonWholeChart M X b.unop)).hom
+      ((comparisonRingSections M X b).hom (ULift.up x))).down =
+      (Scheme.ΓSpecIso (CommRingCat.of (deformationChartRing M b.unop))).inv.hom x := by
+  let e := comparisonStructureObjIso M X (comparisonWholeChart M X b.unop)
+  exact congrArg ULift.down (ConcreteCategory.congr_hom e.inv_hom_id
+    (ULift.up ((comparisonAffineSections M X b.unop) x)))
+
+private theorem comparisonRingSections_naturality {b d : B} (f : b ⟶ d) (x : deformationChartRing M b.unop) :
+    ((comparisonStructureObjIso M X (comparisonWholeChart M X d.unop)).hom
+      ((comparisonRingSections M X d).hom (ULift.up (deformationChartRingHom M f.unop x)))).down =
+    ((comparisonStructureObjIso M X (comparisonWholeChart M X d.unop)).hom
+      ((deformationStructureSheaf M X).obj.map ((comparisonWholeInclusion M X).map f.unop).op
+        ((comparisonRingSections M X b).hom (ULift.up x)))).down := by
+  have h := comparisonStructureMap M X ((comparisonWholeInclusion M X).map f.unop)
+    ((comparisonRingSections M X b).hom (ULift.up x))
+  have w := ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality
+    (CommRingCat.ofHom (deformationChartRingHom M f.unop).toRingHom)) x
+  have k := congrArg (fun y ↦ (deformationChartSchemeMap M f.unop).appTop.hom y)
+    (comparisonRingSections_apply M X b x)
+  exact (comparisonRingSections_apply M X d (deformationChartRingHom M f.unop x)).trans
+    (w.trans (k.symm.trans h.symm))
+
+private def comparisonRingDiagramIso : comparisonRingDiagram M X ⋙ moduleCatLift S ≅ (comparisonEvaluation M X).obj O := by
+  refine NatIso.ofComponents (comparisonRingSections M X) ?_
+  intro b d f
+  apply (cancel_mono (comparisonStructureObjIso M X (comparisonWholeChart M X d.unop)).hom).mp
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  rintro ⟨x⟩
+  apply ULift.ext
+  exact comparisonRingSections_naturality M X f x
+
+
+private instance comparisonSiteResolutions : HasInjectiveResolutions (Sheaf J (ModuleCat.{1} (ULift.{1} S))) where
+  out ℱ := by
+    obtain ⟨I, i, hi, hI⟩ := exists_deformationSite_injectiveResolution M X ℱ
+    exact ⟨⟨{ cocomplex := I, injective := hI, ι := i, quasiIso := hi }⟩⟩
+
+private instance comparisonLimitZero :
+    (lim : (B ⥤ ModuleCat.{1} (ULift.{1} S)) ⥤ ModuleCat.{1} (ULift.{1} S)).PreservesZeroMorphisms where
+  map_zero P Q := by
+    apply limit.hom_ext
+    intro b
+    simp only [lim_map, limMap_π, NatTrans.app_zero, Limits.comp_zero, Limits.zero_comp]
+
+-- Only objectwise higher vanishing remains for the passage to a derived limit.
+private def comparisonEvaluationVanishing : Prop :=
+  ∀ (b : B) (n : ℕ), 0 < n →
+    IsZero ((((comparisonEvaluation M X) ⋙ (evaluation B (ModuleCat.{1} (ULift.{1} S))).obj b).rightDerived n).obj O)
+
+private theorem comparisonDiagramAcyclic (h : comparisonEvaluationVanishing M X) (n : ℕ) (hn : 0 < n) :
+    IsZero (((comparisonEvaluation M X).rightDerived n).obj O) := by
+  apply (Functor.isZero_iff _).mpr
+  intro b
+  let E := (evaluation B (ModuleCat.{1} (ULift.{1} S))).obj b
+  exact (h b n hn).of_iso (((comparisonEvaluation M X).rightDerivedCompIso E n).app O).symm
+
+private def comparisonLimitComplex (R : InjectiveResolution (comparisonRingDiagram M X ⋙ moduleCatLift S)) :
+    CochainComplex (ModuleCat.{1} (ULift.{1} S)) ℤ :=
+  (((lim : (B ⥤ ModuleCat.{1} (ULift.{1} S)) ⥤ ModuleCat.{1} (ULift.{1} S)).mapHomologicalComplex
+    (ComplexShape.up ℕ)).obj R.cocomplex).extend ComplexShape.embeddingUpNat
+
+private theorem comparisonSiteToLimit (h : comparisonEvaluationVanishing M X) :
+    ∃ R : InjectiveResolution (comparisonRingDiagram M X ⋙ moduleCatLift S),
+      Nonempty (deformationSiteCohomology M X ≅ DerivedCategory.Q.obj (comparisonLimitComplex M X R)) := by
+  obtain ⟨I, i, hi, hI, ⟨e⟩⟩ := comparisonSiteResolution M X
+  let L : InjectiveResolution O := { cocomplex := I, injective := hI, ι := i, quasiIso := hi }
+  let D := Stacks.RightDerivedComp.mapOfAcyclic (comparisonEvaluation M X) L (comparisonDiagramAcyclic M X h)
+  let u := (CochainComplex.single₀ _).mapIso (comparisonRingDiagramIso M X)
+  let R : InjectiveResolution (comparisonRingDiagram M X ⋙ moduleCatLift S) :=
+    { cocomplex := D.cocomplex
+      injective := D.injective
+      ι := u.hom ≫ D.ι
+      quasiIso := quasiIso_comp u.hom D.ι }
+  exact ⟨R, ⟨e⟩⟩
+
+section FixedChart
+
+private def comparisonCoverTopology : GrothendieckTopology (DeformationSiteObj M X) where
+  sieves T := {s | ContainsDeformationCover M T s}
+  top_mem' T x := ⟨T.etale, 𝟙 T, trivial, rfl, inferInstanceAs
+    (AlgebraicGeometry.Etale (𝟙 T.etale.left)), x, rfl⟩
+  pullback_stable' _ _ _ f h := cd329_pullbackCover M _ h f
+  transitive' T s hs r hr x := by
+    obtain ⟨U, f, hf, hi, he, y, rfl⟩ := hs x
+    obtain ⟨V, k, hk, hj, hd, z, rfl⟩ := hr hf y
+    let l : (⟨T.chart, V⟩ : DeformationSiteObj M X) ⟶ T := k ≫ f
+    refine ⟨V, l, hk, ?_, ?_, z, rfl⟩
+    · exact (congrArg (· ≫ f.chartHom) hj).trans ((Category.id_comp _).trans hi)
+    · exact inferInstanceAs (AlgebraicGeometry.Etale (k.schemeHom ≫ f.schemeHom))
+
+private theorem comparisonCover_iff (T : DeformationSiteObj M X) (s : Sieve T) :
+    s ∈ J T ↔ ContainsDeformationCover M T s := by
+  constructor
+  · have h : J ≤ comparisonCoverTopology M X := sInf_le (fun _ _ hs ↦ hs)
+    exact fun hs ↦ h T hs
+  · intro hs
+    exact (GrothendieckTopology.mem_sInf _ _).mpr fun _ h ↦ h T s hs
+
+variable (b : DeformationChart X)
+local notation "Y" => deformationChartScheme M b
+
+
+private def comparisonFibre : (Y).Etale ⥤ DeformationSiteObj M X where
+  obj U := ⟨b, U⟩
+  map f := ⟨𝟙 b, f.left, by
+    rw [deformationChartSchemeMap_id]
+    exact (MorphismProperty.Over.w f).trans (Category.comp_id _).symm⟩
+  map_id _ := rfl
+  map_comp _ _ := DeformationSiteHom.ext (Category.id_comp _).symm rfl
+
+local notation "G" => comparisonFibre M X b
+
+private theorem comparisonFibreMapPullback {P U V W : (Y).Etale} {p : P ⟶ U} {q : P ⟶ V}
+    {f : U ⟶ W} {k : V ⟶ W} (h : IsPullback p q f k) :
+    IsPullback ((G).map p) ((G).map q) ((G).map f) ((G).map k) := by
+  have h' : IsPullback p.left q.left f.left k.left :=
+    h.map (Scheme.Etale.forget _ ⋙ Over.forget _)
+  have w : (G).map p ≫ (G).map f = (G).map q ≫ (G).map k := by
+    rw [← Functor.map_comp, ← Functor.map_comp, h.w]
+  have lift (s : PullbackCone ((G).map f) ((G).map k)) :
+      ∃ l : s.pt ⟶ (G).obj P, l ≫ (G).map p = s.fst ∧ l ≫ (G).map q = s.snd := by
+    have a : s.fst.schemeHom ≫ f.left = s.snd.schemeHom ≫ k.left :=
+      congrArg DeformationSiteHom.schemeHom s.condition
+    have c : s.fst.chartHom ≫ 𝟙 b = s.snd.chartHom ≫ 𝟙 b :=
+      congrArg DeformationSiteHom.chartHom s.condition
+    let t := h'.lift _ _ a
+    have t₁ : t ≫ p.left = s.fst.schemeHom := h'.lift_fst _ _ a
+    have e : t ≫ P.hom = s.pt.etale.hom ≫ deformationChartSchemeMap M s.fst.chartHom := by
+      rw [← MorphismProperty.Over.w p, ← Category.assoc, t₁]
+      exact s.fst.comm
+    exact ⟨⟨s.fst.chartHom, t, e⟩, DeformationSiteHom.ext (Category.comp_id _) t₁,
+      DeformationSiteHom.ext (c.trans (Category.comp_id _)) (h'.lift_snd _ _ a)⟩
+  choose l hl hr using lift
+  refine IsPullback.of_isLimit' ⟨w⟩ (PullbackCone.IsLimit.mk _ l hl hr ?_)
+  intro s m hm hn
+  have c : m.chartHom ≫ 𝟙 b = (l s).chartHom ≫ 𝟙 b :=
+    congrArg DeformationSiteHom.chartHom (hm.trans (hl s).symm)
+  exact DeformationSiteHom.ext ((cancel_mono (𝟙 b)).mp c) (h'.hom_ext
+    (congrArg DeformationSiteHom.schemeHom (hm.trans (hl s).symm))
+    (congrArg DeformationSiteHom.schemeHom (hn.trans (hr s).symm)))
+
+private instance comparisonFibrePullbacks : PreservesLimitsOfShape WalkingCospan G := by
+  apply preservesLimitsOfShape_walkingCospan_of_forall_isPullback
+  intro U V W f k _
+  exact ⟨_, _, _, IsPullback.of_hasPullback f k, comparisonFibreMapPullback M X b (IsPullback.of_hasPullback f k)⟩
+
+private instance comparisonFibreContinuous : (G).IsContinuous (Y).smallEtaleTopology J := by
+  have hc : CoverPreserving (Y).smallEtaleTopology J G := by
+    constructor
+    intro U s hs
+    apply (comparisonCover_iff M X _ _).mpr
+    intro x
+    obtain ⟨V, f, hf, h⟩ := SmallEtale.exists_mem_range_of_sieve_mem_smallEtaleTopology s hs x
+    have : AlgebraicGeometry.Etale (f.left ≫ U.hom) := by
+      have w : f.left ≫ U.hom = V.hom := MorphismProperty.Over.w f
+      exact w.symm ▸ V.prop
+    have : AlgebraicGeometry.Etale U.hom := U.prop
+    exact ⟨V, (G).map f, Sieve.image_mem_functorPushforward G s hf, rfl,
+      AlgebraicGeometry.Etale.of_comp f.left U.hom, h⟩
+  have : (G).PreservesOneHypercovers.{1} (Y).smallEtaleTopology J :=
+    Functor.PreservesOneHypercovers.of_coverPreserving hc
+  exact Functor.isContinuous_of_preservesOneHypercovers.{1} _ _ _
+
+private instance comparisonFibreCocontinuous : (G).IsCocontinuous (Y).smallEtaleTopology J := by
+  constructor
+  intro U s hs
+  have h (x : U.left) : ∃ (V : (Y).Etale) (f : V ⟶ U), s ((G).map f) ∧ x ∈ Set.range f.left.base := by
+    obtain ⟨V, f, hf, hi, _, hx⟩ := (comparisonCover_iff M X _ _).mp hs x
+    have w := f.comm
+    rw [hi, deformationChartSchemeMap_id] at w
+    let k : V ⟶ U := MorphismProperty.Over.homMk f.schemeHom (w.trans (Category.comp_id V.hom))
+    have e : (G).map k = f := DeformationSiteHom.ext hi.symm rfl
+    exact ⟨V, k, by rw [e]; exact hf, hx⟩
+  choose V f hf hx using h
+  apply (Y).smallEtaleTopology.superset_covering _
+    ((Scheme.ofArrows_mem_smallEtaleTopology_iff f).2
+      (Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 ⟨x, hx x⟩))
+  rintro _ _ ⟨_, a, _, ⟨x⟩, rfl⟩
+  exact (s.functorPullback G).downward_closed (hf x) a
+-- Use the graph of (a,b) and the diagonal in the fibre product over T.
+private theorem comparisonEqualize {C : Type*} [Category* C] [HasPullbacks C]
+    {X W T : C} (a b : X ⟶ W) (t : W ⟶ T) (w : a ≫ t = b ≫ t) :
+    ∃ (Z : C) (f : Z ⟶ X), f ≫ a = f ≫ b := by
+  let g := pullback.lift a b w
+  let d := pullback.lift (𝟙 W) (𝟙 W) (f := t) (g := t) rfl
+  have e := pullback.condition (f := g) (g := d)
+  refine ⟨_, pullback.fst g d, ?_⟩
+  have h₁ := congrArg (· ≫ pullback.fst t t) e
+  have h₂ := congrArg (· ≫ pullback.snd t t) e
+  simp only [g, d, Category.assoc, pullback.lift_fst, pullback.lift_snd] at h₁ h₂
+  exact h₁.trans h₂.symm
+
+private theorem comparisonFibreExactColimits (V : DeformationSiteObj M X) :
+    HasExactColimitsOfShape (StructuredArrow V G)ᵒᵖ (ModuleCat.{1} (ULift.{1} S)) := by
+  apply Stacks.Sites.LowerShriek.hasExactColimitsOfShape_of_span_and_coequalizer
+  · intro x y z a d
+    exact ⟨op (pullback a.unop d.unop), (pullback.fst _ _).op, (pullback.snd _ _).op,
+      Quiver.Hom.unop_inj pullback.condition⟩
+  · intro x y a d
+    let T : (Y).Etale := MorphismProperty.Over.mk ⊤ (𝟙 Y) inferInstance
+    let t : x.unop.right ⟶ T := MorphismProperty.Over.homMk x.unop.right.hom
+      (Category.comp_id _)
+    let u : x.unop ⟶ StructuredArrow.mk (x.unop.hom ≫ (G).map t) :=
+      StructuredArrow.homMk t rfl
+    have h : a.unop ≫ u = d.unop ≫ u := by
+      apply StructuredArrow.hom_ext
+      apply (Scheme.Etale.forget Y ⋙ Over.forget Y).map_injective
+      exact (MorphismProperty.Over.w a.unop.right).trans
+        (MorphismProperty.Over.w d.unop.right).symm
+    obtain ⟨Z, f, hf⟩ := comparisonEqualize _ _ u h
+    exact ⟨op Z, f.op, Quiver.Hom.unop_inj hf⟩
+
+private theorem comparisonFibreExactInjective :
+    let R := (G).sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} S)) (Y).smallEtaleTopology J
+    PreservesFiniteLimits R ∧ PreservesFiniteColimits R ∧ R.PreservesInjectiveObjects := by
+  let E := ModuleCat.{1} (ULift.{1} S)
+  let K := (Y).smallEtaleTopology
+  have : ∀ P : (Y).Etaleᵒᵖ ⥤ E, (G).op.HasPointwiseLeftKanExtension P :=
+    fun _ _ ↦ inferInstance
+  have : ∀ P : (Y).Etaleᵒᵖ ⥤ E, (G).op.HasPointwiseRightKanExtension P :=
+    fun _ _ ↦ inferInstance
+  let adj := Functor.sheafPullbackConstruction.sheafAdjunctionContinuous G E K J
+  let adj' := (G).sheafAdjunctionCocontinuous E K J
+  have := adj.isRightAdjoint
+  have := adj'.isLeftAdjoint
+  refine ⟨inferInstance, inferInstance, ?_⟩
+  have : PreservesFiniteLimits ((G).op.lan : (_ ⥤ E) ⥤ _) := by
+    apply preservesFiniteLimits_of_evaluation
+    intro V
+    have : HasExactColimitsOfShape (StructuredArrow V.unop G)ᵒᵖ E :=
+      comparisonFibreExactColimits M X b V.unop
+    have : HasExactColimitsOfShape (CostructuredArrow (G).op V) E :=
+      HasExactColimitsOfShape.of_domain_equivalence _ (structuredArrowOpEquivalence G V.unop)
+    exact preservesFiniteLimits_of_natIso
+      (Stacks.Sites.LocalizationShriek.lanCompEvaluationIsoColim (E := E) (G).op V).symm
+  have : PreservesFiniteLimits
+      (Functor.sheafPullbackConstruction.sheafPullback G E K J) :=
+    inferInstanceAs (PreservesFiniteLimits (sheafToPresheaf K E ⋙
+      (G).op.lan ⋙ presheafToSheaf J E))
+  exact Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms adj
+
+private def comparisonFibreRestriction :=
+  (G).sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} S)) (Y).smallEtaleTopology J
+
+private local instance comparisonFibreForgetCompose : ((Y).smallEtaleTopology).HasSheafCompose
+    (forget₂ (ModuleCat.{1} (ULift.{1} S)) AddCommGrpCat.{1}) :=
+  ⟨fun P hP ↦ Presheaf.isSheaf_of_isSheaf_comp _ _ (forget AddCommGrpCat.{1})
+    (GrothendieckTopology.HasSheafCompose.isSheaf (F := forget (ModuleCat.{1} (ULift.{1} S))) P hP)⟩
+
+private def comparisonFibreAdditiveIso :
+    (sheafCompose (Y).smallEtaleTopology (forget₂ (ModuleCat.{1} (ULift.{1} S)) AddCommGrpCat.{1})).obj
+      ((comparisonFibreRestriction M X b).obj O) ≅ Stacks.ArtinSchreier.additiveSheaf.{0,1} Y := by
+  apply (fullyFaithfulSheafToPresheaf _ _).preimageIso
+  refine NatIso.ofComponents (fun U ↦ (forget₂ (ModuleCat.{1} (ULift.{1} S)) AddCommGrpCat.{1}).mapIso
+    (comparisonStructureObjIso M X ⟨b, U.unop⟩)) ?_
+  intro U V f
+  apply AddCommGrpCat.hom_ext
+  ext x
+  apply ULift.ext
+  exact comparisonStructureMap M X ((G).map f.unop) x
+
+private theorem comparisonWholeChartVanishing (n : ℕ) (hn : 0 < n) :
+    IsZero ((((comparisonEvaluation M X) ⋙ (evaluation B (ModuleCat.{1} (ULift.{1} S))).obj (op b)).rightDerived n).obj O) := by
+  let E := ModuleCat.{1} (ULift.{1} S)
+  let R := comparisonFibreRestriction M X b
+  let T := (sheafSections (Y).smallEtaleTopology E).obj (op (Scheme.Etale.mk (𝟙 Y)))
+  have : IsAffine Y := inferInstanceAs (IsAffine (Spec (CommRingCat.of (deformationChartRing M b))))
+  have : HasSheafify (Y).smallEtaleTopology E := HasSheafify.mk' _ _ (plusPlusAdjunction _ _)
+  have : EnoughInjectives (Sheaf (Y).smallEtaleTopology E) := by
+    have : HasCoproducts.{0} E := hasCoproducts_shrink.{0, 1}
+    exact Sheaf.enoughInjectives_of_small (Y).smallEtaleTopology E
+  obtain ⟨hlim, hcolim, hinj⟩ := comparisonFibreExactInjective M X b
+  have : PreservesFiniteLimits R := hlim
+  have : PreservesFiniteColimits R := hcolim
+  have : R.PreservesInjectiveObjects := hinj
+  have : R.Additive := ⟨by intros; rfl⟩
+  have : T.Additive := ⟨by intros; rfl⟩
+  have hT := DeformationAffineVanishing.module_vanishing Y (ULift.{1} S) (R.obj O)
+    (comparisonFibreAdditiveIso M X b) n hn
+  exact hT.of_iso (Stacks.RightDerivedComp.objIso R (injectiveResolution O)
+    (R.isZero_rightDerived_of_exact O) T n)
+
+
+end FixedChart
+
+private theorem comparisonAllChartsVanishing : comparisonEvaluationVanishing M X :=
+  fun b n hn ↦ comparisonWholeChartVanishing M X b.unop n hn
+
+section PresentationComparison
+
+open DeformationPresentations DeformationDerivedLimits DeformationDescent Masullo.Foundations.ChartSite
+open AlgebraicTopology
+
+private def comparisonProductChart : ((Presentation X × SimplexCategory) × ℕ+ᵒᵈ) ⥤ (DeformationChart X)ᵒᵖ where
+  obj p := op ⟨affineObject X p.1.1.i, p.1.1.U, p.1.1.gen, p.1.2, OrderDual.ofDual p.2⟩
+  map {p q} f := (show (⟨affineObject X q.1.1.i, q.1.1.U, q.1.1.gen, q.1.2, OrderDual.ofDual q.2⟩ : DeformationChart X) ⟶
+      ⟨affineObject X p.1.1.i, p.1.1.U, p.1.1.gen, p.1.2, OrderDual.ofDual p.2⟩ from
+    ⟨((affineModel X).map f.1.1.base).unop, f.1.1.genMap, f.1.2, leOfHom f.2⟩).op
+  map_id p := Quiver.Hom.unop_inj (DeformationChartHom.ext
+    (congrArg Quiver.Hom.unop ((affineModel X).map_id p.1.1.i)) rfl)
+  map_comp f g := Quiver.Hom.unop_inj (DeformationChartHom.ext
+    (congrArg Quiver.Hom.unop ((affineModel X).map_comp f.1.1.base g.1.1.base)) rfl)
+
+private instance comparisonProductChartFaithful : (comparisonProductChart X).Faithful where
+  map_injective h := by
+    apply Prod.ext
+    · apply Prod.ext
+      · apply PresentationHom.ext
+        apply (affineModel X).map_injective
+        exact Quiver.Hom.unop_inj (congrArg (fun f ↦ f.unop.y) h)
+      · exact congrArg (fun f ↦ f.unop.θ) h
+    · exact Subsingleton.elim _ _
+
+private instance comparisonProductChartFull : (comparisonProductChart X).Full where
+  map_surjective f := by
+    let q := (affineModel X).preimage f.unop.y.op
+    have hq := (affineModel X).map_preimage f.unop.y.op
+    let p : PresentationHom X _ _ := ⟨q, by rw [hq]; exact f.unop.genMap⟩
+    refine ⟨((p, f.unop.θ), homOfLE f.unop.levelLE), ?_⟩
+    exact Quiver.Hom.unop_inj (DeformationChartHom.ext (congrArg Quiver.Hom.unop hq) rfl)
+
+private instance comparisonProductChartEssSurj : (comparisonProductChart X).EssSurj := by
+  classical
+  constructor
+  intro b
+  let i := (equivSmallModel.{0} (X.obj.left.AffineEtaleᵒᵖ)).functor.obj (op b.unop.Y)
+  let e : (affineModel X).obj i ≅ op b.unop.Y :=
+    (equivSmallModel.{0} (X.obj.left.AffineEtaleᵒᵖ)).unitIso.app (op b.unop.Y) |>.symm
+  let U := b.unop.U.image e.inv.unop.left.unop.hom
+  let p : Presentation X := ⟨i, U, adjoin_image_top X e.symm b.unop.U b.unop.gen⟩
+  let a := ((p, b.unop.a), OrderDual.toDual b.unop.r)
+  refine ⟨a, ⟨{ hom := Quiver.Hom.op (V := DeformationChart X) (show b.unop ⟶ ((comparisonProductChart X).obj a).unop from ⟨e.hom.unop, ?_, 𝟙 _, le_rfl⟩)
+                inv := Quiver.Hom.op (V := DeformationChart X) (show ((comparisonProductChart X).obj a).unop ⟶ b.unop from ⟨e.inv.unop, ?_, 𝟙 _, le_rfl⟩)
+                hom_inv_id := ?_
+                inv_hom_id := ?_ }⟩⟩
+  · intro u hu
+    obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hu
+    have w := congrArg (fun k : op b.unop.Y ⟶ op b.unop.Y ↦ k.unop.left.unop.hom v) e.inv_hom_id
+    exact w ▸ hv
+  · exact fun u hu ↦ Finset.mem_image_of_mem _ hu
+  · exact Quiver.Hom.unop_inj (DeformationChartHom.ext
+      (congrArg Quiver.Hom.unop e.hom_inv_id) (Category.id_comp _))
+  · exact Quiver.Hom.unop_inj (DeformationChartHom.ext
+      (congrArg Quiver.Hom.unop e.inv_hom_id) (Category.id_comp _))
+
+private instance comparisonProductChartEquivalence : (comparisonProductChart X).IsEquivalence where
+
+private def comparisonProductRings :
+    (Presentation X × SimplexCategory) × ℕ+ᵒᵈ ⥤ CommAlgCat.{0} S where
+  obj i := CommAlgCat.of S (deformationChartRing M ((comparisonProductChart X).obj i).unop)
+  map f := CommAlgCat.ofHom (deformationChartRingHom M ((comparisonProductChart X).map f).unop)
+  map_id i := by
+    rw [(comparisonProductChart X).map_id]
+    ext x
+    exact ConcreteCategory.congr_hom (comparisonRingMapId M X _) x
+  map_comp f g := by
+    rw [(comparisonProductChart X).map_comp]
+    ext x
+    exact ConcreteCategory.congr_hom (comparisonRingMapComp M X
+      ((comparisonProductChart X).map g).unop ((comparisonProductChart X).map f).unop) x
+
+private def comparisonStageChart (p : Presentation X) (a : SimplexCategory) (r : ℕ+) :
+    DeformationChart X :=
+  ⟨affineObject X p.i, p.U, p.gen, a, r⟩
+
+private def comparisonStageArrow (p : Presentation X) (a : SimplexCategory) {r s : ℕ+}
+    (h : s ≤ r) : comparisonStageChart X p a s ⟶ comparisonStageChart X p a r :=
+  ⟨𝟙 _, fun _ hu ↦ hu, 𝟙 _, h⟩
+
+private theorem comparisonStage_mk (p : Presentation X) (a : SimplexCategory)
+    {r s : ℕ+} (h : s ≤ r)
+    (y : adamsEnvelope M (deformationChartKer (comparisonStageChart X p a r))) :
+    deformationChartRingHom M (comparisonStageArrow X p a h)
+      (Ideal.Quotient.mk (hFactorialFiltration M (deformationChartKer (comparisonStageChart X p a r))
+        (chartKer_mem _) r.val) y) =
+      Ideal.Quotient.mk (hFactorialFiltration M (deformationChartKer (comparisonStageChart X p a r))
+        (chartKer_mem _) s.val) y := by
+  let f := comparisonStageArrow X p a h
+  obtain ⟨ρ, hρ, hd, hval, _, hquot⟩ := (exists_deformationChartRingHom M f).exists.choose_spec
+  let ι := Fin (a.len + 1) × p.U
+  let φ : ι → ι := fun q ↦ (f.θ.toOrderHom q.1,
+    ⟨f.y.left.unop.hom q.2.val, f.genMap q.2.val q.2.property⟩)
+  change allDenoms M ι ≤ (allDenoms M ι).comap (MvPolynomial.rename φ).toRingHom at hd
+  let L := Localization (allDenoms M ι)
+  let map : L →+* L := IsLocalization.map L (MvPolynomial.rename φ).toRingHom hd
+  have hφ : φ = id := by
+    funext i
+    exact Prod.ext rfl (Subtype.ext rfl)
+  have hloc : map = RingHom.id L := by
+    apply IsLocalization.map_unique
+    intro q
+    have he := congrArg (fun θ ↦ MvPolynomial.rename (R := S) θ q) hφ
+    exact congrArg (algebraMap (MvPolynomial ι S) L) (he.trans (MvPolynomial.rename_id_apply q)).symm
+  have hρid (y : adamsEnvelope M (deformationChartKer (comparisonStageChart X p a r))) :
+      ρ y = y := by
+    apply Subtype.ext
+    have he : (ρ y).val = map y.val := hval y
+    exact he.trans (congrArg (fun k : L →+* L ↦ k y.val) hloc)
+  change deformationChartRingHom M f _ = _
+  rw [deformationChartRingHom, hquot]
+  exact congrArg (Ideal.Quotient.mk _) (hρid y)
+
+private theorem comparisonStage_surjective (p : Presentation X) (a : SimplexCategory)
+    {r s : ℕ+} (h : s ≤ r) :
+    Function.Surjective (deformationChartRingHom M (comparisonStageArrow X p a h)) := by
+  intro z
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
+  exact ⟨Ideal.Quotient.mk _ y, comparisonStage_mk M X p a h y⟩
+
+private theorem comparisonSurjectivePrecision : SurjectivePrecision (comparisonProductRings M X) := by
+  intro p a r
+  let h : r ≤ r + 1 := (PNat.lt_add_right r 1).le
+  let f : ((p, a), OrderDual.toDual (r + 1)) ⟶ ((p, a), OrderDual.toDual r) :=
+    ((𝟙 p, 𝟙 a), homOfLE h)
+  have hf : (comparisonProductChart X).map f = (comparisonStageArrow X p a h).op :=
+    Quiver.Hom.unop_inj (DeformationChartHom.ext
+      (congrArg Quiver.Hom.unop ((affineModel X).map_id p.i)) rfl)
+  change Function.Surjective (deformationChartRingHom M ((comparisonProductChart X).map f).unop)
+  rw [hf]
+  exact comparisonStage_surjective M X p a h
+
+private theorem comparisonChartLimitToCech
+    (R : InjectiveResolution (comparisonRingDiagram M X ⋙ moduleCatLift S)) :
+    Nonempty (DerivedCategory.Q.obj (comparisonLimitComplex M X R) ≅
+      (moduleCatLift S).mapDerivedCategory.obj (DerivedCategory.Plus.ι.obj
+        ((derivedLimit S (Presentation X)).obj
+          (DerivedCategory.Plus.Q.obj (cechDiagram (comparisonProductRings M X)))))) := by
+  obtain ⟨R', ⟨e₁⟩⟩ := reindex_resolution (comparisonProductChart X) _ R
+  obtain ⟨e₂⟩ := lifted_limit (levelModules (comparisonProductRings M X)) R'
+  obtain ⟨e₃⟩ := precisionSimplex (comparisonProductRings M X) (comparisonSurjectivePrecision M X)
+  exact ⟨e₁ ≪≫ e₂ ≪≫ (moduleCatLift S).mapDerivedCategory.mapIso
+    (DerivedCategory.Plus.ι.mapIso e₃)⟩
+
+private def comparisonKernel (p : Presentation X) (a : SimplexCategory) : Ideal P[Fin (a.len + 1) × p.U] :=
+  deformationChartKer (comparisonStageChart X p a 1)
+
+private theorem comparisonKernel_mem (p : Presentation X) (a : SimplexCategory) :
+    MvPolynomial.C PowerSeries.X ∈ comparisonKernel X p a := chartKer_mem _
+
+private def comparisonSystem (p : Presentation X) (a : SimplexCategory) :=
+  hFactorialSystem M (comparisonKernel X p a) (comparisonKernel_mem X p a)
+
+private def comparisonTower (p : Presentation X) (a : SimplexCategory) : ℕ+ᵒᵈ ⥤ ModuleCat.{0} S :=
+  (Functor.curry.obj (levelModules (comparisonProductRings M X))).obj (p, a)
+
+private def comparisonStageIso (p : Presentation X) (a : SimplexCategory) (r : ℕ+ᵒᵈ) :
+    (positiveTower (Λ := S) (comparisonSystem M X p a)).obj r ≅ (comparisonTower M X p a).obj r := by
+  let K := comparisonKernel X p a
+  let hh := comparisonKernel_mem X p a
+  let A := adamsEnvelope M K
+  letI : CommRing A := inferInstanceAs (CommRing (adamsEnvelope M K))
+  letI : Algebra S A := inferInstanceAs (Algebra S (adamsEnvelope M K))
+  let I₀ : Ideal A := (comparisonSystem M X p a).level (OrderDual.ofDual r).val
+  let I₁ : Ideal A := hFactorialFiltration M K hh (OrderDual.ofDual r).val
+  exact quotientModuleIso (Λ := S) (I₀ := I₀) (I₁ := I₁) (hFactorialSystem_level M K hh _)
+
+private theorem comparisonStageIso_mk (p : Presentation X) (a : SimplexCategory) (r : ℕ+ᵒᵈ)
+    (y : adamsEnvelope M (comparisonKernel X p a)) :
+    (comparisonStageIso M X p a r).hom (Ideal.Quotient.mk ((comparisonSystem M X p a).level (OrderDual.ofDual r).val) y) =
+      Ideal.Quotient.mk (hFactorialFiltration M (comparisonKernel X p a) (comparisonKernel_mem X p a) (OrderDual.ofDual r).val) y := by
+  exact quotientModuleIso_mk (Λ := S) (hFactorialSystem_level M (comparisonKernel X p a) (comparisonKernel_mem X p a) _) y
+
+private def comparisonTowerIso (p : Presentation X) (a : SimplexCategory) :
+    positiveTower (Λ := S) (comparisonSystem M X p a) ≅ comparisonTower M X p a :=
+  NatIso.ofComponents (comparisonStageIso M X p a) fun {r s} f ↦ by
+    let k : ((p, a), r) ⟶ ((p, a), s) := ((𝟙 (p, a)), f)
+    have hf : (comparisonProductChart X).map k =
+        (comparisonStageArrow X p a (leOfHom f)).op :=
+      Quiver.Hom.unop_inj (DeformationChartHom.ext
+        (congrArg Quiver.Hom.unop ((affineModel X).map_id p.i)) rfl)
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro z
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
+    change (comparisonStageIso M X p a s).hom (Ideal.Quotient.mk _ y) =
+      deformationChartRingHom M ((comparisonProductChart X).map k).unop
+        ((comparisonStageIso M X p a r).hom (Ideal.Quotient.mk _ y))
+    rw [comparisonStageIso_mk, comparisonStageIso_mk, hf]
+    exact (comparisonStage_mk M X p a (leOfHom f) y).symm
+
+/-- Paper: Complete III.4.2.4.1, p. 322. At each presentation and simplex degree,
+the ordinary limit of the positive factorial levels is the factorial completion,
+with its canonical quotient projections. -/
+private theorem comparisonCompletionIso (p : Presentation X) (a : SimplexCategory) :
+    ∃ e : ModuleCat.of S (factorialCompletion M (comparisonKernel X p a) (comparisonKernel_mem X p a)) ≅
+        limit (comparisonTower M X p a),
+      ∀ r x, limit.π (comparisonTower M X p a) r (e.hom x) =
+        (comparisonStageIso M X p a r).hom (x.val (OrderDual.ofDual r).val) := by
+  obtain ⟨e, he⟩ := @positiveTower_comparison S (adamsEnvelope M (comparisonKernel X p a))
+    _ _ _ (hFactorialSystem M (comparisonKernel X p a) (comparisonKernel_mem X p a))
+    (instAlgebraSFactorialCompletionLubinTate M (comparisonKernel X p a) (comparisonKernel_mem X p a))
+    (factorialCompletion_algebraMap M (comparisonKernel X p a) (comparisonKernel_mem X p a))
+  let i := comparisonTowerIso M X p a
+  refine ⟨e ≪≫ HasLimit.isoOfNatIso i, ?_⟩
+  intro r x
+  have h := ConcreteCategory.congr_hom (HasLimit.isoOfNatIso_hom_π i r) (e.hom x)
+  change limit.π (comparisonTower M X p a) r ((HasLimit.isoOfNatIso i).hom (e.hom x)) = _
+  exact h.trans (congrArg (fun z ↦ (comparisonStageIso M X p a r).hom z) (he r x))
+
+private def comparisonPhi {p q : Presentation X} {a b : SimplexCategory}
+    (k : (p, a) ⟶ (q, b)) : Fin (a.len + 1) × p.U → Fin (b.len + 1) × q.U :=
+  fun y ↦ (k.2.toOrderHom y.1, ⟨((affineModel X).map k.1.base).unop.left.unop.hom y.2.val,
+    k.1.genMap y.2.val y.2.property⟩)
+
+private theorem comparisonRenameKer {p q : Presentation X} {a b : SimplexCategory}
+    (k : (p, a) ⟶ (q, b)) :
+    (comparisonKernel X p a).map (MvPolynomial.rename (comparisonPhi X k)).toRingHom ≤
+      comparisonKernel X q b := by
+  let U := affineObject X p.i
+  let V := affineObject X q.i
+  letI : Algebra (𝓞 H) U.left.unop := (Scheme.Spec.preimage (U.hom ≫ X.obj.hom)).unop.hom.toAlgebra
+  letI : Algebra (𝓞 H) V.left.unop := (Scheme.Spec.preimage (V.hom ≫ X.obj.hom)).unop.hom.toAlgebra
+  let f : V ⟶ U := ((affineModel X).map k.1.base).unop
+  have hw : f.left ≫ Scheme.Spec.preimage (U.hom ≫ X.obj.hom) =
+      Scheme.Spec.preimage (V.hom ≫ X.obj.hom) := by
+    apply Scheme.Spec.map_injective
+    rw [Scheme.Spec.map_comp, Scheme.Spec.map_preimage, Scheme.Spec.map_preimage]
+    have hy : Scheme.Spec.map f.left ≫ U.hom = V.hom := f.w.trans (Category.comp_id _)
+    exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ X.obj.hom) hy)
+  let m : U.left.unop →ₐ[𝓞 H] V.left.unop :=
+    { __ := f.left.unop.hom, commutes' := fun z ↦ congrArg (fun l ↦ l.unop.hom z) hw }
+  exact cd329_presentationMap_rename_ker_le m
+    (fun y : Fin (a.len + 1) × p.U ↦ y.2.val) (fun y : Fin (b.len + 1) × q.U ↦ y.2.val)
+    (comparisonPhi X k) (fun _ ↦ rfl)
+
+private def ComparisonRenameProjectionSpec : Prop :=
+  ∀ {ι κ : Type} (φ : ι → κ)
+    {K : Ideal P[ι]} {L : Ideal P[κ]}
+    (hh : MvPolynomial.C PowerSeries.X ∈ K) (hh' : MvPolynomial.C PowerSeries.X ∈ L)
+    (hKL : K.map (MvPolynomial.rename φ).toRingHom ≤ L)
+    (ρ : adamsEnvelope M K →ₐ[S] adamsEnvelope M L)
+    (hd : allDenoms M ι ≤ (allDenoms M κ).comap (MvPolynomial.rename φ).toRingHom)
+    (_hval : ∀ y : adamsEnvelope M K,
+      (ρ y).val = IsLocalization.map _ (MvPolynomial.rename φ).toRingHom hd y.val)
+    (hG : ∀ n, (hFactorialSystem M K hh).level n ≤
+      ((hFactorialSystem M L hh').level n).comap ρ.toRingHom)
+    (x : factorialCompletion M K hh) (n : ℕ),
+    (factorialCompletionRename M φ hh hh' hKL x).val n =
+      Ideal.quotientMap ((hFactorialSystem M L hh').level n) ρ.toRingHom (hG n) (x.val n)
+
+/-- Paper: Complete §§III.4.2.1–III.4.2.2, pp. 310–312. The completed renaming of
+variables induces the corresponding map on every quotient of the Adams envelopes.
+This projection identity is obtained by unfolding the completed renaming in its defining module. -/
+private theorem comparisonRenameProjection_spec : ComparisonRenameProjectionSpec M :=
+  factorialCompletionRename_projection M
+
+private theorem comparisonStageSubstitution (hp : ComparisonRenameProjectionSpec M)
+    {p q : Presentation X} {a b : SimplexCategory} (k : (p, a) ⟶ (q, b)) (r : ℕ+ᵒᵈ)
+    (x : factorialCompletion M (comparisonKernel X p a) (comparisonKernel_mem X p a)) :
+    deformationChartRingHom M ((comparisonProductChart X).map
+      (show ((p, a), r) ⟶ ((q, b), r) from (k, 𝟙 r))).unop
+      ((comparisonStageIso M X p a r).hom (x.val (OrderDual.ofDual r).val)) =
+    (comparisonStageIso M X q b r).hom ((factorialCompletionRename M (comparisonPhi X k)
+      (comparisonKernel_mem X p a) (comparisonKernel_mem X q b) (comparisonRenameKer X k) x).val
+      (OrderDual.ofDual r).val) := by
+  let K := comparisonKernel X p a
+  let L := comparisonKernel X q b
+  let hh := comparisonKernel_mem X p a
+  let hh' := comparisonKernel_mem X q b
+  let φ := comparisonPhi X k
+  let hKL := comparisonRenameKer X k
+  let ρ := cd329_substitution M φ hKL
+  have hG (n : ℕ) : (hFactorialSystem M K hh).level n ≤
+      ((hFactorialSystem M L hh').level n).comap ρ.toRingHom := by
+    rw [hFactorialSystem_level, hFactorialSystem_level]
+    exact cd329_filtration_le M φ hh hh' hKL (le_refl n)
+  let f := ((comparisonProductChart X).map (show ((p,a),r) ⟶ ((q,b),r) from (k, 𝟙 r))).unop
+  obtain ⟨ρ', hρ', hd', hval', _, hquot⟩ := (exists_deformationChartRingHom M f).exists.choose_spec
+  have he : ρ' = ρ := by
+    apply AlgHom.ext
+    intro y
+    exact Subtype.ext ((hval' y).trans (LTCrystals.envelopeMap_val M φ hKL y).symm)
+  subst ρ'
+  have e := hp φ hh hh' hKL ρ (LTCrystals.allDenoms_rename_le M φ)
+    (LTCrystals.envelopeMap_val M φ hKL) hG x (OrderDual.ofDual r).val
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (x.val (OrderDual.ofDual r).val)
+  rw [← hy] at e ⊢
+  rw [Ideal.quotientMap_mk] at e
+  rw [e]
+  have hs := comparisonStageIso_mk M X p a r y
+  have ht := comparisonStageIso_mk M X q b r (ρ y)
+  change deformationChartRingHom M f _ = _
+  refine (congrArg (deformationChartRingHom M f) hs).trans ?_
+  refine Eq.trans ?_ ht.symm
+  rw [deformationChartRingHom, hquot]
+  rfl
+
+/-- Paper: Complete III.4.2.4.1, p. 322. The identification of the ordinary factorial
+limit with the factorial completion respects the chart substitution maps. -/
+private theorem comparisonCompletionNaturality (hp : ComparisonRenameProjectionSpec M)
+    {p q : Presentation X} {a b : SimplexCategory} (k : (p, a) ⟶ (q, b)) :
+    (comparisonCompletionIso M X p a).choose.hom ≫
+      (Functor.curry.obj (levelModules (comparisonProductRings M X)) ⋙ lim).map k =
+    ModuleCat.ofHom (factorialCompletionRename M (comparisonPhi X k) (comparisonKernel_mem X p a)
+      (comparisonKernel_mem X q b) (comparisonRenameKer X k)).toLinearMap ≫
+        (comparisonCompletionIso M X q b).choose.hom := by
+  let D := Functor.curry.obj (levelModules (comparisonProductRings M X))
+  let ep : ModuleCat.of S (factorialCompletion M (comparisonKernel X p a) (comparisonKernel_mem X p a)) ≅
+      limit (D.obj (p,a)) := (comparisonCompletionIso M X p a).choose
+  let eq : ModuleCat.of S (factorialCompletion M (comparisonKernel X q b) (comparisonKernel_mem X q b)) ≅
+      limit (D.obj (q,b)) := (comparisonCompletionIso M X q b).choose
+  let ρ := factorialCompletionRename M (comparisonPhi X k) (comparisonKernel_mem X p a)
+      (comparisonKernel_mem X q b) (comparisonRenameKer X k)
+  change ep.hom ≫ limMap (D.map k) = ModuleCat.ofHom ρ.toLinearMap ≫ eq.hom
+  apply limit.hom_ext
+  intro r
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  have h := ConcreteCategory.congr_hom (limMap_π (D.map k) r) (ep.hom x)
+  let f := ((comparisonProductChart X).map (show ((p,a),r) ⟶ ((q,b),r) from (k, 𝟙 r))).unop
+  change limit.π (D.obj (q,b)) r (limMap (D.map k) (ep.hom x)) =
+      deformationChartRingHom M f (limit.π (D.obj (p,a)) r (ep.hom x)) at h
+  have hs := (comparisonCompletionIso M X p a).choose_spec r x
+  have ht := (comparisonCompletionIso M X q b).choose_spec r (ρ x)
+  change limit.π (D.obj (q,b)) r (limMap (D.map k) (ep.hom x)) =
+      limit.π (D.obj (q,b)) r (eq.hom (ρ x))
+  exact h.trans ((congrArg (deformationChartRingHom M f) hs).trans
+    ((comparisonStageSubstitution M X hp k r x).trans ht.symm))
+
+private structure ComparisonAdamsMapSpec : Prop where
+  adamsCosimplicial_map_eq : ∀ (R : Type) [CommRing R] [Algebra (𝓞 H) R]
+    (U : Finset R) {a b : SimplexCategory} (θ : a ⟶ b),
+    let u : Fin (a.len + 1) × U → R := fun q ↦ q.2.val
+    let v : Fin (b.len + 1) × U → R := fun q ↦ q.2.val
+    let φ : Fin (a.len + 1) × U → Fin (b.len + 1) × U := fun q ↦ (θ.toOrderHom q.1, q.2)
+    ∀ h : (RingHom.ker (presentationMap H u)).map (MvPolynomial.rename φ).toRingHom ≤
+      RingHom.ker (presentationMap H v),
+      (eqToHom (adamsCosimplicial_obj M R U a).symm ≫ (adamsCosimplicial M R U).map θ ≫
+        eqToHom (adamsCosimplicial_obj M R U b)) =
+          CommAlgCat.ofHom (factorialCompletionRename M φ (memH u) (memH v) h)
+  adamsComplexOfSetMap_f_eq : ∀ {R R' : Type} [CommRing R] [Algebra (𝓞 H) R]
+    [CommRing R'] [Algebra (𝓞 H) R'] (f : R →ₐ[𝓞 H] R') {U : Finset R} {V : Finset R'}
+    (hUV : ∀ u ∈ U, f u ∈ V) (n : ℕ),
+    let u : Fin (n + 1) × U → R := fun q ↦ q.2.val
+    let v : Fin (n + 1) × V → R' := fun q ↦ q.2.val
+    let φ : Fin (n + 1) × U → Fin (n + 1) × V := fun q ↦ (q.1, ⟨f q.2.val, hUV q.2.val q.2.property⟩)
+    ∀ h : (RingHom.ker (presentationMap H u)).map (MvPolynomial.rename φ).toRingHom ≤
+      RingHom.ker (presentationMap H v),
+      (eqToHom (adamsComplexOfSet_X M R U n).symm ≫ (adamsComplexOfSetMap M f hUV).f n ≫
+        eqToHom (adamsComplexOfSet_X M R' V n)) =
+          ModuleCat.ofHom (factorialCompletionRename M φ (memH u) (memH v) h).toLinearMap
+  adamsComplexFromSet_naturality_of_mem : ∀ {R R' : CommAlgCat.{0} (𝓞 H)} (f : R ⟶ R')
+    {U : Finset R} {V : Finset R'} (hUV : ∀ u ∈ U, f.hom u ∈ V),
+    adamsComplexOfSetMap M f.hom hUV ≫ adamsComplexFromSet M R' V =
+      adamsComplexFromSet M R U ≫ (adamsComplexFunctor M).map f
+
+/-- Paper: Complete III.4.2.2, p. 312. The finite-presentation Adams maps are the
+completed renamings in each degree, and the inclusions in the intrinsic complex
+commute with substitutions carrying generators into generators. These are the
+map formulas of the finite-presentation construction. -/
+private theorem comparisonAdamsMaps_spec : ComparisonAdamsMapSpec M :=
+  ⟨adamsCosimplicial_map_eq M, adamsComplexOfSetMap_f_eq M, adamsComplexFromSet_naturality_of_mem M⟩
+
+private def comparisonAlternating : CochainComplex (Presentation X ⥤ ModuleCat.{0} S) ℕ :=
+  (alternatingCofaceMapComplex _).obj (completedLevels (comparisonProductRings M X)).flip
+
+private def comparisonModuleForget : CommAlgCat.{0} S ⥤ ModuleCat.{0} S :=
+  forget₂ (CommAlgCat.{0} S) (AlgCat.{0} S) ⋙ forget₂ (AlgCat.{0} S) (ModuleCat.{0} S)
+
+private def comparisonCosimplicial (p : Presentation X) : CosimplicialObject (ModuleCat.{0} S) :=
+  adamsCosimplicial M ((presentationAlgebras X).obj p).obj p.U ⋙ comparisonModuleForget (H := H)
+
+private theorem comparisonCosimplicialEq (p : Presentation X) (a : SimplexCategory) :
+    (comparisonCosimplicial M X p).obj a =
+      ModuleCat.of S (factorialCompletion M (comparisonKernel X p a) (comparisonKernel_mem X p a)) :=
+  congrArg (comparisonModuleForget (H := H)).obj (adamsCosimplicial_obj M ((presentationAlgebras X).obj p).obj p.U a)
+
+private theorem rename_eq {ι κ : Type} {K : Ideal P[ι]} {L : Ideal P[κ]}
+    (φ ψ : ι → κ) (h : φ = ψ) (hh : MvPolynomial.C PowerSeries.X ∈ K)
+    (hh' : MvPolynomial.C PowerSeries.X ∈ L) (hφ : K.map (MvPolynomial.rename φ).toRingHom ≤ L)
+    (hψ : K.map (MvPolynomial.rename ψ).toRingHom ≤ L) :
+    factorialCompletionRename M φ hh hh' hφ = factorialCompletionRename M ψ hh hh' hψ := by
+  subst ψ
+  rfl
+
+private theorem comparisonCosimplicialModuleMap (hs : ComparisonAdamsMapSpec M)
+    (R : Type) [CommRing R] [Algebra (𝓞 H) R] (U : Finset R) {a b : SimplexCategory} (θ : a ⟶ b)
+    (hKL : (RingHom.ker (presentationMap H fun y : Fin (a.len + 1) × U ↦ y.2.val)).map
+      (MvPolynomial.rename (fun y : Fin (a.len + 1) × U ↦ (θ.toOrderHom y.1, y.2))).toRingHom ≤
+      RingHom.ker (presentationMap H fun y : Fin (b.len + 1) × U ↦ y.2.val)) :
+    let G := comparisonModuleForget (H := H)
+    eqToHom (congrArg G.obj (adamsCosimplicial_obj M R U a)).symm ≫
+        (adamsCosimplicial M R U ⋙ G).map θ ≫ eqToHom (congrArg G.obj (adamsCosimplicial_obj M R U b)) =
+      ModuleCat.ofHom (factorialCompletionRename M (fun y ↦ (θ.toOrderHom y.1, y.2))
+        (memH (fun y : Fin (a.len + 1) × U ↦ y.2.val))
+        (memH (fun y : Fin (b.len + 1) × U ↦ y.2.val)) hKL).toLinearMap := by
+  intro G
+  have h := congrArg G.map (hs.adamsCosimplicial_map_eq R U θ hKL)
+  simp only [Functor.map_comp, eqToHom_map] at h
+  exact h
+
+private theorem comparisonPhi_simplex (p : Presentation X) {a b : SimplexCategory} (θ : a ⟶ b) :
+    comparisonPhi X (show (p,a) ⟶ (p,b) from (𝟙 p, θ)) = fun y ↦ (θ.toOrderHom y.1, y.2) := by
+  funext y
+  refine Prod.ext ?_ ?_
+  · rfl
+  apply Subtype.ext
+  exact congrArg (fun f : (affineModel X).obj p.i ⟶ (affineModel X).obj p.i ↦
+      f.unop.left.unop.hom y.2.val) ((affineModel X).map_id p.i)
+
+private theorem comparisonCosimplicialMap (hs : ComparisonAdamsMapSpec M)
+    (p : Presentation X) {a b : SimplexCategory} (θ : a ⟶ b) :
+    eqToHom (comparisonCosimplicialEq M X p a).symm ≫ (comparisonCosimplicial M X p).map θ ≫
+      eqToHom (comparisonCosimplicialEq M X p b) =
+        ModuleCat.ofHom (factorialCompletionRename M (comparisonPhi X (show (p,a) ⟶ (p,b) from (𝟙 p, θ)))
+          (comparisonKernel_mem X p a) (comparisonKernel_mem X p b)
+          (comparisonRenameKer X (show (p,a) ⟶ (p,b) from (𝟙 p, θ)))).toLinearMap := by
+  let k : (p,a) ⟶ (p,b) := (𝟙 p, θ)
+  have hφ := comparisonPhi_simplex X p θ
+  have hKL : (comparisonKernel X p a).map
+      (MvPolynomial.rename (fun y : Fin (a.len + 1) × p.U ↦ (θ.toOrderHom y.1, y.2))).toRingHom ≤
+      comparisonKernel X p b := hφ ▸ comparisonRenameKer X k
+  let R := ((presentationAlgebras X).obj p).obj
+  have h := @comparisonCosimplicialModuleMap F H _ _ _ _ _ g c M hs R R.commRing R.algebra p.U a b θ hKL
+  have hren := rename_eq M _ _ hφ (comparisonKernel_mem X p a) (comparisonKernel_mem X p b)
+    (comparisonRenameKer X k) hKL
+  exact h.trans (congrArg (fun f ↦ ModuleCat.ofHom f.toLinearMap) hren).symm
+
+private def comparisonCosimplicialIso (hp : ComparisonRenameProjectionSpec M) (hs : ComparisonAdamsMapSpec M)
+    (p : Presentation X) : comparisonCosimplicial M X p ≅ (completedLevels (comparisonProductRings M X)).obj p :=
+  NatIso.ofComponents (fun a ↦ eqToIso (comparisonCosimplicialEq M X p a) ≪≫
+    (comparisonCompletionIso M X p a).choose) fun {a b} θ ↦ by
+    let k : (p,a) ⟶ (p,b) := (𝟙 p, θ)
+    have h := comparisonCosimplicialMap M X hs p θ
+    have hn := comparisonCompletionNaturality M X hp k
+    have ee : (comparisonCosimplicial M X p).map θ ≫ eqToHom (comparisonCosimplicialEq M X p b) =
+        eqToHom (comparisonCosimplicialEq M X p a) ≫
+          ModuleCat.ofHom (factorialCompletionRename M (comparisonPhi X k) (comparisonKernel_mem X p a)
+            (comparisonKernel_mem X p b) (comparisonRenameKer X k)).toLinearMap := by
+      rw [← h, ← Category.assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
+    change (comparisonCosimplicial M X p).map θ ≫
+      (eqToHom (comparisonCosimplicialEq M X p b) ≫ (comparisonCompletionIso M X p b).choose.hom) =
+      (eqToHom (comparisonCosimplicialEq M X p a) ≫ (comparisonCompletionIso M X p a).choose.hom) ≫
+      (Functor.curry.obj (levelModules (comparisonProductRings M X)) ⋙ lim).map k
+    rw [← Category.assoc, ee, Category.assoc, ← hn]
+    exact (Category.assoc _ _ _).symm
+
+private def comparisonFiniteComplex (p : Presentation X) : CochainComplex (ModuleCat.{0} S) ℕ :=
+  adamsComplexOfSet M ((presentationAlgebras X).obj p).obj p.U
+
+private def comparisonFiniteIso (hp : ComparisonRenameProjectionSpec M) (hs : ComparisonAdamsMapSpec M)
+    (p : Presentation X) : comparisonFiniteComplex M X p ≅
+      (((evaluation _ (ModuleCat.{0} S)).obj p).mapHomologicalComplex (.up ℕ)).obj (comparisonAlternating M X) :=
+  eqToIso (adamsComplexOfSet_eq M ((presentationAlgebras X).obj p).obj p.U) ≪≫
+    (alternatingCofaceMapComplex (ModuleCat.{0} S)).mapIso (comparisonCosimplicialIso M X hp hs p) ≪≫
+    (alternatingMapIso ((evaluation _ (ModuleCat.{0} S)).obj p)
+      (completedLevels (comparisonProductRings M X)).flip).symm
+
+private theorem comparisonFiniteIso_f (hp : ComparisonRenameProjectionSpec M) (hs : ComparisonAdamsMapSpec M)
+    (p : Presentation X) (n : ℕ) :
+    (comparisonFiniteIso M X hp hs p).hom.f n =
+      eqToHom (adamsComplexOfSet_X M ((presentationAlgebras X).obj p).obj p.U n) ≫
+        (comparisonCompletionIso M X p ⦋n⦌).choose.hom := by
+  change (eqToIso (adamsComplexOfSet_eq M ((presentationAlgebras X).obj p).obj p.U)).hom.f n ≫
+      ((eqToHom (comparisonCosimplicialEq M X p ⦋n⦌) ≫ (comparisonCompletionIso M X p ⦋n⦌).choose.hom) ≫ 𝟙 _) = _
+  simp only [Category.comp_id]
+  exact compose_degree_transport (adamsComplexOfSet_eq M ((presentationAlgebras X).obj p).obj p.U) n
+    (comparisonCosimplicialEq M X p ⦋n⦌) (comparisonCompletionIso M X p ⦋n⦌).choose.hom
+
+private theorem comparisonGenMap {p q : Presentation X} (f : p ⟶ q) :
+    ∀ u ∈ p.U, ((presentationAlgebras X).map f).hom.hom u ∈ q.U := by
+  intro u hu
+  exact (presentationAlgebras_map_apply X f u).symm ▸ f.genMap u hu
+
+private def comparisonFiniteMap {p q : Presentation X} (f : p ⟶ q) :
+    comparisonFiniteComplex M X p ⟶ comparisonFiniteComplex M X q :=
+  adamsComplexOfSetMap M ((presentationAlgebras X).map f).hom.hom (comparisonGenMap X f)
+
+private theorem comparisonFiniteMap_f (hs : ComparisonAdamsMapSpec M)
+    {p q : Presentation X} (f : p ⟶ q) (n : ℕ) :
+    eqToHom (adamsComplexOfSet_X M ((presentationAlgebras X).obj p).obj p.U n).symm ≫
+      (comparisonFiniteMap M X f).f n ≫
+        eqToHom (adamsComplexOfSet_X M ((presentationAlgebras X).obj q).obj q.U n) =
+      ModuleCat.ofHom (factorialCompletionRename M (comparisonPhi X (show (p,⦋n⦌) ⟶ (q,⦋n⦌) from (f, 𝟙 _)))
+        (comparisonKernel_mem X p ⦋n⦌) (comparisonKernel_mem X q ⦋n⦌)
+        (comparisonRenameKer X (show (p,⦋n⦌) ⟶ (q,⦋n⦌) from (f, 𝟙 _)))).toLinearMap := by
+  let k : (p,⦋n⦌) ⟶ (q,⦋n⦌) := (f, 𝟙 _)
+  let φ : Fin (n + 1) × p.U → Fin (n + 1) × q.U :=
+    fun y ↦ (y.1, ⟨((presentationAlgebras X).map f).hom.hom y.2.val, comparisonGenMap X f y.2.val y.2.property⟩)
+  have hφ : comparisonPhi X k = φ := by
+    funext y
+    refine Prod.ext ?_ ?_
+    · rfl
+    · exact Subtype.ext (presentationAlgebras_map_apply X f y.2.val).symm
+  have hKL : (comparisonKernel X p ⦋n⦌).map (MvPolynomial.rename φ).toRingHom ≤
+      comparisonKernel X q ⦋n⦌ := hφ ▸ comparisonRenameKer X k
+  have h := hs.adamsComplexOfSetMap_f_eq ((presentationAlgebras X).map f).hom.hom
+    (comparisonGenMap X f) n hKL
+  have e := rename_eq M _ _ hφ (comparisonKernel_mem X p ⦋n⦌) (comparisonKernel_mem X q ⦋n⦌)
+    (comparisonRenameKer X k) hKL
+  exact h.trans (congrArg (fun g ↦ ModuleCat.ofHom g.toLinearMap) e).symm
+
+/-- Paper: Complete III.4.2.4.1, p. 322. The comparison with the alternating Adams
+complex for a finite presentation respects morphisms of generating presentations. -/
+private theorem comparisonFiniteNaturality (hp : ComparisonRenameProjectionSpec M) (hs : ComparisonAdamsMapSpec M)
+    {p q : Presentation X} (f : p ⟶ q) :
+    comparisonFiniteMap M X f ≫ (comparisonFiniteIso M X hp hs q).hom =
+      (comparisonFiniteIso M X hp hs p).hom ≫ (comparisonAlternating M X).asFunctor.map f := by
+  apply HomologicalComplex.hom_ext
+  intro n
+  let k : (p,⦋n⦌) ⟶ (q,⦋n⦌) := (f, 𝟙 _)
+  let e := eqToHom (adamsComplexOfSet_X M ((presentationAlgebras X).obj p).obj p.U n)
+  let e' := eqToHom (adamsComplexOfSet_X M ((presentationAlgebras X).obj q).obj q.U n)
+  let ep := (comparisonCompletionIso M X p ⦋n⦌).choose.hom
+  let eq := (comparisonCompletionIso M X q ⦋n⦌).choose.hom
+  let ρ := ModuleCat.ofHom (factorialCompletionRename M (comparisonPhi X k)
+    (comparisonKernel_mem X p ⦋n⦌) (comparisonKernel_mem X q ⦋n⦌) (comparisonRenameKer X k)).toLinearMap
+  let γ := (Functor.curry.obj (levelModules (comparisonProductRings M X)) ⋙ lim).map k
+  have h : (comparisonFiniteMap M X f).f n ≫ e' = e ≫ ρ :=
+    remove_transport _ _ _ _ (comparisonFiniteMap_f M X hs f n)
+  have hn : ep ≫ γ = ρ ≫ eq := comparisonCompletionNaturality M X hp k
+  change (comparisonFiniteMap M X f).f n ≫ (comparisonFiniteIso M X hp hs q).hom.f n =
+    (comparisonFiniteIso M X hp hs p).hom.f n ≫ γ
+  have h1 := congrArg ((comparisonFiniteMap M X f).f n ≫ ·) (comparisonFiniteIso_f M X hp hs q n)
+  have h2 : (comparisonFiniteMap M X f).f n ≫ (e' ≫ eq) = (e ≫ ep) ≫ γ :=
+    (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ eq) h).trans
+      ((Category.assoc _ _ _).trans ((congrArg (e ≫ ·) hn.symm).trans (Category.assoc _ _ _).symm)))
+  have h3 := congrArg (· ≫ γ) (comparisonFiniteIso_f M X hp hs p n).symm
+  exact h1.trans (h2.trans h3)
+
+/-- Paper: Complete III.4.2.4.1, p. 322. The alternating complex of the ordinary
+factorial limits maps quasi-isomorphically to the intrinsic Adams complex diagram,
+using Theorem III.4.2.2.1 on independence of the generators. -/
+private theorem comparisonCompletedAlternatingQuasiIso (hp : ComparisonRenameProjectionSpec M)
+    (hs : ComparisonAdamsMapSpec M)
+    (C : X.obj.left.AffineEtaleᵒᵖ ⥤ (smoothBAlgebras H).FullSubcategory)
+    (obj_eq : ∀ U : X.obj.left.AffineEtale,
+      letI : Algebra (𝓞 H) U.left.unop :=
+        (Scheme.Spec.preimage (U.hom ≫ X.obj.hom)).unop.hom.toAlgebra
+      (C.obj (op U)).obj = CommAlgCat.of (𝓞 H) U.left.unop)
+    (map_eq : ∀ {U V : X.obj.left.AffineEtaleᵒᵖ} (f : U ⟶ V),
+      let G := forget₂ (CommAlgCat.{0} (𝓞 H)) CommRingCat
+      G.map (C.map f).hom =
+        eqToHom (congrArg G.obj (obj_eq U.unop)) ≫ f.unop.left.unop ≫
+          eqToHom (congrArg G.obj (obj_eq V.unop)).symm) :
+    ∃ a : comparisonAlternating M X ⟶
+      ((presentationWhisker X S).mapHomologicalComplex (.up ℕ)).obj
+        (chartComplex C ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M)), QuasiIso a := by
+  let F := (smoothBAlgebras H).ι ⋙ adamsComplexFunctor M
+  let K := comparisonAlternating M X
+  let L := ((presentationWhisker X S).mapHomologicalComplex (.up ℕ)).obj (chartComplex C F)
+  obtain ⟨e⟩ := affineAlgebrasIso X C obj_eq map_eq
+  let v (p : Presentation X) : F.obj ((presentationAlgebras X).obj p) ⟶ (L.asFunctor.obj p) :=
+    F.map (e.hom.app ((affineModel X).obj p.i))
+  let i (p : Presentation X) : comparisonFiniteComplex M X p ⟶ F.obj ((presentationAlgebras X).obj p) :=
+    adamsComplexFromSet M ((presentationAlgebras X).obj p).obj p.U
+  let t (p : Presentation X) : comparisonFiniteComplex M X p ≅ K.asFunctor.obj p :=
+    comparisonFiniteIso M X hp hs p
+  let a : K.asFunctor ⟶ L.asFunctor := {
+    app := fun p ↦ (t p).inv ≫ i p ≫ v p
+    naturality := fun {p q} f ↦ by
+      have ha := invert_square (t p) (t q) (comparisonFiniteMap M X f) (K.asFunctor.map f)
+        (comparisonFiniteNaturality M X hp hs f)
+      have hb : comparisonFiniteMap M X f ≫ i q = i p ≫ F.map ((presentationAlgebras X).map f) :=
+        hs.adamsComplexFromSet_naturality_of_mem ((presentationAlgebras X).map f).hom (comparisonGenMap X f)
+      have hc := congrArg F.map (e.hom.naturality ((affineModel X).map f.base))
+      rw [Functor.map_comp, Functor.map_comp] at hc
+      exact compose_squares (t p).inv (i p) (v p) (t q).inv (i q) (v q)
+        (K.asFunctor.map f) (comparisonFiniteMap M X f) (F.map ((presentationAlgebras X).map f))
+        (L.asFunctor.map f) ha hb hc }
+  refine ⟨mapFromNatTrans a, (HomologicalComplex.quasiIso_iff_evaluation _).mpr ?_⟩
+  intro p
+  rw [mapFromNatTrans_eval]
+  have hi : QuasiIso (i p) :=
+    (adamsComplex_inclusion_quasiIso M ((presentationAlgebras X).obj p) p.U p.U p.gen (fun _ h ↦ h)).2
+  have ht : QuasiIso (t p).inv := inferInstance
+  have hv : QuasiIso (v p) := inferInstanceAs (QuasiIso (F.map (e.hom.app ((affineModel X).obj p.i))))
+  exact quasiIso_comp _ _ (hφ := ht) (hφ' := quasiIso_comp _ _ (hφ := hi) (hφ' := hv))
+
+/-- Paper: Complete III.4.2.4.1, p. 322. After taking the ordinary factorial limit and
+normalizing, the comparison with the intrinsic Adams complexes is a quasi-isomorphism,
+by independence of the finite generating set (Theorem III.4.2.2.1). -/
+private theorem comparisonCompletedCochainsQuasiIso
+    (C : X.obj.left.AffineEtaleᵒᵖ ⥤ (smoothBAlgebras H).FullSubcategory)
+    (obj_eq : ∀ U : X.obj.left.AffineEtale,
+      letI : Algebra (𝓞 H) U.left.unop :=
+        (Scheme.Spec.preimage (U.hom ≫ X.obj.hom)).unop.hom.toAlgebra
+      (C.obj (op U)).obj = CommAlgCat.of (𝓞 H) U.left.unop)
+    (map_eq : ∀ {U V : X.obj.left.AffineEtaleᵒᵖ} (f : U ⟶ V),
+      let G := forget₂ (CommAlgCat.{0} (𝓞 H)) CommRingCat
+      G.map (C.map f).hom =
+        eqToHom (congrArg G.obj (obj_eq U.unop)) ≫ f.unop.left.unop ≫
+          eqToHom (congrArg G.obj (obj_eq V.unop)).symm) :
+    ∃ a : (cechDiagram (comparisonProductRings M X)).obj ⟶
+      (((presentationWhisker X S).mapHomologicalComplex (.up ℕ)).obj
+        (chartComplex C ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M))).extend
+          ComplexShape.embeddingUpNat, QuasiIso a := by
+  obtain ⟨a, hqa⟩ := comparisonCompletedAlternatingQuasiIso M X
+    (comparisonRenameProjection_spec M) (comparisonAdamsMaps_spec M) C obj_eq map_eq
+  obtain ⟨i, hi⟩ := normalization_comparison (completedLevels (comparisonProductRings M X))
+  exact ⟨HomologicalComplex.extendMap (i ≫ a) ComplexShape.embeddingUpNat,
+    (HomologicalComplex.quasiIso_extendMap_iff _ _).mpr (quasiIso_comp i a (hφ := hi) (hφ' := hqa))⟩
+
+/-- Paper: Complete Proposition III.4.2.2.2, pp. 314–315. For the intrinsic Adams diagram,
+the canonical map to the chosen étale injective resolution is an objectwise quasi-isomorphism
+on the affine étale charts. This is the natural resolution form of affine hyperdescent. -/
+private theorem comparisonAdamsResolution
+    (_hF : ∀ (R : (smoothBAlgebras H).FullSubcategory)
+      (U : AffineEtaleHypercoverB ((specBFunctor H).obj (op R))),
+      QuasiIso (hypercoverAugmentation ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M) R U)) :
+    let F := (smoothBAlgebras H).ι ⋙ adamsComplexFunctor M
+    ∃ (C : X.obj.left.AffineEtaleᵒᵖ ⥤ (smoothBAlgebras H).FullSubcategory)
+      (I : CochainComplex (Sheaf X.obj.left.smallEtaleTopology (ModuleCat.{0} S)) ℕ)
+      (w : chartComplex C F ⟶ ((affineRestriction X S).mapHomologicalComplex (.up ℕ)).obj I),
+      ∃ (obj_eq : ∀ U : X.obj.left.AffineEtale,
+        letI : Algebra (𝓞 H) U.left.unop :=
+          (Scheme.Spec.preimage (U.hom ≫ X.obj.hom)).unop.hom.toAlgebra
+        (C.obj (op U)).obj = CommAlgCat.of (𝓞 H) U.left.unop),
+      (∀ {U V : X.obj.left.AffineEtaleᵒᵖ} (f : U ⟶ V),
+        let G := forget₂ (CommAlgCat.{0} (𝓞 H)) CommRingCat
+        G.map (C.map f).hom =
+          eqToHom (congrArg G.obj (obj_eq U.unop)) ≫ f.unop.left.unop ≫
+            eqToHom (congrArg G.obj (obj_eq V.unop)).symm) ∧
+      QuasiIso w ∧ (∀ n, Injective (I.X n)) ∧
+      etaleHypercohomology X F = DerivedCategory.Q.obj
+        ((((etaleSections X S).mapHomologicalComplex (.up ℕ)).obj I).extend
+          ComplexShape.embeddingUpNat) :=
+  etaleHypercohomology_resolution_spec X ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M) _hF
+
+private theorem deformationPresentationLimit_comparison :
+    Nonempty (DerivedCategory.Plus.ι.obj ((derivedLimit S (Presentation X)).obj
+        (DerivedCategory.Plus.Q.obj (cechDiagram (comparisonProductRings M X)))) ≅
+      etaleHypercohomology X ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M)) := by
+  obtain ⟨C, I, w, obj_eq, map_eq, hw, hI, e⟩ := comparisonAdamsResolution M X (adamsComplex_etaleHyperdescent M)
+  obtain ⟨a, ha⟩ := comparisonCompletedCochainsQuasiIso M X C obj_eq map_eq
+  exact presentationLimit_of_resolution X S _ C I w hw hI e _ a ha
+
+end PresentationComparison
+
+/-- Paper: Complete III.4.2.4.1, p. 322. The derived limit of the chart rings is the
+lift of the intrinsic étale hypercohomology, after the factorial and cosimplicial limits
+and the projection forgetting generators. -/
+private theorem deformationChartLimit_comparison
+    (R : InjectiveResolution (comparisonRingDiagram M X ⋙ moduleCatLift S)) :
+    Nonempty (DerivedCategory.Q.obj (comparisonLimitComplex M X R) ≅
+      (moduleCatLift S).mapDerivedCategory.obj
+        (etaleHypercohomology X ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M))) := by
+  obtain ⟨e₁⟩ := comparisonChartLimitToCech M X R
+  obtain ⟨e₂⟩ := deformationPresentationLimit_comparison M X
+  exact ⟨e₁ ≪≫ (moduleCatLift S).mapDerivedCategory.mapIso e₂⟩
+
+end DeformationComparisonHelpers
+
 /-- Paper: Complete III.4.2.4.1, (III.4.2.4.4), p. 322. For smooth `X / B`, the ringed
 deformation site `𝒮_G(X)` computes `C_Ad(X)`: `RΓ(𝒮_G(X), 𝒪) ≃ C_Ad(X)`. -/
 theorem deformationSite_comparison (X : (smoothBSchemes H).FullSubcategory) :
     Nonempty (deformationSiteCohomology M X ≅
       (moduleCatLift S).mapDerivedCategory.obj
-        (etaleHypercohomology X ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M))) := by sorry
+        (etaleHypercohomology X ((smoothBAlgebras H).ι ⋙ adamsComplexFunctor M))) := by
+  obtain ⟨R, ⟨e⟩⟩ := comparisonSiteToLimit M X (comparisonAllChartsVanishing M X)
+  exact ⟨e ≪≫ (deformationChartLimit_comparison M X R).some⟩
 
 end DeformationCohomology
 

@@ -1422,8 +1422,8 @@ private theorem lineEval_step (m : ℕ) (z : H) :
       AdicCompletion.evalₐ (hIdeal P) (m + 2) z := (AdicCompletion.evalₐ_of _ _ _).trans hp
   have he₀ : AdicCompletion.evalₐ (hIdeal P) (m + 1) (AdicCompletion.of _ _ p) =
       AdicCompletion.evalₐ (hIdeal P) (m + 1) z := by
-    rw [← AdicCompletion.factor_evalₐ (I := hIdeal P) (Nat.le_succ (m + 1)) z,
-      ← AdicCompletion.factor_evalₐ (I := hIdeal P) (Nat.le_succ (m + 1)) (AdicCompletion.of _ _ p), he₁]
+    rw [← AdicCompletion.factor_evalₐTC (I := hIdeal P) (Nat.le_succ (m + 1)) z,
+      ← AdicCompletion.factor_evalₐTC (I := hIdeal P) (Nat.le_succ (m + 1)) (AdicCompletion.of _ _ p), he₁]
   have hr₁ : lineEval (m + 1) z = lineEval (m + 1) (AdicCompletion.of _ _ p) :=
     congrArg (polynomialTrunc (m + 1)) he₁.symm
   have hr₀ : lineEval m z = lineEval m (AdicCompletion.of _ _ p) :=
@@ -1847,8 +1847,8 @@ private theorem lineEval_ext {x y : H} (he : ∀ m, lineEval m x = lineEval m y)
   intro n
   have h : AdicCompletion.evalₐ (hIdeal P) (n + 1) x =
       AdicCompletion.evalₐ (hIdeal P) (n + 1) y := (polynomialTrunc n).injective (he n)
-  rw [← AdicCompletion.factor_evalₐ (I := hIdeal P) (Nat.le_succ n) x,
-    ← AdicCompletion.factor_evalₐ (I := hIdeal P) (Nat.le_succ n) y, h]
+  rw [← AdicCompletion.factor_evalₐTC (I := hIdeal P) (Nat.le_succ n) x,
+    ← AdicCompletion.factor_evalₐTC (I := hIdeal P) (Nat.le_succ n) y, h]
 
 private theorem jackson_eq_zero_iff_constant (g : Chart S P 1) (hg : g.map = AlgHom.id S P)
     (x : H) : g.jackson 0 x = 0 ↔ lineIncludeCompletion (lineConstCompletion x) = x := by

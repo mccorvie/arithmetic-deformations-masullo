@@ -152,7 +152,7 @@ private theorem tower_completion {A R : Type} [CommRing A] [CommRing R]
       apply (e m).injective
       rw [← he]
       simp only [y, RingEquiv.apply_symm_apply]
-      exact AdicCompletion.factor_evalₐ m.le_succ x
+      exact AdicCompletion.factor_evalₐTC m.le_succ x
     refine ⟨ht.lift y hy, AdicCompletion.ext_evalₐ fun m => ?_⟩
     rw [hd, ht.π_lift]
     exact (e m).apply_symm_apply _
@@ -491,7 +491,8 @@ private theorem specialize_pull (S : LocalShtukaSpace Y D K) (f : LegMap W Z)
 end
 
 /-- Paper: Complete Theorem IV.2.8.2.1 (sht:spacemap), p. 436. Gluing
-and then framing defines a natural map to the space pulled back to Spd C. -/
+and then framing defines a natural map to the space pulled back to Spd C.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem specializes (L : FixedLeg G x C) (S : LocalShtukaSpace Y D K) :
     ∃ sp : LegMapOver (fixedLegFunctor L Y D K) S.sht, ∀ (Z) (u : FixedFrame L Y D Z),
       sp.app u = S.point u.chart :=
@@ -506,7 +507,8 @@ def fixedLegSpecialization (L : FixedLeg G x C) (S : LocalShtukaSpace Y D K) :
 theorem fixedLegSpecialization_apply (S : LocalShtukaSpace Y D K) (u : FixedFrame L Y D Z) :
     (fixedLegSpecialization L S).app u = S.point u.chart := (specializes L S).choose_spec Z u
 
-/-- Paper: Complete Theorem IV.2.8.2.1, p. 436. Forgetting level commutes with sp. -/
+/-- Paper: Complete Theorem IV.2.8.2.1, p. 436. Forgetting level commutes with sp.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem specializes_level {K' : TateLevel p n} (S : LocalShtukaSpace Y D K)
     (S' : LocalShtukaSpace Y D K') (h : K.K ≤ K'.K) (u : FixedFrame L Y D Z) :
     (forgetTateLevel S S' h).choose.hom.app (op Z) ((fixedLegSpecialization L S).app u) =
@@ -715,7 +717,8 @@ end
 
 /-- Paper: Complete Theorem IV.2.8.2.1, p. 436. Without extra conditions
 at x, with trivial comparisons allowed elsewhere, every geometric point
-including its lattice is attained by a single-divisor lift. -/
+including its lattice is attained by a single-divisor lift.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem specializes_geometric (L : FixedLeg G x C) (S : LocalShtukaSpace Y D K)
     (full : K.K = ⊤) (b : LegMap Z C.test) (h : Z.Geometric) (z : S.sht.obj.obj (op Z)) :
     ∃ u : FixedFrame L Y D Z, u.b = b ∧ u.SingleLift ∧
@@ -732,6 +735,19 @@ theorem specializes_geometric (L : FixedLeg G x C) (S : LocalShtukaSpace Y D K)
     (legDiagonal v a * V) ha (by simpa only [map_mul, mul_assoc] using hβ)
   exact ⟨u, hu, hlift, by rw [fixedLegSpecialization_apply, hc, hchart]⟩
 
+section
+
+private theorem minuscule_chart_factorization (chart : LocalShtukaChart Y D Z) (c : ℤ)
+    (h : ∀ i, D.μ i = c ∨ D.μ i = c + 1) :
+    ∃ V : Sieve Z, V ∈ Y.v Z ∧ ∀ (W : LegTest p) (f : LegMap W Z), V f.arrow →
+      ∃ U V : GL (Fin n) W.R, map (f.punct.comp (Y.expand Z)) chart.β =
+        map q[W] U * legDiagonal W.uniformizer D.μ * map q[W] V := by
+  obtain ⟨V, hV, hf⟩ := boundedModification_minuscule_factorization Y.toLegSite
+    (map (Y.expand Z) chart.β) D.μ D.dominant c h chart.bound
+  exact ⟨V, hV, fun W f hf' => by simpa only [mapMap] using hf W f hf'⟩
+
+end
+
 /-- Paper: Complete Theorem IV.2.8.2.1, p. 437. After removing the common
 shift c, the image is locally the preimage of a direct summand modulo ξ
 (Caraiani–Scholze, in Scholze–Weinstein, Proposition 19.4.2). -/
@@ -743,18 +759,59 @@ theorem minuscule_flag (z : LocalShtukaChart Y D Z)
       let B := (GeneralLinearGroup.toLin (map (f.punct.comp (Y.expand Z)) z.β)).toLinearEquiv
       ∃ N : Submodule Q (Fin n → Q), IsComplemented N ∧
         ∀ y : Fin n → W.K, (∃ x : Fin n → W.R, y = (W.uniformizer ^ (-c)).val • B (q[W] ∘ x)) ↔
-          ∃ x : Fin n → W.R, y = q[W] ∘ x ∧ red ∘ x ∈ N := by sorry
+          ∃ x : Fin n → W.R, y = q[W] ∘ x ∧ red ∘ x ∈ N := by
+  obtain ⟨V, hV, hf⟩ := boundedModification_minuscule_flag Y.toLegSite
+    (map (Y.expand Z) z.β) D.μ D.dominant c h z.bound
+  refine ⟨V, hV, fun W f hf' => ?_⟩
+  obtain ⟨N, hN, hmem⟩ := hf W f hf'
+  have hlin (v : Fin n → W.K) :
+      (GeneralLinearGroup.toLin (map (f.punct.comp (Y.expand Z)) z.β)).toLinearEquiv v =
+        (map (f.punct.comp (Y.expand Z)) z.β).val *ᵥ v := rfl
+  exact ⟨N, hN, fun y => by simpa only [mapMap, hlin] using hmem y⟩
 
 /-- Paper: Complete Theorem IV.2.8.2.1, p. 437. Lifting an adapted basis
-in the ξ-complete period ring yields the local single-divisor factorization. -/
+in the ξ-complete period ring yields the local single-divisor factorization.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem minuscule_lift (L : FixedLeg G x C) (S : LocalShtukaSpace Y D K)
     (full : K.K = ⊤) (h : LegMinuscule D.μ) (b : LegMap Z C.test) (z : S.sht.obj.obj (op Z)) :
     ∃ V : Sieve Z, V ∈ Y.v Z ∧ ∀ (W : LegTest p) (f : LegMap W Z), V f.arrow →
       ∃ u : FixedFrame L Y D W, u.b.arrow = f.arrow ≫ b.arrow ∧ u.SingleLift ∧
-        (fixedLegSpecialization L S).app u = S.sht.obj.map f.arrow.op z := by sorry
+        (fixedLegSpecialization L S).app u = S.sht.obj.map f.arrow.op z := by
+  obtain ⟨c, hc⟩ := h.2
+  obtain ⟨V, hV, hchart⟩ := S.localCharts z
+  let chart {W : LegTest p} (f : W ⟶ Z) (hf : V f) := (hchart f hf).choose
+  have hpoint {W : LegTest p} (f : W ⟶ Z) (hf : V f) :
+      S.point (chart f hf) = S.sht.obj.map f.op z := (hchart f hf).choose_spec
+  let R {W : LegTest p} {f : W ⟶ Z} (hf : V f) :=
+    (minuscule_chart_factorization (chart f hf) c hc).choose
+  have hR {W : LegTest p} {f : W ⟶ Z} (hf : V f) : R hf ∈ Y.v W :=
+    (minuscule_chart_factorization (chart f hf) c hc).choose_spec.1
+  refine ⟨Sieve.bind V (@R), Y.v.bind_covering (R := @R) hV (fun _ _ H => hR H), ?_⟩
+  intro W f hf
+  obtain ⟨T, k, g, hg, hk, hcomp⟩ := hf
+  obtain ⟨U, V, hβ⟩ := (minuscule_chart_factorization (chart g hg) c hc).choose_spec.2 W k hk
+  obtain ⟨w, hw⟩ := pull_chart k (chart g hg)
+  have he : map (Y.expand W) w.β =
+      map q[W] U * legDiagonal W.uniformizer D.μ * map q[W] V := by
+    rw [hw, mapMap, Y.pull_expand]
+    exact hβ
+  let b' : LegMap W C.test := f.arrow ≫ b.arrow
+  let := (b'.dR.comp (C.plus.toRingHom.comp L.coeff)).toAlgebra
+  obtain ⟨⟨e⟩, _⟩ := discSubstitution_exists L b' rfl
+  obtain ⟨v, hv⟩ := substitution_delta_associated e
+  rw [hv, diagonal_units_mul, ← diagonal_baseChange] at he
+  obtain ⟨u, hu, hlift, hchart'⟩ := fixed_frame_of_factorization b' e w D.μ U
+    (legDiagonal v D.μ * V) (LegBound.refl D.dominant)
+    (by simpa only [map_mul, mul_assoc] using he)
+  refine ⟨u, hu ▸ rfl, hlift, ?_⟩
+  rw [fixedLegSpecialization_apply, hchart', ← S.natural k w (chart g hg) hw,
+    hpoint g hg]
+  change (S.sht.obj.map g.op ≫ S.sht.obj.map k.op) z = _
+  rw [← Functor.map_comp, ← op_comp, hcomp]
 
 /-- Paper: Complete Theorem IV.2.8.2.1, p. 436. Local surjectivity for
-the v-topology over Spd C for every minuscule bound. -/
+the v-topology over Spd C for every minuscule bound.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem specializes_minuscule (L : FixedLeg G x C) (S : LocalShtukaSpace Y D K)
     (full : K.K = ⊤) (h : LegMinuscule D.μ) :
     (fixedLegSpecialization L S).LocallySurjective := by
@@ -1044,7 +1101,8 @@ end
 
 /-- Paper: Complete Corollary IV.2.8.2.2 (sht:simultaneous), p. 437.
 A single smooth affine family realizes all the points, even over different
-rational primes. The comparison is the identity outside the prescribed set. -/
+rational primes. The comparison is the identity outside the prescribed set.
+Deviation: Uses the accepted stand-in `LocalShtukaSpace` (`Masullo.PartIV.Shtukas.LocalShtukaSpace`, Ruling C) axiomatizing Scholze–Weinstein local shtuka spaces `Sht_{G,b,μ,K}` via the `LegCurve`/`LegSite` interface rather than constructing them as v-sheaves/diamonds natively. -/
 theorem simultaneous_specialization (xs : I → PunctureIndex F H) (distinct : Function.Injective xs)
     (z : ∀ i, PrescribedLeg G n (xs i)) :
     ∃ (M : MatrixParameters (𝓞 F) I n) (A : D[M.R].GLProd n) (a : I → Fin n → ℤ),

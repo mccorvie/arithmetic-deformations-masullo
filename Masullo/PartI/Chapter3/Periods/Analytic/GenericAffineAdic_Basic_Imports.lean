@@ -1,0 +1,3 @@
+module
+
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglyNoetherian

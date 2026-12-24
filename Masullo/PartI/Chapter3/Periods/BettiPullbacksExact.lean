@@ -1,6 +1,8 @@
 module
 
 public import Masullo.PartI.Chapter3.Periods.BettiLatticesExact
+public import Masullo.PartI.Chapter3.Periods.BettiPullbacksExact_Defs
+public import Masullo.PartI.Chapter3.Periods.BettiPullbacksExact_Singular
 public import Masullo.PartI.Chapter3.CompletedCrystals.PairedSiteNaturalityExact
 public import Mathlib.CategoryTheory.ComposableArrows.Basic
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
@@ -35,384 +37,6 @@ local notation "L(" N ")" => LaurentSeries B(N)
 local notation "Base(" N ")" => Spec (CommRingCat.of B(N))
 
 variable {N : ℕ+} {X Y Z : Over Base(N)}
-
-/-! ### Pullback before localization -/
-
-section Linearity
-
-open PowerSeries
-attribute [local instance] Stacks.DerivedProducts.hasProductsOfShape_nat
-local notation "H" => algebraMap (Polynomial ℤ) Habiro h
-
-/-- An additive map commuting with the parameter commutes with every power series
-when the recurrence defining the action has unique solutions in the target. -/
-private theorem bpb347_linear {M P : Type} [AddCommGroup M] [AddCommGroup P]
-    [Module D(N) M] [Module D(N) P] (f : M →+ P)
-    (hc : Function.Injective (fun a : ℕ → P => fun n => a n - (PowerSeries.X : D(N)) • a (n + 1)))
-    (hf : ∀ x, f ((PowerSeries.X : D(N)) • x) = (PowerSeries.X : D(N)) • f x)
-    (r : D(N)) (x : M) : f (r • x) = r • f x := by
-  have hC (b : B(N)) : f (C b • x) = C b • f x := by
-    obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj (N : ℤ) b
-    have hu := (IsLocalization.Away.algebraMap_isUnit (S := B(N)) (N : ℤ)).pow n
-    apply (hu.map (C : B(N) →+* D(N))).smul_left_cancel.mp
-    have hh (z : M) : f (C (algebraMap ℤ B(N) N ^ n) • z) =
-        C (algebraMap ℤ B(N) N ^ n) • f z := by
-      rw [map_pow, map_natCast (algebraMap ℤ B(N)), map_natCast, ← Nat.cast_pow,
-        Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, map_nsmul]
-    rw [← hh, ← mul_smul, ← mul_smul, ← map_mul, mul_comm, ha, eq_intCast (algebraMap ℤ B(N)),
-      map_intCast, Int.cast_smul_eq_zsmul, Int.cast_smul_eq_zsmul, map_zsmul]
-  let shift (t : D(N)) := PowerSeries.mk fun n => coeff (n + 1) t
-  let a (n : ℕ) := shift^[n] r
-  have e : (fun n => f (a n • x)) = fun n => a n • f x := by
-    apply hc
-    funext n
-    have ha : a n - PowerSeries.X * a (n + 1) = C (constantCoeff (a n)) := by
-      rw [show a (n + 1) = shift (a n) from Function.iterate_succ_apply' shift n r]
-      exact sub_eq_iff_eq_add'.mpr (eq_X_mul_shift_add_const (a n))
-    dsimp only
-    rw [← hf, ← mul_smul, ← mul_smul, ← map_sub, ← sub_smul, ← sub_smul, ha, hC]
-  exact congrFun e 0
-
-private theorem bpb347_X (s : Smooth X.hom) (i : ℤ) (x : cohomologyD X.hom s i) :
-    (PowerSeries.X : D(N)) • x = H • (show cohomologyHabiro X.hom s i from x) := by
-  have hX : habiroToD N H = PowerSeries.X := by
-    rw [h, map_sub, map_one, map_sub, map_one, habiroToD_q, add_sub_cancel_left]
-  rw [← hX]
-  exact habiroToD_smul _ s i H x
-
-private theorem bpb347_recurrence (s : Smooth X.hom) (i : ℤ) :
-    Function.Injective (fun a : ℕ → cohomologyD X.hom s i =>
-      fun n => a n - (PowerSeries.X : D(N)) • a (n + 1)) := by
-  let K := DerivedCategory.Plus.ι.obj (completedSiteCohomology (smoothScheme X.hom s))
-  have : IsIso (oneSubSmulShift K H) :=
-    (completedSiteCohomology_isCompletion (smoothScheme X.hom s)).1
-  have hi := ((isIso_oneSubSmulShift_moduleCat_iff _ H).mp
-    ((isIso_homology_map_oneSubSmulShift_iff Habiro K H i).mp inferInstance)).1
-  intro a b e
-  apply hi
-  funext n
-  have h' := congrFun e n
-  dsimp only at h'
-  rw [bpb347_X s i, bpb347_X s i] at h'
-  exact h'
-
-end Linearity
-
-section Pullbacks
-
-open PairedSite
-
-/-- Paper: Complete Theorem I.3.5.3.2, p. 104. The integral pullback on
-`Hⁱ(C)` is induced by the pullback on the completed structure sheaf. -/
-def qPullback (s : Smooth X.hom) (t : Smooth Y.hom) (i : ℤ) (f : X ⟶ Y) :
-    cohomologyD Y.hom t i →ₗ[D(N)] cohomologyD X.hom s i :=
-  let a : smoothScheme X.hom s ⟶ smoothScheme Y.hom t := ObjectProperty.homMk f.left
-  let p : cohomologyHabiro Y.hom t i →ₗ[Habiro] cohomologyHabiro X.hom s i :=
-    ((DerivedCategory.Plus.homologyFunctor (ModuleCat.{0} Habiro) i).map (completedPullback a)).hom
-  { toFun := p
-    map_add' := p.map_add
-    map_smul' := bpb347_linear (N := N) (M := cohomologyD Y.hom t i)
-      (P := cohomologyD X.hom s i) p.toAddMonoidHom
-      (bpb347_recurrence s i) (fun x => by
-        rw [bpb347_X t i, bpb347_X s i]
-        exact p.map_smul _ _) }
-
-/-- On the underlying group this is exactly the cohomology map of the paired sites. -/
-theorem qPullback_apply (s : Smooth X.hom) (t : Smooth Y.hom) (i : ℤ) (f : X ⟶ Y)
-    (x : cohomologyD Y.hom t i) :
-    qPullback s t i f x =
-      ((DerivedCategory.Plus.homologyFunctor (ModuleCat.{0} Habiro) i).map (completedPullback
-        (ObjectProperty.homMk f.left : smoothScheme X.hom s ⟶ smoothScheme Y.hom t))).hom x := by rfl
-
-/-- The identity induces the identity before inverting `h`. -/
-theorem qPullback_id (s : Smooth X.hom) (i : ℤ) : qPullback s s i (𝟙 X) = LinearMap.id := by
-  apply LinearMap.ext
-  intro x
-  change ((DerivedCategory.Plus.homologyFunctor (ModuleCat.{0} Habiro) i).map
-    (completedPullback (𝟙 (smoothScheme X.hom s)))).hom x = x
-  rw [completedPullback_id, CategoryTheory.Functor.map_id]
-  rfl
-
-/-- Pullback on completed cohomology is contravariant. -/
-theorem qPullback_comp (s : Smooth X.hom) (t : Smooth Y.hom) (v : Smooth Z.hom) (i : ℤ)
-    (f : X ⟶ Y) (g : Y ⟶ Z) :
-    qPullback s v i (f ≫ g) = qPullback s t i f ∘ₗ qPullback t v i g := by
-  let a : smoothScheme X.hom s ⟶ smoothScheme Y.hom t := ObjectProperty.homMk f.left
-  let b : smoothScheme Y.hom t ⟶ smoothScheme Z.hom v := ObjectProperty.homMk g.left
-  apply LinearMap.ext
-  intro x
-  change ((DerivedCategory.Plus.homologyFunctor (ModuleCat.{0} Habiro) i).map
-    (completedPullback (a ≫ b))).hom x = _
-  rw [completedPullback_comp, CategoryTheory.Functor.map_comp]
-  rfl
-
-end Pullbacks
-
-/-! ### Continuity in the classical chart topology -/
-
-section Charts
-
-local notation "pt" => Spec (CommRingCat.of ℂ)
-local notation "loc(" r ")" => CommRingCat.of (Localization.Away r)
-local notation "away(" A ", " r ")" =>
-  Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away r)))
-
-variable {A : CommRingCat.{0}} {W : Scheme.{0}}
-
-/-- A principal neighborhood of any complex point maps into an affine open of the target. -/
-private theorem bpb347_chart (a : Spec A ⟶ W) (x : pt ⟶ Spec A) :
-    ∃ (R : CommRingCat.{0}) (j : Spec R ⟶ W) (_ : IsOpenImmersion j)
-      (r : A), (Scheme.Spec.preimage x).unop.hom r ≠ 0 ∧
-      ∃ d : Spec loc(r) ⟶ Spec R, d ≫ j = away(A, r) ≫ a := by
-  let y : PrimeSpectrum A := PrimeSpectrum.comap (Scheme.Spec.preimage x).unop.hom
-    (⟨⊥, inferInstance⟩ : PrimeSpectrum ℂ)
-  let U := W.affineCover
-  let k := U.idx (a y)
-  let j := U.f k
-  have hj : IsOpenImmersion j := inferInstanceAs (IsOpenImmersion (U.f k))
-  have hy : y ∈ a ⁻¹ᵁ j.opensRange := U.covers (a y)
-  obtain ⟨_, ⟨r, rfl⟩, hr, hsub⟩ := PrimeSpectrum.isTopologicalBasis_basic_opens.mem_nhds_iff.mp
-    ((a ⁻¹ᵁ j.opensRange).isOpen.mem_nhds hy)
-  have hi : Set.range ⇑(away(A, r) ≫ a) ⊆ Set.range ⇑j := by
-    rintro _ ⟨z, rfl⟩
-    apply hsub
-    exact (PrimeSpectrum.localization_away_comap_range (Localization.Away r) r).le ⟨z, rfl⟩
-  have hl := IsOpenImmersion.lift_fac j (away(A, r) ≫ a) hi
-  exact ⟨_, j, hj, r, hr, _, hl⟩
-
-/-- Evaluation on a principal open is continuous, since the denominator is nonzero there. -/
-private theorem bpb347_eval {T : Type} [TopologicalSpace T] (r : A)
-    (e : T → (A →+* ℂ)) (he : ∀ t, IsUnit (e t r)) (hc : ∀ a, Continuous fun t => e t a)
-    (z : Localization.Away r) :
-    Continuous fun t => IsLocalization.Away.lift r (he t) z := by
-  obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj r z
-  refine ((hc a).div ((hc r).pow n) (fun t => pow_ne_zero _ (he t).ne_zero)).congr ?_
-  intro t
-  apply (div_eq_iff (pow_ne_zero n (he t).ne_zero)).mpr
-  have h := congrArg (IsLocalization.Away.lift (S := Localization.Away r) r (he t)) ha
-  rw [map_mul, map_pow, IsLocalization.Away.lift_eq, IsLocalization.Away.lift_eq] at h
-  exact h.symm
-
-/-- A continuous family in affine coordinates stays continuous in the chart topology. -/
-private theorem bpb347_intoChart {T : Type} [TopologicalSpace T] (g : W ⟶ pt)
-    (j : Spec A ⟶ W) [hj : IsOpenImmersion j] (u : T → (pt ⟶ Spec A))
-    (hu : ∀ t, (u t ≫ j) ≫ g = 𝟙 pt)
-    (hc : ∀ a : A, Continuous fun t => (Scheme.Spec.preimage (u t)).unop.hom a) :
-    @Continuous _ _ _ (complexPointTopology g)
-      (fun t => (⟨u t ≫ j, hu t⟩ : ComplexPointSet g)) := by
-  let β := (Scheme.Spec.preimage (j ≫ g)).unop
-  have hβ : j ≫ g = Spec.map β := (Scheme.Spec.map_preimage (j ≫ g)).symm
-  let v (t : T) : ComplexPointSet (Spec.map β) :=
-    ⟨u t, by rw [← hβ, ← Category.assoc, hu]⟩
-  have hv : @Continuous T _ _ (TopologicalSpace.induced (affineComplexEval β) Pi.topologicalSpace)
-      v := continuous_induced_rng.mpr (continuous_pi hc)
-  let := TopologicalSpace.induced (affineComplexEval β) Pi.topologicalSpace
-  let := complexPointTopology g
-  let w (p : ComplexPointSet (Spec.map β)) : ComplexPointSet g :=
-    ⟨p.1 ≫ j, by rw [Category.assoc, hβ, p.2]⟩
-  have hw : Continuous w := continuous_iff_coinduced_le.mpr
-    (le_iSup_of_le A (le_iSup_of_le β (le_iSup_of_le j
-      (le_iSup_of_le hβ (le_iSup_of_le hj le_rfl)))))
-  exact hw.comp hv
-
-/-- On the part of the source where `r` does not vanish, lift each point to the
-principal open and apply the morphism there. -/
-private theorem bpb347_local {T : Type} [TopologicalSpace T] (g : W ⟶ pt)
-    (a : Spec A ⟶ W) (r : A) (R : CommRingCat.{0}) (j : Spec R ⟶ W) [IsOpenImmersion j]
-    (d : Spec loc(r) ⟶ Spec R) (hd : d ≫ j = away(A, r) ≫ a)
-    (u : T → (pt ⟶ Spec A)) (hu : ∀ t, (u t ≫ a) ≫ g = 𝟙 pt)
-    (hr : ∀ t, (Scheme.Spec.preimage (u t)).unop.hom r ≠ 0)
-    (hc : ∀ b : A, Continuous fun t => (Scheme.Spec.preimage (u t)).unop.hom b) :
-    @Continuous _ _ _ (complexPointTopology g)
-      (fun t => (⟨u t ≫ a, hu t⟩ : ComplexPointSet g)) := by
-  let e (t : T) := (Scheme.Spec.preimage (u t)).unop.hom
-  have he (t : T) : IsUnit (e t r) := isUnit_iff_ne_zero.mpr (hr t)
-  let p (t : T) : pt ⟶ Spec loc(r) :=
-    Spec.map (CommRingCat.ofHom (IsLocalization.Away.lift r (he t)))
-  have hp (t : T) : p t ≫ away(A, r) = u t := by
-    dsimp only [p]
-    rw [← Spec.map_comp]
-    refine Eq.trans ?_ (Scheme.Spec.map_preimage (u t))
-    exact congrArg (Spec.map (R := A) (S := CommRingCat.of ℂ))
-      (CommRingCat.hom_ext (IsLocalization.Away.lift_comp r (he t)) :
-        _ = (Scheme.Spec.preimage (u t)).unop)
-  have hw (t : T) : (p t ≫ d) ≫ j = u t ≫ a := by
-    rw [Category.assoc, hd, ← Category.assoc, hp]
-  have hp' (t : T) : Scheme.Spec.preimage (p t) =
-      (CommRingCat.ofHom (IsLocalization.Away.lift (S := Localization.Away r) r (he t))).op :=
-    Scheme.Spec.preimage_map _
-  let := complexPointTopology g
-  have h := bpb347_intoChart g j (fun t => p t ≫ d)
-    (fun t => by rw [hw, hu]) (fun b => by
-      simp only [CategoryTheory.Functor.preimage_comp, hp']
-      exact bpb347_eval r e he hc ((Scheme.Spec.preimage d).unop.hom b))
-  exact h.congr fun t => Subtype.ext (hw t)
-
-/-- Postcomposition on complex points is continuous for arbitrary scheme morphisms. -/
-private theorem bpb347_continuous {V : Scheme.{0}} {f : V ⟶ pt} {g : W ⟶ pt}
-    (m : V ⟶ W) (hm : m ≫ g = f) :
-    @Continuous _ _ (complexPointTopology f) (complexPointTopology g)
-      (fun x => (⟨x.val ≫ m, by rw [Category.assoc, hm, x.property]⟩ : ComplexPointSet g)) := by
-  refine continuous_iSup_dom.mpr fun A => continuous_iSup_dom.mpr fun α =>
-    continuous_iSup_dom.mpr fun j => continuous_iSup_dom.mpr fun hj =>
-    continuous_iSup_dom.mpr fun _ => continuous_coinduced_dom.mpr ?_
-  let := TopologicalSpace.induced (affineComplexEval α) Pi.topologicalSpace
-  let := complexPointTopology g
-  refine continuous_iff_continuousAt.mpr fun x => ?_
-  obtain ⟨R, k, hk, r, hr, d, hd⟩ := bpb347_chart (j ≫ m) x.val
-  have hc (b : A) : Continuous fun y => affineComplexEval α y b :=
-    (continuous_apply b).comp (continuous_induced_dom (f := affineComplexEval α))
-  let S := {y | affineComplexEval α y r ≠ 0}
-  have hs : IsOpen S := isOpen_ne_fun (hc r) continuous_const
-  apply (continuousWithinAt_iff_continuousAt (hs.mem_nhds (show x ∈ S from hr))).mp
-  apply (continuousWithinAt_iff_continuousAt_domRestrict _ (show x ∈ S from hr)).mpr
-  have he (y : S) : (y.val.val ≫ j ≫ m) ≫ g = 𝟙 pt := by
-    rw [Category.assoc, Category.assoc, hm, hj, y.val.property]
-  have h := bpb347_local g (j ≫ m) r R k d hd (fun y : S => y.val.val) he
-    (fun y => y.property) (fun b => (hc b).comp continuous_subtypeVal)
-  exact (h.congr fun y => Subtype.ext (Category.assoc y.val.val j m).symm).continuousAt
-
-end Charts
-
-section Betti
-
-local notation "bc(" N ")" => Over.pullback (Spec.map (CommRingCat.ofHom (bettiToComplex N)))
-
-/-- Paper: Complete Theorem I.3.5.3.2, p. 104. The map of complex points
-induced by the base change of the morphism to `ℂ`. -/
-def complexPointsMap (f : X ⟶ Y) : complexPoints X.hom ⟶ complexPoints Y.hom :=
-  letI bpb347_sourceTopology := complexPointTopology ((bc(N)).obj X).hom
-  letI bpb347_targetTopology := complexPointTopology ((bc(N)).obj Y).hom
-  @TopCat.ofHom _ _ bpb347_sourceTopology bpb347_targetTopology
-    ⟨_, bpb347_continuous _ (Over.w ((bc(N)).map f))⟩
-
-/-- Evaluation on a point is postcomposition by the base-changed morphism. -/
-theorem complexPointsMap_apply (f : X ⟶ Y) (x : complexPoints X.hom) :
-    (complexPointsMap f x).val = x.val ≫ ((bc(N)).map f).left := by rfl
-
-theorem complexPointsMap_id : complexPointsMap (𝟙 X) = 𝟙 _ := by
-  refine TopCat.ext fun x => Subtype.ext ?_
-  rw [complexPointsMap_apply, CategoryTheory.Functor.map_id, Over.id_left]
-  exact Category.comp_id _
-
-theorem complexPointsMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
-    complexPointsMap (f ≫ g) = complexPointsMap f ≫ complexPointsMap g := by
-  refine TopCat.ext fun x => Subtype.ext ?_
-  change (complexPointsMap (f ≫ g) x).val = (complexPointsMap g (complexPointsMap f x)).val
-  rw [complexPointsMap_apply, complexPointsMap_apply, complexPointsMap_apply,
-    CategoryTheory.Functor.map_comp, Over.comp_left, Category.assoc]
-
-local notation "Sing" => CategoryTheory.Functor.obj
-  (AlgebraicTopology.singularChainComplexFunctor (ModuleCat ℤ)) (ModuleCat.of ℤ ℤ)
-
-/-- Paper: Complete Theorem I.3.5.3.2, p. 104. Singular cochains pull back
-by precomposition with the induced map of integral singular chains. -/
-@[expose] def singularPullback {U V : TopCat.{0}} (f : U ⟶ V) :
-    singularCochainComplexInt V ⟶ singularCochainComplexInt U :=
-  CochainComplex.ofHom (fun n => ModuleCat.ofHom (((Sing).map f).f n).hom.dualMap) (by
-    intro n
-    dsimp only [singularCochainComplexInt, CochainComplex.of]
-    rw [CochainComplex.of_d, CochainComplex.of_d]
-    refine ModuleCat.hom_ext (LinearMap.ext fun p => LinearMap.ext fun x => ?_)
-    exact congrArg p (congrArg (fun m => m.hom x) (((Sing).map f).comm (n + 1) n)))
-
-theorem singularPullback_id {U : TopCat.{0}} : singularPullback (𝟙 U) = 𝟙 _ := by
-  refine HomologicalComplex.Hom.ext (funext fun n => ?_)
-  change ModuleCat.ofHom (((Sing).map (𝟙 U)).f n).hom.dualMap = _
-  rw [CategoryTheory.Functor.map_id]
-  rfl
-
-theorem singularPullback_comp {U V W : TopCat.{0}} (f : U ⟶ V) (g : V ⟶ W) :
-    singularPullback (f ≫ g) = singularPullback g ≫ singularPullback f := by
-  refine HomologicalComplex.Hom.ext (funext fun n => ?_)
-  change ModuleCat.ofHom (((Sing).map (f ≫ g)).f n).hom.dualMap = _
-  rw [CategoryTheory.Functor.map_comp]
-  rfl
-
-/-- Paper: Complete Theorem I.3.5.3.2, p. 104. Integral Betti pullback
-`Hⁱ(Y(ℂ), ℤ) → Hⁱ(X(ℂ), ℤ)`, including the zero groups in negative degrees. -/
-@[expose] def bettiPullback (i : ℤ) (f : X ⟶ Y) :
-    bettiCoh Y.hom i →ₗ[ℤ] bettiCoh X.hom i :=
-  match i with
-  | .ofNat n => (HomologicalComplex.homologyMap (singularPullback (complexPointsMap f)) n).hom
-  | .negSucc _ => 0
-
-theorem bettiPullback_id (i : ℤ) : bettiPullback i (𝟙 X) = LinearMap.id := by
-  cases i with
-  | ofNat n =>
-    rw [bettiPullback, complexPointsMap_id, singularPullback_id, HomologicalComplex.homologyMap_id]
-    rfl
-  | negSucc n => exact LinearMap.ext fun _ => Subsingleton.elim (α := PUnit) _ _
-
-theorem bettiPullback_comp (i : ℤ) (f : X ⟶ Y) (g : Y ⟶ Z) :
-    bettiPullback i (f ≫ g) = bettiPullback i f ∘ₗ bettiPullback i g := by
-  cases i with
-  | ofNat n =>
-    rw [bettiPullback, complexPointsMap_comp, singularPullback_comp, HomologicalComplex.homologyMap_comp]
-    rfl
-  | negSucc n => exact LinearMap.ext fun _ => Subsingleton.elim (α := PUnit) _ _
-
-end Betti
-
-/-! ### The single-arrow comparison -/
-
-section Comparison
-
-/-- Paper: Complete Theorem I.3.5.3.2, p. 104. The arrow `f_q^* : Q_Y → Q_X`
-after inverting `h` in cohomology. -/
-@[expose] def fQStar (s : Smooth X.hom) (t : Smooth Y.hom) (i : ℤ) (f : X ⟶ Y) :
-    QY Y.hom t i →ₗ[L(N)] QY X.hom s i :=
-  (qPullback s t i f).baseChange L(N)
-
-/-- Paper: Complete Theorem I.3.5.3.2, p. 104. The arrow `f_B^* : V_Y → V_X`
-after extending coefficients from `ℤ` to `L`. -/
-@[expose] def fBStar (i : ℤ) (f : X ⟶ Y) : VY Y.hom i →ₗ[L(N)] VY X.hom i :=
-  show (L(N) ⊗[ℤ] bettiCoh Y.hom i) →ₗ[L(N)] (L(N) ⊗[ℤ] bettiCoh X.hom i) from
-  let p := (bettiPullback i f).lTensor L(N)
-  { toFun := p
-    map_add' := p.map_add
-    map_smul' := fun k x => by
-      change p (k • x) = k • p x
-      induction x using TensorProduct.inductionOn with
-      | tmul l y => rfl
-      | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add] }
-
-/-- The map on `Q` is the localization of the map on `Hⁱ(C)`. -/
-theorem fQStar_toQY (s : Smooth X.hom) (t : Smooth Y.hom) (i : ℤ) (f : X ⟶ Y)
-    (x : cohomologyD Y.hom t i) :
-    fQStar s t i f (toQY Y.hom t i x) = toQY X.hom s i (qPullback s t i f x) := by rfl
-
-/-- The map on `V` sends `l ⊗ y` to `l ⊗ f^*(y)` for integral Betti classes `y`. -/
-theorem fBStar_tmul (i : ℤ) (f : X ⟶ Y) (l : L(N)) (y : bettiCoh Y.hom i) :
-    fBStar i f (l ⊗ₜ[ℤ] y) = l ⊗ₜ[ℤ] bettiPullback i f y := by rfl
-
-end Comparison
-
-/-- The two localized maps for an identity. -/
-theorem pullbacks_id (s : Smooth X.hom) (i : ℤ) :
-    fQStar s s i (𝟙 X) = LinearMap.id ∧ fBStar i (𝟙 X) = LinearMap.id := by
-  constructor
-  · rw [fQStar, qPullback_id]
-    exact LinearMap.baseChange_id
-  · apply LinearMap.ext
-    intro x
-    change (bettiPullback i (𝟙 X)).lTensor L(N) x = x
-    rw [bettiPullback_id, LinearMap.lTensor_id]
-    rfl
-
-/-- Both localized pullbacks compose in reverse order. -/
-theorem pullbacks_comp (s : Smooth X.hom) (t : Smooth Y.hom) (v : Smooth Z.hom)
-    (i : ℤ) (f : X ⟶ Y) (g : Y ⟶ Z) :
-    fQStar s v i (f ≫ g) = fQStar s t i f ∘ₗ fQStar t v i g ∧
-    fBStar i (f ≫ g) = fBStar i f ∘ₗ fBStar i g := by
-  constructor
-  · rw [fQStar, qPullback_comp s t v]
-    exact LinearMap.baseChange_comp _ _
-  · apply LinearMap.ext
-    intro x
-    change (bettiPullback i (f ≫ g)).lTensor L(N) x = _
-    rw [bettiPullback_comp, LinearMap.lTensor_comp]
-    rfl
 
 /-! ### A morphism admitting a section -/
 
@@ -872,10 +496,10 @@ sheaves. This uses the Ext universe of `etaleCohomology_spec`. -/
 private def finiteEtaleMap {U V : Scheme.{0}} (f : U ⟶ V) (i : ℕ) :
     finiteEtaleFunctor V i ⟶ finiteEtaleFunctor U i where
   app A := AddCommGrpCat.ofHom {
-    toFun := fun x => (Ext.mk₀ ((pullbackConstant f).inv.app
+    toFun := fun x => (Ext.mk₀.{2} ((pullbackConstant f).inv.app
       (AddCommGrpCat.of (ULift.{1} ℤ)))).comp
         ((Ext.mapExactFunctor.{2,2} (smallEtalePullbackAb f) x).comp
-          (Ext.mk₀ ((pullbackConstant f).hom.app A)) (add_zero i)) (zero_add i)
+          (Ext.mk₀.{2} ((pullbackConstant f).hom.app A)) (add_zero i)) (zero_add i)
     map_zero' := by simp only [Ext.mapExactFunctor_zero, Ext.zero_comp, Ext.comp_zero]
     map_add' := by
       intros
@@ -890,10 +514,10 @@ private def finiteEtaleMap {U V : Scheme.{0}} (f : U ⟶ V) (i : ℕ) :
     let a := (constantSheaf V.smallEtaleTopology AddCommGrpCat.{1}).map r
     let b := (constantSheaf U.smallEtaleTopology AddCommGrpCat.{1}).map r
     let y : Sheaf.H.{2} ((constantSheaf V.smallEtaleTopology _).obj A) i := x
-    change d.comp (((y.comp (Ext.mk₀ a) (add_zero i)).mapExactFunctor F).comp
-      (Ext.mk₀ (e.hom.app B)) (add_zero i)) (zero_add i) =
-        (d.comp ((y.mapExactFunctor F).comp (Ext.mk₀ (e.hom.app A))
-          (add_zero i)) (zero_add i)).comp (Ext.mk₀ b) (add_zero i)
+    change d.comp (((y.comp (Ext.mk₀.{2} a) (add_zero i)).mapExactFunctor.{2,2} F).comp
+      (Ext.mk₀.{2} (e.hom.app B)) (add_zero i)) (zero_add i) =
+        (d.comp ((y.mapExactFunctor.{2,2} F).comp (Ext.mk₀.{2} (e.hom.app A))
+          (add_zero i)) (zero_add i)).comp (Ext.mk₀.{2} b) (add_zero i)
     have h : F.map a ≫ e.hom.app B = e.hom.app A ≫ b := e.hom.naturality r
     rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, Ext.comp_assoc_of_third_deg_zero,
       Ext.mk₀_comp_mk₀, h, Ext.comp_assoc_of_third_deg_zero, Ext.comp_assoc_of_third_deg_zero,
@@ -977,6 +601,15 @@ private theorem etalePullback_π (i : ℕ) (f : X ⟶ Y) (k : ℕ) (x : etaleCoh
     (projections p X i).π k (etalePullback p i f x) =
       (fiberMap p f i).app (coeff p k) ((projections p Y i).π k x) :=
   ((projections p Y i).map (projections p X i) (fiberMap p f i)).choose_spec k x
+
+/-- The finite-level pullback used here is the one in the proper comparison.
+The two descriptions identify constant sheaves by the same adjunction. -/
+private theorem etalePullback_chosen (i : ℕ) (f : X ⟶ Y) :
+    ProperBeta.IsChosenPullback p i f (etalePullback p i f) := by
+  intro k x
+  exact (etalePullback_π p i f k x).trans
+    (IntegralEtale.finiteEtaleMap_apply (IntegralEtale.padicFiberMap p f) i
+      (coeff p k) ((projections p Y i).π k x)).symm
 
 private theorem fiberFunctor_additive (X : Over Base(N)) (i : ℕ) :
     (fiberFunctor p X i).Additive := by
@@ -1080,30 +713,27 @@ private theorem chains_projective (X : Over Base(N)) (j : ℕ) :
       ModuleCat.of ℤ ℤ))
   exact ModuleCat.projective_of_module_projective _
 
+section BettiFiniteness
+
+private theorem finite_betti_tensor (R : Type) [CommRing R] (i : ℕ)
+    (s : Smooth X.hom) (pX : IsProper X.hom) :
+    Module.Finite R (R ⊗[ℤ] bettiCoh X.hom i) := by
+  have := bettiCoh_finite_int X.hom s pX i
+  infer_instance
+
 private theorem noetherian_betti (i : ℕ) (s : Smooth X.hom) (pX : IsProper X.hom) :
     IsNoetherian L(N) (L(N) ⊗[ℤ] bettiCoh X.hom i) := by
   obtain ⟨_, _⟩ := bettiL_pid N
-  have := finite_cohomologyD X.hom s i pX
-  have : Module.Finite L(N) (QY X.hom s i) :=
-    inferInstanceAs (Module.Finite L(N) (L(N) ⊗[D(N)] cohomologyD X.hom s i))
-  obtain ⟨e⟩ := exists_comparison X.hom s i pX
-  have : Module.Finite L(N) (VY X.hom i) := Module.Finite.equiv e
-  exact inferInstanceAs (IsNoetherian L(N) (VY X.hom i))
+  have := finite_betti_tensor L(N) i s pX
+  exact isNoetherian_of_isNoetherianRing_of_finite _ _
 
-private theorem finite_padic (hpN : ¬ p.val ∣ N.val) (i : ℕ)
+private theorem finite_padic (_hpN : ¬ p.val ∣ N.val) (i : ℕ)
     (s : Smooth X.hom) (pX : IsProper X.hom)
-    (hX : Module.IsTorsionFree B(N) (B(N) ⊗[ℤ] bettiCoh X.hom i)) :
+    (_hX : Module.IsTorsionFree B(N) (B(N) ⊗[ℤ] bettiCoh X.hom i)) :
     Module.Finite ℤ_[p.val] (ℤ_[p.val] ⊗[ℤ] bettiCoh X.hom i) := by
-  have : IsDomain B(N) := IsLocalization.isDomain_localization
-    (powers_le_nonZeroDivisors_of_noZeroDivisors (Int.natCast_ne_zero.mpr N.ne_zero))
-  have hu : IsUnit (algebraMap ℤ ℤ_[p.val] (N.val : ℤ)) := by
-    rw [map_natCast, PadicInt.isUnit_iff, PadicInt.norm_natCast_eq_one_iff]
-    exact p.property.coprime_iff_not_dvd.mpr hpN
-  let : Algebra B(N) ℤ_[p.val] := (IsLocalization.Away.lift (N.val : ℤ) hu).toAlgebra
-  obtain ⟨b⟩ := nonempty_basis_bettiFree X.hom s i pX
-  let a : bettiFree X.hom i ≃ₗ[B(N)] (B(N) ⊗[ℤ] bettiCoh X.hom i) :=
-    Submodule.quotEquivOfEqBot _ (Submodule.isTorsionFree_iff_torsion_eq_bot.mp hX)
-  exact (bpb347_tensor (L := ℤ_[p.val]) (a.symm ≪≫ₗ b.equivFun)).2.1
+  exact finite_betti_tensor ℤ_[p.val] i s pX
+
+end BettiFiniteness
 
 /-- Extend the finite comparisons to a p-adic comparison, keeping the
 formula on integral generators to check the pullback square. -/
@@ -1145,6 +775,29 @@ private theorem cokernelOfGenerators {H H' : Type} [AddCommGroup H] [mH : Module
   rw [LinearMap.range_comp_of_range_eq_top _ e.range, LinearMap.range_comp] at he
   exact ⟨(Submodule.Quotient.equiv _ _ g he).symm ≪≫ₗ cokernelBaseChange R a⟩
 
+section Artin
+
+open EtaleComparison (ArtinFiniteComparison finiteEtaleEquiv finiteEtaleEquiv_apply
+  finiteEtaleMap_comp finiteEtaleMap_eq_pullback reduction_bettiPullback)
+
+/-- Invert Artin comparison and pull back along a presentation of the complex fibre.
+Both steps commute with reduction of the coefficients. -/
+private def finiteComparisonOfArtin {p : Nat.Primes} (A : ArtinFiniteComparison p)
+    (s : Smooth X.hom) (pX : IsProper X.hom) (i : ℕ) {U : Scheme.{0}}
+    (a : U ≅ ((Over.pullback complexSpec(N)).obj X).left) : FiniteComparison p X i U where
+  e k := (A.artinFinite s pX k i).symm.trans (finiteEtaleEquiv a i (coeff p k))
+  compat k y := by
+    let z := (A.artinFinite s pX (k + 1) i).symm y
+    have h := DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom
+      ((EtaleComparison.finiteEtaleMap a.hom i).naturality (reduce p k))) z
+    refine (congrArg ((finiteEtaleFunctor U i).map (reduce p k))
+      (finiteEtaleEquiv_apply a i (coeff p (k + 1)) z)).trans (h.symm.trans ?_)
+    refine Eq.trans ?_ (finiteEtaleEquiv_apply a i (coeff p k) _).symm
+    refine congrArg ((EtaleComparison.finiteEtaleMap a.hom i).app (coeff p k)) ?_
+    apply (A.artinFinite s pX k i).eq_symm_apply.mpr
+    exact (A.artinFinite_reduce s pX k i z).trans
+      (congrArg _ ((A.artinFinite s pX (k + 1) i).apply_symm_apply y))
+
 /-- Paper: Complete Theorem I.3.5.3.2, pp. 103–104. Finite coefficient
 comparisons for the complex fibres, presented by the isomorphisms `a` and `b`.
 This requires identifying Artin comparison with the project's singular
@@ -1157,7 +810,28 @@ private theorem finite_complex_reductions
     (hg : g ≫ b.hom = a.hom ≫ ((Over.pullback complexSpec(N)).map f).left) :
     ∃ (r : FiniteComparison p X i U) (u : FiniteComparison p Y i V),
       ∀ k x, r.image k (bettiPullback i f x) = (finiteEtaleMap g i).app (coeff p k) (u.image k x) := by
-  sorry
+  let A := EtaleComparison.artinFiniteComparison p
+  refine ⟨finiteComparisonOfArtin A s pX i a, finiteComparisonOfArtin A t pY i b, ?_⟩
+  intro k x
+  let y := HomologicalComplex.homologyMap (Coefficients.reduction Chains(Y) p k) i x
+  let z := (A.artinFinite t pY k i).symm y
+  let F := ((Over.pullback complexSpec(N)).map f).left
+  have h : (A.artinFinite s pX k i).symm
+      (HomologicalComplex.homologyMap (Coefficients.reduction Chains(X) p k) i
+        (bettiPullback i f x)) = (EtaleComparison.finiteEtaleMap F i).app (coeff p k) z := by
+    apply (A.artinFinite s pX k i).symm_apply_eq.mpr
+    exact (reduction_bettiPullback p f k i x).trans
+      ((A.artinFinite_pullback s t pX pY f k i z).trans
+        (congrArg _ ((A.artinFinite t pY k i).apply_symm_apply y))).symm
+  refine (finiteEtaleEquiv_apply a i (coeff p k) _).trans ?_
+  refine Eq.trans ?_ (congrArg ((finiteEtaleMap g i).app (coeff p k))
+    (finiteEtaleEquiv_apply b i (coeff p k) z).symm)
+  exact (congrArg ((EtaleComparison.finiteEtaleMap a.hom i).app (coeff p k)) h).trans
+    ((finiteEtaleMap_comp F a.hom _ hg i (coeff p k) z).trans
+      ((finiteEtaleMap_comp b.hom g _ rfl i (coeff p k) z).symm.trans
+        (finiteEtaleMap_eq_pullback g i (coeff p k) _)))
+
+end Artin
 
 /-- From the finite coefficient comparisons, take inverse limits and pass
 to cokernels only after obtaining the commuting square over `ℤ_p`. -/
@@ -1232,7 +906,10 @@ private theorem crystalline_etale_cokernel (p : Nat.Primes) [Fact p.val.Prime]
     Nonempty
       ((Tp(p.val, ε) ⊗[D(N)] (cohomologyD X.hom s i ⧸ (qPullback s t i f).range)) ≃ₗ[Tp(p.val, ε)]
         (Tp(p.val, ε) ⊗[ℤ_[p.val]] (etaleCohomology p X.hom i ⧸ (etalePullback p i f).range))) := by
-  sorry
+  let d : PeriodData N p := { hpN := hpN, ε := ε, hε := hε }
+  exact ProperBeta.crystalline_etale_cokernel_of_projections d
+    (ProperBetaBMS57.unconditionalComparison d) s t i f pX pY (etalePullback p i f)
+    (etalePullback_chosen p i f)
 
 /-- Paper: Complete Theorem I.3.5.3.2, p. 104. Cokernel consequence of
 (I.3.5.3.6) at one prime in a nonnegative degree. After extending the integral

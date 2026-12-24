@@ -100,7 +100,7 @@ private theorem closed_of_cancel (I : Ideal B) (a : B)
   let y (n : ℕ) := b (n+1+n)
   have hy (m n : ℕ) (h : m ≤ n+1+n) :
       AdicCompletion.evalₐ I m x = Ideal.Quotient.mk _ (a * y n) := by
-    rw [← AdicCompletion.factor_evalₐ h x, hb]
+    rw [← AdicCompletion.factor_evalₐTC h x, hb]
     rfl
   have hC : AdicCompletion.IsAdicCauchy I B y := by
     intro m n hmn
@@ -191,7 +191,7 @@ public theorem completed_regular (a t : B) (ht : Function.Injective (t * ·))
     rw [map_mul, map_mul, ev, ← hu, ← hv, ← map_mul, ← map_mul, Ideal.Quotient.eq,
       ← mul_sub] at he
     have hn : n ≤ m := by dsimp only [m]; omega
-    rw [← AdicCompletion.factor_evalₐ hn x, ← AdicCompletion.factor_evalₐ hn y, ← hu, ← hv]
+    rw [← AdicCompletion.factor_evalₐTC hn x, ← AdicCompletion.factor_evalₐTC hn y, ← hu, ← hv]
     exact Ideal.Quotient.eq.mpr (cancel_parameter a t ht hc n _ he)
   · intro x y hxy
     apply closed_of_cancel J t (cancel_parameter a t ht hc)
@@ -205,7 +205,7 @@ public theorem completed_regular (a t : B) (ht : Function.Injective (t * ·))
     obtain ⟨b, hb⟩ := cancel_mod_deeper a t hc n u v he
     have hn : n ≤ m := by dsimp only [m]; omega
     refine ⟨b, ?_⟩
-    rw [← AdicCompletion.factor_evalₐ hn x, ← hu]
+    rw [← AdicCompletion.factor_evalₐTC hn x, ← hu]
     exact Ideal.Quotient.eq.mpr hb
 
 end Adic

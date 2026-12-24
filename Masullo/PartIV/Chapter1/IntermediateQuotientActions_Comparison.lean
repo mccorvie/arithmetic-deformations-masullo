@@ -751,6 +751,460 @@ theorem productComparisonAt_nonempty (T : Cover M (cyclic a B)) (W : X M B) :
 
 end LocalProductComparison
 
+/-!
+We specialize a comparison on one large band to individual units, shrinking
+once for compatibility with the generator. The finite étale scheme of
+isomorphisms extends each specialization from the patches to the quotient.
+To recover a comparison over continuous functions we check uniqueness
+of germs on connected bands enclosing the tests.
+-/
+
+section BandSpecializations
+
+open Filter Topology TauCeti ComparisonBands ComparisonSections
+
+variable {U V : OpenSubgroup D.units} [CompactSpace U] [CompactSpace V] {W Z : X M B}
+
+-- Keep the actual maps out of the product algebra. Their codomains no longer vary
+-- with the parameter, so equality of germs can be tested by affine_equal_near.
+private def sliceMap (u : U)
+    (d : (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj) :
+    (T.alg (parameterTest W (unitParameter U))).obj →+* (T.alg W).obj :=
+  d.toRingHom.comp (T.pull (parameterEvalShift W (unitParameter U) u))
+
+-- A family is realized when it comes from a single comparison over the
+-- continuous-function ring, with the prescribed maps after evaluation.
+private def Realized (T : Cover M (cyclic a B)) (U : OpenSubgroup D.units) [CompactSpace U]
+    (W : X M B)
+    (d : ∀ u : U, (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj) : Prop :=
+  let P : CommAlgCat.FiniteEtale C(U,W.test.carrier) := T.alg (parameterTest W (unitParameter U))
+  let Q : CommAlgCat.FiniteEtale C(U,W.test.carrier) := T.alg (projectionTest W U)
+  ∃ e : P.obj ≃ₐ[C(U,W.test.carrier)] Q.obj, ∀ u x,
+    T.pull (projectionEval W u) (e x) = sliceMap (W := W) (T := T) u (d u) x
+
+private theorem projection_fibres (T : Cover M (cyclic a B)) (W : X M B) :
+    Fibres W.test (X := U) (T.alg (projectionTest W U))
+      (fun u ↦ T.pull (projectionEval W u)) := by
+  intro u
+  have h : (projectionEval (a := a) W u).φ.toRingHom = sectionEval W.test u :=
+    projection_eval_ringHom W u
+  let P := (T.alg (projectionTest W U)).obj
+  let : Algebra C(U,W.test.carrier) P := P.algebra
+  let fact (r : C(U,W.test.carrier) →+* W.test.carrier) : Prop :=
+    letI := r.toAlgebra
+    ∃ e : W.test.carrier ⊗[C(U,W.test.carrier)] P ≃ₐ[W.test.carrier] (T.alg W).obj,
+      ∀ b, e (1 ⊗ₜ b) = T.pull (projectionEval W u) b
+  exact (congrArg fact h).mp (T.descent.cartesian (projectionEval W u))
+
+private theorem postcompose_fibre {R S P A C : Type} [CommRing R] [CommRing S] [CommRing P]
+    [CommRing A] [CommRing C] [Algebra R P] [Algebra S A] [Algebra S C]
+    (r s : R →+* S) (hrs : r = s) (f : P →+* A) (d : A ≃ₐ[S] C)
+    (hf : letI := r.toAlgebra; ∃ b : S ⊗[R] P ≃ₐ[S] A, ∀ x, b (1 ⊗ₜ x) = f x) :
+    letI := s.toAlgebra
+    ∃ e : S ⊗[R] P ≃ₐ[S] C, ∀ x, e (1 ⊗ₜ x) = d (f x) := by
+  subst s
+  let := r.toAlgebra
+  obtain ⟨b,hb⟩ := hf
+  exact ⟨b.trans d,fun x ↦ congrArg d (hb x)⟩
+
+private theorem action_fibres (T : Cover M (cyclic a B)) (W : X M B)
+    (d : ∀ u : U, (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj) :
+    Fibres W.test (X := U) (T.alg (parameterTest W (unitParameter U)))
+      (fun u ↦ sliceMap (W := W) (T := T) u (d u)) := by
+  intro u
+  let p := parameterEvalShift (a := a) W (unitParameter U) u
+  have h : p.φ.toRingHom = sectionEval W.test u :=
+    (projectionEval_ringHom W (unitParameter U) u).symm.trans (projection_eval_ringHom W u)
+  let P : CommAlgCat.FiniteEtale C(U,W.test.carrier) := T.alg (parameterTest W (unitParameter U))
+  exact postcompose_fibre (R := C(U,W.test.carrier)) (S := W.test.carrier) (P := P.obj)
+    (A := (((unitPull a M B u.val).obj T).alg W).obj) (C := (T.alg W).obj)
+    _ _ h (T.pull p) (d u) (T.descent.cartesian p)
+
+private theorem slice_natural (f : LocalCompletion.Arrow (cyclic a B) W Z)
+    (u : U)
+    (d : (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj)
+    (b : (((unitPull a M B u.val).obj T).alg Z).obj ≃ₐ[Z.test.carrier] (T.alg Z).obj)
+    (h : ∀ y, b (T.pull (shiftArrow a u.val f) y) = T.pull f (d y))
+    (x : (T.alg (parameterTest W (unitParameter U))).obj) :
+    sliceMap (T := T) (W := Z) u b (T.pull (parameterMap (unitParameter U) f) x) =
+      T.pull f (sliceMap (T := T) (W := W) u d x) :=
+  (congrArg b (compare_eval_comp (T := T) (unitParameter U) f u x).symm).trans (h _)
+
+private theorem local_slices (h : ProductComparisonAt T U W) :
+    ∃ d : ∀ u : U, (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj,
+      Realized T U W d ∧ ∀ x, d 1 x = T.pull (shiftOneArrow W) x := by
+  obtain ⟨e,hb,hi⟩ := h
+  let Y := parameterTest W (unitParameter U)
+  let Z := projectionTest W U
+  let : Algebra Y.test.carrier (T.alg Z).obj := (T.alg Z).obj.algebra
+  let c : (T.alg Y).obj ≃ₐ[Y.test.carrier] (T.alg Z).obj := AlgEquiv.ofCommutes e hb
+  have spec (u : U) :
+      ∃ d : (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj,
+        ∀ x, d (T.pull (parameterEvalShift W (unitParameter U) u) x) =
+          T.pull (projectionEval W u) (e x) := by
+    let p := parameterEvalShift (a := a) W (unitParameter U) u
+    let q := projectionEval (a := a) W u
+    let : Algebra W.test.carrier (T.alg (shift u.val W)).obj := (T.alg (shift u.val W)).obj.algebra
+    exact specialize_comparison (R := Y.test.carrier) (S := W.test.carrier)
+      (A := (T.alg Y).obj) (P := (T.alg Z).obj) (A' := (T.alg (shift u.val W)).obj)
+      (P' := (T.alg W).obj) p.φ.toRingHom q.φ.toRingHom
+      (projectionEval_ringHom W (unitParameter U) u).symm
+      (T.pull p) (T.pull q) c (T.descent.cartesian p) (T.descent.cartesian q)
+  choose d hd using spec
+  refine ⟨d,⟨c,fun u x ↦ (hd u x).symm⟩,?_⟩
+  let p := parameterEvalShift (a := a) W (unitParameter U) (1 : U)
+  let q := parameterEvalOne (a := a) W (unitParameter U) (1 : U) rfl
+  let δ := shiftOneArrow (a := a) W
+  have hq : q.a = p.a * δ.a := by rw [show q.a = 1 from parameterEvalOne_scalar _ _ _ _,
+    show p.a = 1 from parameterEvalShift_scalar _ _ _]; exact (one_mul _).symm
+  have hq' : q.φ = p.φ ≫ δ.φ := (parameterEvalOne_phi _ _ _ _).trans (Category.comp_id _).symm
+  intro y
+  obtain ⟨x,rfl⟩ := surj_cyclic_pull T p (parameterEvalShift_surjective W (unitParameter U) 1) y
+  exact (hd 1 x).trans ((hi x).trans (RingHom.congr_fun (T.descent.composition p δ q hq hq') x))
+
+private theorem parameter_base (U : OpenSubgroup D.units) [CompactSpace U]
+    (f : LocalCompletion.Arrow (cyclic a B) W Z) :
+    (parameterMap (unitParameter U) f).φ.toRingHom =
+      (parameterMap (ContinuousMap.const U (1 : D.units)) f).φ.toRingHom := by
+  apply RingHom.ext
+  intro (r : C(U,W.test.carrier))
+  apply ContinuousMap.ext
+  intro u
+  have h (α : C(U,D.units)) :
+      sectionEval Z.test u ((parameterMap α f).φ.toRingHom r) = f.φ.toRingHom (r u) := by
+    let φ := (parameterEvalShift (a := a) Z α u).φ
+    let ψ := (parameterEvalShift (a := a) W α u).φ
+    have hz : φ.toRingHom ((parameterMap α f).φ.toRingHom r) =
+        sectionEval Z.test u ((parameterMap α f).φ.toRingHom r) := by
+      rw [show φ = _ from parameterEvalShift_phi Z α u]
+      exact parameterEval_apply Z α u _
+    have hw : ψ.toRingHom r = r u := by
+      rw [show ψ = _ from parameterEvalShift_phi W α u]
+      exact parameterEval_apply W α u _
+    exact hz.symm.trans ((congrArg (fun k ↦ UniformTateTest.Hom.toRingHom k r)
+      (parameterMap_evalShift α f u)).trans (congrArg f.φ.toRingHom hw))
+  exact (h (unitParameter U)).trans (h (ContinuousMap.const U (1 : D.units))).symm
+
+private theorem realized_along (f : LocalCompletion.Arrow (cyclic a B) W Z)
+    {d : ∀ u : U, (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj}
+    {b : ∀ u : U, (((unitPull a M B u.val).obj T).alg Z).obj ≃ₐ[Z.test.carrier] (T.alg Z).obj}
+    (hd : Realized T U W d)
+    (h : ∀ (u : U) y, b u (T.pull (shiftArrow a u.val f) y) = T.pull f (d u y)) :
+    Realized T U Z b := by
+  obtain ⟨e,he⟩ := hd
+  let p := parameterMap (unitParameter U) f
+  let q := parameterMap (ContinuousMap.const U (1 : D.units)) f
+  let A : CommAlgCat.FiniteEtale C(U,W.test.carrier) := T.alg (parameterTest W (unitParameter U))
+  let P : CommAlgCat.FiniteEtale C(U,W.test.carrier) := T.alg (projectionTest W U)
+  let A' : CommAlgCat.FiniteEtale C(U,Z.test.carrier) := T.alg (parameterTest Z (unitParameter U))
+  let P' : CommAlgCat.FiniteEtale C(U,Z.test.carrier) := T.alg (projectionTest Z U)
+  obtain ⟨c,hc⟩ := specialize_comparison (R := C(U,W.test.carrier)) (S := C(U,Z.test.carrier))
+    (A := A.obj) (P := P.obj) (A' := A'.obj) (P' := P'.obj)
+    p.φ.toRingHom q.φ.toRingHom (parameter_base U f) (T.pull p) (T.pull q) e
+    (T.descent.cartesian p) (T.descent.cartesian q)
+  refine ⟨c,fun u ↦ pull_ext T p
+    (φ := (T.pull (projectionEval Z u)).comp c.toRingHom)
+    (ψ := sliceMap (W := Z) (T := T) u (b u)) ?_ ?_⟩
+  · intro x
+    exact (congrArg (T.pull (projectionEval Z u)) (hc x)).trans
+      ((projection_eval_comp (T := T) f u (e x)).symm.trans
+      ((congrArg (T.pull f) (he u x)).trans (slice_natural (T := T) f u (d u) (b u) (h u) x).symm))
+  · intro r
+    exact (congrArg (T.pull (projectionEval Z u)) (c.commutes r)).trans
+      (((projection_fibres T Z).over u r).trans ((action_fibres T Z b).over u r).symm)
+
+private theorem realized_smaller (h : V ≤ U)
+    {d : ∀ u : U, (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj}
+    (hd : Realized T U W d) :
+    Realized T V W (fun v ↦ d (Subgroup.inclusion h v)) := by
+  obtain ⟨e,he⟩ := hd
+  let i : C(V,U) := ⟨Subgroup.inclusion h, continuous_subtypeVal.subtype_mk _⟩
+  let α := unitParameter U
+  let β := ContinuousMap.const U (1 : D.units)
+  let p := parameterRestrict (a := a) W α i
+  let q := parameterRestrict (a := a) W β i
+  let A : CommAlgCat.FiniteEtale C(U,W.test.carrier) := T.alg (parameterTest W α)
+  let P : CommAlgCat.FiniteEtale C(U,W.test.carrier) := T.alg (projectionTest W U)
+  let A' : CommAlgCat.FiniteEtale C(V,W.test.carrier) := T.alg (parameterTest W (unitParameter V))
+  let P' : CommAlgCat.FiniteEtale C(V,W.test.carrier) := T.alg (projectionTest W V)
+  have hpq : p.φ.toRingHom = q.φ.toRingHom := (parameterRestrict_ringHom W α i).trans
+    (parameterRestrict_ringHom W β i).symm
+  obtain ⟨c,hc⟩ := specialize_comparison (R := C(U,W.test.carrier)) (S := C(V,W.test.carrier))
+    (A := A.obj) (P := P.obj) (A' := A'.obj) (P' := P'.obj)
+    p.φ.toRingHom q.φ.toRingHom hpq (T.pull p) (T.pull q) e
+    (T.descent.cartesian p) (T.descent.cartesian q)
+  refine ⟨c,fun v ↦ pull_ext T p
+    (φ := (T.pull (projectionEval W v)).comp c.toRingHom)
+    (ψ := sliceMap (W := W) (T := T) v (d (i v))) ?_ ?_⟩
+  · intro x
+    have hq := T.descent.composition q (projectionEval W v) (projectionEval W (i v))
+      (by rw [projectionEval_scalar, projectionEval_scalar, show q.a = 1 from parameterRestrict_scalar W β i,
+        mul_one]) (projectionEval_restrict W i v)
+    have hp := T.descent.composition p (parameterEvalShift W (α.comp i) v) (parameterEvalShift W α (i v))
+      (by rw [parameterEvalShift_scalar, parameterEvalShift_scalar,
+        show p.a = 1 from parameterRestrict_scalar W α i, mul_one])
+      (by rw [parameterEvalShift_phi, parameterEvalShift_phi]; exact parameterRestrict_eval W α i v)
+    exact (congrArg (T.pull (projectionEval W v)) (hc x)).trans
+      ((RingHom.congr_fun hq (e x)).symm.trans ((he (i v) x).trans (congrArg (d (i v))
+        (RingHom.congr_fun hp x))))
+  · intro r
+    exact (congrArg (T.pull (projectionEval W v)) (c.commutes r)).trans
+      (((projection_fibres T W).over v r).trans
+        ((action_fibres T W (fun v : V ↦ d (i v))).over v r).symm)
+
+-- Normalization is preserved when a comparison is extended by base change.
+private theorem shift_one_natural (T : Cover M (cyclic a B)) (f : LocalCompletion.Arrow (cyclic a B) W Z)
+    (x : (T.alg (shift (1 : D.units) W)).obj) :
+    T.pull f (T.pull (shiftOneArrow W) x) = T.pull (shiftOneArrow Z) (T.pull (shiftArrow a 1 f) x) := by
+  obtain ⟨j,hj,hj'⟩ := (arrow_laws (Q := cyclic a B) _).2 (shiftOneArrow W) f
+  have hj₂ : j.a = (shiftArrow a 1 f).a * (shiftOneArrow (a := a) Z).a :=
+    hj.trans ((one_mul f.a).trans (mul_one _).symm)
+  have hj₂' : j.φ = (shiftArrow a 1 f).φ ≫ (shiftOneArrow (a := a) Z).φ :=
+    hj'.trans ((Category.id_comp f.φ).trans (Category.comp_id _).symm)
+  exact (RingHom.congr_fun (T.descent.composition (shiftOneArrow W) f j hj hj') x).symm.trans
+    (RingHom.congr_fun (T.descent.composition (shiftArrow a 1 f) (shiftOneArrow Z) j hj₂ hj₂') x)
+
+private theorem normalized_along (f : LocalCompletion.Arrow (cyclic a B) W Z)
+    {d : (((unitPull a M B 1).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj}
+    {b : (((unitPull a M B 1).obj T).alg Z).obj ≃ₐ[Z.test.carrier] (T.alg Z).obj}
+    (hd : ∀ x, d x = T.pull (shiftOneArrow W) x)
+    (h : ∀ y, b (T.pull (shiftArrow a 1 f) y) = T.pull f (d y)) :
+    ∀ x, b x = T.pull (shiftOneArrow Z) x := by
+  refine pull_ext T (shiftArrow a 1 f) (φ := b.toRingHom) (ψ := T.pull (shiftOneArrow Z)) ?_ ?_
+  · intro x
+    exact (h x).trans ((congrArg (T.pull f) (hd x)).trans (shift_one_natural T f x))
+  · intro r
+    exact (b.commutes r).trans (pull_base T (shiftOneArrow Z) r).symm
+
+end BandSpecializations
+
+section CompareGerms
+
+open Filter Topology TauCeti ComparisonBands ComparisonSections
+
+variable {U : OpenSubgroup D.units} [CompactSpace U] {W Z : X M B}
+
+-- A section of the projection product varies continuously, even after
+-- reindexing by an arbitrary compact clopen parameter neighbourhood.
+private theorem section_germ (T : Cover M (cyclic a B)) (Z : X M B)
+    {S : Type} [TopologicalSpace S] [CompactSpace S] [T2Space S] [ZeroDimensionalSpace S]
+    (i : S → U) (hi : Continuous i) (s : S)
+    {R P : Type} [CommRing R] [CommRing P] [Algebra R P] [Algebra.Etale R P]
+    (p q : S → P →+* (T.alg Z).obj)
+    (hr : ∀ u, ∀ r : R, p u (algebraMap R P r) = q u (algebraMap R P r))
+    (hp : ∀ x, ∃ y, ∀ u, p u x = T.pull (projectionEval Z (i u)) y)
+    (hq : ∀ x, ∃ y, ∀ u, q u x = T.pull (projectionEval Z (i u)) y)
+    (he : ∀ x, p s x = q s x) : ∀ᶠ u in 𝓝 s, ∀ x, p u x = q u x := by
+  have : Module.FinitePresentation Z.test.carrier (T.alg Z).obj :=
+    Module.FinitePresentation.of_finite_of_finitePresentation _ _
+  have : Module.Projective Z.test.carrier (T.alg Z).obj := Module.Flat.projective_of_finitePresentation
+  let := moduleTopology Z.test.carrier (T.alg Z).obj
+  refine affine_equal_near Z.test (R := R) s (fun u ↦ (q u).comp (algebraMap R P)) p q
+    hr (fun _ _ ↦ rfl) ⟨?_,?_⟩ he
+  · intro x
+    obtain ⟨y,hy⟩ := hp x
+    exact ((projectionEval_continuous T Z y).comp hi).congr fun u ↦ (hy u).symm
+  · intro x
+    obtain ⟨y,hy⟩ := hq x
+    exact ((projectionEval_continuous T Z y).comp hi).congr fun u ↦ (hy u).symm
+
+private theorem section_along (T : Cover M (cyclic a B))
+    (f : LocalCompletion.Arrow (cyclic a B) W Z) (x : (T.alg (projectionTest W U)).obj) :
+    ∃ y, ∀ u : U, T.pull f (T.pull (projectionEval W u) x) = T.pull (projectionEval Z u) y :=
+  ⟨_,fun u ↦ projection_eval_comp (T := T) f u x⟩
+
+-- Both routes around the square give continuous families on the same
+-- target. Use the identity slice, then cancel the surjective evaluation.
+private theorem compatible_near (f : LocalCompletion.Arrow (cyclic a B) W Z)
+    {d : ∀ u : U, (((unitPull a M B u.val).obj T).alg W).obj ≃ₐ[W.test.carrier] (T.alg W).obj}
+    {b : ∀ u : U, (((unitPull a M B u.val).obj T).alg Z).obj ≃ₐ[Z.test.carrier] (T.alg Z).obj}
+    (hd : Realized T U W d) (hb : Realized T U Z b)
+    (hd₁ : ∀ x, d 1 x = T.pull (shiftOneArrow W) x)
+    (hb₁ : ∀ x, b 1 x = T.pull (shiftOneArrow Z) x) :
+    ∀ᶠ u in 𝓝 (1 : U), ∀ y, b u (T.pull (shiftArrow a u.val f) y) = T.pull f (d u y) := by
+  obtain ⟨e,he⟩ := hd
+  obtain ⟨c,hc⟩ := hb
+  let Y := parameterTest W (unitParameter U)
+  let : Algebra Y.test.carrier (T.alg (parameterTest W (unitParameter U))).obj := (T.alg Y).obj.algebra
+  let m := parameterMap (unitParameter U) f
+  let p (u : U) := (sliceMap (W := Z) (T := T) u (b u)).comp (T.pull m)
+  let q (u : U) := (T.pull f).comp (sliceMap (W := W) (T := T) u (d u))
+  have hr (u : U) (r : Y.test.carrier) :
+      p u (algebraMap _ _ r) = q u (algebraMap _ _ r) := by
+    let s := parameterEvalShift (a := a) W (unitParameter U) u
+    let t := parameterEvalShift (a := a) Z (unitParameter U) u
+    have hφ : t.φ.toRingHom (m.φ.toRingHom r) = f.φ.toRingHom (s.φ.toRingHom r) :=
+      congrArg (fun k ↦ UniformTateTest.Hom.toRingHom k r) (parameterMap_evalShift (unitParameter U) f u)
+    have h₁ := pull_base T m r
+    have h₂ := pull_base T t (m.φ.toRingHom r)
+    have h₃ := pull_base T s r
+    exact (congrArg (sliceMap (W := Z) (T := T) u (b u)) h₁).trans
+      ((congrArg (b u) h₂).trans (((b u).commutes _).trans
+      ((congrArg (algebraMap Z.test.carrier (T.alg Z).obj) hφ).trans
+      ((pull_base T f _).symm.trans (congrArg (T.pull f)
+        ((congrArg (d u) h₃).trans ((d u).commutes _)).symm)))))
+  have h₁ (y) : b 1 (T.pull (shiftArrow a (1 : U).val f) y) = T.pull f (d 1 y) :=
+    (hb₁ _).trans ((shift_one_natural T f y).symm.trans (congrArg (T.pull f) (hd₁ y).symm))
+  have hh : ∀ᶠ u in 𝓝 (1 : U), ∀ x, p u x = q u x := by
+    let P : CommAlgCat.FiniteEtale Y.test.carrier := T.alg Y
+    apply section_germ T Z (R := Y.test.carrier) (P := P.obj) id continuous_id 1 p q hr
+    · exact fun x ↦ ⟨c (T.pull m x),fun u ↦ (hc u _).symm⟩
+    · intro x
+      obtain ⟨y,hy⟩ := section_along T f (U := U) (e x)
+      exact ⟨y,fun u ↦ (congrArg (T.pull f) (he u x).symm).trans (hy u)⟩
+    · exact slice_natural (T := T) f 1 (d 1) (b 1) h₁
+  filter_upwards [hh] with u hu y
+  obtain ⟨x,rfl⟩ := surj_cyclic_pull T (parameterEvalShift W (unitParameter U) u)
+    (parameterEvalShift_surjective W (unitParameter U) u) y
+  exact (congrArg (b u) (compare_eval_comp (T := T) (unitParameter U) f u x)).trans (hu x)
+
+-- On a connected chart it suffices to realize a family on a single
+-- nonempty patch. A competing germ agrees after restriction by étale
+-- uniqueness, hence on the chart by the equalizer idempotent.
+private theorem realized_connected (T : Cover M (cyclic a B))
+    (i : ∀ u : U, T ≅ (unitPull a M B u.val).obj T)
+    (f : LocalCompletion.Arrow (cyclic a B) W Z)
+    [ConnectedSpace (ValuationSpectrum.spa W.test.plus)] (z : ValuationSpectrum.spa Z.test.plus)
+    (hz : Realized T U Z (fun u ↦ comparisonApp (i u) Z)) :
+    Realized T U W (fun u ↦ comparisonApp (i u) W) := by
+  have : FirstCountableTopology D.units := by
+    let j : D.units → D.v.adicCompletion F := fun u ↦ u.val.val
+    have hj : IsOpenEmbedding j :=
+      IsOpenUnits.isOpenEmbedding_unitsVal.comp D.density.2.2.1.isOpenEmbedding_subtypeVal
+    exact hj.isEmbedding.firstCountableTopology
+  have : FirstCountableTopology U := U.isOpen.isOpenEmbedding_subtypeVal.isEmbedding.firstCountableTopology
+  obtain ⟨e,he⟩ := hz
+  let P : CommAlgCat.FiniteEtale C(U,W.test.carrier) := T.alg (parameterTest W (unitParameter U))
+  let p (u : U) : P.obj →+* (T.alg W).obj := sliceMap (T := T) (W := W) u (comparisonApp (i u) W)
+  have hp : Fibres W.test P p := action_fibres T W (fun u ↦ comparisonApp (i u) W)
+  refine of_unique_germs hp (projection_fibres T W) ?_
+  intro V hV x k hk hs hx
+  have : CompactSpace V := isCompact_iff_compactSpace.mp hV.isClosed.isCompact
+  let l (u : V) := (T.pull f).comp (k u)
+  let r (u : V) := (T.pull f).comp (p u)
+  have hbase (u : V) (b : C(U,W.test.carrier)) :
+      l u (algebraMap _ _ b) = r u (algebraMap _ _ b) :=
+    congrArg (T.pull f) ((hk u b).trans (hp.over u b).symm)
+  have h : ∀ᶠ u in 𝓝 x, ∀ b, l u b = r u b := by
+    apply section_germ T Z (R := C(U,W.test.carrier)) (P := P.obj)
+      (Subtype.val : V → U) continuous_subtypeVal x l r hbase
+    · intro b
+      obtain ⟨c,hc⟩ := hs b
+      obtain ⟨y,hy⟩ := section_along (U := U) T f c
+      exact ⟨y,fun u ↦ (congrArg (T.pull f) (hc u)).trans (hy u)⟩
+    · intro b
+      let y := T.pull (parameterMap (unitParameter U) f) b
+      refine ⟨e y,fun u ↦ ?_⟩
+      exact (slice_natural (T := T) f u.val (comparisonApp (i u) W) (comparisonApp (i u) Z)
+        ((i u).hom.natural f) b).symm.trans (he u y).symm
+    · exact fun b ↦ congrArg (T.pull f) (hx b)
+  exact h.mono fun u hu ↦ detect T f z (P := P.obj) (sectionEval W.test u.val) (k u) (p u)
+    (hk u) (hp.over u) hu
+
+private theorem realized_all (T : Cover M (cyclic a B))
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (t : TowerParameter D.w M) (i : ∀ u : U, T ≅ (unitPull a M B u.val).obj T)
+    (z : ValuationSpectrum.spa Z.test.plus)
+    (hz : Realized T U Z (fun u ↦ comparisonApp (i u) Z)) (W : X M B) :
+    Realized T U W (fun u ↦ comparisonApp (i u) W) := by
+  obtain ⟨C,hC,⟨f⟩,⟨j⟩,_⟩ := enclose t hB Z W
+  let k := AtlasTools.includeIdentity (cyclic a B) j
+  have hr := realized_connected T i (AtlasTools.includeIdentity (cyclic a B) f) z hz
+  exact realized_along k hr (fun u ↦ (i u).hom.natural k)
+
+end CompareGerms
+
+section Descent
+
+open Filter Topology TauCeti ComparisonBands ComparisonSections
+variable {t : TowerParameter D.w M} {U : OpenSubgroup D.units} [CompactSpace U]
+
+-- Check normalization on the patches and use joint injectivity on sections.
+private theorem normalized_global (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (K : Diagram a t B)
+    (d : (((unitPull a M B 1).obj T).alg K.band).obj ≃ₐ[K.band.test.carrier] (T.alg K.band).obj)
+    (hd : ∀ x, d x = T.pull (shiftOneArrow K.band) x)
+    (i : T ≅ (unitPull a M B 1).obj T)
+    (h : ∀ (Y : Patch a t B) (f : LocalCompletion.Arrow (cyclic a B) K.band Y.test) x,
+      i.hom.app Y.test (T.pull (shiftArrow a 1 f) x) = T.pull f (d x)) :
+    ∀ W x, i.hom.app W x = T.pull (shiftOneArrow W) x := by
+  intro W x
+  apply patches_ext (t := t) hB T
+  intro R j
+  obtain ⟨f⟩ := K.reach R
+  have hr := normalized_along (T := T) f (d := d) (b := comparisonApp i R.test) hd (h R f)
+  exact ((i.hom.natural j x).symm.trans (hr _)).trans (shift_one_natural T j x).symm
+
+private theorem natural_of_realized (T : Cover M (cyclic a B))
+    (i : ∀ u : U, T ≅ (unitPull a M B u.val).obj T)
+    (hi : ∀ W x, (i 1).hom.app W x = T.pull (shiftOneArrow W) x)
+    (h : ∀ W, Realized T U W (fun u ↦ comparisonApp (i u) W)) :
+    Nonempty (NaturalProductComparison T U) := by
+  choose e he using h
+  refine ⟨⟨fun W ↦ (e W).toRingEquiv,fun W ↦ (e W).commutes,?_,?_⟩⟩
+  · intro W Z f x
+    apply (projection_fibres (U := U) T Z).ext
+    intro u
+    exact (he Z u _).trans
+      ((slice_natural (T := T) f u (comparisonApp (i u) W) (comparisonApp (i u) Z)
+        ((i u).hom.natural f) x).trans
+      ((congrArg (T.pull f) (he W u x).symm).trans (projection_eval_comp (T := T) f u (e W x))))
+  · intro W x
+    let p := parameterEvalShift (a := a) W (unitParameter U) (1 : U)
+    let q := parameterEvalOne (a := a) W (unitParameter U) (1 : U) rfl
+    let δ := shiftOneArrow (a := a) W
+    have hq : q.a = p.a * δ.a := by rw [show q.a = 1 from parameterEvalOne_scalar _ _ _ _,
+      show p.a = 1 from parameterEvalShift_scalar _ _ _]; exact (one_mul _).symm
+    have hq' : q.φ = p.φ ≫ δ.φ := (parameterEvalOne_phi _ _ _ _).trans (Category.comp_id _).symm
+    exact (he W 1 x).trans ((hi W (T.pull p x)).trans
+      (RingHom.congr_fun (T.descent.composition p δ q hq hq') x).symm)
+
+private theorem descend_slices
+    (K : Diagram a t B) (T : Cover M (cyclic a B))
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (Z : Patch a t B) (z : ValuationSpectrum.spa Z.test.test.plus)
+    (d : ∀ u : U, (((unitPull a M B u.val).obj T).alg K.large).obj ≃ₐ[K.large.test.carrier]
+      (T.alg K.large).obj)
+    (b : ∀ u : U, (((unitPull a M B u.val).obj T).alg K.band).obj ≃ₐ[K.band.test.carrier]
+      (T.alg K.band).obj)
+    (hb : Realized T U K.band b)
+    (h₁ : ∀ x, b 1 x = T.pull (shiftOneArrow K.band) x)
+    (hl : ∀ (u : U) x, b u (T.pull (shiftArrow a u.val K.left) x) = T.pull K.left (d u x))
+    (hr : ∀ (u : U) x, b u (T.pull (shiftArrow a u.val K.right) x) = T.pull K.right (d u x)) :
+    Nonempty (NaturalProductComparison T U) := by
+  choose i hi using fun u : U ↦ ComparisonBands.extend (Y := (unitPull a M B u.val).obj T)
+    (T := T) hB K (d u) (b u) (hl u) (hr u)
+  obtain ⟨f⟩ := K.reach Z
+  have hz : Realized T U Z.test (fun u ↦ comparisonApp (i u) Z.test) :=
+    realized_along f hb (fun u ↦ hi u Z f)
+  exact natural_of_realized T i (normalized_global hB K (b 1) h₁ (i 1) (hi 1))
+    (realized_all T hB t i z hz)
+
+/-- Restriction to the two bands reduces all overlap conditions to compatibility
+with the first translate. Only this one condition needs a smaller subgroup. -/
+private theorem comparison_on_bands
+    (K : Diagram a t B) (T : Cover M (cyclic a B))
+    (hB : B = generic D ∨ ∃ A : ClosureData D, B = geometric A)
+    (Z : Patch a t B) (z : ValuationSpectrum.spa Z.test.test.plus)
+    (h : ProductComparisonAt T U K.large) :
+    ∃ V : OpenSubgroup D.units,
+      letI : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+      letI : CompactSpace V := isCompact_iff_compactSpace.mp V.isClosed.isCompact
+      Nonempty (NaturalProductComparison T V) := by
+  obtain ⟨d,hd,h₁⟩ := local_slices h
+  choose b hl using fun u : U ↦ induced (Y := (unitPull a M B u.val).obj T) (T := T) K.left (d u)
+  have hb := realized_along K.left (b := b) hd hl
+  have h₁' := normalized_along (T := T) (d := d 1) (b := b 1) K.left h₁ (hl 1)
+  have hr := compatible_near K.right hd hb h₁ h₁'
+  let : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+  obtain ⟨V,hVU,hV⟩ := smaller_open_subgroup hr
+  let : CompactSpace V := isCompact_iff_compactSpace.mp V.isClosed.isCompact
+  let j := Subgroup.inclusion hVU
+  exact ⟨V, descend_slices (U := V) K T hB Z z (fun v ↦ d (j v)) (fun v ↦ b (j v))
+    (realized_smaller hVU hb) h₁' (fun v ↦ hl (j v)) hV⟩
+
+end Descent
+
 section GenericGluing
 
 open Topology
@@ -770,7 +1224,16 @@ theorem product_comparison_generic (T : Cover M (cyclic a B))
     ∃ U : OpenSubgroup D.units,
       letI : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
       letI : CompactSpace U := isCompact_iff_compactSpace.mp U.isClosed.isCompact
-      Nonempty (NaturalProductComparison T U) := by sorry
+      Nonempty (NaturalProductComparison T U) := by
+  let : CompactSpace D.units := isCompact_iff_compactSpace.mp D.density.2.1
+  have := orbit_connected a t Q hB
+  obtain ⟨A,z,_⟩ := Q.cover (Classical.choice (inferInstance : Nonempty Q.space))
+  obtain ⟨j,_,_⟩ := (arrow_laws (Q := cyclic a B) A.chart).1
+  let Z : Patch a t B := ⟨A.chart,A,⟨j⟩⟩
+  obtain ⟨K⟩ := ComparisonBands.diagram_nonempty a t hB
+  obtain ⟨U,hU⟩ := hlocal K.large
+  let : CompactSpace U := isCompact_iff_compactSpace.mp U.isClosed.isCompact
+  exact comparison_on_bands (U := U) K T hB Z z hU
 
 end GenericGluing
 

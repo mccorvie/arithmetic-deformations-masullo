@@ -1,0 +1,7 @@
+module
+
+public import Masullo.PartI.Chapter3.FrameChange.ChToricSmallEnvelope_Special
+public import Masullo.PartI.Chapter3.FrameChange.ToricEnvelopeFlatnessProof_Presentation
+public import Masullo.PartI.Chapter3.FrameChange.ToricEnvelopeFlatnessProof_Reductions
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.TensorProduct.Quotient

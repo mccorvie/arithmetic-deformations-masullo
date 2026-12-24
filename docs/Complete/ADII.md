@@ -2,7 +2,7 @@
 
 [All chapters](README.md) · [Priorities](PRIORITIES.md)
 
-Source revision `496b03317417`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
+Source revision `a0dbf64ca2b1`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
 
 <a id="r-adii-2-1-3"></a>
 
@@ -379,7 +379,7 @@ Complete · [I.1.6.4.3](I.1.md#r-i-1-6-4-3)
 | [`ADII.Higher.Weighted.projection_totalMul`](../../Masullo/PartI/Chapter1/TaylorModel/Weights/WeightedPairing.lean#L378) | No gap found |
 | [`ADII.Higher.Weighted.totalMul_leibniz`](../../Masullo/PartI/Chapter1/TaylorModel/Weights/WeightedPairing.lean#L455) | No gap found |
 | [`ADII.Higher.IAlgebra.Precision.integralTotal_exists`](../../Masullo/PartI/Chapter3/QDeRham/CompletedSiteSections/PrecisionLimit/Total.lean#L94) | No gap found |
-| [`ADII.Scholze.RelativeAlgebra.limit_family`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeAlgebra.lean#L211) | No gap found |
+| [`ADII.Scholze.RelativeAlgebra.limit_family`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeAlgebra.lean#L212) | No gap found |
 
 <a id="r-adii-7-2-2"></a>
 
@@ -871,11 +871,11 @@ Complete · [I.3.4.2.5](I.3.md#r-i-3-4-2-5)
 
 | Lean declaration | Dependency scan |
 |---|---|
-| [`ADII.Site.Lifting.exists_extension`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L249) | No gap found |
-| [`ADII.Site.Lifting.exists_reduction`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L282) | No gap found |
-| [`ADII.Site.Lifting.reduction_spec`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L302) | No gap found |
-| [`ADII.Site.Lifting.lift_descent`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L408) | Open here |
-| [`ADII.Site.Lifting.lifting_point_witness`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L472) | No gap found |
+| [`ADII.Site.Lifting.lift_descent`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLifting.lean#L15) | No gap found |
+| [`ADII.Site.Lifting.exists_extension`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLiftingCore.lean#L249) | No gap found |
+| [`ADII.Site.Lifting.exists_reduction`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLiftingCore.lean#L282) | No gap found |
+| [`ADII.Site.Lifting.reduction_spec`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLiftingCore.lean#L302) | No gap found |
+| [`ADII.Site.Lifting.lifting_point_witness`](../../Masullo/PartI/Chapter3/CompletedCrystals/DescentLiftingCore.lean#L461) | No gap found |
 
 <a id="r-adii-8-4-1"></a>
 

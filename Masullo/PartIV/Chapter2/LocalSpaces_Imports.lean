@@ -12,5 +12,9 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Integral.Map
 public import TauCeti.RingTheory.RamificationInertia.Bijective
 public import TauCeti.RingTheory.Valuation.AdicSeparated
+public import Masullo.PartIV.Chapter2.LocalSpaces_ChartSheaf
+public import Masullo.PartIV.Chapter2.ModuliExamples
+public import Masullo.PartIV.Chapter2.LocalSpaces_PoleAlgebra
+public import Masullo.PartIV.Chapter2.LocalSpaces_PeriodPoint
 
 /-! Proof-only dependencies for `LocalSpaces`. -/

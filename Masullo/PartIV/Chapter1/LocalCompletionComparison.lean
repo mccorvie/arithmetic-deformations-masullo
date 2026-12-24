@@ -1034,7 +1034,12 @@ private theorem generic_piece_separation (Y : Cover M (Zη D)) (x y : p.η.obj Y
     let q := p.pc.over (cToη A)
     ∃ s : Cover.AlgebraicSection (RingHom.id K) Y, q.value Y x (s.val q.x) ≠
       q.value Y y (s.val q.x) := by
-  sorry
+  obtain ⟨s, hs, hi, hxy⟩ := GenericDescent.separating_family Y d p.pc x y
+    (fun h ↦ hd (by rw [h]))
+  obtain ⟨t, ht⟩ := GenericDescent.uniform_section Y (p.pc.over (cToη A)) s hs hi
+  refine ⟨t, ?_⟩
+  rw [ht]
+  exact hxy
 
 private theorem generic_kernel (σ : Aut p.η) (hσ : p.genericProjection σ = 1) :
     ∃ γ, p.fromC γ = σ := by

@@ -1565,6 +1565,285 @@ private theorem htAdamsChartCoordinate_eq (R : CommAlgCat.{0} (𝓞 H))
     ModuleCat.ExtendScalars.map_tmul]
   exact he
 
+open Masullo.ADII.Hab in
+private theorem htFibreSurjective (hw : w.asIdeal.LiesOver v.asIdeal)
+    (s : LocalGround g v w) (ϖ : v.adicCompletionIntegers F) (hϖ : Irreducible ϖ) :
+    Function.Surjective (toHtFibreRing M v w) := by
+  let t := M.localDivisionFactor v w 1
+  let I : Ideal (PowerSeries (w.adicCompletionIntegers H)) := Ideal.span {t}
+  let O' := PowerSeries (w.adicCompletionIntegers H) ⧸ I
+  have : IsDomain O' := localDivisionFactor_quotient_isDomain M hw 1
+  have ht : IsLocalRing.maximalIdeal (w.adicCompletionIntegers H) =
+      Ideal.span {t.constantCoeff} :=
+    ((M.localDivisionFactor_one_constantCoeff_span s ϖ hϖ).trans
+      (localUniformizer_span_eq_maximalIdeal s ϖ hϖ)).symm
+  have ht₀ : t.constantCoeff ≠ 0 := by
+    intro h
+    exact IsDiscreteValuationRing.not_a_field (w.adicCompletionIntegers H)
+      (ht.trans (Ideal.span_singleton_eq_bot.mpr h))
+  obtain ⟨hm, _, hcomplete⟩ := w353_14_dvrComplete t ht ht₀
+  have : IsHausdorff (Ideal.span {Ideal.Quotient.mk I PowerSeries.X}) O' :=
+    hm ▸ hcomplete.toIsHausdorff
+  obtain ⟨_, _, e, he⟩ := htFibreRing_equiv_localDiscQuotient M v hw
+  intro y
+  obtain ⟨x, hx⟩ := w353_14_powerSeries_quotient_surjective
+    (algebraMap (𝓞 H) (w.adicCompletionIntegers H)) t I (Ideal.mem_span_singleton_self t)
+    (fun a => w.exists_algebraMap_sub_mem_span_singleton a ht₀) (e y)
+  exact ⟨x, e.injective ((he x).trans hx)⟩
+
+section VertexAlgebras
+
+open HTPresentation
+
+variable (R : (smoothBAlgebras H).FullSubcategory)
+
+local notation "Ad" => Functor.obj (adamsCosimplicialFunctor M) (ObjectProperty.FullSubcategory.obj R)
+local notation "O₀" => htFibreRing M v w
+local notation "f₀" => toHtFibreRing M v w
+
+local notation "Stage[" B "," U "]" => Functor.obj (adamsCosimplicialDiagram M B) U
+
+section VertexFibres
+
+local notation "E[" U "]" => adamsEnvelope M
+  (RingHom.ker (presentationMap H fun p : Fin 1 × ↥U => Subtype.val (Prod.snd p)))
+
+private theorem htTwistedFlat : Module.Flat O₀ (htTwistedAlgebra M v w R.obj) := by
+  let J := twistedHtFibreRing M v w
+  have : Algebra.Smooth (𝓞 H) R.obj := R.property
+  have hf : Module.Flat J (J ⊗[𝓞 H] R.obj) := inferInstance
+  apply RingHom.flat_algebraMap_iff.mp
+  exact RingHom.Flat.respectsIso.2 _ (twistedHtFibreRingEquiv M v w).symm
+    (RingHom.flat_algebraMap_iff.mpr hf)
+
+/-- Paper: Complete III.4.4.1.1, p. 337. After inverting h, the uncompleted
+vertex fractions give a faithfully flat cover. This is the normal bundle
+calculation after the finite free substitution of powers. -/
+private theorem htVertexGeneric (hw : w.asIdeal.LiesOver v.asIdeal)
+    (s : LocalGround g v w) (ϖ : v.adicCompletionIntegers F) (hϖ : Irreducible ϖ)
+    (U : Finset R.obj) (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤) :
+    let : Algebra Sdisc O₀ := (f₀).toAlgebra
+    ∀ b : (htTwistedAlgebra M v w R.obj) →ₐ[O₀] O₀ ⊗[Sdisc] E[U],
+      (∀ i : U, b (htTwistedAlgebra.coord M v w i.val) =
+        (1 : O₀) ⊗ₜ[Sdisc] algebraMap (MvPolynomial (Fin 1 × U) Sdisc) E[U]
+          (MvPolynomial.X (0,i) ^ v.asIdeal.absNorm)) →
+      GenericCover (algebraMap O₀ (htTwistedAlgebra M v w R.obj) (f₀ PowerSeries.X)) b := by sorry
+
+/-- Paper: Complete III.4.4.1.1, p. 337. Modulo h the uncompleted vertex
+fractions are faithfully flat over the reduced twisted chart. This is the
+special residue fibre of the successive divided Frobenius equations. -/
+private theorem htVertexResidue (hw : w.asIdeal.LiesOver v.asIdeal)
+    (s : LocalGround g v w) (ϖ : v.adicCompletionIntegers F) (hϖ : Irreducible ϖ)
+    (U : Finset R.obj) (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤) :
+    let : Algebra Sdisc O₀ := (f₀).toAlgebra
+    ∀ b : (htTwistedAlgebra M v w R.obj) →ₐ[O₀] O₀ ⊗[Sdisc] E[U],
+      (∀ i : U, b (htTwistedAlgebra.coord M v w i.val) =
+        (1 : O₀) ⊗ₜ[Sdisc] algebraMap (MvPolynomial (Fin 1 × U) Sdisc) E[U]
+          (MvPolynomial.X (0,i) ^ v.asIdeal.absNorm)) →
+      ResidueCover (algebraMap O₀ (htTwistedAlgebra M v w R.obj) (f₀ PowerSeries.X)) b := by sorry
+
+end VertexFibres
+
+/-- Paper: Complete III.4.4.1.1, pp. 336–337. For a single finite generating
+presentation, the vertex of the reduced Adams algebra is faithfully flat over
+the twisted chart acting through the powers. This is the cover by roots and
+simultaneous lifts of the relations. -/
+private theorem htFiniteVertexFaithfullyFlat (hw : w.asIdeal.LiesOver v.asIdeal)
+    (s : LocalGround g v w) (ϖ : v.adicCompletionIntegers F) (hϖ : Irreducible ϖ)
+    (U : Finset R.obj) (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤)
+    (a : Chart (reduce f₀ Stage[R.obj, U]) (htTwistedAlgebra M v w R.obj))
+    (ha : ∀ i : U, a.base (htTwistedAlgebra.coord M v w i.val) =
+      red f₀ Stage[R.obj, U] ⦋0⦌ (stagePower M R.obj v U i)) :
+    Module.FaithfullyFlat (htTwistedAlgebra M v w R.obj) (a.diagram.obj ⦋0⦌) := by
+  have := htTwistedFlat M v w R
+  exact vertexOfFibres M v R.obj U f₀ (toHtFibreRing_divisionFactor M v w)
+    (sw340_n05_flatFibre M v w) R.property hU a (fun i => htTwistedAlgebra.coord M v w i.val)
+    ha (fun b hb => ⟨htVertexGeneric M v w R hw s ϖ hϖ U hU b hb,
+      htVertexResidue M v w R hw s ϖ hϖ U hU b hb⟩)
+
+section LastVertex
+
+private theorem htOtherUnit (hw : w.asIdeal.LiesOver v.asIdeal)
+    (b : HeightOneSpectrum (𝓞 F)) (hb : b ≠ v) (j : ℕ) :
+    IsUnit (f₀ (M.divisionFactor b (j+1))) :=
+  otherUnit M v hw f₀ (fun x hx =>
+    (IsLocalization.map_units (htLocalizedDisc (H := H) w)
+      (⟨x,hx⟩ : discUnitMonoid w)).map (algebraMap (htLocalizedDisc (H := H) w) O₀)) b hb j
+
+/-- Paper: Complete III.4.4.1.1, p. 337. For the extra polynomial
+variables, extend a simplex by the given roots and arbitrary divided
+edge coordinates. Only the values of the roots are prescribed at the
+new vertex. The assertion concerns existence alone. -/
+private theorem htRootLifting (hw : w.asIdeal.LiesOver v.asIdeal)
+    (s : LocalGround g v w) (ϖ : v.adicCompletionIntegers F) (hϖ : Irreducible ϖ)
+    (U : Finset R.obj) (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤)
+    (a : Chart (reduce f₀ Stage[R.obj, U]) (htTwistedAlgebra M v w R.obj))
+    (ha : ∀ i : U, a.base (htTwistedAlgebra.coord M v w i.val) =
+      red f₀ Stage[R.obj, U] ⦋0⦌ (stagePower M R.obj v U i))
+    (z : U → (Stage[R.obj, U]).obj ⦋1⦌)
+    (hz : ∀ i : U, (vertex Stage[R.obj, U] ⦋1⦌ 1).hom (stagePower M R.obj v U i) -
+        (vertex Stage[R.obj, U] ⦋1⦌ 0).hom (stagePower M R.obj v U i) = M.divisionFactor v 1 • z i)
+    (n : ℕ) :
+    RootLifting (htFibreUniformizer M v w) (qFactorialVal v.asIdeal.absNorm)
+      a.diagram (vertexRoots M R.obj U f₀) (fun i => red f₀ Stage[R.obj, U] ⦋1⦌ (z i)) n := by sorry
+
+end LastVertex
+
+/-- Paper: Complete III.4.4.1.1, p. 337. On adjoining one vertex to a
+finite generating presentation the last divided difference restricts along
+the conormal map to the change of relation lifts. These equations present
+the reduced fractions on test rings where the scale acts regularly. -/
+private theorem htFiniteLastEdgeEquations (hw : w.asIdeal.LiesOver v.asIdeal)
+    (s : LocalGround g v w) (ϖ : v.adicCompletionIntegers F) (hϖ : Irreducible ϖ)
+    (U : Finset R.obj) (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤)
+    (P : Algebra.Generators O₀ (htTwistedAlgebra M v w R.obj) U)
+    (hp : ∀ i : U, P.val i = htTwistedAlgebra.coord M v w i.val)
+    (a : Chart (reduce f₀ Stage[R.obj, U]) (htTwistedAlgebra M v w R.obj))
+    (ha : ∀ i, a.base (P.val i) = red f₀ Stage[R.obj, U] ⦋0⦌ (stagePower M R.obj v U i))
+    (z : U → (Stage[R.obj, U]).obj ⦋1⦌)
+    (hz : ∀ i : U, (vertex Stage[R.obj, U] ⦋1⦌ 1).hom (stagePower M R.obj v U i) -
+        (vertex Stage[R.obj, U] ⦋1⦌ 0).hom (stagePower M R.obj v U i) = M.divisionFactor v 1 • z i)
+    (n : ℕ) :
+    EdgeEquations (htFibreUniformizer M v w) (qFactorialVal v.asIdeal.absNorm)
+      P a.diagram (fun i => red f₀ Stage[R.obj, U] ⦋1⦌ (z i)) n := by
+  have hf := htFibreSurjective M v w hw s ϖ hϖ
+  have hc := clearProjection (discUnitMonoid (H := H) w) (M.divisionFactor v 1)
+    (htFibreIdeal M v w) (by rw [htFibreIdeal, Ideal.map_span, Set.image_singleton]) hf
+  have hs : ∀ i : U, a.base (htTwistedAlgebra.coord M v w i.val) =
+      red f₀ Stage[R.obj, U] ⦋0⦌ (stagePower M R.obj v U i) :=
+    fun i => (congrArg a.base (hp i).symm).trans (ha i)
+  refine edgeOfRoots a P (stagePower M R.obj v U) ha _ (simplexRegular M v R.obj U 0)
+    (stageRegular M v R.obj U) hf hc z hz _ _ (vertexRoots M R.obj U f₀) n ?_
+    (rootExtension M v R.obj U f₀ a hf (toHtFibreRing_divisionFactor M v w)
+      (htOtherUnit M v w hw) R.property hU _ hs z hz n
+      (htRootLifting M v w R hw s ϖ hϖ U hU a hs z hz n))
+  let χ := (Algebra.TensorProduct.includeRight : R.obj →ₐ[𝓞 H]
+    (twistedHtFibreRing M v w) ⊗[𝓞 H] R.obj)
+  refine vertexTest M v R.obj U f₀ a hf (toHtFibreRing_divisionFactor M v w)
+    (htOtherUnit M v w hw) R.property hU P χ.toRingHom ?_ hp ha
+  intro b
+  exact (χ.commutes b).trans
+    ((Algebra.TensorProduct.includeLeft : twistedHtFibreRing M v w →ₐ[𝓞 H]
+      (twistedHtFibreRing M v w) ⊗[𝓞 H] R.obj).commutes b).symm
+
+private theorem htFiniteStage (hw : w.asIdeal.LiesOver v.asIdeal)
+    (s : LocalGround g v w) (ϖ : v.adicCompletionIntegers F) (hϖ : Irreducible ϖ)
+    (U : Finset R.obj) (hU : Algebra.adjoin (𝓞 H) (U : Set R.obj) = ⊤) :
+    let X := Stage[R.obj, U]
+    let T := htTwistedAlgebra M v w R.obj
+    ∃ (P : Algebra.Generators O₀ T U) (a : Chart (reduce f₀ X) T) (z : U → X.obj ⦋1⦌),
+      (∀ i : U, P.val i = htTwistedAlgebra.coord M v w i.val) ∧
+      (∀ i, a.base (P.val i) = red f₀ X ⦋0⦌ (stagePower M R.obj v U i)) ∧
+      (∀ i : U, (vertex X ⦋1⦌ 1).hom (stagePower M R.obj v U i) -
+        (vertex X ⦋1⦌ 0).hom (stagePower M R.obj v U i) = M.divisionFactor v 1 • z i) ∧
+      Module.FaithfullyFlat T (a.diagram.obj ⦋0⦌) ∧
+      ∀ n, EdgeEquations (htFibreUniformizer M v w) (qFactorialVal v.asIdeal.absNorm)
+        P a.diagram (fun i => red f₀ X ⦋1⦌ (z i)) n := by
+  let J := twistedHtFibreRing M v w
+  let : Algebra O₀ (J ⊗[𝓞 H] R.obj) := instAlgebraHtTwistedAlgebra M v w R.obj
+  obtain ⟨P, a, z, hp, ha, hz⟩ := twistedStage M R.obj v f₀ (toHtFibreRing_divisionFactor M v w)
+    J (twistedHtFibreRingEquiv M v w) (twistedHtFibreRing_algebraMap_B M v w) (fun _ => rfl)
+    U hU (stageSurjective U hU)
+  exact ⟨P, a, z, hp, ha, hz,
+    htFiniteVertexFaithfullyFlat M v w R hw s ϖ hϖ U hU a
+      (fun i => (congrArg a.base (hp i).symm).trans (ha i)),
+    htFiniteLastEdgeEquations M v w R hw s ϖ hϖ U hU P hp a ha z hz⟩
+
+private theorem htIntrinsicRegular (n : ℕ) :
+    IsSMulRegular ((Ad).obj ⦋n⦌) (M.divisionFactor v 1) :=
+  IsSMulRegular.of_injective (htAdamsTermIso M R.obj n).inv.hom
+    (ConcreteCategory.bijective_of_isIso (htAdamsTermIso M R.obj n).inv).1
+    (adamsComplexExt_divisionFactor_regular M R.obj v 1 n)
+
+private theorem htPowerRead (x : R.obj) :
+    (htAdamsTermIso M R.obj 0).hom (vertexPower M v R.obj x) = power M R.obj v x :=
+  readPower M R.obj v x
+
+private theorem htEdges :
+    ∃ z : R.obj → (Ad).obj ⦋1⦌,
+      (∀ x : R.obj, (vertex Ad ⦋1⦌ 1).hom (power M R.obj v x) -
+        (vertex Ad ⦋1⦌ 0).hom (power M R.obj v x) = M.divisionFactor v 1 • z x) ∧
+      ∀ (x : R.obj) (b : ((adamsComplexExtFunctor M).obj R.obj).X 1),
+        ((adamsComplexExtFunctor M).obj R.obj).d 0 1 (vertexPower M v R.obj x) =
+          M.divisionFactor v 1 • b → z x = (htAdamsTermIso M R.obj 1).hom b := by
+  choose b hb using htVertexBoundary M v R.obj
+  refine ⟨fun x => (htAdamsTermIso M R.obj 1).hom (b x), fun x => ?_, fun x y hy => ?_⟩
+  · have h := readBoundary Ad _ (adamsComplexFunctor_obj M R.obj)
+      (M.divisionFactor v 1) (vertexPower M v R.obj x) (b x) (hb x)
+    rw [← htPowerRead M v R x]
+    exact h
+  · exact congrArg (htAdamsTermIso M R.obj 1).hom
+      (adamsComplexExt_divisionFactor_regular M R.obj v 1 1 ((hb x).symm.trans hy))
+
+private theorem htChartData :
+    ∃ (P : Algebra.Generators O₀ (htTwistedAlgebra M v w R.obj) R.obj)
+        (c₀ : Chart (reduce f₀ Ad) (htTwistedAlgebra M v w R.obj)),
+      (∀ x, P.val x = htTwistedAlgebra.coord M v w x) ∧
+      ∀ x, c₀.base (P.val x) = red f₀ Ad ⦋0⦌ (power M R.obj v x) := by
+  let J := twistedHtFibreRing M v w
+  let : Algebra O₀ (J ⊗[𝓞 H] R.obj) := instAlgebraHtTwistedAlgebra M v w R.obj
+  obtain ⟨P, u, hp, hu⟩ := twistedData M R.obj v f₀ (toHtFibreRing_divisionFactor M v w)
+    J (twistedHtFibreRingEquiv M v w) (twistedHtFibreRing_algebraMap_B M v w) (fun _ => rfl)
+  obtain ⟨z, hz, -⟩ := htEdges M v R
+  obtain ⟨c₀, hc⟩ := chartOfPowers Ad f₀ P _ (toHtFibreRing_divisionFactor M v w)
+    (power M R.obj v) z hz u hu
+  exact ⟨P, c₀, hp, fun x => by rw [hc]; exact hu x⟩
+
+/-- Paper: Complete III.4.4.1.1, pp. 336–338. The intrinsic vertex presentation,
+retaining the ring maps before passing to cochains. The comparison reads the
+reduction of every Adams element as a pure tensor, and the chart action is
+specified on all vertex powers. -/
+theorem htAdams_reduced_presentation (hw : w.asIdeal.LiesOver v.asIdeal) (l : ℕ)
+    (frame : MvPolynomial (Fin l) (𝓞 H) →ₐ[𝓞 H] R.obj) (et : frame.toRingHom.Etale)
+    (U : HodgeTateBar O₀ (htFibreUniformizer M v w) v.asIdeal.absNorm l) :
+    let T := htTwistedAlgebra M v w R.obj
+    let C := (adamsComplexExtFunctor M).obj R.obj
+    ∃ (Y : SimplexCategory ⥤ CommAlgCat.{0} T) (η : U.bar ⋙ htAlgebraBaseChange O₀ T ⟶ Y)
+      (cmp : Y ⋙ RelativeAlgebra.underlying T ⋙ ModuleCat.restrictScalars (algebraMap O₀ T) ≅
+        Ad ⋙ RelativeAlgebra.underlying Sdisc ⋙ ModuleCat.extendScalars f₀)
+      (ρ : ∀ n : ℕ, (Ad).obj ⦋n⦌ →+* Y.obj ⦋n⦌),
+      (∀ (n : ℕ) x, cmp.hom.app ⦋n⦌ (ρ n x) = (1 : O₀) ⊗ₜ[Sdisc,f₀] x) ∧
+      (∀ x : R.obj, ρ 0 ((htAdamsTermIso M R.obj 0).hom (vertexPower M v R.obj x)) =
+        algebraMap T (Y.obj ⦋0⦌) (htTwistedAlgebra.coord M v w x)) ∧
+      Module.FaithfullyFlat T (Y.obj ⦋0⦌) ∧
+      (∀ n, Nonempty (IsColimit (htVertexCofan η (Y.obj ⦋0⦌)
+        (fun m k => Y.map (SimplexCategory.const ⦋0⦌ m k)) n))) ∧
+      ∀ (i : Fin l) (b : C.X 1) (u : U.bar.obj ⦋1⦌),
+        C.d 0 1 (vertexPower M v R.obj (frame (MvPolynomial.X i))) = M.divisionFactor v 1 • b →
+        U.embed ⦋1⦌ u = MvPolynomial.X (0,i) →
+        ρ 1 ((htAdamsTermIso M R.obj 1).hom b) = (η.app ⦋1⦌).hom ((1 : T) ⊗ₜ[O₀] u) := by
+  obtain ⟨s⟩ := localGround_nonempty g hw
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers F)
+  obtain ⟨P, c₀, hp, hc⟩ := htChartData M v w R
+  obtain ⟨z, hz, hz'⟩ := htEdges M v R
+  obtain ⟨fr, hfr, he⟩ := htTwistedAlgebra_frame_etale M v w hw R l frame et
+  let a := fun i => frame (MvPolynomial.X i)
+  let z' : R.obj → c₀.diagram.obj ⦋1⦌ := fun x => red f₀ Ad ⦋1⦌ (z x)
+  obtain ⟨hV, hpoints⟩ := ofFiniteStages M R.obj v f₀ R.property
+    (htFibreUniformizer M v w) (qFactorialVal v.asIdeal.absNorm)
+    (by simp only [qFactorialVal, Nat.zero_div, Finset.sum_const_zero]) (sw340_n05_binom M v w)
+    (htTwistedAlgebra.coord M v w) a fr he hfr c₀ (fun x => (hp x) ▸ hc x) z hz
+    (htIntrinsicRegular M v R 1) (htFiniteStage M v w R hw s ϖ hϖ)
+  have hd : qFactorialVal v.asIdeal.absNorm 1 = 0 := by
+    simp only [qFactorialVal, Finset.Icc_self, Finset.sum_singleton, pow_one,
+      Nat.div_eq_of_lt (NumberField.HeightOneSpectrum.one_lt_absNorm v)]
+  obtain ⟨η, hη, hu⟩ := presentation c₀.diagram (fun i => z' (a i)) fr he hd
+    (reducedRegular M v R.obj R.property f₀ (toHtFibreRing_divisionFactor M v w)
+      (sw340_n05_flatFibre M v w) c₀) hV.toFlat hpoints
+    (fun θ j i => reducedSubdivision Ad f₀ c₀ _ (power M R.obj v)
+      z hz (htIntrinsicRegular M v R) θ j (a i)) U.bar U.embed U.inj U.lattice U.subdivision
+  refine ⟨c₀.diagram, η, comparison f₀ Ad c₀, fun n => red f₀ Ad ⦋n⦌,
+    fun n => comparison_red f₀ Ad c₀ ⦋n⦌, ?_, hV, hη, ?_⟩
+  · intro x
+    rw [htPowerRead, c₀.action_zero, ← hp x]
+    exact (hc x).symm
+  · intro i b u hb hemb
+    rw [hu i u hemb]
+    exact congrArg (red f₀ Ad ⦋1⦌) (hz' (a i) b hb).symm
+
+end VertexAlgebras
+
+
 /-- Paper: Complete Theorem III.4.4.1.1 (proof), pp. 336–338, especially the
 groupoid calculation on p. 337. The reduced Adams presentation over the twisted
 chart is the bar algebra with one copy of a faithfully flat vertex algebra in
@@ -1608,7 +1887,47 @@ theorem adamsComplex_integralHodgeTate_vertex_presentation (hw : w.asIdeal.LiesO
             cmp.hom.app ⦋0⦌ ((η.app ⦋0⦌).hom (htTwistedAlgebra.coord M v w x ⊗ₜ[O] inc.f 0 u)) =
               (1 : O) ⊗ₜ[Sdisc,f] (htAdamsTermIso M R.obj 0).hom a ∧
             cmp.hom.app ⦋1⦌ ((η.app ⦋1⦌).hom ((1 : T) ⊗ₜ[O] inc.f 1 z)) =
-              (1 : O) ⊗ₜ[Sdisc,f] (htAdamsTermIso M R.obj 1).hom b := by sorry
+              (1 : O) ⊗ₜ[Sdisc,f] (htAdamsTermIso M R.obj 1).hom b := by
+  obtain ⟨P, c₀, hp, hc⟩ := htChartData M v w R
+  obtain ⟨z, hz, hz'⟩ := htEdges M v R
+  obtain ⟨fr, hfr, he⟩ := htTwistedAlgebra_frame_etale M v w hw R l frame et
+  obtain ⟨U⟩ := exists_hodgeTateBar M v hw l
+  let X := (adamsCosimplicialFunctor M).obj R.obj
+  let f := toHtFibreRing M v w
+  let a := fun i => frame (MvPolynomial.X i)
+  let z' : R.obj → c₀.diagram.obj ⦋1⦌ := fun x => HTPresentation.red f X ⦋1⦌ (z x)
+  obtain ⟨hV, hpoints⟩ := HTPresentation.ofFiniteStages M R.obj v f R.property
+    (htFibreUniformizer M v w) (qFactorialVal v.asIdeal.absNorm)
+    (by simp only [qFactorialVal, Nat.zero_div, Finset.sum_const_zero]) (sw340_n05_binom M v w)
+    (htTwistedAlgebra.coord M v w) a fr he hfr c₀ (fun x => (hp x) ▸ hc x) z hz
+    (htIntrinsicRegular M v R 1) (htFiniteStage M v w R hw s ϖ hϖ)
+  have hd : qFactorialVal v.asIdeal.absNorm 1 = 0 := by
+    simp only [qFactorialVal, Finset.Icc_self, Finset.sum_singleton, pow_one,
+      Nat.div_eq_of_lt (NumberField.HeightOneSpectrum.one_lt_absNorm v)]
+  obtain ⟨η, hη, hw'⟩ := HTPresentation.presentation c₀.diagram (fun i => z' (a i)) fr he hd
+    (HTPresentation.reducedRegular M v R.obj R.property f (toHtFibreRing_divisionFactor M v w)
+      (sw340_n05_flatFibre M v w) c₀) hV.toFlat hpoints
+    (fun θ j i => HTPresentation.reducedSubdivision X f c₀ _ (HTPresentation.power M R.obj v)
+      z hz (htIntrinsicRegular M v R) θ j (a i)) U.bar U.embed U.inj U.lattice U.subdivision
+  refine ⟨U, c₀.diagram, η, _, HTPresentation.vertex c₀.diagram,
+    HTPresentation.comparison f X c₀, hV, hη, fun θ k => (c₀.diagram.map_comp _ _).symm, ?_⟩
+  intro i x p b u t hb hu ht
+  constructor
+  · have hu' : ((RelativeTotal.inclusion (htFibreRing M v w)).app
+        ((RelativeAlgebra.modules (htFibreRing M v w)).obj U.bar)).f 0 u = (1 : U.bar.obj ⦋0⦌) :=
+      U.inj _ (hu.trans (map_one _).symm)
+    rw [hu', ← hp x]
+    have h : (η.app ⦋0⦌).hom (P.val x ⊗ₜ[htFibreRing M v w] (1 : U.bar.obj ⦋0⦌)) =
+        HTPresentation.red f X ⦋0⦌ (HTPresentation.power M R.obj v x) :=
+      ((η.app ⦋0⦌).hom.commutes (P.val x)).trans ((c₀.action_zero _).trans (hc x))
+    rw [h]
+    exact (HTPresentation.comparison_red f X c₀ _ _).trans
+      (congrArg (fun y => (1 : htFibreRing M v w) ⊗ₜ[Sdisc,f] y) (htPowerRead M v R x).symm)
+  · rw [hw' i _ ht]
+    have h : z' (a i) = HTPresentation.red f X ⦋1⦌ ((htAdamsTermIso M R.obj 1).hom b) :=
+      congrArg (HTPresentation.red f X ⦋1⦌) (hz' x b hb)
+    rw [h]
+    exact HTPresentation.comparison_red f X c₀ _ _
 
 /-- Paper: Complete Theorem III.4.4.1.1, pp. 336, 338. Compatibility of the comparison with the
 Bockstein for `t`: there is a bar model `U` such that the derived comparison map
@@ -1970,31 +2289,6 @@ end HTCompletion
 section HTFibreCompletion
 
 open CochainComplex.DerivedExtensionScalars Masullo.ADII.Hab
-
-private theorem htFibreSurjective (hw : w.asIdeal.LiesOver v.asIdeal)
-    (s : LocalGround g v w) (ϖ : v.adicCompletionIntegers F) (hϖ : Irreducible ϖ) :
-    Function.Surjective (toHtFibreRing M v w) := by
-  let t := M.localDivisionFactor v w 1
-  let I : Ideal (PowerSeries (w.adicCompletionIntegers H)) := Ideal.span {t}
-  let O' := PowerSeries (w.adicCompletionIntegers H) ⧸ I
-  have : IsDomain O' := localDivisionFactor_quotient_isDomain M hw 1
-  have ht : IsLocalRing.maximalIdeal (w.adicCompletionIntegers H) =
-      Ideal.span {t.constantCoeff} :=
-    ((M.localDivisionFactor_one_constantCoeff_span s ϖ hϖ).trans
-      (localUniformizer_span_eq_maximalIdeal s ϖ hϖ)).symm
-  have ht₀ : t.constantCoeff ≠ 0 := by
-    intro h
-    exact IsDiscreteValuationRing.not_a_field (w.adicCompletionIntegers H)
-      (ht.trans (Ideal.span_singleton_eq_bot.mpr h))
-  obtain ⟨hm, _, hcomplete⟩ := w353_14_dvrComplete t ht ht₀
-  have : IsHausdorff (Ideal.span {Ideal.Quotient.mk I PowerSeries.X}) O' :=
-    hm ▸ hcomplete.toIsHausdorff
-  obtain ⟨_, _, e, he⟩ := htFibreRing_equiv_localDiscQuotient M v hw
-  intro y
-  obtain ⟨x, hx⟩ := w353_14_powerSeries_quotient_surjective
-    (algebraMap (𝓞 H) (w.adicCompletionIntegers H)) t I (Ideal.mem_span_singleton_self t)
-    (fun a => w.exists_algebraMap_sub_mem_span_singleton a ht₀) (e y)
-  exact ⟨x, e.injective ((he x).trans hx)⟩
 
 private theorem htCompletedComparison (R : CommAlgCat.{0} (𝓞 H)) :
     IsIso ((derivedExtensionScalarsGeneral.{0,0,0} (toHtFibreRing M v w)).comparison.app
