@@ -2,7 +2,10 @@
 
 This repository contains Alessandro Maria Masullo’s *Arithmetic Deformations of Crystalline Cohomology* (revised 13 December 2026) and a partial Lean 4 formalization.
 
-- **[Formalization status tracker](https://mccorvie.github.io/arithmetic-deformations-masullo/status/)**: progress by chapter and section, with dependencies and Lean statistics.
+The current progress in the formalization, by chapter and section, with dependencies and Lean statistics can be found here: **[Formalization status tracker](https://mccorvie.github.io/arithmetic-deformations-masullo/status/)**
+
+Part I, on global $q$-crystalline cohomology, including Scholze's conjectures on $q$-de Rham cohomology (section I.3.5), is conditionally formalized up to six statements assumed from the literature and one stand in for $E\text{-}\infty$ algebras (see below for more details).
+
 - [Read the manuscript](paper/Arithmetic-Deformations-Complete.pdf) or [browse the formalization by chapter](docs/Complete/README.md).
 - [See what the proofs cover](docs/Complete/COVERAGE.md), read the [release notes](docs/RELEASE_NOTES.md), and [compare the Lean statements with the manuscript](docs/Concordance/scope.md).
 - [Inspect the four audited statements](Statements.lean) and [their proofs](Main.lean).
@@ -16,6 +19,7 @@ The library includes unfinished proofs. [Challenge.lean](Challenge.lean) is a co
 - `paper/Arithmetic-Deformations-Complete.tex` — Complete LaTeX source of the manuscript.
 - `paper/Arithmetic-Deformations-Complete.pdf` — Compiled PDF of the manuscript.
 
+
 ### Manuscript Overview
 
 - **Part I:** Global $q$-crystalline cohomology ($q$-divided power envelopes and $h$-factorial filtration, the $q$-crystalline theory, comparison isomorphisms)
@@ -23,6 +27,37 @@ The library includes unfinished proofs. [Challenge.lean](Challenge.lean) is a co
 - **Part III:** Global Lubin–Tate structures (global Lubin–Tate formal modules, local division schemes and geometric quotients, Kronecker–Weber, Lubin–Tate cohomology)
 - **Part IV:** Arithmetic crystals (Lubin–Tate unit discs, shtukas)
 - **Appendices:** Global $q$-de Rham cohomology via $\lambda$-operations; the Borger–de Smit incarnation of Kronecker's Jugendtraum
+
+
+### Part I — Literature assumptions and remaining stand-ins
+
+Of the 301 individual mathematical claims in Part I, 287 have been independently verified against the manuscript. Of these, 275 are proved from standard Lean axioms alone, and 12 depend on six explicitly recorded literature inputs.
+
+Literature assumptions
+
+| Source | Result used |
+|---|---|
+| [Bhatt–Scholze](https://arxiv.org/abs/1905.08229), Lemma 16.10(2) and Remark 16.16 | Existence of the small simplicial nerve of q-PD envelopes. |
+| [Bhatt–Scholze](https://arxiv.org/abs/1905.08229), Remark 16.16 | Computation of q-crystalline cohomology by this nerve. |
+| [Bhatt–Scholze](https://arxiv.org/abs/1905.08229), Theorem 17.2 | Canonical comparison of q-crystalline cohomology with AΩ. |
+| [Bhatt–Morrow–Scholze](https://arxiv.org/abs/1602.03148), Theorem 5.7 | Almost comparison between étale and pro-étale period-sheaf cohomology. |
+| [Scholze0(https://arxiv.org/abs/1205.3463), Theorem 9.3 (Huber 3.7.2) | Proper algebraic-to-rigid-analytic étale comparison. |
+| [SGA 4](https://grothendiecksga.com/read/sga4/en/), XVI, Theorem 4.1 | Proper Artin comparison between étale and classical cohomology. |
+
+All twelve conditional claims occur in §I.3.5.3. From these inputs, we construct the specified comparison β_{Y,p}, prove its naturality, and establish the non-descent obstruction using the Gaussian double cover at p=3.
+
+Remaining stand-ins
+
+All fourteen outstanding claims concern E_{∞}-algebra structures. We use the Richter–Sagave model of commutative ℐ-chain algebras and, in several constructions, algebras over the Barratt–Eccles operad.
+
+We have constructed the target ∞-category CAlg(D(R)) in Lean. The remaining work includes transporting these concrete models, their limits and comparison maps into that category with the required higher coherences.
+
+- 12 clauses have proofs in the concrete models.
+- 1 clause remains open even in the model, concerning global multiplicative comparison in I.3.2.1.4.
+- 1 clause is partly stated, concerning multiplicativity of the period comparison in I.3.5.3.1.
+
+None of these fourteen is counted among the 287 verified claims.
+
 
 ## Building the formalization
 
