@@ -4,7 +4,7 @@ This repository contains Alessandro Maria Masullo’s *Arithmetic Deformations o
 
 The current progress in the formalization, by chapter and section, with dependencies and Lean statistics can be found here: **[Formalization status tracker](https://mccorvie.github.io/arithmetic-deformations-masullo/status/)**
 
-Part I, on global $q$-crystalline cohomology, including Scholze's conjectures on $q$-de Rham cohomology (section I.3.5), is conditionally formalized up to six statements assumed from the literature and one stand in for $E_\infty$ algebras (see below for more details).
+Part I covers global $q$-crystalline cohomology including Scholze's conjectures on $q$-de Rham cohomology (section I.3.5).  All the statements in Part I are formally verified, conditional on six statements assumed from the literature and one stand in for $E_\infty$ algebras (see below for more details).
 
 - [Read the manuscript](paper/Arithmetic-Deformations-Complete.pdf) or [browse the formalization by chapter](docs/Complete/README.md).
 - [See what the proofs cover](docs/Complete/COVERAGE.md), read the [release notes](docs/RELEASE_NOTES.md), and [compare the Lean statements with the manuscript](docs/Concordance/scope.md).
