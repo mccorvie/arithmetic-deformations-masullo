@@ -120,6 +120,28 @@ private theorem functions_dvd (n : ℕ) (f : D)
     simpa only [sub_sub_cancel] using dvd_sub (h t) ht
   simpa only [sub_add_cancel] using dvd_add hg ((KummerTorus.dvd_iff l n g).mpr hdvd)
 
+/-- Pointwise tests detect elements of the completed ring of locally
+constant functions. This uses all truncations, not just reduction mod p. -/
+theorem completedLC_ext {x y : D} (h : ∀ t : T, (ev t) x = (ev t) y) : x = y := by
+  have := KummerTorus.complete l A
+  refine KummerTorus.eq_of_dvd l fun n => functions_dvd l n _ fun t => ?_
+  rw [map_sub, h t, sub_self]
+  exact dvd_zero _
+
+/-- Regularity of p passes to completed locally constant functions. -/
+theorem completedLC_regular (T : Type) [TopologicalSpace T] (hr : (l : R) ∈ R⁰) :
+    (l : PComp(l, LocallyConstant T R)) ∈ PComp(l, LocallyConstant T R)⁰ :=
+  completion_regular (functions_regular T hr)
+
+/-- The relative Frobenius criterion for completed locally constant
+functions on an arbitrary parameter space. -/
+theorem completedLC_perfectoid (T : Type) [TopologicalSpace T]
+    (hr : (l : R) ∈ R⁰) (a : R) (ha : a ^ l = l)
+    (hi : Function.Injective (frobeniusModPow l (dvd_of_eq ha)))
+    (hs : Function.Surjective fun x : ModP R l => x ^ l) :
+    IsIntegralPerfectoid l PComp(l, LocallyConstant T R) :=
+  functions_perfectoid T hr a ha hi hs
+
 private theorem map_plus {Q V : Type} [CommRing Q] [CommRing V] (u : Q →+* V)
     (x : GenericRing l Q) (hx : x ∈ (GenericRing.pair l Q).plus) :
     localMap l (GenericRing l Q) (GenericRing l V) u x ∈ (GenericRing.pair l V).plus := by

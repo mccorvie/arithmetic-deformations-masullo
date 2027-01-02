@@ -52,6 +52,13 @@ def ProductCoordinates.sections :
   ((analyticPlus T.space).mapIso Q.iso.op).commRingCatIsoToRingEquiv.trans
     (chartIntegralEquiv Q.model _ Q.integral)
 
+/-- The underlying global function of a section in product coordinates. -/
+theorem ProductCoordinates.sections_apply (x : (analyticPlus T.space).obj (op Y)) :
+    (Q.sections x).val = Q.model.functionsIso.hom
+      (show Q.model.chart.space.obj.plusSubring ⊤ from
+        (analyticPlus T.space).map Q.iso.hom.op x).val :=
+  chartIntegralEquiv_val Q.model N Q.integral ((analyticPlus T.space).map Q.iso.hom.op x)
+
 private theorem ProductCoordinates.sections_base (x : T.space.obj.plusSubring ⊤) :
     (Q.sections (adicPlus.map Y.π.op x)).val = j ((chartFunctions T).hom x.val) := by
   have h : (analyticPlus T.space).map Q.iso.hom.op (adicPlus.map Y.π.op x) =
@@ -188,6 +195,11 @@ function ring via inflation and inclusion of finite coefficients. -/
 def chartTables (Q : TC k n D u) :
     (analyticPlus T.space).obj (op Y) ≃+* (tableMap c b U k n).range :=
   Q.sections.trans (edgeTensorStage c b U k n)
+
+/-- Evaluate the table of a section on a tuple of successive edges. -/
+theorem chartTables_apply (Q : TC k n D u) (x : (analyticPlus T.space).obj (op Y)) (g : H k) :
+    ((chartTables c b U e D u Q x).val g).val = tensorPoint c b U n g (Q.sections x).val :=
+  edgeTensorStage_apply c b U (Q.sections x) g
 
 /-- The finite table of a section pulled back from the base is constant. -/
 theorem chartTables_base (Q : TC k n D u) (x : T.space.obj.plusSubring ⊤) (g : H k) :

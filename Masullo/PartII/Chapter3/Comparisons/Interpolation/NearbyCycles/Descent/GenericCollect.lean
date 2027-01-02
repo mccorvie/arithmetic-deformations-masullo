@@ -64,4 +64,18 @@ public def collectSingle : K ≅ (single _ Z 0).obj F := by
     · exact (offZero F i h).eq_of_src _ _
 
 
+/-- The comparison with a single complex uses the ordinary extension
+identification on the degree-zero component at each object. -/
+public theorem collectSingle_zero (i : C) :
+    ((collectSingle F).hom.f 0).app i ≫ (singleObjXSelf Z 0 F).hom.app i =
+      (((CochainComplex.single₀ _).obj (F.obj i)).extendXIso N
+        (i := 0) (i' := 0) rfl).hom := by
+  have h : (collectSingle F).hom.f 0 =
+      (zeroTerm F).hom ≫ (singleObjXSelf Z 0 F).inv := by
+    simp only [collectSingle, Hom.isoOfComponents_hom_f, dite_eq_left, Iso.trans_hom, Iso.symm_hom]
+  rw [h, ← NatTrans.comp_app, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  change _ ≫ (singleObjXSelf (.up ℕ) 0 (F.obj i)).hom = _
+  simp [singleObjXSelf, singleObjXIsoOfEq]
+  exact Category.comp_id _
+
 end Masullo.ADIV.Interpolation.NearbyCycles.Descent.GenericZero

@@ -54,6 +54,11 @@ def fibre (X : smoothRings.FullSubcategory) :
     (S ⊗[ℤ] X.obj) ⧸ Ideal.span {algebraMap S (S ⊗[ℤ] X.obj) h} ≃+* X.obj :=
   (exists_fiberEquiv X).exists.choose
 
+/-- Specialization of the constant lift, on pure tensors. -/
+theorem fibre_tmul (w : S) (z : R.obj) :
+    fibre R (Ideal.Quotient.mk _ (w ⊗ₜ[ℤ] z)) = w.eval 1 • z :=
+  (exists_fiberEquiv R).exists.choose_spec w z
+
 /-- The specified identification at q = 1 carries the coordinates back to the given ones. -/
 theorem fibre_X (i : Fin G.d) :
     fibre R (Ideal.Quotient.mk _ ((frame G).g (MvPolynomial.X i))) =

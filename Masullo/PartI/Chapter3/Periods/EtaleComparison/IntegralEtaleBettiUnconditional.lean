@@ -3,19 +3,18 @@ module
 public import Masullo.PartI.Chapter3.Periods.EtaleComparison.IntegralEtaleBetti
 public import Masullo.PartI.Chapter3.Periods.EtaleComparison.FieldTransferUnconditional
 public import Masullo.PartI.Chapter3.Periods.EtaleComparison.ClassicalSiteComparisonClosure
-import Masullo.PartI.Chapter3.Periods.EtaleComparison.ArtinLiterature
+import Masullo.PartI.Chapter3.Periods.EtaleComparison.ArtinComparisonOutright
 
 /-!
-# Integral étale–Betti comparison from SGA 4 XVI 4.1 and Stacks Tag 0DDG
+# Integral étale–Betti comparison on smooth proper fibres
 
 Paper: Complete Theorem I.3.5.3.2, pp. 103–104.
 
-Combines the cited proper structure-morphism case of SGA 4 III, Exposé XVI,
-Théorème 4.1 (`sga4_xvi_4_1_proper`) with `artinFiniteComparisonOfProper`,
-the unconditional proper base-change field transfer (`FieldTransferUnconditional.properRestriction`,
-Stacks Tag 0DDG), and `IntegralEtaleBetti` to yield the functorial integral
-`ℤ_p`-linear étale–Betti comparison isomorphism and its specified coordinate
-identifications through `ℚ̄`.
+Use the prime-coefficient comparison on the relevant complex fibres,
+its extension to all prime powers and the proper base-change field
+transfer (`FieldTransferUnconditional.properRestriction`, Stacks Tag
+0DDG). The resulting integral comparison is functorial and has the
+specified coordinate identifications through `ℚ̄`.
 -/
 
 public section
@@ -35,10 +34,16 @@ variable {p : Nat.Primes} [Fact p.val.Prime] {N : ℕ+} {Z : Scheme.{0}} {g : Z 
   {X Y : Over Base(N)}
 
 /-- Paper: Complete proof of Theorem I.3.5.3.2, p. 103. Natural finite Artin
-comparison at prime `p`, derived from `sga4_xvi_4_1_proper` via
-`artinFiniteComparisonOfProper`. -/
+comparison at prime `p` obtained from the canonical comparison on the
+complex fibres, first at exponent one and then at every prime power. -/
 def artinFiniteComparison (p : Nat.Primes) : ArtinFiniteComparison p :=
-  artinFiniteComparisonOfProper p sga4_xvi_4_1_proper
+  PrimePowerArtin.ofPrime p (ArtinProof.onFibres p)
+
+/-- The finite comparison agrees with the earlier construction for any proof
+of the full relative comparison for proper structure maps. -/
+theorem artinFiniteComparison_eq_ofProper (p : Nat.Primes) (H : ProperStructureComparison) :
+    artinFiniteComparison p = artinFiniteComparisonOfProper p H :=
+  PrimePowerArtin.ofPrime_eq_ofProper (ArtinProof.onFibres p) H
 
 /-- Paper: Complete Theorem I.3.5.3.2, pp. 103–104. The `ℤ_p`-linear integral
 étale–Betti comparison isomorphism for fixed embeddings `e`, smooth proper

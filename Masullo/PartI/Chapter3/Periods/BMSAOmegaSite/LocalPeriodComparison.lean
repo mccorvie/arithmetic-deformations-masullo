@@ -3,6 +3,8 @@ module
 public import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.BlockSmallEnvelope
 public import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.Wiring
 public import Masullo.Foundations.ChartSite.NormalizedLimit
+public import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.PeriodEnvelopeLocal
+import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.PeriodEnvelopeLocal_Small
 
 /-!
 # Local period comparison on regular presentations
@@ -465,18 +467,32 @@ def periodBasisFullyFaithful : periodBasisForget.FullyFaithful :=
 comparison. Naturality for each underlying ring map uses the two arrows
 into its graph enlargement. -/
 def localPeriod : TaylorOnBasis c ≅ QOnBasis c :=
-  NatIso.ofComponents (fun X => labelledPeriodIso c X.q X.A X.φ)
-    (fun {X Y} f => labelledPeriodIso_natural c X.q X.A X.φ Y.q Y.φ (periodBasisForget.map f))
+  NatIso.ofComponents (fun X => periodLabelledIso c X.q X.A X.φ)
+    (fun {X Y} f => periodLabelledIso_natural c X.q X.A X.φ Y.q Y.φ (periodBasisForget.map f))
 
 /-- The component at a presentation is exactly the comparison via its
 own small envelopes. -/
 theorem localPeriod_app (X : PeriodBasis) :
-    (localPeriod c).app X = labelledPeriodIso c X.q X.A X.φ := by rfl
+    (localPeriod c).app X = labelledPeriodIso c X.q X.A X.φ := by
+  have := smallRes_isIso_period c X.A (present c X.q X.A X.φ)
+  apply Iso.ext
+  apply (cancel_mono (smallRes b X.A (present c X.q X.A X.φ))).mp
+  exact (periodLabelledIso_restrict_chosen c X.q X.A X.φ).trans
+    ((congrArg (fun z => (labelledComparison c X.q X.A X.φ).hom ≫ z)
+      (labelledN_hom c X.q X.A X.φ)).symm.trans
+      (labelledPeriodIso_restrict c X.q X.A X.φ).symm)
 
 /-- The component restricts to the computed map on the small nerve. -/
 theorem localPeriod_restrict (X : PeriodBasis) :
     (localPeriod c).hom.app X ≫ smallRes b X.A (present c X.q X.A X.φ) =
       (labelledComparison c X.q X.A X.φ).hom ≫ (labelledN c X.q X.A X.φ).hom :=
-  labelledPeriodIso_restrict c X.q X.A X.φ
+  (periodLabelledIso_restrict_chosen c X.q X.A X.φ).trans
+    (congrArg (fun z => (labelledComparison c X.q X.A X.φ).hom ≫ z)
+      (labelledN_hom c X.q X.A X.φ)).symm
+
+/-- The component at a presentation is definitionally the explicit period-envelope comparison
+(additive, Batch 437). -/
+theorem localPeriod_app_period (X : PeriodBasis) :
+    (localPeriod c).app X = periodLabelledIso c X.q X.A X.φ := by rfl
 
 end Masullo.Foundations.PrismaticSite

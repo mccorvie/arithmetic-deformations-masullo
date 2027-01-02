@@ -71,6 +71,19 @@ private theorem chain (b a t : ℕ) (e : a + b = t) (x : P.C a (b+1)) (hx : P.H 
     rw [P.step (b+1), P.shift x hx, P.step b a]
     exact ih _ (by omega) _ (P.hh _)
 
+private theorem walk_pair (b a t : ℕ) (e : a + b = t) (x : P.C a (b+1)) :
+    P.H (P.walk b a t e x) = P.walk (b+1) a (t+1) (by omega) (P.V x) -
+      P.walk b (a+1) (t+1) (by omega) (P.H x) := by
+  rw [P.step b a, P.svs, map_sub, P.hv, sub_neg_eq_add, map_add, add_sub_cancel_left]
+  cases b with
+  | zero =>
+    subst t
+    rw [walk, walk]
+    exact (P.sv _).symm
+  | succ b =>
+    rw [P.step b a]
+    exact (P.chain b (a+1) t (by omega) (P.H (P.S x)) (P.hh _)).symm
+
 private theorem next_closed {a b : ℕ} (x : P.C a (b+1))
     (hx : P.H x = 0) (hv : P.V x = 0) : P.V (P.H (P.S x)) = 0 := by
   rw [← neg_eq_zero, ← P.hv, P.close x hv, hx]
@@ -401,6 +414,50 @@ at 1 once more. This construction needs no completeness assumptions. -/
 public def continuousKoszulMap (h : Continuous fun z : G × X.V => X.ρ z.1 z.2) :
     continuousInhomogeneousCochains X h ⟶ koszul (generatorDiff g X) (generatorDiff_commute g X) :=
   (matrix g X).edge (continuousInhomogeneousCochains X h) (start X h) (start_h g X h) (start_v X h)
+/-- The map to the Koszul complex from a single bidegree of the
+homogeneous cochain resolution, horizontal degree first. -/
+public def resolutionStep (b a t : ℕ) (e : b + a = t) :
+    ((Fin a ↪o Fin r) → R (b+1)) →ₗ[k] ((Fin t ↪o Fin r) → X.V) :=
+  (matrix g X).walk b a t (by omega)
+
+/-- On the edge in Koszul degree zero this recovers the actual
+continuous comparison map. -/
+public theorem resolutionStep_start (h : Continuous fun z : G × X.V => X.ρ z.1 z.2)
+    (b : ℕ) (x : C(Fin b → G, X.V)) :
+    resolutionStep g X b 0 b rfl (fun _ => homogenization X h b x) =
+      ((continuousKoszulMap g X h).f b).hom x := by rfl
+
+/-- On the edge in cochain degree zero this evaluates at the identity. -/
+public theorem resolutionStep_zero (a : ℕ) (x : (Fin a ↪o Fin r) → R 1) :
+    resolutionStep g X 0 a a (Nat.zero_add _) x = fun I => x I 1 := by
+  rfl
+
+/-- One stage of the finite recursion on the homogeneous resolution.
+This identifies the contraction, the horizontal differential and its sign. -/
+public theorem resolutionStep_succ (b a t : ℕ) (e : b+1 + a = t)
+    (x : (Fin a ↪o Fin r) → R (b+2)) :
+    resolutionStep g X (b+1) a t e x =
+      resolutionStep g X b (a+1) t (by omega) ((-1 : ℤ) ^ (b+1) •
+        differential (generatorDiff g (resolutionX X (b+1))) a (fun I => x I 1)) := by
+  refine ((matrix g X).step b a t (by omega) x).trans ?_
+  exact congrArg (resolutionStep g X b (a+1) t (by omega))
+    (signed_eq (differential (generatorDiff g (resolutionX X (b+1))) a) (b+1)
+      (fun I => x I 1))
+
+/-- The total differential has the usual cochain sign on the Koszul
+differential. This holds on all cochains, without an invariance premise. -/
+public theorem resolutionStep_d (b a t : ℕ) (e : b + a = t) (x : (Fin a ↪o Fin r) → R (b+1)) :
+    differential (generatorDiff g X) t (resolutionStep g X b a t e x) =
+      resolutionStep g X (b+1) a (t+1) (by omega) (fun I => (d X (b+1)).hom (x I)) +
+      (-1 : ℤ) ^ b • resolutionStep g X b (a+1) (t+1) (by omega)
+        (differential (generatorDiff g (resolutionX X (b+1))) a x) := by
+  refine ((matrix g X).walk_pair b a t (by omega) x).trans ?_
+  rw [sub_eq_add_neg]
+  refine congrArg₂ (· + ·) rfl ?_
+  change -(resolutionStep g X b (a+1) (t+1) (by omega)
+    (signed (differential (generatorDiff g (resolutionX X (b+1))) a) (b+1) x)) = _
+  rw [signed_eq, map_zsmul, pow_succ, mul_neg_one, neg_smul, neg_neg]
+
 end Comparison
 
 section Rows

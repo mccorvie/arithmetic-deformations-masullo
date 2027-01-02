@@ -4,6 +4,8 @@ public import Masullo.PartI.Chapter3.CompletedCrystals.PairedSiteNaturalityExact
 public import Masullo.PartI.Chapter3.HodgeTate.PrimePowerRoots.CosimplicialCup
 public import Masullo.PartI.Chapter3.Relative.FramedComplex.RelativeAlgebra
 import Masullo.PartI.Chapter2.Crystals.SiteMultiplication_Imports
+public import Masullo.ForMathlib.CategoryTheory.Limits.Roos.Staircase
+import Masullo.ForMathlib.CategoryTheory.Limits.Roos.Restrict
 
 /-!
 # Multiplication on the site resolution (Complete I.2.1.2.1, pp. 55–56)
@@ -290,7 +292,9 @@ private theorem preserveModules : PreservesLimits U₀ := by
   have : PreservesLimits (U₀ ⋙ forget ModH) := inferInstanceAs (PreservesLimits (forget AlgH))
   exact preservesLimits_of_reflects_of_preserves U₀ (forget ModH)
 
-private theorem preserveAC : PreservesLimitsOfShape J AC := by
+/-- Alternating cochains extended by zero preserve small limits, in
+particular the inverse limit along the powers of a scalar. -/
+public theorem preserveAC : PreservesLimitsOfShape J AC := by
   have := preserveModules
   have : PreservesLimitsOfShape J (affineCochains Habiro) := by
     apply HomologicalComplex.preservesLimitsOfShape_of_eval
@@ -394,9 +398,96 @@ local notation "mL" => Functor.mapHomologicalComplex limH (ComplexShape.up ℤ)
 resolution. Taking the limit removes the pointing of each string. -/
 public def bar (F : J ⥤ Δ ⥤ AlgH) : Δ ⥤ AlgH := limit (resolution F)
 
+/-- Scalar regularity on every chart survives the bar resolution. -/
+public theorem bar_regular (F : J ⥤ Δ ⥤ AlgH) (t : Habiro)
+    (hF : ∀ j a, IsSMulRegular ((F.obj j).obj a) t) (a : Δ) :
+    IsSMulRegular ((bar F).obj a) t := by
+  have : PreservesLimits (forget AlgH) :=
+    inferInstanceAs (PreservesLimits ((commAlgCatEquivUnder (CommRingCat.of Habiro)).functor ⋙
+      Under.forget _ ⋙ forget CommRingCat))
+  let v := (evaluation Δ AlgH).obj a
+  have hr (j : J) : IsSMulRegular (((resolution F).obj j).obj a) t :=
+    IsSMulRegular.pi fun s : Fin (a.len + 1) ⥤ J =>
+      IsSMulRegular.pi fun _ : j ⟶ s.obj 0 => hF (s.obj (Fin.last a.len)) a
+  intro x y h
+  refine Concrete.isLimit_ext _ (isLimitOfPreserves v (limit.isLimit (resolution F))) x y
+    fun j => hr j ?_
+  let g := ((limit.π (resolution F) j).app a).hom
+  exact (map_smul g t x).symm.trans ((congrArg g h).trans (map_smul g t y))
+
 /-- Change coefficients at the last vertex of every string. -/
 public def barMap {F G : J ⥤ Δ ⥤ AlgH} (f : F ⟶ G) : bar F ⟶ bar G :=
   lim.map (changeResolution f)
+
+section BarCoordinates
+variable {J : Type} [SmallCategory J] (F : J ⥤ Δ ⥤ AlgH) (a : Δ)
+local notation "Strings" => (Fin (a.len + 1) ⥤ J)
+
+private def evalString (s : Strings) :
+    ((resolution F).obj (s.obj 0)).obj a ⟶ (F.obj (s.obj (Fin.last a.len))).obj a :=
+  CommAlgCat.ofHom {
+    toFun x := x s (𝟙 _)
+    map_add' _ _ := rfl
+    map_mul' _ _ := rfl
+    map_one' := rfl
+    map_zero' := rfl
+    commutes' _ := rfl }
+
+/-- Evaluate the algebra of unpointed strings on one string. -/
+public def barCoordinate (s : Strings) :
+    (bar F).obj a ⟶ (F.obj (s.obj (Fin.last a.len))).obj a :=
+  (limit.π (resolution F) (s.obj 0)).app a ≫ evalString F a s
+
+private theorem barCoordinate_eq (x : (bar F).obj a) (s : Strings)
+    {j : J} (g : j ⟶ s.obj 0) :
+    ((limit.π (resolution F) j).app a).hom x s g = (barCoordinate F a s).hom x := by
+  have h := ConcreteCategory.congr_hom (congr_app (limit.w (resolution F) g) a) x
+  exact (congrArg (((limit.π (resolution F) j).app a).hom x s) (Category.comp_id g)).symm.trans
+    (congrArg (fun v => v s (𝟙 _)) h)
+
+private def stringsCone : Cone (resolution F ⋙ (evaluation Δ AlgH).obj a) where
+  pt := CommAlgCat.of Habiro (∀ s : Strings, (F.obj (s.obj (Fin.last a.len))).obj a)
+  π :=
+    { app := fun _ => CommAlgCat.ofHom {
+        toFun x s _ := x s
+        map_add' _ _ := rfl
+        map_mul' _ _ := rfl
+        map_one' := rfl
+        map_zero' := rfl
+        commutes' _ := rfl }
+      naturality := fun _ _ _ => by
+        erw [Functor.const_obj_map, Category.id_comp] }
+
+/-- In every cosimplicial degree the bar is the product over all strings,
+with no compatibility relations between different strings. -/
+public theorem barCoordinate_bijective :
+    Function.Bijective (fun x : (bar F).obj a => fun s : Strings =>
+      (barCoordinate F a s).hom x) := by
+  have : PreservesLimits (forget AlgH) :=
+    inferInstanceAs (PreservesLimits ((commAlgCatEquivUnder (CommRingCat.of Habiro)).functor ⋙
+      Under.forget _ ⋙ forget CommRingCat))
+  let h := isLimitOfPreserves ((evaluation Δ AlgH).obj a) (limit.isLimit (resolution F))
+  constructor
+  · intro x y e
+    refine Concrete.isLimit_ext _ h x y fun j => ?_
+    funext s g
+    exact (barCoordinate_eq F a x s g).trans
+      ((congrFun e s).trans (barCoordinate_eq F a y s g).symm)
+  · intro x
+    refine ⟨(h.lift (stringsCone F a)).hom x, ?_⟩
+    funext s
+    exact congrArg (fun v => v s (𝟙 _))
+      (ConcreteCategory.congr_hom (h.fac (stringsCone F a) (s.obj 0)) x)
+
+/-- Changing coefficients on the bar acts on the last object of the string. -/
+public theorem barCoordinate_natural {G : J ⥤ Δ ⥤ AlgH} (f : F ⟶ G) (s : Strings) :
+    (barMap f).app a ≫ barCoordinate G a s =
+      barCoordinate F a s ≫ (f.app (s.obj (Fin.last a.len))).app a := by
+  unfold barCoordinate barMap
+  erw [← Category.assoc, ← NatTrans.comp_app, limMap_π]
+  rfl
+
+end BarCoordinates
 
 private def toDerived (F : J ⥤ Δ ⥤ AlgH) :
     Q.obj (A (limit F)) ⟶ (Dlim).obj (cochains F) :=
@@ -802,6 +893,16 @@ private def stageAlg (ℓ : Label R) : (P).obj ℓ ⟶ (stages habiroData (R.obj
       erw [hv, hv, hv, map_mul q, map_mul (levelResidue R ℓ a n)])))
   naturality a b u := (U₀).map_injective
     ((((precisionIso D₀).hom.app ℓ) ≫ chartStageMap R ℓ).naturality u)
+
+/-- A regular scalar on a finite presentation stays regular after forming
+the precision limit of the site coefficients. -/
+public theorem completed_regular (ℓ : Label R) (a : Δ) (t : Habiro)
+    (h : IsSMulRegular (((stages habiroData (R.obj ℓ.chart)).obj ℓ.generators).obj a) t) :
+    IsSMulRegular (((completed (chartAlgebras R)).obj ℓ).obj a) t := by
+  let f := (precisionIso D₀).hom.app ℓ ≫ chartStageMap R ℓ
+  have hf : IsIso f := IsIso.comp_isIso' (inferInstanceAs
+    (IsIso ((precisionIso D₀).hom.app ℓ))) (stage_iso R ℓ)
+  exact (((asIso f).app a).toLinearEquiv.isSMulRegular_congr t).mpr h
 
 private theorem stageAlg_coord (k : Label R) (a : Δ) (n : ℕ) (x : ((P).obj k).obj a) :
     (((stageAlg R k).app a).hom x).val n = levelResidue R k a n
@@ -1485,5 +1586,158 @@ public theorem comparison_natural {X Y : SmSch} (g : X ⟶ Y)
    compatible _ X M _ _ (restrict_substitution (sourceCharts g) (jointRings g))⟩
 
 end Schemes
+
+section CoherentBar
+open Masullo.Roos
+variable {J : Type} [SmallCategory J]
+
+/-- Paper: Complete I.2.1.2.1, pp. 55–56. The bar algebra is the apex of a
+strict resolution whose underlying alternating complexes are uniformly
+bounded below and acyclic for the limit functor in each degree. -/
+public theorem bar_resolution (F : J ⥤ Δ ⥤ AlgH) :
+    ∃ (U : J ⥤ Δ ⥤ AlgH) (a : F ⟶ U) (B : Cone U),
+      B.pt = bar F ∧ (∀ j, QuasiIso (Amap (a.app j))) ∧
+      (∀ j, ∃ r, a.app j ≫ r = 𝟙 _) ∧ Nonempty (IsLimit ((AC).mapCone B)) ∧
+      (∀ d, RoAcyclic ((U ⋙ AC) ⋙ HomologicalComplex.eval _ _ d)) ∧
+      ∀ d : ℤ, d < 0 → ∀ j, IsZero (((U ⋙ AC).obj j).X d) := by
+  have := preserveAC (J := J)
+  exact ⟨resolution F, augment F, limit.cone _, rfl, augment_quasi F,
+    fun j => ⟨_, augment_atConstantString F j⟩, ⟨isLimitOfPreserves AC (limit.isLimit _)⟩,
+    acyclic F, fun d hd => (Functor.isZero_iff _).mp (complex_zero _ d hd)⟩
+
+variable {K : Type} [SmallCategory K] (u : K ⥤ J)
+
+private theorem restrict_augment (F : J ⥤ Δ ⥤ AlgH) (k : K) :
+    (augment F).app (u.obj k) ≫ (restrictResolution u F).app k =
+      (augment (u ⋙ F)).app k := by
+  ext a x
+  funext s g
+  exact congrArg (fun h => ((F.map h).app a).hom x)
+    (u.map_comp g (s.map (homOfLE (Fin.zero_le (Fin.last a.len))))).symm
+
+private theorem restrict_quasi (F : J ⥤ Δ ⥤ AlgH) (k : K) :
+    QuasiIso (Amap ((restrictResolution u F).app k)) := by
+  have := augment_quasi F (u.obj k)
+  apply (quasiIso_iff_comp_left (Amap ((augment F).app (u.obj k))) _).mp
+  change QuasiIso ((AC).map _ ≫ (AC).map _)
+  rw [← Functor.map_comp, restrict_augment]
+  exact augment_quasi _ _
+
+private theorem restrict_acyclic (F : J ⥤ Δ ⥤ AlgH)
+    (hu : ∀ j, IsFiltered (CostructuredArrow u j)) (n : ℤ) :
+    RoAcyclic ((cochains (u ⋙ resolution F)).obj.X n) := by
+  rcases lt_or_ge n 0 with h|h
+  · exact roAcyclic_of_isZero (complex_zero _ _ h)
+  obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le h
+  let e := Functor.isoWhiskerLeft ((u ⋙ resolution F) ⋙ affineCochains Habiro)
+    ((upN).extendFunctorCompEvalIso ModH (ComplexShape.embeddingUpNat_f m))
+  have hc (j : J) : IsConnected (CostructuredArrow u j) := by
+    have := hu j
+    exact IsFiltered.isConnected _
+  have hi (G : J ⥤ ModH) (h : Injective G) : Injective (u ⋙ G) := by
+    have := filtered_lan_mono u hu
+    exact (u.lanAdjunction ModH).map_injective G h
+  exact roAcyclic_of_iso e (Reindex.acyclic_cb u hc hi (F.flip.obj ⦋m⦌ ⋙ U₀) m)
+
+private theorem restrict_lim_quasi (F : J ⥤ Δ ⥤ AlgH)
+    (hu : ∀ j, IsFiltered (CostructuredArrow u j)) :
+    QuasiIso (Amap (lim.map (restrictResolution u F))) := by
+  have h := (HomologicalComplex.quasiIso_iff_evaluation
+    (onCochains (restrictResolution u F)).hom).mpr (restrict_quasi u F)
+  have h' := lim_quasiIso (onCochains (restrictResolution u F)).hom
+    (complex_zero _) (complex_zero _) (restrict_acyclic u F hu) (acyclic _)
+  have := legs_iso (resolution (u ⋙ F))
+  have := legs_iso (u ⋙ resolution F)
+  rw [← quasiIso_iff_comp_right _ (legs (resolution (u ⋙ F))), legs_natural]
+  exact quasiIso_comp _ _ (hφ' := h')
+
+/-- Paper: Complete I.2.1.2.1, pp. 55–56. An indexing functor with filtered
+costructured arrow categories preserves the bar up to quasi-isomorphism. -/
+public theorem restrictBar_quasiIso (F : J ⥤ Δ ⥤ AlgH)
+    (hu : ∀ j, IsFiltered (CostructuredArrow u j)) :
+    QuasiIso (Amap (restrictBar u F)) := by
+  have : u.Initial := by
+    constructor
+    intro j
+    have := hu j
+    exact IsFiltered.isConnected _
+  have : IsIso (limit.pre (resolution F) u) := Functor.Initial.limit_pre_isIso _
+  change QuasiIso ((AC).map (limit.pre (resolution F) u ≫ lim.map (restrictResolution u F)))
+  rw [Functor.map_comp]
+  have h₁ : IsIso ((AC).map (limit.pre (resolution F) u)) :=
+    (AC).map_isIso (limit.pre (resolution F) u)
+  exact quasiIso_comp _ _ (hφ := quasiIso_of_isIso
+    ((AC).map (limit.pre (resolution F) u))) (hφ' := restrict_lim_quasi u F hu)
+
+end CoherentBar
+
+section CoherentProjections
+open HomologicalComplex Masullo.Roos
+attribute [local instance] Stacks.DerivedProducts.hasProductsOfShape_nat
+variable (X : SmSch) (M : HyperModel ⊥ (chartRule X))
+local notation "Rₓ" => etaleRings X
+local notation "Common" => (projection Rₓ ⋙ Rₓ ⋙ Hab.commonFunctor habiroData)
+local notation "values" => (forgetGenerators X ⋙ M.val)
+local notation "RLₓ" => (Q₊ ⋙ ChartSite.derivedLimit Habiro (Label Rₓ) ⋙ ιD)
+local notation "Raw" => (Rₓ ⋙ Hab.commonFunctor habiroData)
+
+/-- Paper: Complete I.2.1.2.1, pp. 55–56. The ordinary bar resolution over
+the small model and the one on labelled charts are related by a map of spans
+at each chart. The second span uses the resolution of the actual comparison. -/
+public theorem chartRealize_coherent :
+    ∃ (G : SmallModel.{0} (X.obj.AffineEtaleᵒᵖ) ⥤ Δ ⥤ AlgH) (u : Raw ⟶ G)
+      (π : (Functor.const _).obj (bar Raw) ⟶ G),
+      (∀ j, QuasiIso (Amap (u.app j))) ∧
+      Nonempty (IsLimit ((AC).mapCone (⟨bar Raw, π⟩ : Cone G))) ∧
+      (∀ d, RoAcyclic ((G ⋙ AC) ⋙ HomologicalComplex.eval _ _ d)) ∧
+      (∀ d : ℤ, d < 0 → ∀ j, IsZero (((G ⋙ AC).obj j).X d)) ∧
+    ∃ (F : Label Rₓ ⥤ Δ ⥤ AlgH) (a : Common ⟶ F) (i : chartNerve X ≅ limit F)
+      (h : ∃ m : ℤ, ∀ n < m, ∀ k, IsZero (((F ⋙ AC).obj k).X n))
+      (b : ∃ m : ℤ, ∀ n < m, ∀ k, IsZero (((Common ⋙ AC).obj k).X n))
+      (d : ∃ m : ℤ, ∀ n < m, ∀ k, IsZero (((values).obj k).X n))
+      (t : Q.obj (A (chartNerve X)) ⟶ (RLₓ).obj (diagramPlus (Common ⋙ AC) b)),
+      (∀ k, QuasiIso (Amap (a.app k))) ∧
+      (∀ k, ∃ v : G.obj k.chart ⟶ F.obj k,
+        u.app k.chart ≫ v = a.app k ∧
+        π.app k.chart ≫ v = restrictBar (projection Rₓ) Raw ≫ i.hom ≫ limit.π F k) ∧
+      t ≫ (RLₓ).map (show diagramPlus (Common ⋙ AC) b ⟶ diagramPlus (F ⋙ AC) h from
+        ObjectProperty.homMk (toDiagramComplex (Functor.whiskerRight a AC))) =
+        Q.map (Amap i.hom ≫ limit.post F AC ≫ limitToLim (F ⋙ AC)) ≫
+          (ιD).map ((lim : (Label Rₓ ⥤ ModH) ⥤ _).rightDerivedFunctorPlusUnit.app
+            (diagramPlus (F ⋙ AC) h)) ∧
+      (chartRealize X M).hom ≫ Q.map (limit.pre M.val (forgetGenerators X)) ≫
+          limitToDerivedLimit values d =
+        t ≫ (RLₓ).map (show diagramPlus (Common ⋙ AC) b ⟶ diagramPlus values d from
+          ObjectProperty.homMk (toDiagramComplex
+            (Functor.whiskerLeft (projection Rₓ ⋙ Rₓ) habiroCohomologyComplexUnit ≫
+              Functor.whiskerLeft (forgetGenerators X) M.unit))) := by
+  have hb (G : Label Rₓ ⥤ Δ ⥤ AlgH) : ∃ m : ℤ, ∀ n < m, ∀ k, IsZero (((G ⋙ AC).obj k).X n) :=
+    ⟨0, fun n hn k => (Functor.isZero_iff _).mp (complex_zero G n hn) k⟩
+  have := preserveAC (J := SmallModel.{0} (X.obj.AffineEtaleᵒᵖ))
+  refine ⟨resolution Raw, augment Raw, (limit.cone (resolution Raw)).π,
+    augment_quasi _, ⟨isLimitOfPreserves AC (limit.isLimit _)⟩, acyclic Raw,
+    fun d hd => (Functor.isZero_iff _).mp (complex_zero _ d hd),
+    resolution Common, augment Common, Iso.refl _, hb _, hb _, boundedValues X M,
+    (barIso Common).hom, augment_quasi Common,
+    ?_, ?_, ?_⟩
+  · intro k
+    refine ⟨(restrictResolution (projection Rₓ) Raw).app k, restrict_augment _ _ k, ?_⟩
+    change limit.π (resolution Raw) k.chart ≫ _ =
+      (limit.pre (resolution Raw) (projection Rₓ) ≫
+        lim.map (restrictResolution (projection Rₓ) Raw)) ≫ 𝟙 _ ≫ limit.π (resolution Common) k
+    erw [Category.id_comp, Category.assoc, limMap_π, ← Category.assoc, limit.pre_π] <;> rfl
+  · let j := derivedIso (onCochains (augment Common)) (onCochains_iso _ (augment_quasi Common))
+    change (toDerived (resolution Common) ≫ j.inv) ≫ j.hom = _
+    rw [Category.assoc, Iso.inv_hom_id, Category.comp_id, Iso.refl_hom]
+    have he : Amap (𝟙 (chartNerve X)) = 𝟙 _ := (AC).map_id _
+    erw [he, Category.id_comp]
+    rfl
+  · let j := @asIso _ _ _ _ _ (sections_iso X M)
+    let k := derivedIso (onCommon X M) (common_iso X M)
+    change (((barIso Common).hom ≫ k.hom) ≫ j.inv) ≫ j.hom = _
+    rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    rfl
+
+end CoherentProjections
 
 end Masullo.Complete.CrystallineSite.SiteMultiplication

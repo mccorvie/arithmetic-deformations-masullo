@@ -46,6 +46,27 @@ variable {Y Z : Scheme.{0}} {a : Y ⟶ Spec (CommRingCat.of 𝒪[(cyclo d).C])}
 /-- Paper: Complete I.3.5.3.2, p. 103, BMS Theorems 5.7 and 14.3(iv).
 From the cohomology of the actual derived limit of analytic étale
 constants to localized formal sections. -/
+@[expose] def analyticToFormalOf (hD : WittAnnihilation (cyclo d) D) (i : ℤ) :
+    ModuleCat.of Tₚ (Tₚ ⊗[ℤ_[p.val]] analyticH d D i) ≅
+      (H₁(Tₚ,i)).obj ((invertMuLarge d).obj (formalSections (cyclo d) D)) :=
+  sourceIso d D i ≪≫ (H₁(Tₚ,i)).mapIso
+    (localizedIsoLarge d D hD)
+
+theorem analyticToFormalOf_natural [IsProper b] [Smooth b]
+    (hD : WittAnnihilation (cyclo d) D) (hE : WittAnnihilation (cyclo d) E)
+    (f : Y ⟶ Z) (hf : f ≫ b = a)
+    (i : ℤ) :
+    ModuleCat.ofHom ((analyticMap d D E f hf i).hom.baseChange Tₚ) ≫
+        (analyticToFormalOf d D hD i).hom =
+      (analyticToFormalOf d E hE i).hom ≫ (H₁(Tₚ,i)).map (formalPullback d D E f hf) := by
+  rw [analyticToFormalOf, analyticToFormalOf, Iso.trans_hom, Iso.trans_hom,
+    ← Category.assoc, sourceIso_natural, Category.assoc, Category.assoc,
+    Functor.mapIso_hom, Functor.mapIso_hom, ← Functor.map_comp,
+    localizedIsoLarge_naturality, Functor.map_comp]
+
+/-- Paper: Complete I.3.5.3.2, p. 103, BMS Theorems 5.7 and 14.3(iv).
+From the cohomology of the actual derived limit of analytic étale
+constants to localized formal sections. -/
 def analyticToFormal (i : ℤ) :
     ModuleCat.of Tₚ (Tₚ ⊗[ℤ_[p.val]] analyticH d D i) ≅
       (H₁(Tₚ,i)).obj ((invertMuLarge d).obj (formalSections (cyclo d) D)) :=
@@ -61,6 +82,12 @@ theorem analyticToFormal_natural [IsProper b] [Smooth b] (f : Y ⟶ Z) (hf : f �
     ← Category.assoc, sourceIso_natural, Category.assoc, Category.assoc,
     Functor.mapIso_hom, Functor.mapIso_hom, ← Functor.map_comp,
     localizedIsoLarge_naturality, Functor.map_comp]
+
+/-- The map is independent of the proof of Witt annihilation. -/
+theorem analyticToFormal_eq_of (hD : WittAnnihilation (cyclo d) D) (i : ℤ) :
+    analyticToFormal d D i = analyticToFormalOf d D hD i := by
+  unfold analyticToFormal analyticToFormalOf
+  rfl
 
 open CategoryTheory.Limits in
 /-- In negative degrees both endpoints are zero. -/
@@ -105,14 +132,6 @@ theorem properStructure (h : IsProper g) :
     ModuleCat.{1} ℤ_[p.val] :=
   analyticH d (model d g s) i
 
-/-- Paper: Complete I.3.5.3.2, p. 103. The comparison specialized to the
-model over the valuation ring given by the specified period data. -/
-def modelIso (h : IsProper g) (i : ℤ) :
-    (Tₚ ⊗[ℤ_[p.val]] integralH d g s i) ≃ₗ[Tₚ] formalH d g s h i :=
-  have := smoothStructure d g s
-  have := properStructure d g h
-  (analyticToFormal d (model d g s) i).toLinearEquiv
-
 variable {X Y : Over Base(N)} (u : Smooth X.hom) (v : Smooth Y.hom)
 
 /-- The map on the analytic limit induced by the base-changed model morphism. -/
@@ -129,24 +148,6 @@ variable {X Y : Over Base(N)} (u : Smooth X.hom) (v : Smooth Y.hom)
   have := smoothStructure d X.hom u
   (targetMap d (model d X.hom u) (model d Y.hom v)
     (modelMap d f) (modelMap_over d f) i).hom
-
-theorem modelIso_natural (hX : IsProper X.hom) (hY : IsProper Y.hom) (f : X ⟶ Y)
-    (i : ℤ) (x : Tₚ ⊗[ℤ_[p.val]] integralH d Y.hom v i) :
-    modelIso d X.hom u hX i ((integralPull d u v hY f i).baseChange Tₚ x) =
-      formalPull d u v hX hY f i (modelIso d Y.hom v hY i x) := by
-  have := properStructure d X.hom hX
-  have := properStructure d Y.hom hY
-  have := smoothStructure d X.hom u
-  have := smoothStructure d Y.hom v
-  exact ConcreteCategory.congr_hom (analyticToFormal_natural d (model d X.hom u)
-    (model d Y.hom v) (modelMap d f) (modelMap_over d f) i) x
-
-/-- `modelIso` is the BMS comparison `analyticToFormal` on the model. -/
-theorem modelIso_apply (h : IsProper g) (i : ℤ) (x : Tₚ ⊗[ℤ_[p.val]] integralH d g s i) :
-    have := smoothStructure d g s
-    have := properStructure d g h
-    modelIso d g s h i x = (analyticToFormal d (model d g s) i).hom x :=
-  by rfl
 
 end Specialize
 

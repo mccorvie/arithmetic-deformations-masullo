@@ -54,4 +54,9 @@ public theorem orbitIso_comm :
   rw [L.frob_loc, level_loc, level_loc]
   exact ((canonical (D.point a) e).comm x).symm
 
+/-- On integral elements the orbit comparison is the canonical localization map. -/
+public theorem orbitIso_loc (a : SimplexCategory) (x : D.rings.obj a) :
+    ((orbitIso L).hom.app a).hom (L.loc a x) = (canonical (D.point a) e).loc x := by
+  exact level_loc L a x
+
 end Masullo.ADIV.Interpolation.NearbyCycles.Descent.Global

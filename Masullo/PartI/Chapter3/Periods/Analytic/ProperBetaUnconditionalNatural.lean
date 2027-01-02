@@ -1,6 +1,7 @@
 module
 
 public import Masullo.PartI.Chapter3.Periods.Analytic.CoverTaylorQData
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProperObjectwiseComparison
 import Masullo.PartI.Chapter3.Periods.Analytic.ProperBetaUnconditionalNatural_Imports
 
 /-!

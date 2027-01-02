@@ -4,7 +4,7 @@ This repository contains Alessandro Maria Masullo’s *Arithmetic Deformations o
 
 The current progress in the formalization, by chapter and section, with dependencies and Lean statistics can be found here: **[Formalization status tracker](https://mccorvie.github.io/arithmetic-deformations-masullo/status/)**
 
-Part I covers global $q$-crystalline cohomology including Scholze's conjectures on $q$-de Rham cohomology (section I.3.5).  All the statements in Part I are formally verified, conditional on six statements assumed from the literature and one stand in for $E_\infty$ algebras (see below for more details).
+Part I covers global $q$-crystalline cohomology including Scholze's conjectures on $q$-de Rham cohomology (section I.3.5). **All 301 individual mathematical claims across all 64 numbered results in Part I are now formally verified unconditionally on the standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`), with no assumed literature theorems and no $E_\infty$-algebra stand-ins (see below for more details). In Part II (global prismatic cohomology), **198 of 206 claims** (**66 of 68** priority claims) are proved outright on standard Lean axioms.
 
 - [Read the manuscript](paper/Arithmetic-Deformations-Complete.pdf) or [browse the formalization by chapter](docs/Complete/README.md).
 - [See what the proofs cover](docs/Complete/COVERAGE.md), read the [release notes](docs/RELEASE_NOTES.md), and [compare the Lean statements with the manuscript](docs/Concordance/scope.md).
@@ -29,34 +29,14 @@ The library includes unfinished proofs. [Challenge.lean](Challenge.lean) is a co
 - **Appendices:** Global $q$-de Rham cohomology via $\lambda$-operations; the Borger–de Smit incarnation of Kronecker's Jugendtraum
 
 
-### Part I — Literature assumptions and remaining stand-ins
+### Part I — Complete unconditional verification on standard Lean axioms
 
-Of the 301 individual mathematical claims in Part I, 287 have been independently verified against the manuscript. Of these, 275 are proved from standard Lean axioms alone, and 12 depend on six explicitly recorded literature inputs.  The remaining 14 of 301 are proved for a model which is a stand-in for $E_\infty$ algebras.
+All **301 of 301** individual mathematical claims across all **64** numbered results in Part I have been independently verified against the 13 December 2026 manuscript on the standard Lean axioms alone (`propext`, `Classical.choice`, `Quot.sound`):
 
-Literature assumptions
+- **Zero literature assumptions:** All six external theorems previously assumed in the 24 December 2026 release (Bhatt–Scholze Lemma 16.10(2), Remark 16.16, and Theorem 17.2; Bhatt–Morrow–Scholze Theorem 5.7; Scholze Theorem 9.3 / Huber 3.7.2; and the complex-fibre case of SGA 4 XVI Theorem 4.1 used in §I.3.5.3) have been proved or eliminated from the Part I proofs.
+- **Zero $E_\infty$-algebra stand-ins:** All fourteen claims previously formalized only in concrete chain-algebra models have been transported to genuine commutative algebras in the derived $\infty$-category $\mathrm{CAlg}(D(R))$, including functorial multiplicativity of the period comparison in [I.3.5.3.1](docs/Complete/I.3.md#r-i-3-5-3-1), global multiplicative comparison in [I.3.2.1.4](docs/Complete/I.3.md#r-i-3-2-1-4), and the proper Betti comparison and moduli results [I.3.5.3.2](docs/Complete/I.3.md#r-i-3-5-3-2) and [I.3.5.3.3](docs/Complete/I.3.md#r-i-3-5-3-3).
 
-| Source | Result used |
-|---|---|
-| [Bhatt–Scholze](https://arxiv.org/abs/1905.08229), Lemma 16.10(2) and Remark 16.16 | Existence of the small simplicial nerve of q-PD envelopes. |
-| [Bhatt–Scholze](https://arxiv.org/abs/1905.08229), Remark 16.16 | Computation of q-crystalline cohomology by this nerve. |
-| [Bhatt–Scholze](https://arxiv.org/abs/1905.08229), Theorem 17.2 | Canonical comparison of q-crystalline cohomology with AΩ. |
-| [Bhatt–Morrow–Scholze](https://arxiv.org/abs/1602.03148), Theorem 5.7 | Almost comparison between étale and pro-étale period-sheaf cohomology. |
-| [Scholze0(https://arxiv.org/abs/1205.3463), Theorem 9.3 (Huber 3.7.2) | Proper algebraic-to-rigid-analytic étale comparison. |
-| [SGA 4](https://grothendiecksga.com/read/sga4/en/), XVI, Theorem 4.1 | Proper Artin comparison between étale and classical cohomology. |
-
-All twelve conditional claims occur in §I.3.5.3. From these inputs, we construct the specified comparison $\beta_{Y,p}$, prove its naturality, and establish the non-descent obstruction using the Gaussian double cover at p=3.
-
-Remaining stand-ins
-
-All fourteen outstanding claims concern $E_\infty$-algebra structures. We use the Richter–Sagave model of commutative ℐ-chain algebras and, in several constructions, algebras over the Barratt–Eccles operad.
-
-We have constructed the target ∞-category $CAlg(D(R))$ in Lean. The remaining work includes transporting these concrete models, their limits and comparison maps into that category with the required higher coherences.
-
-- 12 clauses have proofs in the concrete models.
-- 1 clause remains open even in the model, concerning global multiplicative comparison in I.3.2.1.4.
-- 1 clause is partly stated, concerning multiplicativity of the period comparison in I.3.5.3.1.
-
-None of these fourteen is counted among the 287 verified claims.
+Across the full manuscript (447 numbered results, 1,609 printed clauses), **1,163 clauses** (**296** complete results) are proved outright on standard Lean axioms, **4** clauses (all in Part III) use a kernel-tracked literature declaration, and **198 of 206** clauses in Part II (**66 of 68** Part II priority clauses, **133 of 135** overall priority clauses) are proved outright. See the [release notes](docs/RELEASE_NOTES.md) and [coverage guide](docs/Complete/COVERAGE.md) for the complete breakdown and the list of kernel-tracked literature declarations in the library.
 
 
 ## Building the formalization

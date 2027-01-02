@@ -210,4 +210,11 @@ def beUnderlyingIso (hl : LocalizesTuples R) :
 
 end BE
 
+/-- Paper: Complete I.3.5.5.1, pp. 107–108. Formula on the entire cylinder
+of a natural transformation, before restricting to individual vertices. -/
+theorem mapTransformation_edge {C D : Type 1} [Category.{0} C] [Category.{0} D]
+    {X : SSet.{1}} (p : nerve D ⟶ X) {F G : C ⥤ D} (a : F ⟶ G) :
+    (mapTransformation p a).edge = SSet.yonedaEquiv (curry (a.nerveHomotopy.h ≫ p)) := by
+  erw [mapTransformation, ihomEdgeEquiv_symm_apply_edge, SSet.Homotopy.mk'_h]
+
 end Masullo.Complete.EInfinity.CAlgEndpoint

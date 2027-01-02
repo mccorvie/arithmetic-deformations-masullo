@@ -82,7 +82,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIV.CompletionBridge.etale_taylorEssSurj_witness`](../../Masullo/PartII/Chapter3/Crystals/EtaleTaylorEssSurj.lean#L1884) | No gap found |
 | [`ADIV.CompletionBridge.cyclotomicPrism_isICrystalline`](../../Masullo/PartII/Chapter3/Crystals/UncompletedTaylorBridge.lean#L501) | No gap found |
 | [`ADIV.CompletionBridge.uncompleted_taylorBridge_witness`](../../Masullo/PartII/Chapter3/Crystals/UncompletedTaylorBridge.lean#L591) | No gap found |
-| [`ADIV.PrimewiseComparisonUncompleted.frobenius_witness`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure.lean#L1883) | Depends on a gap |
+| [`ADIV.PrimewiseComparisonUncompleted.frobenius_witness`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure.lean#L892) | No gap found |
 
 <a id="lean-r-ii-1-2-2-2"></a>
 ### [II.1.2.2.2](II.1.md#r-ii-1-2-2-2)
@@ -136,7 +136,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIV.AllOrders.DivisionsExact.Presentation.factorEval_mod_prime`](../../Masullo/PartII/Chapter1/Adams/DivisionsExact.lean#L1950) | No gap found |
 | [`ADIV.AllOrders.DivisionsExact.Presentation.fractions_flatAt`](../../Masullo/PartII/Chapter1/Adams/DivisionsExact.lean#L1969) | No gap found |
 | [`ADIV.AllOrders.DivisionsExact.Presentation.fractions_mod_I_flat`](../../Masullo/PartII/Chapter1/Adams/DivisionsExact.lean#L2041) | No gap found |
-| [`ADIV.AllOrders.DivisionsExact.integral_witness`](../../Masullo/PartII/Chapter1/Adams/DivisionsExact.lean#L2108) | No gap found |
+| [`ADIV.AllOrders.DivisionsExact.integral_witness`](../../Masullo/PartII/Chapter1/Adams/DivisionsExact.lean#L2288) | No gap found |
 | [`ADIV.MixedOrders.clears`](../../Masullo/PartII/Chapter1/Factorial/DiagonalCompletion/MixedOrders/Fractions.lean#L130) | No gap found |
 
 <a id="lean-r-ii-1-3-3-1"></a>
@@ -219,6 +219,9 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIV.AllOrders.Presentation.diagFibre_c5`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/UncompletedFibre.lean#L1243) | No gap found |
 | [`ADIV.AllOrders.diagFibre_witness`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/UncompletedFibre.lean#L1273) | No gap found |
 | [`ADIV.PrimeComparison.toric_chart_reduction`](../../Masullo/PartII/Chapter3/PrimewiseComparison/ToricFibre_Chart.lean#L360) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.exists_mixedReduction`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDiagonal_Reduction.lean#L253) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.exists_presentationReduction`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Special.lean#L206) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.envelopeReduction_natural`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Special.lean#L234) | No gap found |
 
 <a id="lean-r-ii-1-4-1-2"></a>
 ### [II.1.4.1.2](II.1.md#r-ii-1-4-1-2)
@@ -259,6 +262,46 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIV.AllOrders.Substitution.reducedMap_reduce`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/ChangeOfEnvelope.lean#L644) | No gap found |
 | [`ADIV.AllOrders.Substitution.changeEnvelope_map`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/ChangeOfEnvelope.lean#L648) | No gap found |
 | [`ADIV.AllOrders.intPrism_separated`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/Witnesses.lean#L150) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.siteCohomologyEquiv_unit`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L127) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.precisionComparison_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L144) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.cechComparison_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L164) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.siteRestriction_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L210) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.siteToEtale_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L250) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.zariskiToEtaleCohomology_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L270) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.restrictSections_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L278) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.stratification_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L313) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.connection_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L326) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.crystals_systems_equivalence`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L338) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.completionSheafMap_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L360) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.completionTheta_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L380) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.completionMap_equiv`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L392) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.mem_topology_chartsMap`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Charts.lean#L141) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.structureSheafIso_one`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Charts.lean#L200) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.wholeIso_natural`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Charts.lean#L232) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.instIsDenseSubsiteChartsMap`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Cohomology.lean#L92) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.unit_cohomologyIso`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Cohomology.lean#L168) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.sectionAt_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Cohomology.lean#L211) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.precisionComparison_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Cohomology.lean#L271) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.exists_presentationRestriction`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Comparison.lean#L229) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.comparison_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Comparison.lean#L269) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.comparison_natural_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Comparison.lean#L287) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.comparisonAlongIso_unit`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Comparison.lean#L347) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.completionSheafMapOf_iso`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Completed.lean#L391) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.thetaOf_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_CompletedCohomology.lean#L244) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.completionMapOf_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_CompletedCohomology.lean#L286) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.limitToEt_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Etale.lean#L199) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.zarToEtOf_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_EtaleZariski.lean#L106) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.reindexRestriction_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Restriction.lean#L70) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.tensorWeighted_antitone`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Rings.lean#L89) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.reducedWeighted_antitone`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Rings.lean#L97) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.tensorLevelMul_isIso`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Rings.lean#L261) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.wholePull_stratification`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Stratification.lean#L265) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.wholePull_connection`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Stratification.lean#L287) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.stratificationOf_equivalence`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Stratification.lean#L311) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.connectionOf_equivalence`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Stratification.lean#L330) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.pullTo_operator`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Systems.lean#L677) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.restrictSections_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Zariski.lean#L72) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.zariskiComparison_change`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Zariski.lean#L152) | No gap found |
 
 <a id="lean-r-ii-1-4-2-1"></a>
 ### [II.1.4.2.1](II.1.md#r-ii-1-4-2-1)
@@ -353,6 +396,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIV.AllOrders.cofinalConstant_pos`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/UncompletedCofinality/Defs.lean#L30) | No gap found |
 | [`ADIV.AllOrders.Presentation.clearsJets_cofinalConstant`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/UncompletedCofinality/Jets.lean#L1163) | No gap found |
 | [`ADIV.AllOrders.Presentation.clearsJets_factorization`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/UncompletedCofinality/Jets.lean#L1226) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.frameIdeal_le_special`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Special.lean#L246) | No gap found |
 
 <a id="lean-r-ii-1-4-3-3"></a>
 ### [II.1.4.3.3](II.1.md#r-ii-1-4-3-3)
@@ -470,6 +514,27 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADIV.AllOrders.diagComparison_c3`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/UncompletedComparison.lean#L885) | No gap found |
 | [`ADIV.AllOrders.diagComparison_witness`](../../Masullo/PartII/Chapter1/Factorial/GlobalPrismSupplements/UncompletedComparison.lean#L928) | No gap found |
 | [`ADIV.DiagonalChart.completedReduction_quotient`](../../Masullo/PartII/Chapter3/Crystals/TaylorLifts/Rings.lean#L23) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.DoubleLimit.mixedReduction_unique`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDerivedDoubleLimit_Charts.lean#L104) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.DoubleLimit.reductionMaps_epi`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDerivedDoubleLimit_Charts.lean#L158) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.DoubleLimit.reductionMaps_eq_zero_iff`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDerivedDoubleLimit_Charts.lean#L166) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.mixedReduction_surjective`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDiagonal_Reduction.lean#L295) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.mixedReduction_ker`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDiagonal_Reduction.lean#L301) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.levelReduction_bijective`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDiagonal_Reduction.lean#L319) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.levelReduction_le`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDiagonal_Reduction.lean#L328) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.mixedReduction_natural`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDiagonal_Reduction.lean#L376) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.mixedRing_derived_discrete`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedDiagonal_Reduction.lean#L395) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.PerfectTower.exists_base_generator`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedPerfectTower_CompletedRing.lean#L137) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.PerfectTower.completedReduction_surjective`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedPerfectTower_CompletedRing.lean#L228) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.PerfectTower.completedReduction_ker`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedPerfectTower_CompletedRing.lean#L236) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.specialRingMap_surjective`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction.lean#L137) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.specialRingMap_ker`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction.lean#L146) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.baseRing_isRegular`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction.lean#L157) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.reductionTower_families`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Comparison.lean#L220) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.reductionTower_regular`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Comparison.lean#L247) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.frameReduction_lift`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Special.lean#L337) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.frameReduction_kernel`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Special.lean#L381) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.frameReduction_kernel_of_bot`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Special.lean#L405) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.frameReduction_regular`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedReduction_Special.lean#L417) | No gap found |
 
 <a id="lean-r-ii-1-6-2-1"></a>
 ### [II.1.6.2.1](II.1.md#r-ii-1-6-2-1)

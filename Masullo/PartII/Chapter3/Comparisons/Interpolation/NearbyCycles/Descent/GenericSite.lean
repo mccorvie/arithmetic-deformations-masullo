@@ -63,4 +63,15 @@ public theorem quasi (he : P.ideal = Ideal.span {e})
   exact ⟨op Y, f.op, test_cover f hf, hy⟩
 
 
+variable (p R e) in
+/-- The comparison of the collected source is obtained by sheafifying the
+single-complex identification before commuting sheafification with placement. -/
+public theorem sourceIso_hom :
+    (sourceIso p R e).hom =
+      ((presheafToSheaf (testTopology p R) AddCommGrpCat.{u+1}).mapHomologicalComplex Z).map
+        (collectSingle (integralSequence p R e).X₁).hom ≫
+        (singleMapHomologicalComplex (presheafToSheaf (testTopology p R) AddCommGrpCat.{u+1})
+          Z 0).hom.app (integralSequence p R e).X₁ := by
+  rfl
+
 end Masullo.ADIV.Interpolation.NearbyCycles.Descent.GenericZero

@@ -1,14 +1,16 @@
 module
 
-public import Masullo.PartI.Chapter3.Periods.Analytic.ProperBetaAnalyticBMS57Leg_Model
+public import Masullo.PartI.Chapter3.Periods.Analytic.ProperBetaAnalyticBMS57Leg_FiniteMap
 
-import Masullo.PartI.Chapter3.Periods.Analytic.ProperBetaAnalyticBMS57Leg_Finite_Imports
+import Masullo.PartI.Chapter3.Periods.Analytic.ProperBetaAnalyticBMS57Leg_GenericIso
+import Masullo.PartI.Chapter3.Periods.EtaleComparison.IntegralEtaleBettiUnconditional
 
 /-!
 # Finite coefficients on the generic cover
 
-Paper: Complete I.3.5.3.2, pp. 103–104. Use Sch1, Theorem 9.3 on
-the algebraic generic fibre of the integral model. Its cover is obtained
+Paper: Complete I.3.5.3.2, pp. 103–104. Apply ordered descent and the marked
+covering criterion to the algebraic generic fibre of the smooth proper
+integral model over the valuation ring. Its cover is obtained
 by localizing the affine opens of the model.
 -/
 
@@ -49,12 +51,6 @@ local notation "A(" g "," s "," n ")" => siteH
 local notation "J(" g "," s "," k "," n ")" =>
   (Functor.obj (A(g,s,n)) (coefficients p k) : (AddCommGrpCat : Type 3))
 
-/-- Transfer along the iterated pullback, then analytify. -/
-@[expose] def finiteMap (k n : ℕ) :
-    (F(g,n)).obj (coefficients p k) ⟶ J(g,s,k,n) :=
-  (finiteEtaleMap (fibreIso d g).hom n).app (coefficients p k) ≫
-    algToAnEtale (model d g s).genericCover k n
-
 theorem finiteMap_reduce (k n : ℕ) :
     (F(g,n)).map (reduce p k) ≫ finiteMap d g s k n =
       finiteMap d g s (k + 1) n ≫ (A(g,s,n)).map (reduce p k) := by
@@ -76,7 +72,7 @@ def finiteIso (h : IsProper g) (k n : ℕ) :
     (F(g,n)).obj (coefficients p k) ≅ J(g,s,k,n) := by
   have : IsProper (structureMap d g) := modelProper d g
   let D := (model d g s).genericCover
-  have hi := scholze1_9_3_proper_etale_comparison _ D k n
+  have hi := modelGeneric_isIso d g s h k n
   exact (etaleIso (fibreIso d g) n).app (coefficients p k) ≪≫ @asIso _ _ _ _ (algToAnEtale D k n) hi
 
 theorem finiteIso_hom (h : IsProper g) (k n : ℕ) :

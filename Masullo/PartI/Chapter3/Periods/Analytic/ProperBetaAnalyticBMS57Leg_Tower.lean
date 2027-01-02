@@ -21,7 +21,8 @@ open CategoryTheory CategoryTheory.Limits Opposite DerivedCategory
 attribute [local instance] HasDerivedCategory.standard
 
 -- The injective tower argument of CrystalCohomologyFunctor_Limit.
-private theorem towerInjectiveTransition {A : Type*} [Category* A] [Abelian A]
+/-- An injective inverse system has split surjective transition maps. -/
+theorem towerInjectiveTransition {A : Type*} [Category* A] [Abelian A]
     [HasCoproducts.{0} A] (I : ℕᵒᵖ ⥤ A) [Injective I] (n : ℕ) :
     IsSplitEpi (I.map (homOfLE (Nat.le_succ n)).op) := by
   let f : op (n+1) ⟶ op n := (homOfLE (Nat.le_succ n)).op
@@ -71,7 +72,8 @@ local instance additiveTowerLimit : (L).Additive :=
       naturality := fun _ _ f => (Category.id_comp _).trans
         (HomologicalComplex.hom_ext _ _ fun i => (limit.w (K.X i) f).symm) }
 
-private def projectionsIsLimit (K : CochainComplex (ℕᵒᵖ ⥤ M) ℤ) :
+/-- The componentwise projections exhibit the limit in complexes. -/
+def projectionsIsLimit (K : CochainComplex (ℕᵒᵖ ⥤ M) ℤ) :
     IsLimit (projectionsCone K) :=
   HomologicalComplex.isLimitOfEval _ _ fun i =>
     IsLimit.ofIsoLimit (limit.isLimit (K.X i)) (Cone.ext (Iso.refl _) fun _ => (Category.id_comp _).symm)

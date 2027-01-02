@@ -207,6 +207,18 @@ private theorem sectionCoordinates_eq (A : TateChart.{0}) :
     rw [heq] at he
     exact he.symm)
 
+/-- The underlying analytic function of an integral section uses the same
+coordinates as the full ring of functions on the finite chart. -/
+theorem chartIntegralEquiv_val (N : Subring K)
+    (h : ∀ x, D.coord x ∈ N ↔ x ∈ D.chart.pair.plus)
+    (x : (analyticPlus A.space).obj (op D.obj)) :
+    (chartIntegralEquiv D N h x).val =
+      D.functionsIso.hom (show D.chart.space.obj.plusSubring ⊤ from x).val := by
+  change D.coord ((sectionCoordinates D.chart).hom
+    (show D.chart.space.obj.plusSubring ⊤ from x).val) = _
+  rw [sectionCoordinates_eq]
+  rfl
+
 /-- On a finite model the integral coordinates of a base section
 are computed by the given finite map of affinoid rings. -/
 theorem chartIntegralEquiv_base (N : Subring K)

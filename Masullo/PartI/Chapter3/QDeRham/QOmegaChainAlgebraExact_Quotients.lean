@@ -716,6 +716,36 @@ private theorem tower_complete {T : ℕᵒᵖ ⥤ Cx} (s : Cone T) (hs : IsLimit
     (isDerivedCompleteAt_pi fun n => complete_term n _ (hz n))
     (isDerivedCompleteAt_pi fun n => complete_term n _ (hz n))
 
+/-- Paper: Complete I.3.2.1.4, p. 85. A compatible tower of strict quotients
+by powers of a scalar regular on every term computes derived completion.
+This formulation does not depend on the model of the algebra structure. -/
+public theorem strictCompletion {T : ℕᵒᵖ ⥤ Cx} (s : Cone T) (hs : IsLimit s)
+    {K : Cx} (u : K ⟶ s.pt) (hreg : ∀ i, IsSMulRegular (K.X i) t)
+    (hp : ∀ (n : ℕ) (i : ℤ), Function.Surjective ((u ≫ s.π.app (op n)).f i) ∧
+      ∀ x, (u ≫ s.π.app (op n)).f i x = 0 ↔ ∃ y, t^n • y = x) :
+    IsDerivedCompleteAt ((Q).obj s.pt) t ∧
+      IsIso (t • 𝟙 ((Q).obj (mappingCone u))) := by
+  have he (n : ℕ) : Epi (T.map (homOfLE (Nat.le_succ n)).op) := by
+    have : Epi (u ≫ s.π.app (op n)) :=
+      HomologicalComplex.epi_of_epi_f _ fun i =>
+        (ModuleCat.epi_iff_surjective _).mpr (hp n i).1
+    have eq : (u ≫ s.π.app (op (n+1))) ≫ T.map (homOfLE (Nat.le_succ n)).op =
+        u ≫ s.π.app (op n) := by rw [Category.assoc, s.w]
+    exact epi_of_epi_fac eq
+  have hz (n : ℕ) : t ^ n • 𝟙 (T.obj (op n)) = 0 := by
+    refine HomologicalComplex.hom_ext _ _ fun i => ModuleCat.hom_ext (LinearMap.ext fun x => ?_)
+    obtain ⟨y, rfl⟩ := (hp n i).1 x
+    change t^n • (u ≫ s.π.app (op n)).f i y = 0
+    rw [← map_smul]
+    exact ((hp n i).2 _).mpr ⟨y, rfl⟩
+  refine ⟨tower_complete s hs he hz, Ordinary.cone ?_⟩
+  intro i
+  have red := completion_reduction _ (u.f i) (fun n => t^n)
+    (isLimitOfPreserves (HomologicalComplex.eval _ _ i) hs)
+    (fun r n => ⟨r+n, Nat.le_add_left _ _, Nat.le_add_right _ _, by rw [pow_add]⟩)
+    (fun n => hp n i) 1 ((hreg i).pow 1)
+  simpa only [pow_one] using red
+
 end Derived
 
 section Assembly

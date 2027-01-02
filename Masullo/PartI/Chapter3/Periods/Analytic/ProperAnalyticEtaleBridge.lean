@@ -54,4 +54,8 @@ theorem algToAnEtale_natural (f : X ⟶ Y) (hf : f ≫ t = s) (k n : ℕ) :
       algToAnEtale E k n ≫ (analyticPullback D E f hf n).app (coefficients q k) :=
   congrArg (fun r => r.app (coefficients q k)) (algToAn_natural D E f hf n)
 
+/-- Evaluate the finite comparison as a component of the coefficient transformation. -/
+theorem algToAnEtale_app (k n : ℕ) :
+    algToAnEtale D k n = (algToAn D n).app (coefficients q k) := by rfl
+
 end Masullo.Complete.BettiLattices.ProperBeta

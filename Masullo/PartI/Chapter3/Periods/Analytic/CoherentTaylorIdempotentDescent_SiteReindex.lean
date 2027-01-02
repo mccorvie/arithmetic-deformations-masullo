@@ -111,163 +111,342 @@ theorem System.periodExactRealizationIso_reindex {J I : Type} [PartialOrder J] [
     (collectQ.map (Functor.whiskerRight (P.normalizedExactIso c).hom (qLiftChains W)))
 
 
-variable {I J : Type} [PartialOrder I] [PartialOrder J]
+end SiteReindexDefs
 
-private def normMap (P : System I) :
-    collectQ.obj (P.nerveModules c ⋙ Hab.PeriodNormalization.moduleNormalization W ⋙
-      qLiftChains W) ⟶ ((Lw).mapHomologicalComplex upZ).obj ((P.alternatingAll c).extend emb) :=
-  collectQ.map (P.toExtendedExposed c) ≫
-    (collectExtendIso (((Lw).mapHomologicalComplex upN).obj (P.alternatingAll c))).inv ≫
-    ((Lw).mapExtendIso (P.alternatingAll c) emb).inv
+section SiteReindexPeriod
 
-private theorem normMap_fac (P : System I) :
-    (P.normalizedAlternatingExposed c).hom =
-      Q.map (normMap c P) ≫ ((Lw).mapDerivedCategoryFactors.app
-        ((P.alternatingAll c).extend emb)).inv := by
-  rw [P.normalizedAlternatingExposed_hom, normMap, Q.map_comp, Q.map_comp, Category.assoc,
-    Category.assoc]
+variable {p : Nat.Primes} [Fact p.val.Prime] (c : Cyclo p)
+  {I J : Type} [PartialOrder I] [PartialOrder J]
 
-private theorem normMap_component (P : System I) (i : I) (n : ℕ) :
-    ((normMap c P).f ((emb).f n)).app i ≫
-        (qLower b).map (((P.alternatingAll c).extendXIso emb (i := n) rfl).hom.app i) =
-      (U₁).map ((((Hab.PeriodNormalization.moduleNormalization W).obj
-        ((P.nerveModules c).obj i)).extendXIso emb (i := n) rfl).hom) ≫
-        (U₁).map ((System.normalizedInclusion ((P.nerveModules c).obj i)).f n) := by
-  refine (Category.assoc (((P.toExtendedExposed c).app i).f ((emb).f n)) _ _).trans ?_
-  refine (congrArg (_ ≫ ·) (lower_extend_component (qLower b) (P.alternatingAll c) i n)).trans ?_
-  erw [P.toExtendedExposed_app, comp_f, Category.assoc, extendMap_f_comp_extendXIso,
-    ← Category.assoc, Functor.mapExtendIso_hom_f_comp_extendXIso, P.toAlternatingExposed_app_f]
-  rfl
+attribute [local instance] Cyclo.fieldC Cyclo.ultra Cyclo.complete Cyclo.closed
+  Cyclo.extension Cyclo.nonunit Cyclo.adic
 
+local notation "b" => QBase.period c
+local notation "W" => QBase.ring (QBase.period c)
+local notation "Mw" => (ModuleCat W : Type 2)
+local notation "M" => (ModuleCat (ULift W : Type 1) : Type 2)
+local notation "U₁" => (ModuleCat.uliftFunctor W : (ModuleCat W : Type 1) ⥤ (ModuleCat W : Type 2))
+local notation "Δ₁" => (AsSmall SimplexCategory : Type 1)
+local notation "upN" => ComplexShape.up ℕ
+local notation "upZ" => ComplexShape.up ℤ
+local notation "emb" => ComplexShape.embeddingUpNat
 local notation "PW" => Functor.obj (Functor.whiskeringLeft J I Mw)
 local notation "PM" => Functor.obj (Functor.whiskeringLeft J I M)
+local notation "N" => QTest.forget b ⋙ testModules (QBase.P b)
+local notation "WR" => Functor.obj (Functor.whiskeringRight Δ₁ (I ⥤ M) (J ⥤ M))
 
-private theorem normMap_pre (w : J ⥤ I) (P : System I) :
-    ((PW w).mapHomologicalComplex upZ).map (normMap c P) ≫
-      ((Lw).mapHomologicalComplex upZ).map
-        (extendPreMap w (changeAltRead (PM w) (P.raisedNerves c)).hom) =
-      normMap c (P.reindex w) := by
+local instance reindexPeriodNonunit : Fact ¬IsUnit (p.val : valuationRing c.C) := c.nonunit
+local instance reindexPeriodComplete :
+    IsAdicComplete (Ideal.span {(p.val : valuationRing c.C)}) (valuationRing c.C) := c.adic
+local instance reindexLimAllAdditive {K : Type} [PartialOrder K] :
+    (lim : (Δ₁ ⥤ K ⥤ M) ⥤ (K ⥤ M)).Additive :=
+  preservesFiniteLimits_le_additiveFunctor _ _ _ inferInstance
+local instance reindexLowerAllLimits {K : Type} [PartialOrder K] :
+    PreservesFiniteLimits ((Functor.whiskeringRight K M Mw).obj (qLower b)) :=
+  ⟨fun _ _ _ => inferInstance⟩
+local instance reindexLowerAllColimits {K : Type} [PartialOrder K] :
+    PreservesFiniteColimits ((Functor.whiskeringRight K M Mw).obj (qLower b)) :=
+  ⟨fun _ _ _ => inferInstance⟩
+
+private theorem reindexEnoughAll {K : Type} [PartialOrder K] : EnoughInjectives (Δ₁ ⥤ K ⥤ M) := by
+  let e := (AsSmall.equiv : K ≌ AsSmall.{1} K).congrLeft (E := M)
+  exact EnoughInjectives.of_equivalence ((e.congrRight (E := Δ₁)).trans
+    (Functor.currying : _ ≌ (Δ₁ × AsSmall.{1} K ⥤ M))).functor
+
+local instance reindexEnoughAllInst {K : Type} [PartialOrder K] :
+    EnoughInjectives (Δ₁ ⥤ K ⥤ M) := reindexEnoughAll c
+
+local instance reindexEnvelopedSpreadAdditive {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) :
+    (E.spread c).Additive where
+  map_add := by intros; rfl
+
+private def EnvelopedSystem.reindex (E : EnvelopedSystem c I) (w : J ⥤ I) :
+    EnvelopedSystem c J where
+  sys := E.sys.reindex w
+  env j := E.env (w.obj j)
+
+private theorem periodExact_reindex (w : J ⥤ I) (E : EnvelopedSystem c I) :
+    (PW w).mapDerivedCategory.map (E.periodExactRealizationIso c).hom ≫
+      (PW w).mapDerivedCategoryFactors.hom.app
+        (collectQ.obj (E.nerveModules c ⋙
+          Hab.PeriodNormalization.moduleNormalization W ⋙ qLiftChains W)) =
+    (PW w).mapDerivedCategoryFactors.hom.app
+        (collectQ.obj (E.sys.normalized c ⋙ qLiftChains W)) ≫
+      ((E.reindex c w).periodExactRealizationIso c).hom :=
+  (PW w).mapDerivedCategoryFactors.hom.naturality
+    (collectQ.map (Functor.whiskerRight (E.normalizedExactIso c).hom (qLiftChains W)))
+
+private def pNormMap {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) :
+    collectQ.obj (E.nerveModules c ⋙
+      Hab.PeriodNormalization.moduleNormalization W ⋙ qLiftChains W) ⟶
+    (((Functor.whiskeringRight K M Mw).obj (qLower b)).mapHomologicalComplex upZ).obj
+      ((E.alternatingAll c).extend emb) :=
+  collectQ.map (E.toExtended c) ≫
+    (collectExtendIso ((((Functor.whiskeringRight K M Mw).obj (qLower b)).mapHomologicalComplex upN).obj
+      (E.alternatingAll c))).inv ≫
+    (((Functor.whiskeringRight K M Mw).obj (qLower b)).mapExtendIso
+      (E.alternatingAll c) emb).inv
+
+private theorem pNormMap_fac {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) :
+    (E.normalizedAlternating c).hom =
+      Q.map (pNormMap c E) ≫
+        (((Functor.whiskeringRight K M Mw).obj (qLower b)).mapDerivedCategoryFactors.app
+          ((E.alternatingAll c).extend emb)).inv := by
+  rw [E.normalizedAlternating_hom c, pNormMap, Q.map_comp,
+    Q.map_comp, Category.assoc, Category.assoc]
+
+private theorem pNormMap_component {K : Type} [PartialOrder K] (E : EnvelopedSystem c K)
+    (i : K) (n : ℕ) :
+    ((pNormMap c E).f ((emb).f n)).app i ≫
+        (qLower b).map (((E.alternatingAll c).extendXIso emb (i := n) rfl).hom.app i) =
+      (U₁).map ((((Hab.PeriodNormalization.moduleNormalization W).obj
+        ((E.nerveModules c).obj i)).extendXIso emb (i := n) rfl).hom) ≫
+        (U₁).map ((viaInclusion ((E.nerveModules c).obj i)).f n) := by
+  refine (Category.assoc (((E.toExtended c).app i).f ((emb).f n)) _ _).trans ?_
+  refine (congrArg (_ ≫ ·) (lower_extend_component (qLower b)
+    (E.alternatingAll c) i n)).trans ?_
+  erw [E.toExtended_app c i, comp_f, Category.assoc,
+    extendMap_f_comp_extendXIso, ← Category.assoc, Functor.mapExtendIso_hom_f_comp_extendXIso,
+    E.toAlternating_app_f c i n]
+  rfl
+
+private theorem pNormMap_pre (w : J ⥤ I) (E : EnvelopedSystem c I) :
+    ((PW w).mapHomologicalComplex upZ).map (pNormMap c E) ≫
+      (((Functor.whiskeringRight J M Mw).obj (qLower b)).mapHomologicalComplex upZ).map
+        (extendPreMap w (changeAltRead (PM w) (E.raisedNerves c)).hom) =
+      pNormMap c (E.reindex c w) := by
   ext m : 1
   by_cases hm : ∃ n, (emb).f n = m
   · obtain ⟨n, rfl⟩ := hm
     apply NatTrans.ext
     funext j
-    let e := ((P.reindex w).alternatingAll c).extendXIso emb (i := n) rfl
+    let e := ((E.reindex c w).alternatingAll c).extendXIso emb (i := n) rfl
     apply (cancel_mono ((qLower b).map (e.hom.app j))).mp
-    have h := extendPreMap_f w (changeAltRead (PM w) (P.raisedNerves c)).hom n
+    have h := extendPreMap_f w (changeAltRead (PM w) (E.raisedNerves c)).hom n
     erw [changeAltRead, genericChangeAlt_hom_f, Category.comp_id] at h
     refine (Category.assoc _ _ _).trans ?_
     refine (congrArg (_ ≫ ·) (((qLower b).map_comp _ _).symm.trans
       (congrArg (qLower b).map (NatTrans.congr_app h j)))).trans ?_
-    exact (normMap_component c P (w.obj j) n).trans (normMap_component c (P.reindex w) j n).symm
-  · exact ((Functor.obj (Functor.whiskeringRight J M Mw) (qLower b)).map_isZero
-      (isZero_extend_X ((P.reindex w).alternatingAll c) emb m
+    exact (pNormMap_component c E (w.obj j) n).trans (pNormMap_component c (E.reindex c w) j n).symm
+  · exact (((Functor.whiskeringRight J M Mw).obj (qLower b)).map_isZero
+      (isZero_extend_X ((E.reindex c w).alternatingAll c) emb m
         (fun k hk => hm ⟨k, hk⟩))).eq_of_tgt _ _
 
-private def siteTransport (w : J ⥤ I) (P : System I) :
+private def pSiteTransport (w : J ⥤ I) (E : EnvelopedSystem c I) :
     (PW w).mapDerivedCategory.obj
-      ((Lw).mapDerivedCategory.obj ((positive (I ⥤ M)).obj (P.alternatingAll c))) ⟶
-    (Lw).mapDerivedCategory.obj ((positive (J ⥤ M)).obj ((P.reindex w).alternatingAll c)) :=
-  (whiskerRightPreIso w (qLower b)).hom.app ((positive (I ⥤ M)).obj (P.alternatingAll c)) ≫
-    (Lw).mapDerivedCategory.map
-      ((genericChangePos (PM w) (P.alternatingAll c)).hom ≫
-        (positive (J ⥤ M)).map (changeAltRead (PM w) (P.raisedNerves c)).hom)
+      (((Functor.whiskeringRight I M Mw).obj (qLower b)).mapDerivedCategory.obj
+        ((positive (I ⥤ M)).obj (E.alternatingAll c))) ⟶
+    ((Functor.whiskeringRight J M Mw).obj (qLower b)).mapDerivedCategory.obj
+      ((positive (J ⥤ M)).obj ((E.reindex c w).alternatingAll c)) :=
+  (whiskerRightPreIso w (qLower b)).hom.app
+      ((positive (I ⥤ M)).obj (E.alternatingAll c)) ≫
+    ((Functor.whiskeringRight J M Mw).obj (qLower b)).mapDerivedCategory.map
+      ((genericChangePos (PM w) (E.alternatingAll c)).hom ≫
+        (positive (J ⥤ M)).map (changeAltRead (PM w) (E.raisedNerves c)).hom)
 
-private theorem norm_pre (w : J ⥤ I) (P : System I) :
-    (PW w).mapDerivedCategory.map (P.normalizedAlternatingExposed c).hom ≫
-      siteTransport c w P =
+private theorem pNorm_pre (w : J ⥤ I) (E : EnvelopedSystem c I) :
+    (PW w).mapDerivedCategory.map (E.normalizedAlternating c).hom ≫
+      pSiteTransport c w E =
     (PW w).mapDerivedCategoryFactors.hom.app
-        (collectQ.obj (P.nerveModules c ⋙
+        (collectQ.obj (E.nerveModules c ⋙
           Hab.PeriodNormalization.moduleNormalization W ⋙ qLiftChains W)) ≫
-      ((P.reindex w).normalizedAlternatingExposed c).hom := by
-  rw [normMap_fac, normMap_fac]
-  have h := lower_pre_chain w (qLower b) (normMap c P) (normMap c (P.reindex w))
-    (extendPreMap w (changeAltRead (PM w) (P.raisedNerves c)).hom) (normMap_pre c w P)
-  unfold siteTransport
+      ((E.reindex c w).normalizedAlternating c).hom := by
+  rw [pNormMap_fac, pNormMap_fac]
+  have h := lower_pre_chain w (qLower b) (pNormMap c E) (pNormMap c (E.reindex c w))
+    (extendPreMap w (changeAltRead (PM w) (E.raisedNerves c)).hom)
+    (pNormMap_pre c w E)
+  unfold pSiteTransport
   erw [genericChangePos, Iso.trans_hom, Category.assoc]
   unfold extendPreMap at h
   erw [Q.map_comp _ (extendMap _ emb)] at h
   exact h
 
-private def raw (P : System I) :
-    collectQ.obj (P.rings ⋙ qComplex b) ⟶
-      (lim.mapHomologicalComplex upZ).obj (P.restrictedAll c).obj :=
-  collectQ.map (Functor.whiskerRight (P.restrictMap c) (CochainComplex.Plus.ι M)) ≫
-    (P.limRestrictedIso c).inv
+private def pLimRestrictedIso {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) :
+    (lim.mapHomologicalComplex upZ).obj (E.restrictedAll c).obj ≅
+      collectQ.obj (E.restricted c ⋙ lim.mapCochainComplexPlus ⋙
+        CochainComplex.Plus.ι M) :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun n => NatIso.ofComponents
+      (fun i => limitObjIsoLimitCompEvaluation ((E.restrictedAll c).obj.X n) i)
+      (fun f => limit_map_limitObjIsoLimitCompEvaluation_hom
+        ((E.restrictedAll c).obj.X n) f))
+    (fun n m _ => NatTrans.ext (funext fun i =>
+      (limit_eval_natural ((E.restrictedAll c).obj.d n m) i).symm))
 
-private theorem raw_eval (P : System I) (n : ℤ) (i : I) :
-    ((raw c P).f n).app i ≫
-      (limitObjIsoLimitCompEvaluation ((P.restrictedAll c).obj.X n) i).hom =
-    ((P.restrictMap c).app i).hom.f n :=
-  (Category.assoc (((P.restrictMap c).app i).hom.f n)
-    (limitObjIsoLimitCompEvaluation ((P.restrictedAll c).obj.X n) i).inv
-    (limitObjIsoLimitCompEvaluation ((P.restrictedAll c).obj.X n) i).hom).trans
+private def pRaw {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) :
+    collectQ.obj (E.sys.rings ⋙ qComplex b) ⟶
+      (lim.mapHomologicalComplex upZ).obj (E.restrictedAll c).obj :=
+  collectQ.map (Functor.whiskerRight (E.restrictMap c)
+      (CochainComplex.Plus.ι M)) ≫
+    (pLimRestrictedIso c E).inv
+
+private theorem pRaw_eval {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) (n : ℤ) (i : K) :
+    ((pRaw c E).f n).app i ≫
+      (limitObjIsoLimitCompEvaluation ((E.restrictedAll c).obj.X n) i).hom =
+    ((E.restrictMap c).app i).hom.f n :=
+  (Category.assoc (((E.restrictMap c).app i).hom.f n)
+    (limitObjIsoLimitCompEvaluation ((E.restrictedAll c).obj.X n) i).inv
+    (limitObjIsoLimitCompEvaluation ((E.restrictedAll c).obj.X n) i).hom).trans
     ((congrArg (_ ≫ ·) (Iso.inv_hom_id _)).trans (Category.comp_id _))
 
-local notation "N" => QTest.forget b ⋙ testModules (QBase.P b)
-local notation "WR" => Functor.obj (Functor.whiskeringRight Δ₁ (I ⥤ M) (J ⥤ M))
-
-
-attribute [local instance] System.spreadAdditive
-
-private theorem aug_zero (P : System I) :
-    (P.augmentAll c).hom.f 0 = (P.spread c).map ((unit N).hom.f 0) := by
-  have h := congrArg (fun g => g.f 0) (P.augmentAll_hom c)
-  exact h.trans ((congrArg (· ≫ _) (siteSingleMapInv_f_zero (P.spread c) (AsSmall.down ⋙ N))).trans
+private theorem pAug_zero {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) :
+    (E.augmentAll c).hom.f 0 =
+      (E.spread c).map ((unit N).hom.f 0) := by
+  have h := congrArg (fun g => g.f 0) (E.augmentAll_hom c)
+  exact h.trans ((congrArg (· ≫ _)
+    (siteSingleMapInv_f_zero (E.spread c) (AsSmall.down ⋙ N))).trans
     (Category.id_comp _))
 
-private theorem restricted_pre (w : J ⥤ I) (P : System I) :
-    (P.reindex w).restrictedAll c = (WR (PM w)).mapCochainComplexPlus.obj (P.restrictedAll c) :=
+private theorem pRestricted_pre (w : J ⥤ I) (E : EnvelopedSystem c I) :
+    (E.reindex c w).restrictedAll c =
+      (WR (PM w)).mapCochainComplexPlus.obj (E.restrictedAll c) :=
   rfl
 
-private def inner (P : System I) :
-    Q.obj (collectQ.obj (P.rings ⋙ qComplex b)) ⟶
-      (positive (I ⥤ M)).obj (P.alternatingAll c) :=
-  siteInner (P.augmentAll c) (P.augmentAll_quasiIso c) (raw c P)
+private def pInner {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) :
+    Q.obj (collectQ.obj (E.sys.rings ⋙ qComplex b)) ⟶
+      (positive (K ⥤ M)).obj (E.alternatingAll c) :=
+  siteInner (E.augmentAll c) (E.augmentAll_quasiIso c) (pRaw c E)
 
-private theorem site_inv (P : System I) :
-    (P.alternatingSiteExposed c).inv =
-      (Lw).mapDerivedCategoryFactors.inv.app (collectQ.obj (P.rings ⋙ qComplex b)) ≫
-        (Lw).mapDerivedCategory.map (inner c P) :=
-  P.alternatingSiteExposed_inv c
+private theorem pSite_inv {K : Type} [PartialOrder K] (E : EnvelopedSystem c K) :
+    (E.alternatingSite c).inv =
+      ((Functor.whiskeringRight K M Mw).obj (qLower b)).mapDerivedCategoryFactors.inv.app
+          (collectQ.obj (E.sys.rings ⋙ qComplex b)) ≫
+        ((Functor.whiskeringRight K M Mw).obj (qLower b)).mapDerivedCategory.map (pInner c E) :=
+  (E.alternatingSite_inv c).trans (E.siteToAlternating_eq c)
 
-private theorem inner_pre (w : J ⥤ I) (P : System I)
+private theorem pExistsReplacement (E : EnvelopedSystem c I) :
+    Nonempty (E.restrictedAll c).obj.InjectiveResolution := by
+  have : (E.restrictedAll c).obj.IsStrictlyGE 0 :=
+    (CochainComplex.isStrictlyGE_iff _ _).mpr fun n hn => (E.spread c).map_isZero
+      ((CochainComplex.isStrictlyGE_iff _ _).mp (model_nonnegative N) n hn)
+  obtain ⟨R, -, -⟩ := CochainComplex.exists_injectiveResolution_isStrictlyGE 0
+    (E.restrictedAll c).obj
+  exact ⟨R⟩
+
+private def pReplacementAll (E : EnvelopedSystem c I) :
+    (E.restrictedAll c).obj.InjectiveResolution :=
+  (pExistsReplacement c E).some
+
+private def pInjectiveAll (E : EnvelopedSystem c I) : CochainComplex.Plus (Δ₁ ⥤ I ⥤ M) :=
+  ⟨(pReplacementAll c E).cocomplex, (pReplacementAll c E).boundedBelow⟩
+
+private def pResolveAll (E : EnvelopedSystem c I) :
+    E.restrictedAll c ⟶ pInjectiveAll c E :=
+  ObjectProperty.homMk (pReplacementAll c E).ι
+
+private theorem pInjectiveAll_injective (E : EnvelopedSystem c I) (n : ℤ) :
+    Injective ((pInjectiveAll c E).obj.X n) :=
+  (pReplacementAll c E).injective n
+
+private theorem pResolveAll_quasiIso (E : EnvelopedSystem c I) : QuasiIso (pResolveAll c E).hom :=
+  (pReplacementAll c E).quasiIso
+
+private def pDerivedAll (E : EnvelopedSystem c I) :
+    Q.obj ((lim.mapHomologicalComplex upZ).obj (pInjectiveAll c E).obj) ≅
+      (positive (I ⥤ M)).obj ((alternatingCofaceMapComplex (I ⥤ M)).obj
+        ((genericReadΔ (I ⥤ M)).obj (E.raisedNerves c))) := by
+  haveI := unit_isIso_of_injective (lim (J := Δ₁) (C := I ⥤ M)) (pInjectiveAll c E)
+    (pInjectiveAll_injective c E)
+  haveI : IsIso (DerivedCategory.Plus.Q.map (pResolveAll c E)) :=
+    Localization.inverts _ (CochainComplex.Plus.quasiIso _) _ (pResolveAll_quasiIso c E)
+  haveI : IsIso (DerivedCategory.Plus.Q.map (E.augmentAll c)) :=
+    Localization.inverts _ (CochainComplex.Plus.quasiIso _) _
+      (E.augmentAll_quasiIso c)
+  exact asIso (DerivedCategory.Plus.ι.map
+      ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlusUnit.app (pInjectiveAll c E))) ≪≫
+    (DerivedCategory.Plus.ι.mapIso ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.mapIso
+      (asIso (DerivedCategory.Plus.Q.map (pResolveAll c E))))).symm ≪≫
+    (DerivedCategory.Plus.ι.mapIso ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.mapIso
+      (asIso (DerivedCategory.Plus.Q.map (E.augmentAll c))))).symm ≪≫
+    (genericCompare (E.raisedNerves c)).symm
+
+private theorem pDerivedAll_hom_fac (E : EnvelopedSystem c I) :
+    (pDerivedAll c E).hom ≫ (genericCompare (E.raisedNerves c)).hom ≫
+      DerivedCategory.Plus.ι.map ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.map
+        (DerivedCategory.Plus.Q.map (E.augmentAll c ≫ pResolveAll c E))) =
+    DerivedCategory.Plus.ι.map
+      ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlusUnit.app (pInjectiveAll c E)) := by
+  have := unit_isIso_of_injective (lim (J := Δ₁) (C := I ⥤ M)) (pInjectiveAll c E)
+    (pInjectiveAll_injective c E)
+  have : IsIso (DerivedCategory.Plus.Q.map (pResolveAll c E)) :=
+    Localization.inverts _ (CochainComplex.Plus.quasiIso _) _ (pResolveAll_quasiIso c E)
+  have : IsIso (DerivedCategory.Plus.Q.map (E.augmentAll c)) :=
+    Localization.inverts _ (CochainComplex.Plus.quasiIso _) _
+      (E.augmentAll_quasiIso c)
+  have h : (pDerivedAll c E).hom = DerivedCategory.Plus.ι.map
+        ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlusUnit.app (pInjectiveAll c E)) ≫
+      DerivedCategory.Plus.ι.map ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.map
+        (inv (DerivedCategory.Plus.Q.map (pResolveAll c E)))) ≫
+      DerivedCategory.Plus.ι.map ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.map
+        (inv (DerivedCategory.Plus.Q.map (E.augmentAll c)))) ≫
+      (genericCompare (E.raisedNerves c)).inv := by
+    rfl
+  have k : (lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.map
+        (inv (DerivedCategory.Plus.Q.map (pResolveAll c E))) ≫
+      (lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.map
+        (inv (DerivedCategory.Plus.Q.map (E.augmentAll c))) ≫
+      (lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.map
+        (DerivedCategory.Plus.Q.map (E.augmentAll c ≫ pResolveAll c E)) =
+      𝟙 _ := by
+    rw [← Functor.map_comp, ← Functor.map_comp, Functor.map_comp DerivedCategory.Plus.Q,
+      IsIso.inv_hom_id_assoc, IsIso.inv_hom_id, CategoryTheory.Functor.map_id]
+  rw [h]
+  erw [Category.assoc, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc,
+    ← Functor.map_comp, ← Functor.map_comp, ← Functor.map_comp, k, Category.comp_id]
+
+private theorem pInner_pre (w : J ⥤ I) (E : EnvelopedSystem c I)
     [(WR (PM w)).PreservesInjectiveObjects] :
-    (PM w).mapDerivedCategory.map (inner c P) ≫
-        (genericChangePos (PM w) (P.alternatingAll c)).hom ≫
-          (positive (J ⥤ M)).map (changeAltRead (PM w) (P.raisedNerves c)).hom =
-    (PM w).mapDerivedCategoryFactors.hom.app (collectQ.obj (P.rings ⋙ qComplex b)) ≫
-      inner c (P.reindex w) := by
+    (PM w).mapDerivedCategory.map (pInner c E) ≫
+        (genericChangePos (PM w) (E.alternatingAll c)).hom ≫
+          (positive (J ⥤ M)).map (changeAltRead (PM w) (E.raisedNerves c)).hom =
+    (PM w).mapDerivedCategoryFactors.hom.app (collectQ.obj (E.sys.rings ⋙ qComplex b)) ≫
+      pInner c (E.reindex c w) := by
   have : HasCoproducts.{0} M := hasCoproducts_shrink.{0, 1}
   have : AB4OfSize.{0} M := AB4OfSize_shrink.{0, 1} M
-  refine siteInner_pre_of_components w (B := M) (K := P.restrictedAll c) (T := P.injectiveAll c)
-    (P.augmentAll c) (P.augmentAll_quasiIso c) (raw c P)
-    (K' := (P.reindex w).restrictedAll c) (restricted_pre c w P)
-    ((P.reindex w).augmentAll c) ((P.reindex w).augmentAll_quasiIso c) (raw c (P.reindex w))
-    ?_ ?_ (P.injectiveAll_injective c) (P.resolveAll c) (P.resolveAll_quasiIso c)
-    (P.derivedAll c) (P.derivedAll_hom_fac c)
+  refine siteInner_pre_of_components w (B := M) (K := E.restrictedAll c)
+    (T := pInjectiveAll c E) (E.augmentAll c)
+    (E.augmentAll_quasiIso c) (pRaw c E)
+    (K' := (E.reindex c w).restrictedAll c) (pRestricted_pre c w E)
+    ((E.reindex c w).augmentAll c)
+    ((E.reindex c w).augmentAll_quasiIso c) (pRaw c (E.reindex c w))
+    ?_ ?_ (pInjectiveAll_injective c E) (pResolveAll c E) (pResolveAll_quasiIso c E)
+    (pDerivedAll c E) (pDerivedAll_hom_fac c E)
   · intro n j
-    exact (heq_of_eq (raw_eval c P n (w.obj j))).trans
-      (heq_of_eq (raw_eval c (P.reindex w) n j).symm)
-  · exact (heq_of_eq (congrArg (WR (PM w)).map (aug_zero c P))).trans
-      (heq_of_eq (aug_zero c (P.reindex w)).symm)
+    exact (heq_of_eq (pRaw_eval c E n (w.obj j))).trans
+      (heq_of_eq (pRaw_eval c (E.reindex c w) n j).symm)
+  · exact (heq_of_eq (congrArg (WR (PM w)).map (pAug_zero c E))).trans
+      (heq_of_eq (pAug_zero c (E.reindex c w)).symm)
 
-private theorem site_pre (w : J ⥤ I) (P : System I)
+private theorem pSite_pre (w : J ⥤ I) (E : EnvelopedSystem c I)
     [(WR (PM w)).PreservesInjectiveObjects] :
-    (PW w).mapDerivedCategory.map (P.alternatingSiteExposed c).inv ≫ siteTransport c w P =
-      (PW w).mapDerivedCategoryFactors.hom.app (collectQ.obj (P.rings ⋙ qLowerComplex b)) ≫
-        ((P.reindex w).alternatingSiteExposed c).inv := by
-  rw [site_inv, site_inv]
-  exact lower_pre_derived w (qLower b) (inner c P) (inner c (P.reindex w)) _
-    (inner_pre c w P)
+    (PW w).mapDerivedCategory.map (E.alternatingSite c).inv ≫
+        pSiteTransport c w E =
+      (PW w).mapDerivedCategoryFactors.hom.app (collectQ.obj (E.sys.rings ⋙ qLowerComplex b)) ≫
+        ((E.reindex c w).alternatingSite c).inv := by
+  rw [pSite_inv, pSite_inv]
+  exact lower_pre_derived w (qLower b) (pInner c E) (pInner c (E.reindex c w)) _
+    (pInner_pre c w E)
+
+private theorem enveloped_pre (w : J ⥤ I) (E : EnvelopedSystem c I)
+    [(WR (PM w)).PreservesInjectiveObjects] :
+    (PW w).mapDerivedCategory.map (E.canonicalPeriodSiteIso c).hom ≫
+      (PW w).mapDerivedCategoryFactors.hom.app (collectQ.obj (E.sys.rings ⋙ qLowerComplex b)) =
+    (PW w).mapDerivedCategoryFactors.hom.app (collectQ.obj (E.sys.normalized c ⋙ qLiftChains W)) ≫
+      ((E.reindex c w).canonicalPeriodSiteIso c).hom := by
+  rw [E.canonicalPeriodSiteIso_hom c, (E.reindex c w).canonicalPeriodSiteIso_hom c]
+  exact paste_site (PW w).mapDerivedCategory _ _ (E.alternatingSite c) _ _
+    ((E.reindex c w).alternatingSite c)
+    (periodExact_reindex c w E) (pNorm_pre c w E) (pSite_pre c w E)
 
 private theorem canonical_pre (w : J ⥤ I) (P : System I)
     [(WR (PM w)).PreservesInjectiveObjects] : CanonicalPeriodSiteReindex c w P := by
   unfold CanonicalPeriodSiteReindex
-  rw [P.canonicalPeriodSiteIso_hom, (P.reindex w).canonicalPeriodSiteIso_hom]
-  exact paste_site (PW w).mapDerivedCategory _ _ (P.alternatingSiteExposed c) _ _
-    ((P.reindex w).alternatingSiteExposed c)
-    (P.periodExactRealizationIso_reindex c w) (norm_pre c w P) (site_pre c w P)
+  rw [P.canonicalPeriodSiteIso_eq_unconditional c,
+    (P.reindex w).canonicalPeriodSiteIso_eq_unconditional c,
+    P.canonicalPeriodSiteIso_unconditional_eq_of_envelopes c (P.periodEnveloped c).env,
+    (P.reindex w).canonicalPeriodSiteIso_unconditional_eq_of_envelopes c
+      ((P.periodEnveloped c).reindex c w).env]
+  exact enveloped_pre c w (P.periodEnveloped c)
 
 /-- Paper: Complete Theorem I.3.5.3.2, pp. 103–104, with BS Remark 16.16.
 The canonical comparison commutes with every reindexing of a labelled presentation. -/
@@ -283,6 +462,6 @@ theorem System.canonicalPeriodSiteIso_reindex (u : J ⥤ I) (P : System I) :
     (E.canonicalPeriodSiteIso c).hom (canonical_pre c (ArrowPoset.ιI u) E)
       (canonical_pre c (ArrowPoset.ιJ u) E)
 
-end SiteReindexDefs
+end SiteReindexPeriod
 end PeriodLabels
 end Masullo.Foundations.PrismaticSite

@@ -1,10 +1,8 @@
-# What the Lean statements cover
+# Earlier formulations and the current manuscript
 
-[Chapter guide](../Complete/README.md) · [Proof status by citation](../Complete/PRIORITIES.md)
+[Current proof coverage](../Complete/COVERAGE.md) · [Priority results](../Complete/PRIORITIES.md)
 
-The middle column describes the **statements** in the earlier formalization. It includes open goals. Follow an earlier reference to inspect the actual Lean declarations and their proof dependencies. The last column flags differences or checks needed before using a proof for the 13 December manuscript. A match in numbering or terminology carries no proof credit.
-
-For instance, ADII 7.1.3 gives a composition law in the derived category. The last sentence of [I.3.2.4.1](../../paper/Arithmetic-Deformations-Complete.tex#L6685-L6688) also asks for higher compatibilities. The [four comparator contracts](../../Statements.lean) give precise examples of the scope of individual audits.
+This historical comparison records the additional requirements that arose in passing from the earlier formulations to the 13 December manuscript. Several now have proofs in the library. Use the coverage guide for their present status.
 
 ## ADII
 

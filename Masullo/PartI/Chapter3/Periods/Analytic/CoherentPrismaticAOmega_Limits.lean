@@ -164,6 +164,26 @@ def coverDerivedLimitInitialIso (hi : IsInitial i) :
     coverDerivedLimit I R ≅ ((evaluation I M).obj i).mapDerivedCategory :=
   totalRightDerivedIsoOfIso _ (coverInitialIso R hi) ≪≫ coverExactIso _
 
+/-- Defining formula of `coverInitialIso` (additive, task 2527). -/
+theorem coverInitialIso_hom_app (hi : IsInitial i) (F : I ⥤ M) :
+    (coverInitialIso R hi).hom.app F = limit.π F i := by rfl
+
+/-- Defining formula of `coverExactIso` (additive, task 2527). -/
+theorem coverExactIso_eq (F : A ⥤ B) [F.Additive] [PreservesFiniteLimits F]
+    [PreservesFiniteColimits F] :
+    letI := Functor.isRightDerivedFunctor_of_inverts
+      (HomotopyCategory.quasiIso A (ComplexShape.up ℤ)) F.mapDerivedCategory
+      F.mapDerivedCategoryFactorsh
+    coverExactIso F = Functor.rightDerivedUnique _ _
+      ((homotopyMap F).totalRightDerivedUnit DerivedCategory.Qh
+        (HomotopyCategory.quasiIso A (ComplexShape.up ℤ)))
+      F.mapDerivedCategoryFactorsh.inv (HomotopyCategory.quasiIso A (ComplexShape.up ℤ)) := by rfl
+
+/-- Defining formula of `coverDerivedLimitInitialIso` (additive, task 2527). -/
+theorem coverDerivedLimitInitialIso_eq (hi : IsInitial i) :
+    coverDerivedLimitInitialIso R hi =
+      totalRightDerivedIsoOfIso _ (coverInitialIso R hi) ≪≫ coverExactIso _ := by rfl
+
 end Initial
 
 end Masullo.Foundations.PrismaticSite

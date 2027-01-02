@@ -243,6 +243,33 @@ index c5870d2a7..8caec4b44 100644
  
  variable (F c) in
  /-- Homotopy equivalences `K₁ ≃ L₁` and `K₂ ≃ L₂` induce a homotopy equivalence
+diff --git a/TauCeti/Algebra/Homology/DerivedCategory/RightDerivedFunctor/Basic.lean b/TauCeti/Algebra/Homology/DerivedCategory/RightDerivedFunctor/Basic.lean
+index 3348449fb..179c8b428 100644
+--- a/TauCeti/Algebra/Homology/DerivedCategory/RightDerivedFunctor/Basic.lean
++++ b/TauCeti/Algebra/Homology/DerivedCategory/RightDerivedFunctor/Basic.lean
+@@ -259,3 +259,22 @@ lemma comp_rightDerivedFunctor_hom_app (e : F ≅ G) (K : HomotopyCategory C (.u
+   exact Qh.congr_map ((NatIso.mapHomotopyCategory e (.up ℤ)).hom.naturality _)
+ 
+ end CategoryTheory.NatIso
++
++namespace CategoryTheory.Functor
++
++section
++variable {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D]
++  [HasDerivedCategory C] [HasDerivedCategory D] [TauCeti.HasKInjectiveResolutions C]
++  (F : C ⥤ D) [F.Additive]
++
++/-- The comparison on a K-injective complex in terms of the localization unit. -/
++theorem rightDerivedFunctorObjIso_def (I : CochainComplex C ℤ) [I.IsKInjective] :
++    F.rightDerivedFunctorObjIso I =
++      (have : CochainComplex.IsKInjective ((HomotopyCategory.quotient _ _).obj I).as := ‹_›
++       F.rightDerivedFunctor.mapIso ((quotientCompQhIso C).app I).symm ≪≫
++         (asIso (F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient _ _).obj I))).symm ≪≫
++         Qh.mapIso ((F.mapHomotopyCategoryFactors (.up ℤ)).app I) ≪≫ (quotientCompQhIso D).app _) := by
++  rfl
++
++end
++end CategoryTheory.Functor
 diff --git a/TauCeti/Algebra/Homology/Embedding/ExtendHomology/Basic.lean b/TauCeti/Algebra/Homology/Embedding/ExtendHomology/Basic.lean
 index 05bbeecd5..9d668bb0b 100644
 --- a/TauCeti/Algebra/Homology/Embedding/ExtendHomology/Basic.lean
@@ -271,6 +298,19 @@ index c91f8f4bb..1e05d87c8 100644
    f₂ :=
      { τ₁ := (S.X₁.extendCyclesIso e hj').hom
        τ₂ := (S.X₂.extendCyclesIso e hj').hom
+diff --git a/TauCeti/Algebra/Homology/Ext/EquivFor.lean b/TauCeti/Algebra/Homology/Ext/EquivFor.lean
+index 7ede1ddea..a5a8c3333 100644
+--- a/TauCeti/Algebra/Homology/Ext/EquivFor.lean
++++ b/TauCeti/Algebra/Homology/Ext/EquivFor.lean
+@@ -153,7 +153,7 @@ lemma isExtEquivFor_of_subsingleton_ext_kernel_cokernel {X Y : 𝒜} (α : X ⟶
+   have h₁ : IsExtEquivFor F (factorThruImage α) :=
+     isExtEquivFor_g_of_shortExact (TauCeti.kernelSequence_shortExact (factorThruImage α)) hK'
+   have h₂ : IsExtEquivFor F (Limits.image.ι α) :=
+-    (isExtEquivFor_iff_of_shortExact (ShortComplex.shortExact_image_ι_cokernel_π α)).mpr hC
++    (isExtEquivFor_iff_of_shortExact (ShortComplex.shortExact_image_ι_cokernel_πTC α)).mpr hC
+   rw [← Limits.image.fac α]
+   exact h₁.comp h₂
+ 
 diff --git a/TauCeti/Algebra/Homology/HomologicalComplex/Basic.lean b/TauCeti/Algebra/Homology/HomologicalComplex/Basic.lean
 index 3ea6ddc6f..e898a7232 100644
 --- a/TauCeti/Algebra/Homology/HomologicalComplex/Basic.lean
@@ -862,6 +902,28 @@ index be263f460..ad830b21a 100644
  
  end Map
  
+diff --git a/TauCeti/Algebra/Homology/ShortComplex/ShortExact.lean b/TauCeti/Algebra/Homology/ShortComplex/ShortExact.lean
+index d0e355ffb..af5e54aa3 100644
+--- a/TauCeti/Algebra/Homology/ShortComplex/ShortExact.lean
++++ b/TauCeti/Algebra/Homology/ShortComplex/ShortExact.lean
+@@ -53,7 +53,7 @@ simultaneously.
+   `CategoryTheory.ShortComplex.shortExact_of_forall_evaluation` the backward direction.
+ * `CategoryTheory.ShortComplex.Exact.shortExact_factorThruImage`: an exact sequence
+   `0 ⟶ X₁ ⟶ X₂ ⟶ X₃` gives the short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ image (X₂ ⟶ X₃) ⟶ 0`.
+-* `CategoryTheory.ShortComplex.shortExact_image_ι_cokernel_π`: the sequence
++* `CategoryTheory.ShortComplex.shortExact_image_ι_cokernel_πTC`: the sequence
+   `0 ⟶ image g ⟶ Y ⟶ cokernel g ⟶ 0` of a morphism `g : X ⟶ Y` is short exact.
+ * `CategoryTheory.ShortComplex.ShortExact.biprod`: a componentwise binary direct sum of short
+   exact sequences is short exact.
+@@ -377,7 +377,7 @@ lemma Exact.shortExact_factorThruImage {S : ShortComplex C} (hS : S.Exact) [Mono
+ 
+ /-- For a morphism `g : X ⟶ Y`, the sequence `0 ⟶ image g ⟶ Y ⟶ cokernel g ⟶ 0` is short
+ exact. -/
+-lemma shortExact_image_ι_cokernel_π {X Y : C} (g : X ⟶ Y) :
++lemma shortExact_image_ι_cokernel_πTC {X Y : C} (g : X ⟶ Y) :
+     (ShortComplex.mk (image.ι g) (cokernel.π g)
+       (image_ι_comp_eq_zero (cokernel.condition g))).ShortExact where
+   exact := exact_of_f_is_kernel _ (exact_cokernel g).isLimitImage'
 diff --git a/TauCeti/Algebra/Module/FinitePresentation.lean b/TauCeti/Algebra/Module/FinitePresentation.lean
 index 3ec7aee24..fa1310946 100644
 --- a/TauCeti/Algebra/Module/FinitePresentation.lean
@@ -875,6 +937,28 @@ index 3ec7aee24..fa1310946 100644
      [Module R M] [AddCommGroup N] [Module R N] [Module.FinitePresentation R M]
      [Module.FinitePresentation R N] : Module.FinitePresentation R (M ⊗[R] N) := by
    -- Tensor a presentation `0 → K → R^n → N → 0` of `N`, with `K` finitely generated, with `M`.
+diff --git a/TauCeti/Algebra/MvPolynomial/Degrees.lean b/TauCeti/Algebra/MvPolynomial/Degrees.lean
+index 38079c375..21f5db151 100644
+--- a/TauCeti/Algebra/MvPolynomial/Degrees.lean
++++ b/TauCeti/Algebra/MvPolynomial/Degrees.lean
+@@ -38,7 +38,7 @@ finitely generated algebra.
+   `t ∈ Submodule.span R (Set.range x)` is `aeval x P` for some `P` with `P.totalDegree ≤ 1`.
+ * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
+   at most `D`, then `p.eval₂ (C.comp φ) f` has total degree at most `p.totalDegree * D`.
+-* `MvPolynomial.totalDegree_aeval_le`: the same bound for `aeval f p`.
++* `MvPolynomial.totalDegree_aeval_leTC`: the same bound for `aeval f p`.
+ * `MvPolynomial.totalDegree_det_le`: a determinant of polynomials of total degree at most `d` has
+   total degree at most `d` times the size of the matrix.
+ -/
+@@ -105,7 +105,7 @@ theorem totalDegree_eval₂_C_comp_le {σ τ R S : Type*} [CommSemiring R] [Comm
+ 
+ /-- Substituting polynomials of total degree at most `D` for the variables of `p` multiplies the
+ total degree by at most `D`. Only the variables that occur in `p` need to be bounded. -/
+-theorem totalDegree_aeval_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
++theorem totalDegree_aeval_leTC {σ τ R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+     {f : σ → MvPolynomial τ S} {D : ℕ} (p : MvPolynomial σ R)
+     (hf : ∀ i ∈ p.vars, (f i).totalDegree ≤ D) :
+     (aeval f p).totalDegree ≤ p.totalDegree * D := by
 diff --git a/TauCeti/Algebra/MvPolynomial/PDeriv.lean b/TauCeti/Algebra/MvPolynomial/PDeriv.lean
 index 1837c369e..132ac4041 100644
 --- a/TauCeti/Algebra/MvPolynomial/PDeriv.lean
@@ -1141,6 +1225,19 @@ index 5ef75b3bd..41a435787 100644
    refine Modules.subsingleton_cohomology_of_isAffineOpen_of_card_le F hs
      (fun i ↦ f ⁻¹ᵁ Proj.basicOpen 𝒜 (a i)) (fun i hi ↦ ?_)
      (by simpa only [Finset.sup_eq_iSup] using hcov) q hq
+diff --git a/TauCeti/AlgebraicGeometry/Cohomology/SectionsHomology.lean b/TauCeti/AlgebraicGeometry/Cohomology/SectionsHomology.lean
+index 3046add4b..270f6128f 100644
+--- a/TauCeti/AlgebraicGeometry/Cohomology/SectionsHomology.lean
++++ b/TauCeti/AlgebraicGeometry/Cohomology/SectionsHomology.lean
+@@ -87,7 +87,7 @@ theorem preservesLeftHomologyOf_sectionsFunctor (S : ShortComplex X.Modules)
+   -- global sections preserve the cokernel of `S.toCycles`: on global sections,
+   -- `Γ(M₁) ⟶ Γ(ker) ⟶ Γ(coker) ⟶ 0` is exact
+   have hK := (ShortComplex.exact_kernel S.toCycles).shortExact_factorThruImage
+-  have hI := ShortComplex.shortExact_image_ι_cokernel_π S.toCycles
++  have hI := ShortComplex.shortExact_image_ι_cokernel_πTC S.toCycles
+   have hsurj : Function.Surjective ((cokernel.π S.toCycles).app ⊤) := sections_surjective hI h₂
+   have : Epi (G.map (factorThruImage S.toCycles)) :=
+     (ModuleCat.epi_iff_surjective _).2 (sections_surjective hK h₁)
 diff --git a/TauCeti/AlgebraicGeometry/Curves/Cohomology/Trace/Connected.lean b/TauCeti/AlgebraicGeometry/Curves/Cohomology/Trace/Connected.lean
 index f75be0d15..820717d40 100644
 --- a/TauCeti/AlgebraicGeometry/Curves/Cohomology/Trace/Connected.lean
@@ -1777,6 +1874,19 @@ index 6e6e80a39..d98ca944a 100644
    obtain ⟨n, m, p, hp⟩ := F.exists_epi_biproduct_tensorPow_dual_of_isAmple L hL
    have hP : (⨁ fun _ : Fin m ↦ (TauCeti.tensorPow L n).dual.obj).IsFinitePresentation :=
      isFinitePresentation_biproduct _
+diff --git a/TauCeti/AlgebraicGeometry/Modules/FinitePresentation/Abelian.lean b/TauCeti/AlgebraicGeometry/Modules/FinitePresentation/Abelian.lean
+index 2af0941d3..1cb8daeb7 100644
+--- a/TauCeti/AlgebraicGeometry/Modules/FinitePresentation/Abelian.lean
++++ b/TauCeti/AlgebraicGeometry/Modules/FinitePresentation/Abelian.lean
+@@ -96,7 +96,7 @@ theorem Hom.iff_of_kernel_of_cokernel [IsLocallyNoetherian X] (P : X.Modules →
+   have h₁ := hexact _ ((ShortComplex.exact_of_f_is_kernel (ShortComplex.mk (kernel.ι φ) φ
+     (kernel.condition φ)) (kernelIsKernel φ)).shortExact_factorThruImage) inferInstance
+     inferInstance inferInstance
+-  have h₂ := hexact _ (ShortComplex.shortExact_image_ι_cokernel_π φ) inferInstance inferInstance
++  have h₂ := hexact _ (ShortComplex.shortExact_image_ι_cokernel_πTC φ) inferInstance inferInstance
+     inferInstance
+   exact ⟨fun hM ↦ h₂.2.1 (h₁.1 hK hM) hC, fun hN ↦ h₁.2.1 hK (h₂.2.2 hN hC)⟩
+ 
 diff --git a/TauCeti/AlgebraicGeometry/Modules/Pullback/ToSheaf.lean b/TauCeti/AlgebraicGeometry/Modules/Pullback/ToSheaf.lean
 index 20c6bd827..394818724 100644
 --- a/TauCeti/AlgebraicGeometry/Modules/Pullback/ToSheaf.lean
@@ -2553,6 +2663,19 @@ index 049ad9d54..c06cd8e63 100644
    -- `𝓕⁻ v` is continuous, so it agrees with `u` at the continuity point `x`: otherwise they
    -- would differ on a neighbourhood of `x`, which has positive measure.
    have hcont : Continuous (𝓕⁻ v) := by
+diff --git a/TauCeti/Analysis/MvPolynomial/PolynomialSpace.lean b/TauCeti/Analysis/MvPolynomial/PolynomialSpace.lean
+index b30916ecb..9abe85dc6 100644
+--- a/TauCeti/Analysis/MvPolynomial/PolynomialSpace.lean
++++ b/TauCeti/Analysis/MvPolynomial/PolynomialSpace.lean
+@@ -331,7 +331,7 @@ theorem comp_mem_polynomialsDegLE {m d : ℕ} {q : EuclideanSpace ℝ κ → ℝ
+   obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff κ).1 hq
+   choose g hg hgF using fun j ↦ (mem_polynomialsDegLE_iff ι).1 (hF j)
+   refine (mem_polynomialsDegLE_iff ι).2 ⟨aeval g p,
+-    (totalDegree_aeval_le p fun j _ ↦ hg j).trans (Nat.mul_le_mul_right d hp), ?_⟩
++    (totalDegree_aeval_leTC p fun j _ ↦ hg j).trans (Nat.mul_le_mul_right d hp), ?_⟩
+   ext x
+   have hC : (eval fun i ↦ x i).comp C = RingHom.id ℝ := RingHom.ext fun _ ↦ eval_C _
+   have hx (j : κ) : eval (fun i ↦ x i) (g j) = F x j := congrFun (hgF j) x
 diff --git a/TauCeti/Analysis/ODE/SmoothParameter.lean b/TauCeti/Analysis/ODE/SmoothParameter.lean
 index 34bf686b7..0f9587aab 100644
 --- a/TauCeti/Analysis/ODE/SmoothParameter.lean
@@ -2648,6 +2771,50 @@ index d5ba30bd7..bd4f8c4e7 100644
    obtain ⟨a, ha, hU⟩ := hU (φ.obj A) y m hm
    exact ⟨a, ha, fun B f hf ↦ (U.mem_whiskerLeft_obj_iff φ _).2 (hU (φ.obj B) (φ.map f) hf)⟩
  
+diff --git a/TauCeti/CategoryTheory/Abelian/Projective/Dimension.lean b/TauCeti/CategoryTheory/Abelian/Projective/Dimension.lean
+index 31a946430..9c6679306 100644
+--- a/TauCeti/CategoryTheory/Abelian/Projective/Dimension.lean
++++ b/TauCeti/CategoryTheory/Abelian/Projective/Dimension.lean
+@@ -122,7 +122,7 @@ theorem _root_.Quiver.Hom.projective_of_projective_kernel_of_hasProjectiveDimens
+   -- The image of `g` is a subobject of `Y` with quotient the cokernel of `g`, so it is projective,
+   -- and `X` is an extension of it by `kernel g`.
+   have : Projective (image g) := projective_iff_hasProjectiveDimensionLT_one.mpr
+-    ((ShortComplex.shortExact_image_ι_cokernel_π g).hasProjectiveDimensionLT_X₁ 1
++    ((ShortComplex.shortExact_image_ι_cokernel_πTC g).hasProjectiveDimensionLT_X₁ 1
+       inferInstance inferInstance)
+   have hS := ShortComplex.kernelSequence_exact g
+   exact projective_iff_hasProjectiveDimensionLT_one.mpr
+diff --git a/TauCeti/CategoryTheory/Abelian/Tower/ProIsomorphism.lean b/TauCeti/CategoryTheory/Abelian/Tower/ProIsomorphism.lean
+index 7eed4c752..a547227d9 100644
+--- a/TauCeti/CategoryTheory/Abelian/Tower/ProIsomorphism.lean
++++ b/TauCeti/CategoryTheory/Abelian/Tower/ProIsomorphism.lean
+@@ -22,7 +22,7 @@ The proof factors `f` through its image `I` and applies the six-term exact seque
+ (`CategoryTheory.ShortComplex.ShortExact.towerLim_sixTerm_exact`) to the short exact sequences
+ `0 ⟶ ker f ⟶ F ⟶ I ⟶ 0` and `0 ⟶ I ⟶ G ⟶ coker f ⟶ 0`
+ (`CategoryTheory.ShortComplex.Exact.shortExact_factorThruImage`,
+-`CategoryTheory.ShortComplex.shortExact_image_ι_cokernel_π`), whose outer terms are pro-zero and
++`CategoryTheory.ShortComplex.shortExact_image_ι_cokernel_πTC`), whose outer terms are pro-zero and
+ so have `lim = lim¹ = 0` (`CategoryTheory.Functor.IsProZero.isZero_towerLim`,
+ `CategoryTheory.Functor.IsProZero.isZero_towerLimOne`).
+ 
+@@ -78,7 +78,7 @@ theorem isIso_towerLimOneMap_factorThruImage (hK : (Limits.kernel f).IsProZero)
+ on `lim`. -/
+ theorem isIso_towerLimMap_image_ι (hQ : (cokernel f).IsProZero) :
+     IsIso (towerLimMap (image.ι f)) := by
+-  have hS := ShortComplex.shortExact_image_ι_cokernel_π f
++  have hS := ShortComplex.shortExact_image_ι_cokernel_πTC f
+   have : Mono (towerLimMap (image.ι f)) := hS.mono_towerLimMap
+   have : Epi (towerLimMap (image.ι f)) :=
+     hS.towerLim_exact.epi_f (hQ.isZero_towerLim.eq_of_tgt _ _)
+@@ -88,7 +88,7 @@ theorem isIso_towerLimMap_image_ι (hQ : (cokernel f).IsProZero) :
+ on `lim¹`. -/
+ theorem isIso_towerLimOneMap_image_ι (hQ : (cokernel f).IsProZero) :
+     IsIso (towerLimOneMap (image.ι f)) := by
+-  have hS := ShortComplex.shortExact_image_ι_cokernel_π f
++  have hS := ShortComplex.shortExact_image_ι_cokernel_πTC f
+   have : Mono (towerLimOneMap (image.ι f)) :=
+     hS.mono_towerLimOneMap_of_isZero_towerLim hQ.isZero_towerLim
+   have : Epi (towerLimOneMap (image.ι f)) :=
 diff --git a/TauCeti/CategoryTheory/EffectiveEpi/Descent.lean b/TauCeti/CategoryTheory/EffectiveEpi/Descent.lean
 index 4251e0404..4112d858a 100644
 --- a/TauCeti/CategoryTheory/EffectiveEpi/Descent.lean
@@ -3335,6 +3502,19 @@ index fdbe5eb1f..46481b5fe 100644
    simpa [← Over.comp_left] using P.comp_mem _ _ h₁ h₂
  
  /-- For a property stable under base change and composition, `P f` and `P Δ_{f ≫ g}` imply
+diff --git a/TauCeti/CategoryTheory/Preadditive/ModCat/GlobalDimension/Weak.lean b/TauCeti/CategoryTheory/Preadditive/ModCat/GlobalDimension/Weak.lean
+index c813a56c7..72b23a653 100644
+--- a/TauCeti/CategoryTheory/Preadditive/ModCat/GlobalDimension/Weak.lean
++++ b/TauCeti/CategoryTheory/Preadditive/ModCat/GlobalDimension/Weak.lean
+@@ -207,7 +207,7 @@ theorem forall_flat_kernel_iff :
+     have : (cokernel f).HasFlatDimensionLT 3 :=
+       (weakGlobalDimension_le_iff_hasFlatDimensionLE C 2).1 h _
+     have hI : (image f).HasFlatDimensionLT 2 :=
+-      ((ShortComplex.shortExact_image_ι_cokernel_π f).hasFlatDimensionLT_X₃_iff 1).1 this
++      ((ShortComplex.shortExact_image_ι_cokernel_πTC f).hasFlatDimensionLT_X₃_iff 1).1 this
+     -- Instance search does not unfold the middle term of `kernelSequence f` to `F`.
+     have : (ShortComplex.kernelSequence f).X₂.Flat := hF
+     exact (flat_iff_hasFlatDimensionLE_zero _).2
 diff --git a/TauCeti/CategoryTheory/Sites/Continuous.lean b/TauCeti/CategoryTheory/Sites/Continuous.lean
 index 50705d7f8..ece9549bd 100644
 --- a/TauCeti/CategoryTheory/Sites/Continuous.lean
@@ -3996,6 +4176,32 @@ index 1d80650ae..20588bd0d 100644
  
  /-- Identities are quasicompact: a fibre product along an identity is isomorphic to the base. -/
  instance : (quasicompact : MorphismProperty C).ContainsIdentities where
+diff --git a/TauCeti/Combinatorics/Additive/Polynomial/CrootLevPach.lean b/TauCeti/Combinatorics/Additive/Polynomial/CrootLevPach.lean
+index 2fb1db298..1b1a4e3cf 100644
+--- a/TauCeti/Combinatorics/Additive/Polynomial/CrootLevPach.lean
++++ b/TauCeti/Combinatorics/Additive/Polynomial/CrootLevPach.lean
+@@ -112,7 +112,7 @@ private lemma exists_matrix_eval_eq_sum_vecMulVec {F ι κ : Type*} [Semifield F
+   -- Lift `P (x + y)` to `Q` in `2n` variables of total degree at most `d`.
+   let Q := MvPolynomial.aeval (fun i : Fin n => MvPolynomial.X (Sum.inl i) +
+     MvPolynomial.X (Sum.inr i) : Fin n → MvPolynomial (Fin n ⊕ Fin n) F) P
+-  have hQdeg : Q.totalDegree ≤ d := (MvPolynomial.totalDegree_aeval_le (D := 1) P fun i _ =>
++  have hQdeg : Q.totalDegree ≤ d := (MvPolynomial.totalDegree_aeval_leTC (D := 1) P fun i _ =>
+     (MvPolynomial.totalDegree_add _ _).trans <| max_le (MvPolynomial.totalDegree_X (R := F) _).le
+       (MvPolynomial.totalDegree_X (R := F) _).le).trans_eq (mul_one _)
+   -- Split `Q.support` by whether the left-variable degree is at most `d / 2`.
+diff --git a/TauCeti/Computability/AlgebraicCircuit/Valiant.lean b/TauCeti/Computability/AlgebraicCircuit/Valiant.lean
+index 14feb745a..8e546d99c 100644
+--- a/TauCeti/Computability/AlgebraicCircuit/Valiant.lean
++++ b/TauCeti/Computability/AlgebraicCircuit/Valiant.lean
+@@ -185,7 +185,7 @@ theorem mem_VP_of_projection {f g : PolyFamily R} (hg : g ∈ VP R)
+   have hbound : b.eval (q n) ≤ b.eval (p.eval n) + p.eval n :=
+     (b.eval_monotone (hq n)).trans (Nat.le_add_right _ _)
+   have hdegree : (aeval (σ n) (g.poly (q n))).totalDegree ≤ (g.poly (q n)).totalDegree :=
+-    (totalDegree_aeval_le (D := 1) (g.poly (q n))
++    (totalDegree_aeval_leTC (D := 1) (g.poly (q n))
+       (fun i _ ↦ (hσ n i).totalDegree_le)).trans_eq (mul_one _)
+   obtain ⟨_, hdeg, hcomp⟩ := hb (q n)
+   refine ⟨(hvars n).trans (Nat.le_add_left _ _), ?_⟩
 diff --git a/TauCeti/Condensed/Quasiseparated.lean b/TauCeti/Condensed/Quasiseparated.lean
 index 27b22fbdd..a8279b957 100644
 --- a/TauCeti/Condensed/Quasiseparated.lean
@@ -5079,6 +5285,19 @@ index 7c61900de..006c254dc 100644
    have hdegree := finrank_fixedField_zpowers_mul_orderOf sigmaSeven
    rw [orderOf_sigmaSeven, finrank_eq_four] at hdegree
    have hrange : Module.finrank ℚ_[2] sqrtTwoEmbedding.fieldRange = 2 := by
+diff --git a/TauCeti/NumberTheory/NumberField/CanonicalEmbedding/WellPoisedParameters.lean b/TauCeti/NumberTheory/NumberField/CanonicalEmbedding/WellPoisedParameters.lean
+index e3369b6b8..abc377193 100644
+--- a/TauCeti/NumberTheory/NumberField/CanonicalEmbedding/WellPoisedParameters.lean
++++ b/TauCeti/NumberTheory/NumberField/CanonicalEmbedding/WellPoisedParameters.lean
+@@ -69,7 +69,7 @@ theorem exists_bounded_parameterTuple_wellPoised_of_selectedMinor_ne_zero [Finty
+     refine totalDegree_finsetSum_le fun i _ ↦ (totalDegree_mul _ _).trans ?_
+     rw [totalDegree_X, totalDegree_C, Nat.add_zero]
+   have hdegree : p.totalDegree ≤ finrank ℚ K * (Fintype.card σ + 1) * d := by
+-    have h := totalDegree_aeval_le (selectedMinor ℂ d cols) (fun z _ ↦ hθ z)
++    have h := totalDegree_aeval_leTC (selectedMinor ℂ d cols) (fun z _ ↦ hθ z)
+     rw [Nat.mul_one] at h
+     exact h.trans (by simpa only [Embeddings.card] using totalDegree_selectedMinor_le d cols)
+   obtain ⟨u, hu, _, hinj, hwp⟩ :=
 diff --git a/TauCeti/NumberTheory/NumberField/Cyclotomic/MaximalRealSubfield.lean b/TauCeti/NumberTheory/NumberField/Cyclotomic/MaximalRealSubfield.lean
 index 7b3eca40c..33a31f5fc 100644
 --- a/TauCeti/NumberTheory/NumberField/Cyclotomic/MaximalRealSubfield.lean
@@ -5140,6 +5359,32 @@ index a1f024254..4e1532719 100644
    have h1 : (1 + p) ^ k = 1 := by exact_mod_cast hpow
    exact (Nat.one_lt_pow hk.ne' (by have := (Fact.out : p.Prime).pos; omega)).ne' h1
  
+diff --git a/TauCeti/NumberTheory/Padics/SpecialLinearGroup/AlgebraicFunctions.lean b/TauCeti/NumberTheory/Padics/SpecialLinearGroup/AlgebraicFunctions.lean
+index 44b3dc932..c56486a2f 100644
+--- a/TauCeti/NumberTheory/Padics/SpecialLinearGroup/AlgebraicFunctions.lean
++++ b/TauCeti/NumberTheory/Padics/SpecialLinearGroup/AlgebraicFunctions.lean
+@@ -226,7 +226,7 @@ theorem comp_mul_mul_mem_algebraicFunctionsDegreeLE (g₁ g₂ : G) {m : ℕ} {f
+     (ι.mapMatrix (g₁ : SpecialLinearGroup n ℤ_[p])) (ι.mapMatrix (g₂ : SpecialLinearGroup n ℤ_[p]))
+       P, ?_, ?_⟩
+   · rw [mvPolynomialSubst_apply]
+-    exact (totalDegree_aeval_le (D := 1) P fun _ _ ↦
++    exact (totalDegree_aeval_leTC (D := 1) P fun _ _ ↦
+       (isHomogeneous_map_mul_mvPolynomialX_mul_map_apply _ _ _ _).totalDegree_le).trans
+         (by simpa using hP)
+   · ext g
+diff --git a/TauCeti/NumberTheory/Padics/SpecialLinearGroup/MatrixCoefficient.lean b/TauCeti/NumberTheory/Padics/SpecialLinearGroup/MatrixCoefficient.lean
+index db2276149..f12332c04 100644
+--- a/TauCeti/NumberTheory/Padics/SpecialLinearGroup/MatrixCoefficient.lean
++++ b/TauCeti/NumberTheory/Padics/SpecialLinearGroup/MatrixCoefficient.lean
+@@ -262,7 +262,7 @@ private theorem polynomialRestriction_X_pow_not_mem
+     rw [map_mul, hdet, mul_zero, map_sub, map_pow, aeval_X] at this
+     exact (sub_eq_zero.mp this.symm)
+   have hdeg : (aeval c Q).totalDegree ≤ m := by
+-    refine (totalDegree_aeval_le (D := 1) Q fun ij _ ↦ ?_).trans (by simpa using hQ)
++    refine (totalDegree_aeval_leTC (D := 1) Q fun ij _ ↦ ?_).trans (by simpa using hQ)
+     fin_cases ij <;> simp [c, totalDegree_X, totalDegree_neg]
+   rw [← heq, totalDegree_X_pow] at hdeg
+   omega
 diff --git a/TauCeti/RepresentationTheory/Homological/ContCohomology/RestrictScalars.lean b/TauCeti/RepresentationTheory/Homological/ContCohomology/RestrictScalars.lean
 index e64d0de6d..b718d936b 100644
 --- a/TauCeti/RepresentationTheory/Homological/ContCohomology/RestrictScalars.lean
@@ -5947,6 +6192,28 @@ index f7c84bcd7..a1649b24a 100644
  
  instance TauCeti.IsCoherentRing.localization [TauCeti.IsCoherentRing R] :
      TauCeti.IsCoherentRing (Localization T) :=
+diff --git a/TauCeti/RingTheory/Dagger/WeakCompletion/Basic.lean b/TauCeti/RingTheory/Dagger/WeakCompletion/Basic.lean
+index 7f962827e..3213e4c2d 100644
+--- a/TauCeti/RingTheory/Dagger/WeakCompletion/Basic.lean
++++ b/TauCeti/RingTheory/Dagger/WeakCompletion/Basic.lean
+@@ -33,7 +33,7 @@ is the Monsky–Washnitzer cohomology of the reduction `S ⊗_O k` over the resi
+ 
+ The growth condition is invariant under a change of generators. If every `xᵢ` is a polynomial of
+ degree at most `D` in other generators `y`, then `Pⱼ(x) = Qⱼ(y)` with `deg Qⱼ ≤ D c (j + 1)`
+-(`MvPolynomial.totalDegree_aeval_le`). Truncated products of such series are the truncations of
++(`MvPolynomial.totalDegree_aeval_leTC`). Truncated products of such series are the truncations of
+ their Cauchy products, so the degree-growth set is closed under multiplication. Hence `S†` is
+ an `O`-subalgebra of `S^∧` which does not depend on the chosen generators.
+ 
+@@ -175,7 +175,7 @@ theorem weakCompletionSet_subset_of_forall_mem_adjoin [Finite ι] {κ : Type*} {
+   obtain ⟨D, hD⟩ := Finite.exists_le fun i ↦ (Q i).totalDegree
+   rintro z ⟨c, P, hP, hz⟩
+   refine ⟨c * D, fun j ↦ aeval Q (P j), fun j ↦ ?_, fun k ↦ ?_⟩
+-  · refine (totalDegree_aeval_le _ fun i _ ↦ hD i).trans ?_
++  · refine (totalDegree_aeval_leTC _ fun i _ ↦ hD i).trans ?_
+     calc (P j).totalDegree * D ≤ c * (j + 1) * D := Nat.mul_le_mul_right _ (hP j)
+       _ = c * D * (j + 1) := by ring
+   · have hQ' : (fun i ↦ aeval y (Q i)) = x := funext hQ
 diff --git a/TauCeti/RingTheory/DedekindDomain/SInteger/Rank.lean b/TauCeti/RingTheory/DedekindDomain/SInteger/Rank.lean
 index fd49b5537..2ea93d37e 100644
 --- a/TauCeti/RingTheory/DedekindDomain/SInteger/Rank.lean
@@ -6588,6 +6855,19 @@ index 2ad1c31f6..9524dd221 100644
      [Module.Finite R M] [Module.Projective R M] : Module.Free R M :=
    let _ := Module.addCommMonoidToAddCommGroup R (M := M)
    let ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
+diff --git a/TauCeti/RingTheory/MvPolynomial/Dehomogenization.lean b/TauCeti/RingTheory/MvPolynomial/Dehomogenization.lean
+index 27bd419c6..cbb65b670 100644
+--- a/TauCeti/RingTheory/MvPolynomial/Dehomogenization.lean
++++ b/TauCeti/RingTheory/MvPolynomial/Dehomogenization.lean
+@@ -109,7 +109,7 @@ theorem eval_dehomogenize (i : Fin (n + 1)) (p : MvPolynomial (Fin (n + 1)) R)
+ theorem totalDegree_dehomogenize_le (i : Fin (n + 1)) (p : MvPolynomial (Fin (n + 1)) R) :
+     (dehomogenize i p).totalDegree ≤ p.totalDegree := by
+   rw [dehomogenize]
+-  refine (totalDegree_aeval_le p fun j _ ↦ ?_).trans_eq (mul_one _)
++  refine (totalDegree_aeval_leTC p fun j _ ↦ ?_).trans_eq (mul_one _)
+   refine Fin.succAboveCases i ?_ (fun l ↦ ?_) j
+   · simp
+   · rw [Fin.insertNth_apply_succAbove]
 diff --git a/TauCeti/RingTheory/MvPolynomial/Flat.lean b/TauCeti/RingTheory/MvPolynomial/Flat.lean
 index a570b2d75..32f97e88b 100644
 --- a/TauCeti/RingTheory/MvPolynomial/Flat.lean
@@ -6684,6 +6964,45 @@ index 5f95df547..789c636c3 100644
    · rintro _ ⟨i, rfl⟩
      simp [RingHom.mem_ker]
  
+diff --git a/TauCeti/RingTheory/MvPolynomial/LinearSubst.lean b/TauCeti/RingTheory/MvPolynomial/LinearSubst.lean
+index b5cea2e95..f0ad15750 100644
+--- a/TauCeti/RingTheory/MvPolynomial/LinearSubst.lean
++++ b/TauCeti/RingTheory/MvPolynomial/LinearSubst.lean
+@@ -340,7 +340,7 @@ theorem homogeneousComponent_linearSubst (M : Matrix σ σ R) (n : ℕ) (p : MvP
+ theorem totalDegree_linearSubst_le (M : Matrix σ σ R) (p : MvPolynomial σ R) :
+     (linearSubst M p).totalDegree ≤ p.totalDegree := by
+   rw [linearSubst_eq_aeval]
+-  refine (totalDegree_aeval_le (D := 1) p fun i _ ↦ ?_).trans_eq (mul_one _)
++  refine (totalDegree_aeval_leTC (D := 1) p fun i _ ↦ ?_).trans_eq (mul_one _)
+   exact (IsHomogeneous.sum _ _ _ fun j _ ↦ isHomogeneous_C_mul_X (M i j) j).totalDegree_le
+ 
+ /-- A linear change of variables whose determinant is a nonzerodivisor is injective over any
+diff --git a/TauCeti/RingTheory/MvPolynomial/OrderAt.lean b/TauCeti/RingTheory/MvPolynomial/OrderAt.lean
+index 4949f41a4..503dd7ff2 100644
+--- a/TauCeti/RingTheory/MvPolynomial/OrderAt.lean
++++ b/TauCeti/RingTheory/MvPolynomial/OrderAt.lean
+@@ -196,7 +196,7 @@ theorem taylor_rename (f : σ → τ) (b : τ → R) (p : MvPolynomial σ R) :
+ theorem totalDegree_taylor_le (a : σ → R) (p : MvPolynomial σ R) :
+     (taylor a p).totalDegree ≤ p.totalDegree := by
+   rw [taylor_apply]
+-  refine (totalDegree_aeval_le p fun i _ ↦ ?_).trans_eq (mul_one _)
++  refine (totalDegree_aeval_leTC p fun i _ ↦ ?_).trans_eq (mul_one _)
+   exact (totalDegree_add _ _).trans (max_le (TauCeti.totalDegree_X_le i) (by simp))
+ 
+ /-- Partial differentiation commutes with the Taylor shift. -/
+diff --git a/TauCeti/RingTheory/MvPolynomial/RestrictTotalDegree.lean b/TauCeti/RingTheory/MvPolynomial/RestrictTotalDegree.lean
+index 10072c340..37bdcfd0a 100644
+--- a/TauCeti/RingTheory/MvPolynomial/RestrictTotalDegree.lean
++++ b/TauCeti/RingTheory/MvPolynomial/RestrictTotalDegree.lean
+@@ -391,7 +391,7 @@ theorem aeval_mem_restrictTotalDegree {τ S : Type*} [CommSemiring S] [Algebra R
+     (hf : ∀ i ∈ p.vars, (f i).totalDegree ≤ 1) (hp : p ∈ restrictTotalDegree σ R m) :
+     aeval f p ∈ restrictTotalDegree τ S m := by
+   rw [mem_restrictTotalDegree] at hp ⊢
+-  exact (totalDegree_aeval_le p hf).trans ((mul_one _).trans_le hp)
++  exact (totalDegree_aeval_leTC p hf).trans ((mul_one _).trans_le hp)
+ 
+ /-- Setting the variable `none` to `1` and keeping the variables `some j` does not raise the total
+ degree. -/
 diff --git a/TauCeti/RingTheory/MvPolynomial/Symmetric/Complete/Basic.lean b/TauCeti/RingTheory/MvPolynomial/Symmetric/Complete/Basic.lean
 index 37a73de18..b64cb2f30 100644
 --- a/TauCeti/RingTheory/MvPolynomial/Symmetric/Complete/Basic.lean
@@ -6697,6 +7016,19 @@ index 37a73de18..b64cb2f30 100644
    have h : PowerSeries.mk (fun m => MvPolynomial.aeval (fun p : σ × τ => f p.1 * g p.2)
        (MvPolynomial.hsymm (σ × τ) R m)) =
        ∏ i, PowerSeries.mk fun m => f i ^ m * MvPolynomial.aeval g (MvPolynomial.hsymm τ R m) := by
+diff --git a/TauCeti/RingTheory/MvPowerSeries/TateAlgebra/Subst.lean b/TauCeti/RingTheory/MvPowerSeries/TateAlgebra/Subst.lean
+index c5f081bc8..d1c06de41 100644
+--- a/TauCeti/RingTheory/MvPowerSeries/TateAlgebra/Subst.lean
++++ b/TauCeti/RingTheory/MvPowerSeries/TateAlgebra/Subst.lean
+@@ -137,7 +137,7 @@ theorem IsRestricted.subst_of_totalDegree_le [Finite σ] {a : σ → MvPolynomia
+   have hdeg (d : σ →₀ ℕ) (e : τ →₀ ℕ) (he : (d.prod fun s n ↦ a s ^ n).coeff e ≠ 0) :
+       ρ' ^ e.degree ≤ ρ ^ d.degree := by
+     have hle : e.degree ≤ A * d.degree := by
+-      have h := MvPolynomial.totalDegree_aeval_le (MvPolynomial.monomial d (1 : R))
++      have h := MvPolynomial.totalDegree_aeval_leTC (MvPolynomial.monomial d (1 : R))
+         fun s _ ↦ hA s
+       rw [MvPolynomial.aeval_monomial, map_one, one_mul] at h
+       have hd : (MvPolynomial.monomial d (1 : R)).totalDegree ≤ d.degree := by
 diff --git a/TauCeti/RingTheory/Noetherian/ULift.lean b/TauCeti/RingTheory/Noetherian/ULift.lean
 index 47dc7129a..058d9c576 100644
 --- a/TauCeti/RingTheory/Noetherian/ULift.lean
@@ -7564,6 +7896,76 @@ index 51f4fadb0..c191f17ea 100644
      (e : X ≃ₜ Y) (x : X) :
      e '' connectedComponent x = connectedComponent (e x) :=
    e.isQuotientMap.image_connectedComponent (fun y => by simpa using isConnected_singleton) x
+diff --git a/TauCeti/Topology/Sheaves/Flasque/Basic.lean b/TauCeti/Topology/Sheaves/Flasque/Basic.lean
+index cb5cdf2f8..71b06c095 100644
+--- a/TauCeti/Topology/Sheaves/Flasque/Basic.lean
++++ b/TauCeti/Topology/Sheaves/Flasque/Basic.lean
+@@ -195,7 +195,7 @@ then every section of the cokernel of `B ⟶ C` lifts to a section of `C`. -/
+ theorem epi_cokernel_π_app (hE : E.Exact) [Mono E.f] [Presheaf.IsFlasque E.X₁.obj]
+     [Presheaf.IsFlasque E.X₂.obj] (U : Opens X) : Epi ((cokernel.π E.g).hom.app (op U)) :=
+   have := of_shortExact_of_isFlasque₁₂ hE.shortExact_factorThruImage
+-  epi_of_shortExact (ShortComplex.shortExact_image_ι_cokernel_π E.g)
++  epi_of_shortExact (ShortComplex.shortExact_image_ι_cokernel_πTC E.g)
+ 
+ /-- If `0 ⟶ A ⟶ B ⟶ C` is an exact sequence of sheaves of abelian groups with `A` flasque, then a
+ section of `C` maps to zero in the cokernel of `B ⟶ C` exactly when it comes from a section of
+@@ -207,7 +207,7 @@ theorem exact_cokernel_π_app (hE : E.Exact) [Mono E.f] [Presheaf.IsFlasque E.X
+   rw [ShortComplex.ab_exact_iff]
+   intro c hc
+   -- `c` is a section of the image sheaf, since sections preserve kernels
+-  have h₂ := (ShortComplex.shortExact_image_ι_cokernel_π E.g).exact.map_of_mono_of_preservesKernel
++  have h₂ := (ShortComplex.shortExact_image_ι_cokernel_πTC E.g).exact.map_of_mono_of_preservesKernel
+     (sheafToPresheaf _ _ ⋙ (evaluation _ _).obj (op U)) inferInstance inferInstance
+   obtain ⟨i, rfl⟩ := (ShortComplex.ab_exact_iff _).1 h₂ c hc
+   -- and sections of the image lift to `B`, because the kernel `A` is flasque
+diff --git a/TauCeti/Topology/Sheaves/Flasque/Module.lean b/TauCeti/Topology/Sheaves/Flasque/Module.lean
+index 9becb25f0..0c6dbed51 100644
+--- a/TauCeti/Topology/Sheaves/Flasque/Module.lean
++++ b/TauCeti/Topology/Sheaves/Flasque/Module.lean
+@@ -140,7 +140,7 @@ theorem surjective_cokernel_π_app_of_isFlasque [Mono E.f] [TopCat.Presheaf.IsFl
+     Function.Surjective ((cokernel.π E.g).hom.app U) :=
+   -- the image of `B ⟶ C` is flasque, as a quotient of `B` by the flasque sheaf `A`
+   have := hE.shortExact_factorThruImage.isFlasque_X₃_of_isFlasque
+-  (shortExact_image_ι_cokernel_π E.g).surjective_app_of_isFlasque U
++  (shortExact_image_ι_cokernel_πTC E.g).surjective_app_of_isFlasque U
+ 
+ /-- If `0 ⟶ A ⟶ B ⟶ C` is an exact sequence of sheaves of `R`-modules with `A` flasque, then a
+ section of `C` maps to zero in the cokernel of `B ⟶ C` exactly when it comes from a section of
+@@ -151,7 +151,7 @@ theorem exact_cokernel_π_app_of_isFlasque [Mono E.f] [TopCat.Presheaf.IsFlasque
+   intro c
+   refine ⟨fun hc ↦ ?_, ?_⟩
+   · -- `c` is a section of the image sheaf, since sections preserve kernels
+-    have h₂ := (shortExact_image_ι_cokernel_π E.g).exact.map_of_mono_of_preservesKernel
++    have h₂ := (shortExact_image_ι_cokernel_πTC E.g).exact.map_of_mono_of_preservesKernel
+       (sheafToPresheaf _ _ ⋙ (evaluation _ _).obj U) inferInstance inferInstance
+     obtain ⟨i, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).1 h₂ c hc
+     -- and sections of the image lift to `B`, because the kernel `A` is flasque
+diff --git a/TauCeti/Topology/Sheaves/LocalCohomology/Basic.lean b/TauCeti/Topology/Sheaves/LocalCohomology/Basic.lean
+index 6973757e2..d14e1f133 100644
+--- a/TauCeti/Topology/Sheaves/LocalCohomology/Basic.lean
++++ b/TauCeti/Topology/Sheaves/LocalCohomology/Basic.lean
+@@ -896,7 +896,7 @@ private def supportedHPresheafEdgeIsoOne
+   have : TopCat.Presheaf.IsFlasque (Limits.image E.g).obj :=
+     TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ hE.shortExact_factorThruImage
+   have := isIso_supportedHPresheafPostcomp_mk₀_g Z
+-    (ShortComplex.shortExact_image_ι_cokernel_π E.g) j
++    (ShortComplex.shortExact_image_ι_cokernel_πTC E.g) j
+   (asIso (supportedHPresheafPostcomp Z hT.extClass hk)).symm ≪≫
+     (asIso (supportedHPresheafPostcomp Z (Ext.mk₀ (T.X₃.supportedSectionsι S)) _)).symm ≪≫
+     asIso (supportedHPresheafPostcomp Z (Ext.mk₀ (cokernel.π E.g)) (add_zero (j + 1))) ≪≫
+diff --git a/TauCeti/Topology/Sheaves/LocalCohomology/Edge.lean b/TauCeti/Topology/Sheaves/LocalCohomology/Edge.lean
+index 6f0b0a4af..ba8825cbf 100644
+--- a/TauCeti/Topology/Sheaves/LocalCohomology/Edge.lean
++++ b/TauCeti/Topology/Sheaves/LocalCohomology/Edge.lean
+@@ -547,7 +547,7 @@ private def supportedModuleHPresheafEdgeIsoOne
+   have : TopCat.Presheaf.IsFlasque (Limits.image E.g).obj :=
+     hE.shortExact_factorThruImage.isFlasque_X₃_of_isFlasque
+   have := isIso_supportedModuleHPresheafFunctor_map_g Z
+-    (ShortComplex.shortExact_image_ι_cokernel_π E.g) j
++    (ShortComplex.shortExact_image_ι_cokernel_πTC E.g) j
+   (asIso (supportedModuleHPresheafPostcomp Z hT.extClass hk)).symm ≪≫
+     (asIso ((supportedModuleHPresheafFunctor Z (j + 1)).map
+       (T.X₃.supportedSubmoduleι S))).symm ≪≫
 diff --git a/TauCeti/Topology/Spectral/ConstructibleTopology.lean b/TauCeti/Topology/Spectral/ConstructibleTopology.lean
 index cfc8f577f..2687582f7 100644
 --- a/TauCeti/Topology/Spectral/ConstructibleTopology.lean

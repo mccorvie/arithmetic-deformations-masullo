@@ -312,12 +312,13 @@ theorem toFrameTruncations_apply (h : PreservesConstants c E F) (k n : ℕ) (x :
 
 section Derived
 
-open DerivedCategory HomologicalComplex ComplexShape
+open DerivedCategory HomologicalComplex ComplexShape Stacks.DerivedFunctor
 attribute [local instance] HasDerivedCategory.standard
 
 local notation "D" => smoothModel c E
 
-private def liftFrame (A : Type) [CommRing A] (K : CochainComplex (ModuleCat.{0} A) ℕ) :
+/-- Scalar and universe identification used in the fixed Čech arrow. -/
+@[expose] def liftFrame (A : Type) [CommRing A] (K : CochainComplex (ModuleCat.{0} A) ℕ) :
     (ModuleCat.uliftFunctor.{1,0} A).mapDerivedCategory.obj (Q.obj (K.extend embeddingUpNat)) ≅
     (ModuleCat.restrictScalars.{1} (largeUp A)).mapDerivedCategory.obj
       (Q.obj ((((largeMod A).mapHomologicalComplex (.up ℕ)).obj K).extend embeddingUpNat)) :=
@@ -346,35 +347,71 @@ def fixedFrameCechArrowOfConstants (h : PreservesConstants c E F) :
       (Q.map (extendMap (toFrameWittCech c E F h) embeddingUpNat)) ≫
     frameWittCechToModel c E F
 
+private theorem integralTransfer (BaseRing : Type) [CommRing BaseRing] (μ : LargeRing BaseRing)
+    {Source : DerivedCategory (ModuleCat.{1} BaseRing)}
+    {Raised Target : DerivedCategory (ModuleCat.{1} (LargeRing BaseRing))}
+    (e : Source ≅ (ModuleCat.restrictScalars.{1} (largeUp BaseRing)).mapDerivedCategory.obj Raised)
+    (g : Raised ⟶ Target) (hi : IsIso ((moduleLEta μ).map g)) :
+    IsIso ((largeModuleLEta BaseRing (largeDown BaseRing μ)).map
+      (e.hom ≫ (ModuleCat.restrictScalars.{1} (largeUp BaseRing)).mapDerivedCategory.map g)) := by
+  rw [Functor.map_comp, isIso_comp_left_iff]
+  let Φ := (ModuleCat.restrictScalars.{1} (largeUp BaseRing)).mapDerivedCategory
+  have hv : IsIso ((moduleLEta μ ⋙ Φ).map g) := Φ.map_isIso ((moduleLEta μ).map g)
+  exact (NatIso.isIso_map_iff (largeModuleLEtaIso BaseRing μ) g).mpr hv
+
+/-- Paper: BMS Proposition 9.14, pp. 77–78. The full Witt-linear arrow
+over the coefficient ring of the site, before restricting scalars. -/
+@[expose] def integralFrameArrow (h : PreservesConstants c E F) :
+    (Q (C := ModuleCat.{1} R)).obj ((((largeMod (Ainf c)).mapHomologicalComplex (.up ℕ)).obj V).extend embeddingUpNat) ⟶
+      (RΓ (ProEtale.analyticTopology (D).rigid (rigid_analytic D)) R).obj
+        (formalPeriodComplex c D) :=
+  (Q (C := ModuleCat.{1} R)).map (extendMap (toFrameWittCech c E F h) embeddingUpNat) ≫
+    frameCechToSections c E F R M ≫ completeToModel c E
+
+/-- Invertibility after décalage over the lifted ring suffices for the
+specified fixed-frame arrow, via the change of coefficients isomorphism. -/
+theorem fixedFrameCechArrow_of_integral (h : PreservesConstants c E F)
+    (hi : IsIso ((moduleLEta (periodMu c)).map (integralFrameArrow c E F h))) :
+    IsIso ((largeModuleLEta (Ainf c) (periodMu c).down).map
+      (fixedFrameCechArrowOfConstants c E F h)) := by
+  let Φ := (ModuleCat.restrictScalars.{1} (largeUp (Ainf c))).mapDerivedCategory
+  let g := integralFrameArrow c E F h
+  have eq : fixedFrameCechArrowOfConstants c E F h = (liftFrame (Ainf c) V).hom ≫ Φ.map g := by
+    dsimp only [g, integralFrameArrow]
+    erw [Φ.map_comp]
+    rfl
+  rw [eq]
+  exact integralTransfer (Ainf c) (periodMu c) (liftFrame (Ainf c) V) g hi
+
 /-- Paper: BMS Theorem 9.4(iii), p. 70. Apply the two fixed-frame legs to
 the comparison obtained from the specified scalar identification. -/
 def fixedFrameToFormalOfConstants (h : PreservesConstants c E F) :
     frameDecalage c E F ⟶ formalSections c D :=
   fixedFrameToFormalSections c E F (fixedFrameCechArrowOfConstants c E F h)
 
+theorem frameWittCechToModel_eq :
+    frameWittCechToModel c E F =
+      (ModuleCat.restrictScalars.{1} (largeUp (Ainf c))).mapDerivedCategory.map
+        (frameCechToSections c E F R M ≫ completeToModel c E) := (rfl)
+
+theorem fixedFrameCechArrowOfConstants_eq (h : PreservesConstants c E F) :
+    fixedFrameCechArrowOfConstants c E F h =
+      (liftFrame _ V).hom ≫
+        (ModuleCat.restrictScalars.{1} (largeUp (Ainf c))).mapDerivedCategory.map
+          (Q.map (extendMap (toFrameWittCech c E F h) embeddingUpNat)) ≫
+        frameWittCechToModel c E F := (rfl)
+
+/-- Keep the two specified comparison maps visible to downstream proofs. -/
+theorem fixedFrameToFormalOfConstants_eq (h : PreservesConstants c E F) :
+    fixedFrameToFormalOfConstants c E F h =
+      frameToProEtale c E F (fixedFrameCechArrowOfConstants c E F h) ≫
+        proEtaleToFormalSections c (smoothModel c E) := by
+  unfold fixedFrameToFormalOfConstants
+  rfl
+
 end Derived
 
 end Cech
-
-section Literature
-
-/-- Paper: BMS Lemma 5.5, p. 46. Evaluation identifies continuous Witt
-cochains with ordinary sheaf sections at each vertex degree. -/
-theorem frameEvaluation_bijective (k : ℕ) : Function.Bijective (frameEvaluation c E F k) :=
-  frameEvaluation_bijective_of_acyclicity c E F
-    (bms_5_5_tilted_acyclicity c hn (affineGenericBase c E)) k
-
-/-- Paper: BMS Lemma 5.5, p. 46. All nonunits of the tilted valuation ring
-annihilate the higher object cohomology of the tilted sheaf on each power. -/
-theorem frameFibrePowers_higher (k i : ℕ) (hi : 0 < i)
-    (r : PreTilt 𝒪[c.C] q) (hr : ¬IsUnit r) :
-    (objectCohomology (ProEtale.analyticTopology X hn) (Z k).Z i).map
-      (scalarAction (F := analyticTilted hn q)
-        (analyticTiltScalars c (geometricScalars c (affineGenericBase c E)) hn) r) = 0 :=
-  (bms_5_5_tilted_acyclicity c hn (affineGenericBase c E)).higher (Z k).Z
-    (frameFibrePowers_admissible c E F k) i hi r hr
-
-end Literature
 
 section Comparison
 
@@ -404,23 +441,6 @@ theorem legOne_iff_of_acyclicity (h : PreservesConstants c E F)
   exact removeIso η (liftFrame (Ainf c) (continuousCochains c b U))
     (Φ.map (extendMap (toFrameWittCech c E F h) embeddingUpNat))
     (frameWittCechToModel c E F) (@Functor.map_isIso _ _ _ _ _ _ Φ _ he)
-
-/-- Paper: BMS Proposition 9.14. Under the scalar identification, Leg 1 is
-equivalent to the comparison for the ordinary Witt Čech complex. -/
-theorem frameToProEtale_isIso_iff (h : PreservesConstants c E F) :
-    IsIso (frameToProEtale c E F (fixedFrameCechArrowOfConstants c E F h)) ↔
-      IsIso ((η).map (frameWittCechToModel c E F)) :=
-  (isIso_comp_left_iff (GlobalComparison.frameDecalageIso c E F).hom _).trans
-    (legOne_iff_of_acyclicity c E F h (bms_5_5_tilted_acyclicity c hn (affineGenericBase c E)))
-
-/-- Paper: BMS Theorem 9.4(iii). The literature input for the final
-sheafification step is confined to this reduction of the integral composite. -/
-theorem fixedFrameToFormalOfConstants_isIso_iff (h : PreservesConstants c E F) :
-    IsIso (fixedFrameToFormalOfConstants c E F h) ↔
-      IsIso ((η).map (frameWittCechToModel c E F)) := by
-  have := bms_9_4_iii_proEtale_to_formalSections c E F
-  exact (isIso_comp_right_iff (frameToProEtale c E F (fixedFrameCechArrowOfConstants c E F h))
-    (proEtaleToFormalSections c D)).trans (frameToProEtale_isIso_iff c E F h)
 
 end Comparison
 

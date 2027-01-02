@@ -1,6 +1,7 @@
 module
 
 public import Masullo.PartI.Chapter3.Periods.Analytic.CoherentNormalizationLimit
+public import Masullo.PartI.Chapter3.Periods.Analytic.CoherentQSiteGlobalization_Period
 import Masullo.PartI.Chapter3.Periods.Analytic.CoherentNormalizationLimit_Generic
 import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
@@ -2093,18 +2094,14 @@ Canonical coherent comparison between the realized normalized period envelopes a
 the localized q-crystalline diagram, functorial in all strict `SystemHom`s. -/
 def System.canonicalPeriodSiteIso (P : System I) :
     P.periodRealization c ≅ DerivedCategory.Q.obj (collectQ.obj (P.rings ⋙ qLowerComplex b)) :=
-  P.periodExactRealizationIso c ≪≫
-    P.normalizedAlternatingExposed c ≪≫
-    P.alternatingSiteExposed c
+  P.canonicalPeriodSiteIso_unconditional c
 
 /-- Full strict naturality of `canonicalPeriodSiteIso` with respect to any `SystemHom`. -/
 theorem SystemHom.canonicalPeriodSiteIso_natural {P Q : System I} (φ : SystemHom P Q) :
     φ.periodRealizationMap c ≫ (Q.canonicalPeriodSiteIso c).hom =
-      (P.canonicalPeriodSiteIso c).hom ≫ φ.qDiagramMap c := by
-  dsimp only [System.canonicalPeriodSiteIso, Iso.trans_hom]
-  rw [← Category.assoc, φ.periodExactRealizationIso_natural c, Category.assoc,
-    ← Category.assoc (φ.exactRealizationMap c), φ.normalizedAlternatingExposed_natural c,
-    Category.assoc, φ.alternatingSiteExposed_natural c, Category.assoc, Category.assoc]
+      (P.canonicalPeriodSiteIso c).hom ≫ φ.qDiagramMap c :=
+  (LabelMap.mk φ.map φ.naturality φ.label φ.label_naturality
+    φ.value).canonicalPeriodSiteIso_unconditional_natural c
 
 /-- Evaluation naturality of `canonicalPeriodSiteIso` along arrows of `I`. -/
 theorem System.canonicalPeriodSiteIso_eval_natural (P : System I) {i j : I} (f : i ⟶ j) :
@@ -2115,12 +2112,103 @@ theorem System.canonicalPeriodSiteIso_eval_natural (P : System I) {i j : I} (f :
           (DerivedCategory.Q.obj (collectQ.obj (P.rings ⋙ qLowerComplex b))) :=
   ((NatTrans.mapDerivedCategory ((evaluation I Mw).map f)).naturality _).symm
 
+private theorem chosen_algebra_ext {K : Type} [CommRing K] {X Y : CommAlgCat.{0} K}
+    {f g : X ⟶ Y} (he : f.hom.toRingHom = g.hom.toRingHom) : f = g :=
+  CommAlgCat.hom_ext (AlgHom.toRingHom_injective he)
+
+private theorem periodNerveIso_chosen_aux {R : Type} [CommRing R] [Algebra S R] {l : ℕ}
+    {V : ToricPresentation l R} (q : Equations V) (A : SmoothZ) (φ : red(R) ≃+* A.obj) :
+    (letI := chosenSmallEnvelopes c (present c q A φ); periodNerveIso c q A φ) =
+      blockNerveIso c q A φ := by
+  let s := chosenSmallEnvelopes c (present c q A φ)
+  apply Iso.ext
+  apply NatTrans.ext
+  funext m
+  have h : (periodEnvelopeIso c q A φ (s.env m)).hom.hom = (blockIso c q A φ m).hom.hom := by
+    apply periodChartTest_hom_ext c ((cech q).obj m) A φ
+    intro z
+    obtain ⟨⟨i,j⟩, rfl⟩ := (finProdFinEquiv (m := m.len + 1) (n := l)).surjective z
+    exact (periodEnvelopeIso_hom_apply c q A φ _ i j).trans (blockIso_hom_apply c q A φ m i j).symm
+  rw [periodNerveIso_hom_app, blockNerveIso_hom_app]
+  apply chosen_algebra_ext
+  exact (periodNerveIsoAt_hom c q A φ m).trans
+    ((congrArg (fun u => u.map.right.hom.toRingHom) h).trans (blockAlgebraIso_hom c q A φ m).symm)
+
+private def chosenEnvelopedAux (P : System I) : EnvelopedSystem c I where
+  sys := P
+  env i := chosenSmallEnvelopes c (P.presentation c i)
+
+private def siteMapViaAux (P : System I) (g : inDegreeZero (P.raisedNerves c) ⟶ P.restrictedAll c)
+    (hg : IsIso (DerivedCategory.Plus.Q.map g)) :
+    DerivedCategory.Q.obj (collectQ.obj (P.rings ⋙ qLowerComplex b)) ⟶
+      (Lw).mapDerivedCategory.obj ((positive (I ⥤ M)).obj (P.alternatingAll c)) :=
+  ((Lw).mapDerivedCategoryFactors.app (collectQ.obj (P.rings ⋙ qComplex b))).inv ≫
+    (Lw).mapDerivedCategory.map
+      (DerivedCategory.Q.map
+          (collectQ.map (Functor.whiskerRight (P.restrictMap c) (CochainComplex.Plus.ι M)) ≫
+            (HomologicalComplex.Hom.isoOfComponents
+              (fun n => NatIso.ofComponents
+                (fun i => limitObjIsoLimitCompEvaluation ((P.restrictedAll c).obj.X n) i)
+                (fun f => limit_map_limitObjIsoLimitCompEvaluation_hom
+                  ((P.restrictedAll c).obj.X n) f))
+              (fun n m _ => NatTrans.ext (funext fun i =>
+                (limit_eval_natural ((P.restrictedAll c).obj.d n m) i).symm))).inv) ≫
+        (DerivedCategory.Plus.QCompιIso (I ⥤ M)).inv.app
+          ((lim (J := Δ₁) (C := I ⥤ M)).mapCochainComplexPlus.obj (P.restrictedAll c)) ≫
+        DerivedCategory.Plus.ι.map
+          ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlusUnit.app (P.restrictedAll c)) ≫
+        (DerivedCategory.Plus.ι.mapIso
+          ((lim (J := Δ₁) (C := I ⥤ M)).rightDerivedFunctorPlus.mapIso
+            (@asIso _ _ _ _ (DerivedCategory.Plus.Q.map g) hg))).inv ≫
+        (genericCompare (P.raisedNerves c)).inv)
+
+private theorem siteMapViaAux_congr (P : System I)
+    (g g' : inDegreeZero (P.raisedNerves c) ⟶ P.restrictedAll c)
+    (hg : IsIso (DerivedCategory.Plus.Q.map g)) (hg' : IsIso (DerivedCategory.Plus.Q.map g'))
+    (h : g = g') : siteMapViaAux c P g hg = siteMapViaAux c P g' hg' := by
+  subst h; rfl
+
 /-- Defining formula of `canonicalPeriodSiteIso` (additive, task 2476). -/
 theorem System.canonicalPeriodSiteIso_hom (P : System I) :
     (P.canonicalPeriodSiteIso c).hom =
       (P.periodExactRealizationIso c).hom ≫
         (P.normalizedAlternatingExposed c).hom ≫
-        (P.alternatingSiteExposed c).hom := by rfl
+        (P.alternatingSiteExposed c).hom := by
+  have hblk : ((chosenEnvelopedAux c P).blockNervesIso c).hom = (P.blockNervesIso c).hom := by
+    apply NatTrans.ext; funext i
+    exact congrArg Iso.hom (periodNerveIso_chosen_aux c (P.B i).q (P.B i).A (P.B i).φ)
+  have hex : ((chosenEnvelopedAux c P).periodExactRealizationIso c).hom =
+      (P.periodExactRealizationIso c).hom :=
+    congrArg (fun u => (qRealize W).map (Functor.whiskerRight u
+      ((Functor.whiskeringRight _ _ _).obj (modules W) ⋙
+        Hab.PeriodNormalization.moduleNormalization W))) hblk
+  have htoA : (chosenEnvelopedAux c P).toAlternating c = P.toAlternatingExposed c := by
+    apply NatTrans.ext; funext i; apply HomologicalComplex.hom_ext; intro n
+    exact (chosenEnvelopedAux c P).toAlternating_app_f c i n
+  have htoE : (chosenEnvelopedAux c P).toExtended c = P.toExtendedExposed c := by
+    apply NatTrans.ext; funext i
+    exact ((chosenEnvelopedAux c P).toExtended_app c i).trans
+      (congrArg (fun u => _ ≫ HomologicalComplex.extendMap (NatTrans.app u i) emb) htoA)
+  have hnorm : ((chosenEnvelopedAux c P).normalizedAlternating c).hom =
+      (P.normalizedAlternatingExposed c).hom :=
+    ((chosenEnvelopedAux c P).normalizedAlternating_hom c).trans
+      (congrArg (fun u => DerivedCategory.Q.map (collectQ.map u) ≫ _) htoE)
+  have haug : (chosenEnvelopedAux c P).augmentAll c = augmentAllE c P :=
+    ObjectProperty.hom_ext _ ((chosenEnvelopedAux c P).augmentAll_hom c)
+  have halt : (chosenEnvelopedAux c P).alternatingSite c = P.alternatingSiteExposed c := by
+    apply Iso.ext_inv
+    refine ((chosenEnvelopedAux c P).alternatingSite_inv c).trans
+      (((chosenEnvelopedAux c P).siteToAlternating_eq c).trans ?_)
+    exact siteMapViaAux_congr c P _ _
+      (Localization.inverts _ (CochainComplex.Plus.quasiIso _) _
+        ((chosenEnvelopedAux c P).augmentAll_quasiIso c))
+      (Localization.inverts _ (CochainComplex.Plus.quasiIso _) _ (augmentAllE_quasiIso c P))
+      haug
+  refine (congrArg Iso.hom (P.canonicalPeriodSiteIso_unconditional_eq_of_envelopes c
+    (fun i => chosenSmallEnvelopes c (P.presentation c i)))).trans
+      (((chosenEnvelopedAux c P).canonicalPeriodSiteIso_hom c).trans ?_)
+  exact congr (congrArg (· ≫ ·) hex)
+    (congr (congrArg (· ≫ ·) hnorm) (congrArg Iso.hom halt))
 
 /-- Evaluated at an index, `normalizedAlternatingExposed` agrees with the lift of the
 inclusion of joint kernels, matching `System.normalizedAlternating_eval`
@@ -2549,6 +2637,11 @@ theorem cover_periodRealization_retract_with_idempotent
   obtain ⟨P, r, e, he, hidem⟩ := cover_with_idempotent Y U
   exact ⟨P, r, e, SystemHom.retract_periodRealization c r, he, hidem,
     e.retract_periodRealization_idem c r he, e.canonicalPeriodSiteIso_natural c⟩
+
+/-- `canonicalPeriodSiteIso` is definitionally `canonicalPeriodSiteIso_unconditional`
+(additive, Batch 437). -/
+theorem System.canonicalPeriodSiteIso_eq_unconditional (P : System I) :
+    P.canonicalPeriodSiteIso c = P.canonicalPeriodSiteIso_unconditional c := by rfl
 
 end IdempotentRetracts
 

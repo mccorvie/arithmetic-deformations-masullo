@@ -116,4 +116,20 @@ theorem formalToProEtaleLocalized_eq_formalGenericLarge
 
 end
 
+/-- The formula defining `formalToProEtaleLocalized`. -/
+theorem formalToProEtaleLocalized_eq {p : Nat.Primes} [Fact p.val.Prime] (c : Cyclo p)
+    [PeriodPair c] (E : smoothZ.FullSubcategory)
+    [AlgebraicGeometry.LocallyOfFiniteType (Analytification.sp
+      (algebraMap 𝒪[c.C] (𝒪[c.C] ⊗[ℤ] E.obj)))]
+    [AlgebraicGeometry.QuasiCompact (Analytification.sp
+      (algebraMap 𝒪[c.C] (𝒪[c.C] ⊗[ℤ] E.obj)))] :
+    formalToProEtaleLocalized c E =
+      ConstantsAssembly.formalGeneric c (smoothModel c E) ≪≫
+        (localizeModules (periodMu c) (Localization.Away (periodMu c))).mapIso
+          ((Functor.mapDerivedCategoryCompIso (ModuleCat.restrictScalars.{1} (largeUp (Ainf c)))
+              (ModuleCat.restrictScalars.{1} (largeDown (Ainf c))) ≪≫
+            Functor.mapDerivedCategoryIdIso (ModuleCat.{1} (LargeRing (Ainf c)))).symm.app
+              ((RΓ _ (LargeRing (Ainf c))).obj (formalPeriodComplex c (smoothModel c E)))) := by
+  rfl
+
 end Masullo.Foundations.PrismaticSite.AOmega

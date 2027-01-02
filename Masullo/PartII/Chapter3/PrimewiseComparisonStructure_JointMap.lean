@@ -418,13 +418,18 @@ theorem jointMap_one [Smooth f] (i : L) (x : (O).obj i)
     ((congrArg a.q.hom (congrArg ULift.up (hx n))).trans ((a.hq _).trans ?_))))
   exact congrArg ULift.up ((map_one _).trans (by rw [map_one, map_one]))
 
-private theorem jm_apply [Smooth f] (i : L) (T : T(i)) :
+/-- Paper: Complete II.3.7.1.1–2, pp. 201–203. A single identification
+of the factorial limit gives both the projection formulas for all
+factorial orders and the map to the completed marked chart. -/
+theorem jointMap_coordinates [Smooth f] (i : L) (T : T(i)) :
     letI := FactorialLimit.limitAlgebra T.S A
-    ∃ t : T.S.limit ≃ₗ[A] ↥(limit ((D).obj i) : ModuleCat.{u} A), ∀ x,
+    ∃ t : T.S.limit ≃ₗ[A] ↥(limit ((D).obj i) : ModuleCat.{u} A),
+      (∀ x r, limit.π ((D).obj i) (OrderDual.toDual r) (t x) =
+        Ideal.Quotient.factor (T.level r).le (x.val r.natPred)) ∧ ∀ x,
       ((jointMap f N k p J M).app i).hom (ULift.up (t x)) = ULift.up (M.ring i (T.t x)) := by
   let := FactorialLimit.limitAlgebra T.S A
   obtain ⟨e, he⟩ := jm_coordinates f N k p i T
-  refine ⟨e, fun x => ?_⟩
+  refine ⟨e, he, fun x => ?_⟩
   apply ULift.ext
   apply (M.ring i).symm.injective
   refine Eq.trans ?_ ((M.ring i).symm_apply_apply (T.t x)).symm
@@ -491,7 +496,7 @@ theorem jointMap_residue [Smooth f] (i : L) :
     JointFibre b (p.val : A) ((jointMap f N k p J M).app i) := by
   let T := Classical.choice (factorialChartMap_nonempty f N k p J M i)
   let := FactorialLimit.limitAlgebra T.S A
-  obtain ⟨e, he⟩ := jm_apply f N k p J M i T
+  obtain ⟨e, -, he⟩ := jointMap_coordinates f N k p J M i T
   let s : T.S.limit ≃ (O).obj i := e.toEquiv.trans Equiv.ulift.symm
   let t : C(i) ≃ (Z).obj i := (M.ring i).toEquiv.trans Equiv.ulift.symm
   refine jm_transfer b (p.val : A) _ (T.S.of.comp (algebraMap A F(i))) d(i) s t

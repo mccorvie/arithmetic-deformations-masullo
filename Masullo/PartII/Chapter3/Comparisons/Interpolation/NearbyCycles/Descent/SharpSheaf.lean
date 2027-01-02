@@ -56,4 +56,19 @@ public def constantIso :
     (asIso ((presheafToSheaf Scheme.etaleTopology.{u} AddCommGrpCat.{u+1}).map (constMap A)) ≪≫
       asIso ((sheafificationAdjunction Scheme.etaleTopology.{u} AddCommGrpCat.{u+1}).counit.app L))
 
+/-- The big étale comparison sends the sheafification unit to constant functions. -/
+public theorem constantIso_unit (X : Scheme.{u}ᵒᵖ) :
+    (toSheafify Scheme.etaleTopology.{u}
+      ((Functor.const _).obj (AddCommGrpCat.of A))).app X ≫ (constantIso A).hom.app X =
+      AddCommGrpCat.ofHom (LocallyConstant.constAddMonoidHom (X := X.unop)) := by
+  let L : Sheaf Scheme.etaleTopology.{u} AddCommGrpCat.{u+1} := ⟨locallyConstantMapsAb.{u} A,
+    (locallyConstantMapsAb_isSheaf_fpqc.{u,0} A).of_le Stacks.Sites.etaleTopology_le_fpqcTopology⟩
+  let adj := sheafificationAdjunction Scheme.etaleTopology.{u} AddCommGrpCat.{u+1}
+  let U := sheafToPresheaf Scheme.etaleTopology.{u} AddCommGrpCat.{u+1}
+  have h : adj.unit.app _ ≫ U.map
+      ((presheafToSheaf _ _).map (constMap A) ≫ adj.counit.app L) = constMap A := by
+    erw [Functor.map_comp, ← Category.assoc, adj.unit_naturality (constMap A), Category.assoc,
+      adj.right_triangle_components L, Category.comp_id]
+  exact NatTrans.congr_app h X
+
 end Masullo.ADIV.Interpolation.NearbyCycles.Descent.Big

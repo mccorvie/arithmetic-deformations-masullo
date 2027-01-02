@@ -511,8 +511,12 @@ private theorem period_extension :
       ∀ B : PeriodBasis, e.app B.A = (localPeriod c).app B := by
   apply descend_iso (F := taylorOverPeriod c) (G := qSections (.period c)) (fun B => (localPeriod c).app B)
   intro B C f
-  rw [localPeriod_app, localPeriod_app]
-  exact labelledPeriodIso_natural c B.q B.A B.φ C.q C.φ f
+  let g : B ⟶ C := periodBasisFullyFaithful.preimage f
+  have hg : periodBasisForget.map g = f := periodBasisFullyFaithful.map_preimage f
+  have hn := (localPeriod c).hom.naturality g
+  change (taylorOverPeriod c).map (periodBasisForget.map g) ≫ (localPeriod c).hom.app C =
+    (localPeriod c).hom.app B ≫ (qSections (.period c)).map (periodBasisForget.map g) at hn
+  rwa [hg] at hn
 
 /-- Paper: Complete Theorem I.3.5.3.1, p. 102. The additive algebraic
 period comparison on all smooth integral algebras. A split extension
@@ -533,6 +537,16 @@ theorem taylorQ_unique (e : taylorOverPeriod c ≅ qSections (.period c))
     (he : ∀ B : PeriodBasis, e.app B.A = (localPeriod c).app B) : e = taylorQ c := by
   apply Iso.ext
   exact basis_ext _ _ fun B => congrArg Iso.hom ((he B).trans (taylorQ_app c B).symm)
+
+/-- Restriction to the explicit `periodEnvelopes` nerve agrees with the period block
+calculation without quoting BS Lemma 16.10(2) (additive, Batch 437). -/
+theorem taylorQ_restrict_period (X : PeriodBasis) :
+    (taylorQ c).hom.app X.A ≫
+      @smallRes _ _ (.period c) X.A (present c X.q X.A X.φ) (periodEnvelopes c X.q X.A X.φ) =
+      (labelledComparison c X.q X.A X.φ).hom ≫ (periodLabelledN c X.q X.A X.φ).hom := by
+  rw [show (taylorQ c).hom.app X.A = (periodLabelledIso c X.q X.A X.φ).hom from
+    congrArg Iso.hom ((taylorQ_app c X).trans (localPeriod_app_period c X))]
+  exact periodLabelledIso_restrict c X.q X.A X.φ
 
 attribute [local instance] chosenSmallEnvelopes
 
@@ -1181,5 +1195,17 @@ theorem periodProjection_natural (i : V.intersections) :
       ((periodChange c).map_comp _ _))
 
 end Refinements
+
+/-- Retain the actual smooth algebra in the conclusion of the regular
+presentation calculation. In particular this applies to the constant
+lift of a very small chart. -/
+theorem regularPresentation_of_standardSmooth (B : Type) [CommRing B] [Algebra S B]
+    (hs : Algebra.IsStandardSmooth S B) :
+    ∃ (n : ℕ) (U : ToricPresentation n B), Nonempty (Equations U) := by
+  classical
+  obtain ⟨ι, σ, hσ, hι, ⟨P⟩⟩ := hs.out
+  obtain ⟨U, hU⟩ := standard_away
+    (P.reindex (Finite.equivFin ι).symm (Finite.equivFin σ).symm)
+  exact ⟨_, U, hU⟩
 
 end Masullo.Foundations.PrismaticSite

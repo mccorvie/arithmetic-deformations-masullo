@@ -40,7 +40,7 @@ variable {B : Type} [CommRing B] [Fact ¬IsUnit (p.val : B)]
 
 /-- Passage from the completed presheaf to the Witt sheaf commutes with
 pullback, independently of any acyclicity assertion. -/
-private theorem evaluatePull (e : ModP B q ≃+* ModP ((I).obj X) q)
+theorem evaluatePull (e : ModP B q ≃+* ModP ((I).obj X) q)
     (r : X ⟶ Y) {B' : Type} [CommRing B'] [Fact ¬IsUnit (p.val : B')]
     (e' : ModP B' q ≃+* ModP ((I).obj Y) q) (f : B →+* B')
     (hf : ∀ z, e' (ModP.map q f z) = ModP.map q ((I).map r).hom (e z))
@@ -205,7 +205,8 @@ attribute [local instance] HasDerivedCategory.standard
 
 local notation "D" => smoothModel c E
 
-private def liftCochains (A : Type) [CommRing A] (K : CochainComplex (ModuleCat.{0} A) ℕ) :
+/-- Scalar and universe identification used in the enlarged Čech arrow. -/
+@[expose] def liftCochains (A : Type) [CommRing A] (K : CochainComplex (ModuleCat.{0} A) ℕ) :
     (ModuleCat.uliftFunctor.{1,0} A).mapDerivedCategory.obj (Q.obj (K.extend embeddingUpNat)) ≅
     (ModuleCat.restrictScalars.{1} (largeUp A)).mapDerivedCategory.obj
       (Q.obj ((((largeMod A).mapHomologicalComplex (.up ℕ)).obj K).extend embeddingUpNat)) :=
@@ -234,7 +235,7 @@ def periodCechToModelOfConstants (h : PreservesConstants c F s) :
       (Q.map (extendMap (toWittCech c F s h) embeddingUpNat)) ≫
     wittCechToModel c F s
 
-private theorem liftCochains_natural (A : Type) [CommRing A]
+theorem liftCochains_natural (A : Type) [CommRing A]
     {K K' : CochainComplex (ModuleCat.{0} A) ℕ} (g : K ⟶ K') :
     (Masullo.Foundations.ChartSite.NormalizedLimit.liftComplex A).map g ≫
         (liftCochains A K').hom =
@@ -269,6 +270,14 @@ private theorem liftCochains_natural (A : Type) [CommRing A]
     hB, Category.assoc, ← Q.map_comp, hC, Q.map_comp]
   simp only [Functor.map_comp, Category.assoc]
   rfl
+
+/-- Factor the enlarged comparison before taking the cohomology of the model. -/
+theorem periodCechToModelOfConstants_eq (h : PreservesConstants c F s) :
+    periodCechToModelOfConstants c F s h =
+      (liftCochains _ V).hom ≫
+        (ModuleCat.restrictScalars.{1} (largeUp (Ainf c))).mapDerivedCategory.map
+          (Q.map (extendMap (toWittCech c F s h) embeddingUpNat)) ≫
+        wittCechToModel c F s := (rfl)
 
 /-- Defining factorization of `wittCechToModel`. -/
 theorem wittCechToModel_eq :

@@ -64,6 +64,12 @@ def normalizedCoordinates (R : Type) [CommRing R] :
   NatIso.ofComponents (fun B ↦ @asIso _ _ _ _ (fromRelative B) (fromRelative_iso B))
     (fun f ↦ fromRelative_natural f)
 
+/-- The normalized-coordinate comparison leaves each coefficient unchanged. -/
+theorem normalizedCoordinates_val (n : ℕ) (x : RelativeTotal.term (modules B) n) :
+    (show normalized B n from ((normalizedCoordinates R).hom.app B).f n x).val = x.val := by
+  change (kernels B n x).val = x.val
+  cases n <;> rfl
+
 variable (R)
 
 /-- The left leg goes to the complex carrying the normalized vertex and edge formulas. -/

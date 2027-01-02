@@ -855,7 +855,7 @@ local notation "Sp(" R ")" => smoothSpec.obj (Opposite.op R)
 variable {p : Nat.Primes} [Fact p.val.Prime] (c : Cyclo p)
 
 attribute [local instance] Cyclo.fieldC Cyclo.ultra Cyclo.complete Cyclo.closed
-  Cyclo.extension Cyclo.nonunit Cyclo.adic chosenSmallEnvelopes
+  Cyclo.extension Cyclo.nonunit Cyclo.adic
 
 local instance taylorToQTwistNonunit : Fact ¬IsUnit (p.val : valuationRing c.C) := c.nonunit
 local instance taylorToQTwistComplete :
@@ -879,11 +879,44 @@ theorem taylorToQDiagramIso_eval_twist (Y : SmSch) (U : FiniteAffines Y.obj)
       (taylorDiagramAt c (FiniteAffines.rings Y U) i).hom ≫
         (taylorCompletionTwist c).hom.app ((FiniteAffines.rings Y U).obj i) ≫
         (taylorQ c).hom.app ((FiniteAffines.rings Y U).obj i) := by
-  obtain ⟨P, r, e, he, h⟩ := taylorToQDiagramIso_eval c Y U
+  obtain ⟨P, r, e, he, hret⟩ := coherentTaylorToQSiteIso_exists_retract c (FiniteAffines.rings Y U)
+  let E := ((evaluation U.intersections Mw).obj i).mapDerivedCategory
+  have hhom : E.map (taylorToQDiagramIso c Y U).hom =
+      E.map ((taylorDiagramFunctor c U.intersections).map r.i) ≫
+      E.map (P.canonicalTaylorSiteIso c).hom ≫
+      E.map (Q.map (collectQ.map (Functor.whiskerRight r.r (qLowerComplex b)))) :=
+    (congrArg (fun iso => E.map iso.hom) hret).trans
+      ((congrArg E.map (coherentTaylorToQSiteIsoOfRetract_hom c r e he)).trans
+        ((E.map_comp _ _).trans (congrArg (_ ≫ ·) (E.map_comp _ _))))
   have hr : r.i.app i ≫ r.r.app i = 𝟙 _ := congrArg (fun φ => NatTrans.app φ i) r.retract
-  exact twist_paste _ _ _ _ _ _ _ _ _ _ _ _ _
-    ((congrArg (_ ≫ ·) (qDiagramAt_hom b Y U i)).trans (h i))
-    (P.unconditionalTaylorPeriodIso_realizationAt c i)
+  have hL : E.map (taylorToQDiagramIso c Y U).hom ≫ (qDiagramAt b Y U i).hom =
+      E.map ((taylorDiagramFunctor c U.intersections).map r.i) ≫
+        E.map (P.canonicalTaylorSiteIso c).hom ≫
+        ((collectQEval (P.rings ⋙ qLowerComplex b) i).hom ≫
+          (qLowerComplexIso b).hom.app (P.rings.obj i)) ≫
+        (qSections b).map (r.r.app i) := by
+    refine (congrArg (· ≫ _) hhom).trans ?_
+    refine (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ?_)
+    refine (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ?_)
+    refine (congrArg (_ ≫ ·) (qDiagramAt_hom b Y U i)).trans ?_
+    exact (collectQ_qLowerComplex_eval c r.r i).trans (Category.assoc _ _ _).symm
+  exact twist_paste
+    (E.map (taylorToQDiagramIso c Y U).hom ≫ (qDiagramAt b Y U i).hom)
+    (E.map ((taylorDiagramFunctor c U.intersections).map r.i))
+    (E.map (P.canonicalTaylorSiteIso c).hom)
+    ((collectQEval (P.rings ⋙ qLowerComplex b) i).hom ≫
+      (qLowerComplexIso b).hom.app (P.rings.obj i))
+    ((qSections b).map (r.r.app i))
+    (taylorDiagramAt c (FiniteAffines.rings Y U) i).hom
+    (taylorDiagramAt c P.rings i).hom
+    ((taylorCompletionTwist c).hom.app ((FiniteAffines.rings Y U).obj i))
+    ((taylorCompletionTwist c).hom.app (P.rings.obj i))
+    ((taylorQ c).hom.app ((FiniteAffines.rings Y U).obj i))
+    ((taylorQ c).hom.app (P.rings.obj i))
+    ((taylorOverPeriod c).map (r.i.app i))
+    ((qSections b).map (r.i.app i))
+    hL
+    (P.canonicalTaylorSiteIso_eval_taylorQ c i)
     (taylorDiagramAt_natural c r.i i)
     ((taylorCompletionTwist c).hom.naturality (r.i.app i))
     ((taylorQ c).hom.naturality (r.i.app i))

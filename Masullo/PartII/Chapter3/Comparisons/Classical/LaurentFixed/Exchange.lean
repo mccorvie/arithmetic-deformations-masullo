@@ -102,4 +102,21 @@ theorem shiftIso_inv_naturality (h : f ≫ b = a ≫ g) (t : ℤ) :
   simp [ext_from_iff _ (n + 1) n rfl, mappingCone.map, shiftIso,
     Cochain.shift_v', shiftFunctor_map_f', Linear.units_smul_comp, Linear.comp_units_smul]
 
+/-- Interchanging the directions acts by minus one on the twice shifted term. -/
+theorem exchangeIso_inl_inl (h : f ≫ b = a ≫ g) (q k : ℤ) (hk : q = k) :
+    (inl f).v (q+1) q (by omega) ≫ (inl (mappingCone.map f g a b h)).v q (q + -1) rfl ≫
+      (exchangeIso f g a b h).hom.f (q + -1) =
+    -((inl a).v (q+1) k (by omega) ≫ (inl (mappingCone.map a b f g h.symm)).v k (q + -1) (by omega)) := by
+  subst k
+  simp [exchangeIso, exchange,
+    Cochain.comp_v _ _ (show -1 + -1 = -2 by decide) (q+1) q (q + -1)
+      (by omega) rfl]
+
+/-- Interchanging the directions preserves the sign on a singly shifted term. -/
+theorem exchangeIso_inr_inl (h : f ≫ b = a ≫ g) (q : ℤ) :
+    (inr f).f q ≫ (inl (mappingCone.map f g a b h)).v q (q + -1) rfl ≫
+      (exchangeIso f g a b h).hom.f (q + -1) =
+    (inl b).v q (q + -1) rfl ≫ (inr (mappingCone.map a b f g h.symm)).f (q + -1) := by
+  simp [exchangeIso, exchange]
+
 end Masullo.ADIV.PrimeComparison.FiniteFixed

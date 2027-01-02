@@ -1623,6 +1623,20 @@ private theorem dense_delta_lift (U : ToricPresentation e R) (p : Nat.Primes)
   exact ⟨l, hl, fun a => (congrArg l (hfc a).symm).trans
     ((RingHom.congr_fun hl' (c a)).trans (hgc a))⟩
 
+/-- Paper: Complete, Corollary I.3.3.2.1, p. 90. The dense factor already
+admits an evaluation into an adically complete target if the coefficient
+q-integer is regular and divides the Frobenius images of the relations. -/
+theorem exists_primeFactorEvaluation (U : ToricPresentation e R) (p : Nat.Primes)
+    {T : Type*} [CommRing T] [DeltaRing p.val T] (t : P[e] →+* T)
+    (ht : letI := U.toAmbient.deltaRing p
+          IsDeltaMap p.val t)
+    (I : Ideal T) (hi : t (algebraMap S P[e] h) ∈ I) (hc : IsAdicComplete I T)
+    (hr : IsRegular (t (algebraMap S P[e] (qInt p.val))))
+    (hy : ∀ x : U.J, t (algebraMap S P[e] (qInt p.val)) ∣ frobenius p.val T (t x)) :
+    ∃ l : U.primeFactor p →+* T, ∀ a, l (algebraMap P[e] (U.primeFactor p) a) = t a := by
+  obtain ⟨l, _, hl⟩ := dense_delta_lift U p t ht I hi hc hr hy
+  exact ⟨l, hl⟩
+
 end DivisionCharts
 
 section EnvelopePairHelpers

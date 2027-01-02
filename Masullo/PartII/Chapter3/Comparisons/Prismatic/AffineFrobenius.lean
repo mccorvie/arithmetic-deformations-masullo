@@ -5,7 +5,7 @@ public import Masullo.PartII.Chapter3.Comparisons.Classical.HodgeTateCupUncomple
 public import Masullo.Foundations.PrismaticSite.FlatDescent.Pushout
 import Masullo.Foundations.PrismaticSite.SchemeTargets
 import Masullo.Foundations.PrismaticSite.TestCompleteness
-import Masullo.Foundations.PrismaticSite.Wiring
+import Masullo.PartII.Chapter3.Comparisons.Classical.CrystallineBaseChange.CanonicalRawBC
 
 /-!
 # Affine Frobenius base change on the crystalline base (F4 / II.3.8.2.1 c7)
@@ -15,10 +15,9 @@ BS, *Prisms and prismatic cohomology*, arXiv:1905.08229v4, Theorem 1.8(5), p. 4.
 
 Detaches the affine Frobenius formula
 `(complete Q₀).obj ((ext φ).obj (RGammaDelta Q₀ Z)) ≅ RGammaDelta Q₀ Z₁`
-from the crystalline site comparison `h5` and from tower bundling, combining:
-- `crystallineAffine` (`SchemeTargets.lean`, F0),
-- `delta_unit_iso` (`TestCompleteness.lean`, F2), and
-- `bs_4_12` (`Foundations/PrismaticSite/Wiring.lean`, F3).
+from the crystalline site comparison `h5`, tower bundling, and `bs_4_12`, combining:
+- `CanonicalRawBC.rawBC_crysEnd_isIso` (`CrystallineBaseChange/CanonicalRawBC.lean`, O2), and
+- `delta_unit_iso` (`TestCompleteness.lean`, F2).
 -/
 
 public section
@@ -45,8 +44,8 @@ variable (p : Nat.Primes) [Fact p.val.Prime]
 (TeX 17233–17239, 17256–17261); BS Theorem 1.8(5), p. 4.
 For any smooth affine scheme `g : Z ⟶ Spec (S / p)` over a crystalline bounded prism `(S, (p))`,
 the `p`-completed pullback of `RΓ_Δ(Z / S)` along crystalline Frobenius `φ_S` is canonically
-isomorphic to `RΓ_Δ(Z^(1) / S)`. Uses `bs_4_12`, `crystallineAffine`, and `delta_unit_iso`,
-without crystalline-site comparison `h5` or tower hypotheses. -/
+isomorphic to `RΓ_Δ(Z^(1) / S)`. Proved outright from `CanonicalRawBC.rawBC_crysEnd_isIso`
+and `delta_unit_iso`, without `bs_4_12`, crystalline-site comparison `h5`, or tower hypotheses. -/
 def affinePhi (hc : P.IsCrystalline) [Smooth g] [IsAffine Z] :
     let hc₀ : (cbase P hc).obj.prism.IsCrystalline := (cbase P hc).obj.prism.isCrystalline_iff.mpr rfl
     (complete (cbase P hc)).obj
@@ -58,10 +57,10 @@ def affinePhi (hc : P.IsCrystalline) [Smooth g] [IsAffine Z] :
   let φ := crysEnd Q₀ hc₀
   let Zt := PadicFormalTarget.ofScheme Q₀ g
   letI := instCocontinuous_of_bs_3_12 φ
-  have haff := @crystallineAffine p.val _ Q₀ hc₀ Z g (inferInstance : Smooth g)
+  have _haff := @crystallineAffine p.val _ Q₀ hc₀ Z g (inferInstance : Smooth g)
     (inferInstance : IsAffine Z)
   have hbc : IsIso ((complete Q₀).map (rawBC φ Zt)) :=
-    bs_4_12 φ Zt haff.2 haff.1
+    @CanonicalRawBC.rawBC_crysEnd_isIso p _ Q₀ hc₀ Z g (inferInstance : Smooth g) (inferInstance : IsAffine Z)
   have hunit : IsIso ((completeUnit Q₀).app (RGammaDelta Q₀ (twistedOver P hc g))) :=
     delta_unit_iso Q₀ hc₀ (twistedOver P hc g)
   @asIso _ _ _ _ ((complete Q₀).map (rawBC φ Zt)) hbc ≪≫
@@ -122,9 +121,9 @@ def affinePhiGlobal [Smooth f] [IsAffine X] :
   let φ := crysEnd Q₀ hc
   let Zt := PadicFormalTarget.ofScheme Q₀ g
   letI := instCocontinuous_of_bs_3_12 φ
-  have haff := @crystallineAffine p.val _ Q₀ hc _ g hgS hgA
+  have _haff := @crystallineAffine p.val _ Q₀ hc _ g hgS hgA
   have hbc : IsIso ((complete Q₀).map (rawBC φ Zt)) :=
-    bs_4_12 φ Zt haff.2 haff.1
+    @CanonicalRawBC.rawBC_crysEnd_isIso p _ Q₀ hc _ g hgS hgA
   have hunit : IsIso ((completeUnit Q₀).app (RGammaDelta Q₀ (twistedOver Q₀.obj.prism hc g))) :=
     delta_unit_iso Q₀ hc (twistedOver Q₀.obj.prism hc g)
   exact @asIso _ _ _ _ ((complete Q₀).map (rawBC φ Zt)) hbc ≪≫

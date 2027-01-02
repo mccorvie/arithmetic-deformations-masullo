@@ -89,4 +89,10 @@ theorem analyticPullback_def (f : X ⟶ Y) (hf : f ≫ t = s) (n : ℕ) :
          (locallyNoetherian D)) T(E) T(D) n) := by
   rfl
 
+/-- The formula defining the comparison map. -/
+theorem algToAn_def [d : Geometry D] (n : ℕ) (h : IsTerminal (Scheme.Etale.mk (𝟙 X))) :
+    algToAn D n = siteMap J(X) A(D) (anEtale D) h T(D) n := by
+  rw [Subsingleton.elim h (terminalEtale X)]
+  rfl
+
 end Masullo.Complete.BettiLattices.ProperBeta

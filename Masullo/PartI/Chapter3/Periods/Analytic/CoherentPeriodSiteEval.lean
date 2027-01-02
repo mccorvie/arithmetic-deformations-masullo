@@ -10,6 +10,9 @@ public import Masullo.PartI.Chapter3.Periods.Analytic.CoherentTaylorIdempotentDe
 import Masullo.PartI.Chapter3.Periods.Analytic.CoherentNormalizationEval
 import Masullo.PartI.Chapter3.Periods.Analytic.CoherentNormalizationLimit_Generic
 import Mathlib.CategoryTheory.Preadditive.FunctorCategory
+import Masullo.PartI.Chapter3.Periods.Analytic.CoherentQSiteGlobalization_Period_Eval
+import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.PeriodEnvelopeLocal
+import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.SmallResComparison_Adjoin
 
 /-!
 # Evaluated canonical coherent period comparison and affine singleton agreement
@@ -1344,6 +1347,53 @@ theorem canonicalPeriodSiteIso_eval_labelledPeriod (i : I) :
     exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hb).trans (Category.id_comp _))
   exact h1.trans (h2.trans h3)
 
+end PeriodSiteEval
+
+section PeriodSiteEvalUnconditional
+
+variable {p : Nat.Primes} [Fact p.val.Prime] (c : Cyclo p)
+  {I : Type} [PartialOrder I] (P : System I)
+
+attribute [local instance] Cyclo.fieldC Cyclo.ultra Cyclo.complete Cyclo.closed
+  Cyclo.extension Cyclo.nonunit Cyclo.adic
+
+local instance evalUncondNonunit : Fact ¬IsUnit (p.val : valuationRing c.C) := c.nonunit
+local instance evalUncondComplete :
+    IsAdicComplete (Ideal.span {(p.val : valuationRing c.C)}) (valuationRing c.C) := c.adic
+
+local notation "b" => QBase.period c
+local notation "W" => QBase.ring (QBase.period c)
+local notation "Mw" => (ModuleCat W : Type 2)
+
+private theorem eval_algebra_ext {K : Type} [CommRing K] {X Y : CommAlgCat.{0} K}
+    {f g : X ⟶ Y} (he : f.hom.toRingHom = g.hom.toRingHom) : f = g :=
+  CommAlgCat.hom_ext (AlgHom.toRingHom_injective he)
+
+private theorem eval_periodNerveIso_eq_block {R : Type} [CommRing R] [Algebra (Polynomial ℤ) R]
+    {l : ℕ} {V : ToricPresentation l R} (q : Equations V) (A : smoothZ.FullSubcategory)
+    (φ : (R ⧸ Ideal.span {algebraMap (Polynomial ℤ) R h}) ≃+* A.obj) :
+    (letI := periodEnvelopes c q A φ; periodNerveIso c q A φ) = periodBlockNerveIso c q A φ := by
+  letI := periodEnvelopes c q A φ
+  apply Iso.ext
+  apply NatTrans.ext
+  funext m
+  have h : (periodEnvelopeIso c q A φ ((periodEnvelopes c q A φ).env m)).hom.hom =
+      𝟙 (periodChartTest c ((cech q).obj m) A φ) := by
+    apply periodChartTest_hom_ext c ((cech q).obj m) A φ
+    intro z
+    obtain ⟨⟨i,j⟩, rfl⟩ := (finProdFinEquiv (m := m.len + 1) (n := l)).surjective z
+    exact (periodEnvelopeIso_hom_apply c q A φ ((periodEnvelopes c q A φ).env m) i j).trans
+      (TauCeti.Prism.Hom.id_apply
+        (periodChartTest c ((cech q).obj m) A φ).U.right.obj.prism _).symm
+  rw [periodNerveIso_hom_app, periodBlockNerveIso_hom_app]
+  apply eval_algebra_ext
+  refine RingHom.ext fun x => ?_
+  have h1 := RingHom.congr_fun (periodNerveIsoAt_hom c q A φ m) x
+  have h2 := RingHom.congr_fun (congrArg (fun u => u.map.right.hom.toRingHom) h) x
+  exact h1.trans (h2.trans
+    ((TauCeti.Prism.Hom.id_apply (periodChartTest c ((cech q).obj m) A φ).U.right.obj.prism x).trans
+      (periodBlockAlgebraIso_hom_apply c q A φ m x).symm))
+
 /-- Paper: Complete Theorems I.3.5.3.1–I.3.5.3.2, pp. 102–104; BS Remark 16.16, p. 113.
 Precomposing evaluated `P.canonicalPeriodSiteIso c` with `labelledComparison` recovers the
 functorial affine comparison `(taylorQ c).hom.app (P.rings.obj i)` on the nose at every index `i`. -/
@@ -1355,12 +1405,78 @@ theorem canonicalPeriodSiteIso_eval_taylorQ (i : I) :
         (collectQEval (P.rings ⋙ qLowerComplex b) i).hom ≫
         (qLowerComplexIso b).hom.app (P.rings.obj i) =
       (taylorQ c).hom.app (P.rings.obj i) := by
+  letI := periodEnvelopes c (P.B i).q (P.B i).A (P.B i).φ
+  have : IsIso (smallRes b (P.B i).A (present c (P.B i).q (P.B i).A (P.B i).φ)) :=
+    smallRes_isIso b (P.B i).A (present c (P.B i).q (P.B i).A (P.B i).φ)
   have htq : (taylorQ c).hom.app (P.rings.obj i) =
-      (labelledPeriodIso c (P.B i).q (P.B i).A (P.B i).φ).hom :=
-    congrArg Iso.hom ((taylorQ_app c (P.B i)).trans (localPeriod_app c (P.B i)))
-  exact (canonicalPeriodSiteIso_eval_labelledPeriod c P i).trans htq.symm
+      (periodLabelledIso c (P.B i).q (P.B i).A (P.B i).φ).hom :=
+    congrArg Iso.hom ((taylorQ_app c (P.B i)).trans (localPeriod_app_period c (P.B i)))
+  rw [htq, P.canonicalPeriodSiteIso_eq_unconditional c]
+  apply (cancel_mono (smallRes b (P.B i).A (present c (P.B i).q (P.B i).A (P.B i).φ))).mp
+  refine Eq.trans ?_ (periodLabelledIso_restrict c (P.B i).q (P.B i).A (P.B i).φ).symm
+  have hbn : liftNormalizedMap (periodNerveIso c (P.B i).q (P.B i).A (P.B i).φ).hom ≫
+      (normalizationLimit (smallNerve b (P.B i).A
+        (present c (P.B i).q (P.B i).A (P.B i).φ))).hom =
+      (periodLabelledN c (P.B i).q (P.B i).A (P.B i).φ).hom := by
+    rw [eval_periodNerveIso_eq_block c (P.B i).q (P.B i).A (P.B i).φ, periodLabelledN_hom]
+  have hev := (P.canonicalPeriodSiteIso_unconditional_eval_restrict c i).trans
+    (congrArg (_ ≫ ·) (congrArg (_ ≫ ·) hbn))
+  have h1 :
+      ((labelledComparison c (P.B i).q (P.B i).A (P.B i).φ).hom ≫
+          (qLiftChainsIso W).inv.app ((P.normalized c).obj i) ≫
+          (collectQEval (P.normalized c ⋙ qLiftChains W) i).inv ≫
+          ((evaluation I Mw).obj i).mapDerivedCategory.map
+            (P.canonicalPeriodSiteIso_unconditional c).hom ≫
+          (collectQEval (P.rings ⋙ qLowerComplex b) i).hom ≫
+          (qLowerComplexIso b).hom.app (P.rings.obj i)) ≫
+        smallRes b (P.B i).A (present c (P.B i).q (P.B i).A (P.B i).φ) =
+      (labelledComparison c (P.B i).q (P.B i).A (P.B i).φ).hom ≫
+        (qLiftChainsIso W).inv.app ((P.normalized c).obj i) ≫
+        (collectQEval (P.normalized c ⋙ qLiftChains W) i).inv ≫
+        (((evaluation I Mw).obj i).mapDerivedCategory.map
+            (P.canonicalPeriodSiteIso_unconditional c).hom ≫
+          (collectQEval (P.rings ⋙ qLowerComplex b) i).hom ≫
+          (qLowerComplexIso b).hom.app (P.rings.obj i) ≫
+          smallRes b (P.B i).A (present c (P.B i).q (P.B i).A (P.B i).φ)) :=
+    (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+      ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (assoc_left4 _ _ _ _))))))
+  have h2 :
+      (labelledComparison c (P.B i).q (P.B i).A (P.B i).φ).hom ≫
+        (qLiftChainsIso W).inv.app ((P.normalized c).obj i) ≫
+        (collectQEval (P.normalized c ⋙ qLiftChains W) i).inv ≫
+        (((evaluation I Mw).obj i).mapDerivedCategory.map
+            (P.canonicalPeriodSiteIso_unconditional c).hom ≫
+          (collectQEval (P.rings ⋙ qLowerComplex b) i).hom ≫
+          (qLowerComplexIso b).hom.app (P.rings.obj i) ≫
+          smallRes b (P.B i).A (present c (P.B i).q (P.B i).A (P.B i).φ)) =
+      (labelledComparison c (P.B i).q (P.B i).A (P.B i).φ).hom ≫
+        (qLiftChainsIso W).inv.app ((P.normalized c).obj i) ≫
+        ((collectQEval (P.normalized c ⋙ qLiftChains W) i).inv ≫
+          (collectQEval (P.normalized c ⋙ qLiftChains W) i).hom) ≫
+        (qLiftChainsIso W).hom.app ((P.normalized c).obj i) ≫
+        (periodLabelledN c (P.B i).q (P.B i).A (P.B i).φ).hom :=
+    congrArg (_ ≫ ·) (congrArg (_ ≫ ·)
+      ((congrArg (_ ≫ ·) hev).trans (Category.assoc _ _ _).symm))
+  have h3 :
+      (labelledComparison c (P.B i).q (P.B i).A (P.B i).φ).hom ≫
+        (qLiftChainsIso W).inv.app ((P.normalized c).obj i) ≫
+        ((collectQEval (P.normalized c ⋙ qLiftChains W) i).inv ≫
+          (collectQEval (P.normalized c ⋙ qLiftChains W) i).hom) ≫
+        (qLiftChainsIso W).hom.app ((P.normalized c).obj i) ≫
+        (periodLabelledN c (P.B i).q (P.B i).A (P.B i).φ).hom =
+      (labelledComparison c (P.B i).q (P.B i).A (P.B i).φ).hom ≫
+        (periodLabelledN c (P.B i).q (P.B i).A (P.B i).φ).hom := by
+    have ha : (collectQEval (P.normalized c ⋙ qLiftChains W) i).inv ≫
+        (collectQEval (P.normalized c ⋙ qLiftChains W) i).hom = 𝟙 _ := Iso.inv_hom_id _
+    have hb : (qLiftChainsIso W).inv.app ((P.normalized c).obj i) ≫
+        (qLiftChainsIso W).hom.app ((P.normalized c).obj i) = 𝟙 _ := Iso.inv_hom_id_app _ _
+    refine congrArg (_ ≫ ·) ?_
+    refine (congrArg (_ ≫ ·) ((congrArg (· ≫ _) ha).trans (Category.id_comp _))).trans ?_
+    exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hb).trans (Category.id_comp _))
+  exact h1.trans (h2.trans h3)
 
-end PeriodSiteEval
+end PeriodSiteEvalUnconditional
 
 end System
 

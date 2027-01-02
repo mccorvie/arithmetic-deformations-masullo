@@ -112,6 +112,17 @@ public def map : underlying.obj U.habiroEnvelope ⟶ restricted.obj (coefficient
           taylor c • comparison U x
         rw [Algebra.smul_def, map_mul, scalars, Algebra.smul_def] })
 
+/-- The underlying map is unital before passing to cochains. -/
+public theorem taylor_one :
+    (map U) (1 : U.habiroEnvelope) = (1 : coefficient U) :=
+  _root_.map_one (comparison U)
+
+/-- Multiplication is respected before passing to cochains. -/
+public theorem taylor_mul (x y : U.habiroEnvelope) :
+    (map U) (x * y : U.habiroEnvelope) =
+      (show coefficient U from (map U) x) * (show coefficient U from (map U) y) :=
+  _root_.map_mul (comparison U) x y
+
 local notation "Y(" U ")" => (OrderRing.localD (ToricPresentation.toPresentation U) poly)
 local notation "H" => algebraMap S Habiro h
 

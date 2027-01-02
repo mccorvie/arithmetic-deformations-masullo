@@ -51,7 +51,8 @@ theorem relativeVertices_apply {G : Type} [Group G] {k : ℕ} (g : Fin k → G) 
 
 variable {R D E : Type} [CommRing R] [CommRing D] [CommRing E] [Algebra R D] {k : ℕ}
 
-private theorem tensorPoint_ext {f g : (⨂[R] _ : Fin (k+1), D) →+* E}
+/-- Ring maps on a nonempty tensor power agree when they agree on each factor. -/
+theorem tensorPoint_ext {f g : (⨂[R] _ : Fin (k+1), D) →+* E}
     (h : ∀ (i : Fin (k+1)) (x : D), f (singleAlgHom i x) = g (singleAlgHom i x)) : f = g := by
   let := (f.comp (algebraMap R _)).toAlgebra
   let F : (⨂[R] _ : Fin (k+1), D) →ₐ[R] E := { f with commutes' := fun _ => rfl }

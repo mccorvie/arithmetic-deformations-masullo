@@ -439,6 +439,43 @@ def liftDecalage (K : CochainComplex (ModuleCat.{0} R) ℤ) :
     ((largeModuleLEtaIso R (largeUp R x)).app ((largeModD R).obj (Q.obj K))).symm ≪≫
     (largeModuleLEta R x).mapIso ((liftLower R).app (Q.obj K))
 
+
+/-- The canonical comparison with the pair model on lifted complexes. -/
+def pairsViaLarge (K : CochainComplex (ModuleCat.{0} R) ℤ) :
+    (largeModD R).obj (Q.obj ((leta x).obj K)) ≅
+      (moduleLEta (largeUp R x)).obj ((largeModD R).obj (Q.obj K)) :=
+  liftPairs x K
+
+theorem pairsViaLarge_hom (K : CochainComplex (ModuleCat.{0} R) ℤ) :
+    (pairsViaLarge x K).hom =
+      (largeModD R).map ((moduleLEtaResolve x ≪≫ moduleLEtaFactors x).hom.app K) ≫
+      (largeMod R).mapDerivedCategoryFactors.hom.app ((etaComplex x).obj K) ≫
+      Q.map ((enlargeEtaIso x).hom.app K) ≫
+      (moduleLEtaFactors (largeUp R x)).inv.app ((enlarge R).obj K) ≫
+      (moduleLEta (largeUp R x)).map ((largeMod R).mapDerivedCategoryFactors.inv.app K) := by
+  rfl
+
+/-- Restrict scalars after lifting a small complex. -/
+def cancelLift (R : Type) [CommRing R] :
+    largeModD R ⋙ (ModuleCat.restrictScalars.{1} (largeUp R)).mapDerivedCategory ≅
+      (ModuleCat.uliftFunctor.{1,0} R).mapDerivedCategory :=
+  liftLower R
+
+/-- The normalization used by the pair comparison is the canonical composition
+isomorphism of derived scalar-change functors. -/
+theorem cancelLift_eq (S : Type) [CommRing S] :
+    cancelLift S = Functor.mapDerivedCategoryCompIso (largeMod S)
+      (ModuleCat.restrictScalars.{1} (largeUp S)) := by
+  rfl
+
+theorem liftDecalage_hom (K : CochainComplex (ModuleCat.{0} R) ℤ) :
+    (liftDecalage x K).hom =
+      (cancelLift R).inv.app (Q.obj ((leta x).obj K)) ≫
+      (ModuleCat.restrictScalars.{1} (largeUp R)).mapDerivedCategory.map (pairsViaLarge x K).hom ≫
+      (largeModuleLEtaIso R (largeUp R x)).inv.app ((largeModD R).obj (Q.obj K)) ≫
+      (largeModuleLEta R x).map ((cancelLift R).hom.app (Q.obj K)) := by
+  rfl
+
 end Lift
 
 section Framed
@@ -476,6 +513,11 @@ local notation "L" => largeModuleLEta (Ainf c) (ULift.down (periodMu c))
 /-- Identify the fixed-frame source with décalage after the universe lift. -/
 def frameDecalageIso : frameDecalage c E F ≅ (L).obj (frameCochains c E F) :=
   liftDecalage (periodMu c).down ((continuousCochains c b U).extend ι₊)
+
+theorem frameDecalageIso_hom :
+    (frameDecalageIso c E F).hom =
+      (liftDecalage (periodMu c).down ((continuousCochains c b U).extend ι₊)).hom := by
+  rfl
 
 /-- Paper: BMS Proposition 9.14, pp. 77–78. Leg one applied to a
 Čech-to-derived-sections morphism before décalage. -/

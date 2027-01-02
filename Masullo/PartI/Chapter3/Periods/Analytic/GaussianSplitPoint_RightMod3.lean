@@ -439,16 +439,16 @@ private theorem image_def (R : Realization d) (e : Embeddings three) (x : V₀) 
     gaussianImage d R e x = bettiToFormal d gaussian.hom gs R e gp 0 (1 ⊗ₜ[L₂] x) :=
   gaussianImage_def d R e x
 
-/-- `splitPull_analyticToFormal`, restated with the instances of this file. -/
+/-- `splitPull_analyticToFormalOf`, restated with the instances of this file. -/
 private theorem pull_analyticToFormal (r : O₃) (hr : r ^ 2 + 1 = 0)
     (x : T₃ ⊗[ℤ_[3]] integralH d gaussian.hom gs 0) :
     have := properStructure d gaussian.hom gp
     have := smoothStructure d gaussian.hom gs
-    splitPull d r hr ((analyticToFormal d (model d gaussian.hom gs) 0).hom x) =
-      (analyticToFormal d (pointModel (cyclo d)) 0).hom
+    splitPull d r hr ((analyticToFormalOf d (model d gaussian.hom gs) (arithmeticWitt d gaussian.hom gs gp) 0).hom x) =
+      (analyticToFormalOf d (pointModel (cyclo d)) (valuationPointWitt d (pointModel (cyclo d))) 0).hom
         ((analyticMap d (pointModel (cyclo d)) (model d gaussian.hom gs) (splitPoint d r hr)
           (splitPoint_over d r hr) 0).hom.baseChange T₃ x) :=
-  splitPull_analyticToFormal d r hr x
+  splitPull_analyticToFormalOf d r hr x
 
 
 /-- Paper: Complete I.3.5.3.2 c5, p. 104. The mod-`3` evaluation at the split point with
@@ -457,13 +457,21 @@ point. Pull back along the split point, invert BMS 5.7 on the point, project to 
 apply `lam` and extend `T₃`-linearly. No derived-limit `H⁰` of the point is used. -/
 def splitEvalMod3 (lam : St₃ →ₗ[ℤ_[3]] M₃) (r : O₃) (hr : r ^ 2 + 1 = 0) : H₀ →ₗ[T₃] M₃ :=
   (lam ∘ₗ (projection d P₃ 0 1).hom).liftBaseChange T₃ ∘ₗ
-    (analyticToFormal d P₃ 0).inv.hom ∘ₗ splitPull d r hr
+    (analyticToFormalOf d P₃ (valuationPointWitt d P₃) 0).inv.hom ∘ₗ splitPull d r hr
+
+/-- `splitEvalMod3`, unfolded on an element: the level-`1` evaluation of the split pullback. -/
+theorem splitEvalMod3_apply_of (lam : St₃ →ₗ[ℤ_[3]] M₃) (r : O₃) (hr : r ^ 2 + 1 = 0) (x : H₀) :
+    splitEvalMod3 d lam r hr x =
+      (lam ∘ₗ (projection d P₃ 0 1).hom).liftBaseChange T₃
+        ((analyticToFormalOf d P₃ (valuationPointWitt d P₃) 0).inv.hom (splitPull d r hr x)) := by
+  rfl
 
 /-- `splitEvalMod3`, unfolded on an element: the level-`1` evaluation of the split pullback. -/
 theorem splitEvalMod3_apply (lam : St₃ →ₗ[ℤ_[3]] M₃) (r : O₃) (hr : r ^ 2 + 1 = 0) (x : H₀) :
     splitEvalMod3 d lam r hr x =
       (lam ∘ₗ (projection d P₃ 0 1).hom).liftBaseChange T₃
         ((analyticToFormal d P₃ 0).inv.hom (splitPull d r hr x)) := by
+  rw [analyticToFormal_eq_of d P₃ (valuationPointWitt d P₃)]
   rfl
 
 /-- Paper: Complete I.3.5.3.2 c5, p. 104; BMS Theorem 5.7. On a pure Betti class `b`, the mod-`3`
@@ -483,12 +491,12 @@ theorem splitEvalMod3_gaussianImage (e : Embeddings three) (lam : St₃ →ₗ[�
   erw [image_def, bettiToFormal_apply d gaussian.hom gs _ e gp 0,
     etaleToBetti_symm_tmul d gaussian.hom gs e gp 0,
     etaleToFormalLocalized_apply d gaussian.hom gs _ gp 0,
-    LinearEquiv.baseChange_tmul, modelIso_apply d gaussian.hom gs gp 0]
+    LinearEquiv.baseChange_tmul, modelIso_apply_arithmetic d gaussian.hom gs gp 0]
   simp only [splitEvalMod3]
   erw [LinearMap.comp_apply, LinearMap.comp_apply, pull_analyticToFormal d r hr]
   have hinv (w : T₃ ⊗[ℤ_[3]] analyticH d P₃ 0) :
-      (analyticToFormal d P₃ 0).inv.hom ((analyticToFormal d P₃ 0).hom w) = w :=
-    congrArg (fun f ↦ ModuleCat.Hom.hom f w) (analyticToFormal d P₃ 0).hom_inv_id
+      (analyticToFormalOf d P₃ (valuationPointWitt d P₃) 0).inv.hom ((analyticToFormalOf d P₃ (valuationPointWitt d P₃) 0).hom w) = w :=
+    congrArg (fun f ↦ ModuleCat.Hom.hom f w) (analyticToFormalOf d P₃ (valuationPointWitt d P₃) 0).hom_inv_id
   rw [hinv]
   exact lift_baseChange_one _ _ _
 

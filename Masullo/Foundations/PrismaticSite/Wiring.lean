@@ -3,6 +3,7 @@ module
 public import Masullo.Foundations.PrismaticSite.Literature
 public import Masullo.Foundations.PrismaticSite.FlatDescent.Pushout
 public import Masullo.Foundations.PrismaticSite.FlatDescent.SheafBridge
+import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.SmallResComparison_Adjoin
 
 /-!
 # Safe Phase 5 wiring of signed prismatic citations and tree theorems
@@ -84,8 +85,7 @@ theorem smallRes_isIso_taylor (p : Nat.Primes) [Fact p.val.Prime]
     (R : smoothZ.FullSubcategory) (t : QPresentation (.taylor p) R)
     [SmallEnvelopes (.taylor p) R t] :
     IsIso (smallRes (.taylor p) R t) :=
-  bs_16_16 (.taylor p) (taylor_V_regular_and_complete p).1
-    (taylor_V_regular_and_complete p).2 R t
+  smallRes_isIso (.taylor p) R t
 
 /-- Paper: BS Remark 16.16, p. 113.
 Restriction to the small simplicial `q`-PD envelope nerve is an isomorphism over `QBase.period c`. -/
@@ -93,8 +93,7 @@ theorem smallRes_isIso_period {p : Nat.Primes} [Fact p.val.Prime] (c : Cyclo p)
     (R : smoothZ.FullSubcategory) (t : QPresentation (.period c) R)
     [SmallEnvelopes (.period c) R t] :
     IsIso (smallRes (.period c) R t) :=
-  bs_16_16 (.period c) (period_V_regular_and_complete c).1
-    (period_V_regular_and_complete c).2 R t
+  smallRes_isIso (.period c) R t
 
 /-- Paper: BS Theorem 16.18, p. 113, and Corollary 3.12, p. 33.
 Unconditional restriction from twisted prismatic cohomology to `q`-crystalline cohomology,

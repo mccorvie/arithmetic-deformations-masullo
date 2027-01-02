@@ -112,6 +112,18 @@ def canonicalFixedFrameToFormal :
     frameDecalage c E F ⟶ formalSections c (smoothModel c E) :=
   FixedCech.fixedFrameToFormalOfConstants c E F (FixedCech.preservesConstants c E F)
 
+/-- The canonical comparison uses the proved preservation of constants. -/
+theorem canonicalFixedFrameCechArrow_eq : canonicalFixedFrameCechArrow c E F =
+    FixedCech.fixedFrameCechArrowOfConstants c E F (FixedCech.preservesConstants c E F) := by
+  unfold canonicalFixedFrameCechArrow
+  rfl
+
+/-- Factor the canonical comparison into its two named legs. -/
+theorem canonicalFixedFrameToFormal_eq : canonicalFixedFrameToFormal c E F =
+    frameToProEtale c E F (canonicalFixedFrameCechArrow c E F) ≫
+      proEtaleToFormalSections c (smoothModel c E) :=
+  FixedCech.fixedFrameToFormalOfConstants_eq c E F _
+
 end
 
 theorem periodNormalization : PeriodCech.Normalization c :=

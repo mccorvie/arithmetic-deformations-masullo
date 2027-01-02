@@ -1250,6 +1250,76 @@ private theorem unit_reduction
   rw [← map_mul]
   exact map_dvd (algebraMap S Habiro) hd
 
+/-- Paper: Complete I.3.5.5.1, p. 107. Regular reduction of a strict
+limit of factorial quotients before Taylor expansion. -/
+theorem regular_limit_reduction {k : Type} [CommRing k]
+    {T : ℕᵒᵖ ⥤ ModuleCat.{0} k} {M : ModuleCat.{0} k}
+    (s : Cone T) (u : M ⟶ s.pt) (b : S →+* k) (hs : IsLimit s)
+    (hp : ∀ n, Function.Surjective (u ≫ s.π.app (Opposite.op n)) ∧
+      ∀ x, s.π.app (Opposite.op n) (u x) = 0 ↔ ∃ z, b (Hab.a n) • z = x)
+    (r : ℕ) (hr : IsSMulRegular M (b (Hab.a r))) : Reduction (b (Hab.a r)) u := by
+  refine completion_reduction s u (fun n => b (Hab.a n)) hs ?_ hp r hr
+  intro l i
+  obtain ⟨j, hi, hl, hd⟩ := precision_product l i
+  exact ⟨j, hi, hl, by rw [← map_mul]; exact map_dvd b hd⟩
+
+/-- Paper: Complete I.3.5.4.1, p. 106. On each simplex of the relative
+construction, multiplication by every precision element of the base is regular. -/
+theorem overBase_regular (E : Sm) (r : ℕ) (j : SimplexCategory) :
+    IsSMulRegular (((overBase F).obj E).obj j) t₀(r) := by
+  intro x y he
+  apply nerve_a_regular F E j r
+  change nerveBase F E j t₀(r) * (show (nerve F E).obj j from x) =
+    nerveBase F E j t₀(r) * (show (nerve F E).obj j from y) at he
+  rw [nerveBase_habiro] at he
+  change α₀(r) • (show (nerve F E).obj j from x) =
+    α₀(r) • (show (nerve F E).obj j from y)
+  rw [Algebra.smul_def, Algebra.smul_def]
+  exact he
+
+/-- Paper: Complete I.3.5.4.1, p. 106. A strict inverse limit of the
+indicated degreewise principal quotients is the cyclotomic completion,
+with its specified unit. The statement applies before choosing any algebra model. -/
+theorem strict_cyclotomic_limit {T : ℕᵒᵖ ⥤ CH} (s : Cone T) (hs : IsLimit s)
+    {K : CH} (u : K ⟶ s.pt)
+    (hreg : ∀ r n, IsSMulRegular (K.X n) α₀(r))
+    (hq : ∀ (r : ℕ) (n : ℤ), let p := (u ≫ s.π.app (Opposite.op r)).f n
+      Function.Surjective p ∧ ∀ x, p x = 0 ↔ ∃ y, α₀(r) • y = x) :
+    IsCyclotomicallyComplete ((Q).obj s.pt) ∧
+      ∀ r, IsIso ((derivedReduction α₀(r)).map ((Q).map u)) := by
+  constructor
+  · refine complete_limit s hs ?_ ?_
+    · intro n
+      have : Epi (u ≫ s.π.app (Opposite.op n)) := HomologicalComplex.epi_of_epi_f _ fun i =>
+        (ModuleCat.epi_iff_surjective _).mpr (hq n i).1
+      have e : (u ≫ s.π.app (Opposite.op (n+1))) ≫ T.map (homOfLE (Nat.le_succ n)).op =
+          u ≫ s.π.app (Opposite.op n) := by rw [Category.assoc, s.w]
+      exact epi_of_epi_fac e
+    · intro r
+      apply HomologicalComplex.hom_ext
+      intro n
+      apply ModuleCat.hom_ext
+      apply LinearMap.ext
+      intro x
+      let p := (u ≫ s.π.app (Opposite.op r)).f n
+      obtain ⟨y, hy⟩ := (hq r n).1 x
+      have hz : p (α₀(r) • y) = 0 := ((hq r n).2 _).mpr ⟨y, rfl⟩
+      rw [map_smul] at hz
+      exact (congrArg (fun z => α₀(r) • z) hy.symm).trans hz
+  · intro r
+    apply (isIso_derivedReduction_map_iff (DerivedCategory.mappingCone_triangle_distinguished u)
+      (a_isRegular r).left).mpr
+    apply Ordinary.cone
+    intro n
+    refine completion_reduction _ (u.f n) (fun i => α₀(i))
+      (isLimitOfPreserves (HomologicalComplex.eval _ _ n) hs) ?_
+      (fun i => hq i n) r (hreg r n)
+    intro l i
+    obtain ⟨j, hi, hl, hd⟩ := precision_product l i
+    refine ⟨j, hi, hl, ?_⟩
+    rw [← map_mul]
+    exact map_dvd (algebraMap S Habiro) hd
+
 -- A strict algebraic construction with the ordinary reduction property
 -- suffices. All localized and derived fields then follow.
 private theorem of_strict_quotients

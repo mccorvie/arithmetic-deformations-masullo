@@ -52,6 +52,34 @@ def toDerivedPush : P ⋙ inDegreeZero C ⋙ DerivedCategory.Plus.Q ⟶ derivedS
   (Functor.associator _ _ _).inv ≫ Functor.whiskerRight (pushSingle P) _ ≫
     (Functor.associator _ _ _).hom ≫ Functor.whiskerLeft _ P.rightDerivedFunctorPlusUnit
 
+/-- At degree zero the comparison is the single-complex commutation
+isomorphism followed by the derived unit. -/
+theorem toDerivedPush_app (Y : D) :
+    (toDerivedPush P).app Y =
+      DerivedCategory.Plus.Q.map
+        (ObjectProperty.homMk
+          ((HomologicalComplex.singleMapHomologicalComplex P (.up ℤ) 0).inv.app Y) :
+          (inDegreeZero C).obj (P.obj Y) ⟶ P.mapCochainComplexPlus.obj ((inDegreeZero D).obj Y)) ≫
+        P.rightDerivedFunctorPlusUnit.app ((inDegreeZero D).obj Y) := by
+  change (𝟙 _) ≫ DerivedCategory.Plus.Q.map ((pushSingle P).app Y) ≫
+    𝟙 _ ≫ P.rightDerivedFunctorPlusUnit.app ((inDegreeZero D).obj Y) = _
+  rw [Category.id_comp, Category.id_comp]
+  rfl
+
+/-- The canonical map into the right derived image is invertible when the
+derived functor unit is invertible on the underlying complex in degree zero. -/
+theorem toDerivedPush_isIso (Y : D)
+    (h : IsIso (P.rightDerivedFunctorPlusUnit.app ((inDegreeZero D).obj Y))) :
+    IsIso ((toDerivedPush P).app Y) := by
+  have hY : IsIso ((pushSingle P).app Y) := by
+    have : IsIso ((CochainComplex.plus C).ι.map ((pushSingle P).app Y)) := by
+      change IsIso ((HomologicalComplex.singleMapHomologicalComplex P (.up ℤ) 0).inv.app Y)
+      infer_instance
+    exact isIso_of_reflects_iso _ (CochainComplex.plus C).ι
+  change IsIso ((𝟙 _) ≫ DerivedCategory.Plus.Q.map ((pushSingle P).app Y) ≫
+    𝟙 _ ≫ P.rightDerivedFunctorPlusUnit.app ((inDegreeZero D).obj Y))
+  infer_instance
+
 variable [P.PreservesInjectiveObjects]
 
 /-- Derived sections of a direct image map to derived sections upstairs.

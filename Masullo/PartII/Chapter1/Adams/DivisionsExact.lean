@@ -2052,6 +2052,186 @@ theorem fractions_mod_I_flat (b : ℕ+) :
   apply q.isPrime.mem_of_pow_mem b.val
   exact (map_pow ((algebraMap P F).comp (algebraMap A P)) x b.val) ▸ hq (Ideal.pow_mem_pow hx _)
 
+section
+
+variable (p : Nat.Primes)
+local notation "H" => Ideal.span {(p.val : A)} ⊔ G.I
+
+/-- Paper: Complete Theorem II.3.6.4.1, p. 197. A map from the pth factor with
+(p,I) in the Jacobson radical of the target extends from that factor to the
+actual prime-power fractions. The other primes are invertible there.
+The target need not be classically separated. -/
+theorem factor_lift_fractions {T : Type*} [CommRing T]
+    (b : Q.formalFactor N p →+* T)
+    (c : A →+* T) (hc : c = (b.comp (algebraMap P (Q.formalFactor N p))).comp (algebraMap A P))
+    (hJ : (H).map c ≤ Ring.jacobson T) :
+    ∃ a : F →+* T, a.comp ((Q.evaluation N).comp (Sigma.ι (Q.formalFactor N) p).hom).toRingHom = b := by
+  classical
+  let C := Q.formalFactor N p
+  let B := Q.formalTensor N
+  let S := (IsUnit.submonoid T).comap b
+  let V := Localization S
+  let v : V →+* T := IsLocalization.lift (fun s : S => (s.property : IsUnit (b s)))
+  have hv (x : C) : v (algebraMap C V x) = b x := IsLocalization.lift_eq _ _
+  have hu (ℓ : Nat.Primes) (hℓ : ℓ ≠ p) (s : A) (hs : s ∈ N.primeDenoms ℓ) :
+      IsUnit (algebraMap P V (algebraMap A P s)) := by
+    rw [IsScalarTower.algebraMap_apply P C V]
+    apply IsLocalization.map_units V (⟨_, ?_⟩ : S)
+    change IsUnit (b (algebraMap P C (algebraMap A P s)))
+    rw [show b (algebraMap P C (algebraMap A P s)) = c s from RingHom.congr_fun hc.symm s]
+    by_contra h
+    obtain ⟨m, hm, hsm⟩ := exists_max_ideal_of_mem_nonunits h
+    let q := PrimeSpectrum.comap c ⟨m, hm.isPrime⟩
+    have hH : H ≤ q.asIdeal := Ideal.map_le_iff_le_comap.mp (hJ.trans (Ring.jacobson_le_of_isMaximal m))
+    have hc' := (Nat.coprime_primes p.property ℓ.property).mpr (fun he => hℓ (Subtype.ext he.symm))
+    have hcop : IsCoprime (p.val : A) (ℓ.val : A) := by
+      simpa only [map_natCast] using hc'.isCoprime.map (Int.castRingHom A)
+    exact de336_primeDenoms_outside N q (le_sup_right.trans hH) ℓ
+      (Ideal.IsPrime.notMem_of_isCoprime_of_mem hcop
+        (hH (Ideal.mem_sup_left (Ideal.mem_span_singleton_self _)))) hs hsm
+  let m (ℓ : Nat.Primes) : Q.formalFactor N ℓ ⟶ CommAlgCat.of P V :=
+    if h : ℓ = p then eqToHom (congrArg (Q.formalFactor N) h) ≫
+      CommAlgCat.ofHom (IsScalarTower.toAlgHom P C V)
+    else CommAlgCat.ofHom (({ toRingHom := IsLocalization.lift (de336_primeDenoms_units_of_base N ℓ (hu ℓ h))
+                              commutes' := IsLocalization.lift_eq _ } :
+      Localization (Sₚ[ℓ]) →ₐ[P] V).comp (de336_factorEval_toLocalization Q N ℓ).choose)
+  let j := (Sigma.desc m).hom
+  have hj (x : C) : j ((Sigma.ι (Q.formalFactor N) p).hom x) = algebraMap C V x := by
+    have hm := Sigma.ι_comp_desc m p
+    have hpos : m p = eqToHom (congrArg (Q.formalFactor N) (show p = p from rfl)) ≫
+        CommAlgCat.ofHom (IsScalarTower.toAlgHom P C V) := dite_eq_left (c := p = p) rfl
+    exact DFunLike.congr_fun (congrArg CommAlgCat.Hom.hom (hm.trans
+      (hpos.trans (Category.id_comp (CommAlgCat.ofHom (IsScalarTower.toAlgHom P C V)))))) x
+  let g := v.comp j.toRingHom
+  have hg (x : A) : g (algebraMap P B (algebraMap A P x)) = c x := by
+    rw [hc]
+    exact (congrArg v (j.commutes _)).trans ((congrArg v
+      (IsScalarTower.algebraMap_apply P C V _)).trans (hv _))
+  have hker : RingHom.ker (Q.evaluation N).toRingHom ≤ RingHom.ker g := by
+    intro x hx
+    apply eq_zero_of_localization
+    intro m hm
+    let q₀ := PrimeSpectrum.comap g ⟨m, hm.isPrime⟩
+    have hQ : G.I ≤ q₀.asIdeal.comap ((algebraMap P B).comp (algebraMap A P)) := fun a ha =>
+      show g (algebraMap P B (algebraMap A P a)) ∈ m from
+        hg a ▸ Ring.jacobson_le_of_isMaximal m (hJ (Ideal.mem_map_of_mem c (Ideal.mem_sup_right ha)))
+    have hz := RingHom.mem_ker.mp (de336_evaluation_ker_local Q N q₀ hQ hx)
+    let l := Localization.localRingHom q₀.asIdeal m g rfl
+    exact (Localization.localRingHom_to_map q₀.asIdeal m g rfl x).symm.trans
+      ((congrArg l hz).trans (map_zero _))
+  let a := (Q.evaluation N).toRingHom.liftOfSurjective (Q.evaluation_surjective N) ⟨g, hker⟩
+  refine ⟨a, RingHom.ext fun x => ?_⟩
+  change a (Q.evaluation N ((Sigma.ι (Q.formalFactor N) p).hom x)) = _
+  exact ((Q.evaluation N).toRingHom.liftOfSurjective_comp_apply _ _ _).trans
+    ((congrArg v (hj x)).trans (hv x))
+
+end
+
+section
+
+variable (p : Nat.Primes)
+
+/-- The δ-structure on the formal factor inherited from the free δ-algebra. -/
+@[instance_reducible] def factorDelta : DeltaRing p.val (Q.formalFactor N p) :=
+  @DeltaRing.instDeltaRingQuotientDeltaStabilization p.val Free _ (Q.freeDelta_exists N p).exists.choose
+    (de336_relations Q N p)
+
+/-- The canonical δ-operation on P agrees with the one on coefficients of the factor. -/
+theorem factor_delta_coeff (x : P) :
+    letI := Q.factorDelta N p
+    algebraMap P (Q.formalFactor N p) (canonicalDelta Q.lambda p x) =
+      DeltaRing.delta p.val (algebraMap P (Q.formalFactor N p) x) := by
+  let : DeltaRing p.val Free := (Q.freeDelta_exists N p).exists.choose
+  let mk := de336_factorMk Q N p
+  have he := (Q.freeDelta_exists N p).exists.choose_spec.1 x
+  exact (congrArg mk he.symm).trans
+    ((DeltaRing.isDeltaMap_mk_deltaStabilization (p := p.val) (I := de336_relations Q N p)).map_delta _)
+
+/-- Paper: Complete Theorem II.3.6.4.1, p. 197. Universality of the uncompleted
+factor for δ-maps to a ring with regular image of the denominator. -/
+theorem factor_maps_of_divisions {T : Type*} [CommRing T] [DeltaRing p.val T]
+    (f : P →+* T) (hf : ∀ x, f (canonicalDelta Q.lambda p x) = DeltaRing.delta p.val (f x))
+    (hd : IsLeftRegular (f (algebraMap A P (N.d p.val))))
+    (hy : ∀ i : Fin Q.equations.length, f (algebraMap A P (N.d p.val)) ∣
+      f (Q.phi p (Q.equations.get i))) :
+    letI := Q.factorDelta N p
+    ∃! g : Q.formalFactor N p →+* T, DeltaRing.IsDeltaMap p.val g ∧
+      g.comp (algebraMap P (Q.formalFactor N p)) = f := by
+  let C := Q.formalFactor N p
+  let := f.toAlgebra
+  let := (Q.freeDelta_exists N p).exists.choose
+  let := Q.factorDelta N p
+  choose y he using hy
+  let δ := DeltaRing.delta p.val (A := T)
+  let v (z : Vars) := δ^[z.2] (y z.1)
+  let h : Free →ₐ[P] T := MvPolynomial.aeval v
+  have hC (x : P) : h.toRingHom (MvPolynomial.C x) = f x := MvPolynomial.aeval_C _ _
+  have hX (i : Vars) : h.toRingHom (MvPolynomial.X i) = v i := MvPolynomial.aeval_X _ _
+  obtain ⟨hcoeff, hvar⟩ := (Q.freeDelta_exists N p).exists.choose_spec
+  have hδ : DeltaRing.IsDeltaMap p.val h.toRingHom := by
+    apply DeltaRing.isDeltaMap_of_closure_eq_top (sw328_45_polynomial_closure Vars)
+    rintro _ (⟨a, rfl⟩ | ⟨⟨i,j⟩, rfl⟩)
+    · rw [hcoeff, hC, hC]; exact hf _
+    · rw [hvar, hX, hX]; exact Function.iterate_succ_apply' δ j _
+  have hkill : de336_relations Q N p ≤ RingHom.ker h.toRingHom := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    apply RingHom.mem_ker.mpr
+    rw [de336_divisionRelation, map_sub, map_mul, hC, hC, hX]
+    exact sub_eq_zero.mpr (he i).symm
+  let J := DeltaRing.deltaStabilization p.val (de336_relations Q N p)
+  have hJ : J ≤ RingHom.ker h.toRingHom := (ClosureOperator.IsClosed.closure_le_iff
+    (DeltaRing.isClosed_deltaStabilization_iff.mpr hδ.delta_mem_ker)).mpr hkill
+  let g := Ideal.Quotient.lift J h.toRingHom (fun x hx => RingHom.mem_ker.mp (hJ hx))
+  have hg : g.comp (de336_factorMk Q N p).toRingHom = h.toRingHom := rfl
+  have hdg : DeltaRing.IsDeltaMap p.val g := DeltaRing.isDeltaMap_quotient_lift _ hδ _
+  refine ⟨g, ⟨hdg, RingHom.ext fun a => (RingHom.congr_fun hg (MvPolynomial.C a)).trans (hC a)⟩, ?_⟩
+  rintro g' ⟨hδ', hg'⟩
+  have hgen (i : Fin Q.equations.length) (j : ℕ) :
+      g' (Q.formalVariable N p i j) = v (i,j) := by
+    induction j with
+    | zero =>
+      apply hd
+      have hr : algebraMap P C (algebraMap A P (N.d p.val)) * Q.formalVariable N p i 0 =
+          algebraMap P C (Q.phi p (Q.equations.get i)) :=
+        sub_eq_zero.mp (DeltaRing.mk_deltaStabilization_eq_zero (p := p.val) (I := de336_relations Q N p)
+          (Ideal.subset_span ⟨i, rfl⟩))
+      have hc (a : P) : g' (algebraMap P C a) = f a := RingHom.congr_fun hg' a
+      have he' := congrArg g' hr
+      rw [map_mul, hc, hc] at he'
+      exact he'.trans (he i)
+    | succ j ih =>
+      have hnext : DeltaRing.delta p.val (Q.formalVariable N p i j) = Q.formalVariable N p i (j+1) :=
+        (DeltaRing.delta_mk_deltaStabilization (p := p.val) (de336_relations Q N p) _).trans
+          (congrArg (de336_factorMk Q N p) (hvar (i,j)))
+      rw [← hnext, hδ'.map_delta, ih]
+      exact (Function.iterate_succ_apply' δ j _).symm
+  have he' : g'.comp (de336_factorMk Q N p).toRingHom = h.toRingHom := by
+    apply MvPolynomial.ringHom_ext
+    · exact fun a => (RingHom.congr_fun hg' a).trans (hC a).symm
+    · exact fun ⟨i,j⟩ => (hgen i j).trans (hX _).symm
+  apply RingHom.ext
+  intro x
+  obtain ⟨z, rfl⟩ := de336_factorMk_surjective Q N p x
+  exact RingHom.congr_fun (he'.trans hg.symm) z
+
+/-- Divisibility of every Frobenius image of a relation in the prime-power algebra. -/
+theorem marked_fractions (x : P) (hx : x ∈ Q.K) :
+    algebraMap P F (algebraMap A P (N.d p.val)) ∣ algebraMap P F (Q.phi p x) := by
+  let g := primeInclude (P := P) N p
+  let u := Q.primeFraction N p x
+  have hu : u ∈ Q.primeFractions N p := by
+    rw [primeFractions, Algebra.mem_sInf]
+    exact fun B hB => hB.1 x hx
+  have hmem : g u ∈ F := Algebra.subset_adjoin (Set.mem_iUnion.mpr ⟨p, u, hu, rfl⟩)
+  refine ⟨⟨g u, hmem⟩, Subtype.ext ?_⟩
+  change algebraMap P L (Q.phi p x) = algebraMap P L (algebraMap A P (N.d p.val)) * g u
+  have eq := congrArg g (Q.mul_primeFraction N p x)
+  simp only [map_mul, AlgHom.commutes] at eq
+  exact eq.symm
+
+end
+
 end Presentation
 
 /-- Paper: Complete Definition II.1.3.1.1, p. 142. For the polynomial λ-structure with

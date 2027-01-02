@@ -843,6 +843,42 @@ theorem derivedSheafificationAdj_eq :
       exact derive _ _ (sheafificationAdjunction J (ModuleCat.{1} A))) := by
   rfl
 
+/-- Reindexing of derived sections is the composite of derived functors followed by the
+comparison of an exact functor with right derived functors. -/
+theorem sectionsReindex_eq :
+    sectionsReindex J K A u = (by
+      let post {M N P : Type 2} [Category.{1} M] [Category.{1} N] [Category.{1} P]
+          [Abelian M] [Abelian N] [Abelian P] [IsGrothendieckAbelian.{1} M]
+          (F : M ⥤ N) (V : N ⥤ P) [F.Additive] [V.Additive]
+          [PreservesFiniteLimits V] [PreservesFiniteColimits V] :
+          totalRightDerived (F ⋙ V) ≅ totalRightDerived F ⋙ V.mapDerivedCategory := by
+        have := Stacks.Cohomology.SiteCohomologyPresheaf.isRightDerivedFunctor_totalRightDerived_comp
+          (homotopyMap F) V.mapDerivedCategory
+        refine Functor.rightDerivedNatIso _ _
+          ((homotopyMap (F ⋙ V)).totalRightDerivedUnit DerivedCategory.Qh
+            (HomotopyCategory.quasiIso M (.up ℤ)))
+          (Stacks.Cohomology.SiteCohomologyPresheaf.totalRightDerivedCompUnit
+            (homotopyMap F) V.mapDerivedCategory)
+          (HomotopyCategory.quasiIso M (.up ℤ)) ?_
+        exact Functor.isoWhiskerRight (Functor.mapHomotopyCategoryCompIso (Iso.refl (F ⋙ V))
+          (.up ℤ)).symm DerivedCategory.Qh ≪≫
+          Functor.associator _ _ _ ≪≫
+          Functor.isoWhiskerLeft _ V.mapDerivedCategoryFactorsh.symm ≪≫
+          (Functor.associator _ _ _).symm
+      let U := u.sheafPushforwardContinuous (ModuleCat.{1} A) J K
+      let R := (Functor.whiskeringLeft Cᵒᵖ Bᵒᵖ (ModuleCat.{1} A)).obj u.op
+      let T := sheafToPresheaf K (ModuleCat.{1} A)
+      let S := sheafToPresheaf J (ModuleCat.{1} A)
+      let e : U ⋙ S ≅ T ⋙ R := Iso.refl _
+      have := inverseImageLex J K A u
+      let a := u.sheafAdjunctionContinuous (ModuleCat.{1} A) J K
+      have := a.isLeftAdjoint
+      have := a.left_adjoint_additive
+      have := derivedComposite_isIso U S (T ⋙ R) e fun I hI =>
+        CochainComplex.isKInjective_mapHomologicalComplex_of_exact _ _ a I
+      exact (asIso (derivedComposite U S (T ⋙ R) e)).symm ≪≫ post T R) := by
+  rfl
+
 end Presheaves
 
 section

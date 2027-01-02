@@ -409,7 +409,9 @@ private theorem proj (G : C ⥤ Cx) (hb : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero 
   exact (DerivedCategory.Q.map_comp (limitToLim G) u).symm.trans
     (congrArg DerivedCategory.Q.map hu)
 
-private theorem limit_natural {G H : C ⥤ Cx} (d : G ⟶ H)
+/-- On a bounded below diagram of complexes, the map from ordinary to
+derived limit is natural in every strict morphism of diagrams. -/
+public theorem limit_natural {G H : C ⥤ Cx} (d : G ⟶ H)
     (hg : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((G.obj c).X n))
     (hh : ∃ m : ℤ, ∀ n < m, ∀ c, IsZero ((H.obj c).X n)) :
     let v : diagramPlus G hg ⟶ diagramPlus H hh := ObjectProperty.homMk (toDiagramComplex d)

@@ -8,8 +8,8 @@ import Masullo.PartI.Chapter3.Periods.Analytic.TiltedCechTotalComparison_Imports
 /-!
 # The tilted Čech comparison on the enlarged Kummer tower
 
-Paper: Complete I.3.5.3.1, p. 102, via BMS §9. This specialization uses
-the literature result only for the admissible fibre powers. The comparison
+Paper: Complete I.3.5.3.1, p. 102, via BMS §9. This specialization applies
+the perfectoid covering theorem to the admissible fibre powers. The comparison
 is in the derived category of abelian groups in the universe of the site.
 -/
 
@@ -35,7 +35,7 @@ local notation "W" => WittVector p.val (PreTilt 𝒪[Cyclo.C c] p.val)
 
 /-- Paper: BMS §9, Lemma 9.12(i), p. 75. The additive comparison of
 the derived reductions, for the geometric action on the tilted sheaf.
-The sole acyclicity input is the literature theorem on admissible objects.
+Acyclicity follows from the covering theorem on admissible objects.
 The second conclusion transfers this to any compatible small module model. -/
 theorem geometricComparison [Fact ¬IsUnit (p.val : Completed c (coeff c F) (periodUnits c F s))]
     (I : InjectiveResolution (additiveSheaf A)) :

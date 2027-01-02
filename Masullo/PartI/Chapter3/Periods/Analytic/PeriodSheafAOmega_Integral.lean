@@ -670,6 +670,12 @@ private theorem coeff_eval (x : PreTilt B q) (n : ℕ) :
     (evaluationCone (p := p) S Γ X e) (op n)
   exact DFunLike.congr_fun (congrArg CommRingCat.Hom.hom he) (ULift.up x)
 
+/-- Projection of the evaluation on the tilt at a specified Frobenius level. -/
+theorem tiltEvaluation_coeff (x : PreTilt B q) (n : ℕ) :
+    ((limit.π L (op n)).hom.app X).hom (tiltEvaluation (p := p) S Γ X e x) =
+      ((toSheafify (ProEtaleSite S) P).app X).hom (ULift.up (e (PreTilt.coeff n x))) :=
+  coeff_eval (p := p) S Γ X e x n
+
 /-- Evaluation on Witt vectors, with the actual sheaf of Witt vectors as target. -/
 def wittEvaluation : WittVector q (PreTilt B q) →+*
     (wittSheaf q (tiltedSheaf S Γ q)).obj.obj X :=
@@ -749,6 +755,11 @@ theorem tiltEvaluation_natural {Y : Dᵒᵖ} (r : X ⟶ Y)
     (ULift.up (e (PreTilt.coeff n x)))
   exact h.symm.trans (congrArg (fun w => ((toSheafify (ProEtaleSite S) P).app Y).hom (ULift.up w))
     (hf (PreTilt.coeff n x)).symm)
+
+/-- Values of the reduction map at a pro-object followed by sheafification. -/
+theorem specialMap_apply (x : ModP B q) :
+    specialMap (p := p) S Γ X e x =
+      ((toSheafify (ProEtaleSite S) P).app X).hom (ULift.up (e x)) := by rfl
 
 end Evaluation
 

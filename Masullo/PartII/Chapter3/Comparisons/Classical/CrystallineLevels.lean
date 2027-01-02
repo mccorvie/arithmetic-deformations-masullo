@@ -112,6 +112,14 @@ public def liftRestrictIso (q : T →+* V) :
     (Functor.mapDerivedCategoryCompIso (ModuleCat.uliftFunctor.{u+1,u} V)
       (ModuleCat.restrictScalars.{u+1} q)).symm
 
+/-- The lift and restriction square uses the two composition isomorphisms. -/
+public theorem liftRestrictIso_def (q : T →+* V) :
+    liftRestrictIso q =
+      Functor.mapDerivedCategoryCompIso (ModuleCat.restrictScalars.{u} q)
+        (ModuleCat.uliftFunctor.{u+1,u} T) ≪≫
+      (Functor.mapDerivedCategoryCompIso (ModuleCat.uliftFunctor.{u+1,u} V)
+        (ModuleCat.restrictScalars.{u+1} q)).symm := by rfl
+
 end Lift
 
 variable {A : Type u} [CommRing A] (p : Nat.Primes)

@@ -622,30 +622,6 @@ complex of the actual marked diagram of commutative B-algebras. -/
   let K := (AlgebraicTopology.alternatingCofaceMapComplex _).obj (D ⋙ U)
   DerivedCategory.Q.obj (K.extend ComplexShape.embeddingUpNat)
 
-/-- Paper: Complete Equation (II.3.8.2.5), p. 208. At a crystalline target the special
-fibre for the crystalline site uses the untwisted map to D/H. The
-intermediate prismatic argument uses ψ after that ordinary map, and the
-extension of the affine coefficients along b is derived p-complete. -/
-theorem affine_dividedPower_specialization (F : MarkedDiagram N V p) (_hF : F.IsCechAlexander)
-    {D : Type u} [CommRing D] [δ : DeltaRing p.val D] (P : Prism p.val D)
-    (_bounded : P.IsBounded) (_crys : P.ideal = pIdeal D) (b : B →+* D)
-    (_bj : Ideal.map b J = P.ideal)
-    (_bφ : ∀ x, b (completedFrobenius p N x) = DeltaRing.frobenius p.val D (b x))
-    (H : Ideal D) (γ : DividedPowers H) (hp : (p.val : D) ∈ H)
-    (hbI : G.I ≤ H.comap (b.comp (toCompletedBase G p)))
-    (_compat : ∀ (n : ℕ) (x : D), (n.factorial : D) * γ.dpow n (p.val * x) = (p.val * x) ^ n)
-    [Algebra (DividedPowers.IntegersAtPrime p.val) D] :
-    let u := Ideal.quotientMap H (b.comp (toCompletedBase G p)) hbI
-    let g := Spec.map (CommRingCat.ofHom (algebraMap A₀ R))
-    let fibre := CategoryTheory.Limits.pullback.snd g (Spec.map (CommRingCat.ofHom u))
-    let K := (pComp D).obj ((scalarExtension b).obj (affineComplex F.algebras))
-    let ψ := (dividedPowerResidue_existsUnique p H γ hp).exists.choose
-    let twisted : CommAlgCat.{u} (D ⧸ pIdeal D) := letI := (ψ.comp u).toAlgebra
-      CommAlgCat.of _ ((D ⧸ pIdeal D) ⊗[A₀] R)
-    ∃ E : RelativeCech p twisted, Nonempty (K ≅ affineComplex E.rings) ∧
-      Nonempty ((ModuleCat.uliftFunctor.{u+1,u} D).mapDerivedCategory.obj (affineComplex E.rings) ≅
-        crystallineSections p γ fibre hp) := by sorry
-
 end Affine
 
 section Perfect

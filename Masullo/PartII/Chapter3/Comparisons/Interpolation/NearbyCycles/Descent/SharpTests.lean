@@ -53,4 +53,21 @@ public def test (he : H = Ideal.span {e}) (X : 𝒫) :
     (Localization (Completed.orbit p e X.obj.ring)) X.obj.point.bounded
     (DeltaRing.isPerfect_iff.mp X.property)
 
+section
+
+/-- Unfold the sharp model at one test. Only its underlying prism enters the construction. -/
+public theorem test_def (he : H = Ideal.span {e}) (X : 𝒫) :
+    test he X = (by
+      let := X.obj.point.delta
+      have hloc : IsLocalization (Submonoid.closure (Set.range (fun n : ℕ =>
+          (DeltaRing.frobenius p.val X.obj.ring)^[n] (algebraMap T X.obj.ring e))))
+          (Localization (Completed.orbit p e X.obj.ring)) := Choices.orbit_localizes X.obj.point e
+      apply completed
+      rw [← X.obj.point.ideal_eq]
+      exact prism X.obj.point.prism ⟨_, equation X.obj he⟩
+        (Localization (Completed.orbit p e X.obj.ring)) X.obj.point.bounded
+        (DeltaRing.isPerfect_iff.mp X.property)) := by rfl
+
+end
+
 end Masullo.ADIV.Interpolation.NearbyCycles.Descent.Sharp

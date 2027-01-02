@@ -1,6 +1,6 @@
 module
 
-public import Masullo.PartI.Chapter3.Periods.Analytic.ProperObjectwiseComparison
+public import Masullo.PartI.Chapter3.Periods.Analytic.CoverTaylorQObjectwise
 import Masullo.PartI.Chapter3.Periods.Analytic.CoverTaylorQData_Imports
 
 /-!

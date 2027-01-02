@@ -436,6 +436,39 @@ public theorem simplexResolution_natural {D E : C × SimplexCategory ⥤ ModuleC
     congr 1
     exact congrArg (atSimplex n).map x.ι_f_zero_comp_hom_f_zero
 
+/-- Paper: Complete, II.3.8.2.1, pp. 208–209. The resolution total is a coproduct
+on each diagonal. In these coordinates the two comparison maps enter at (n,0)
+and (0,n), respectively. The coefficient degree controls the coface sign. -/
+public theorem simplexResolution_summands {D : C × SimplexCategory ⥤ ModuleCat.{u} R}
+    (J : InjectiveResolution D) :
+    let T := (simplexResolution J).1
+    ∃ ι : ∀ (p q n : ℕ), p + q = n → ((simplexComplex.obj (J.cocomplex.X p)).X q ⟶ T.X n),
+      (∀ (n : ℕ) (A : C ⥤ ModuleCat.{u} R)
+        (f : ∀ (p q : ℕ), p + q = n → ((simplexComplex.obj (J.cocomplex.X p)).X q ⟶ A)),
+          ∃! g : T.X n ⟶ A, ∀ p q h, ι p q n h ≫ g = f p q h) ∧
+      (∀ (p q n : ℕ) (h : p + q = n) (h₁ : p + 1 + q = n + 1) (h₂ : p + (q + 1) = n + 1),
+        ι p q n h ≫ T.d n (n+1) =
+          (simplexComplex.map (J.cocomplex.d p (p+1))).f q ≫ ι (p+1) q (n+1) h₁ +
+          (-1 : ℤˣ)^p • ((simplexComplex.obj (J.cocomplex.X p)).d q (q+1) ≫ ι p (q+1) (n+1) h₂)) ∧
+      (∀ n, (simplexResolution J).2.1.val.f n =
+        (simplexComplex.map ((p₁).ranCounit.app (J.cocomplex.X n))).f 0 ≫ ι n 0 n rfl) ∧
+      (∀ n, (simplexResolution J).2.2.val.f n =
+        (simplexComplex.map (J.ι.f 0)).f n ≫ ι 0 n n (Nat.zero_add n)) := by
+  let B : HomologicalComplex₂ (C ⥤ ModuleCat.{u} R) upN upN := (dB).obj J.cocomplex
+  refine ⟨fun p q n h => B.ιTotal upN p q n h, ?_, ?_, ?_, fun _ => rfl⟩
+  · intro n A f
+    refine ⟨B.totalDesc (c₁₂ := upN) (i₁₂ := n) f, ?_, ?_⟩
+    · exact fun p q h => B.ι_totalDesc (c₁₂ := upN) (i₁₂ := n) f p q h
+    · intro g hg
+      apply HomologicalComplex₂.total.hom_ext (K := B) (c₁₂ := upN) (i₁₂ := n)
+      exact fun p q h => (hg p q h).trans (B.ι_totalDesc (c₁₂ := upN) (i₁₂ := n) f p q h).symm
+  · intro p q n h h₁ h₂
+    exact edge_d B p q n h h₁ h₂
+  · intro n
+    change (simplexAug (J.cocomplex.X n)).f 0 ≫ B.ιTotal upN n 0 n rfl = _
+    erw [simplexAug_zero]
+    rfl
+
 end
 
 end Masullo.ADIV.PrimeComparison.CrystallineTower.Finite

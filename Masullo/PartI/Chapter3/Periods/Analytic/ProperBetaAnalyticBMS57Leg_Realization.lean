@@ -118,28 +118,4 @@ theorem etaleToIntegral_natural (hX : IsProper X.hom) (hY : IsProper Y.hom) (f :
   intro k
   rw [etaleToIntegral_pi, analyticPi_natural, R.natural, etaleToIntegral_pi]
 
-/-- Paper: Complete I.3.5.3.2, p. 103. The right side of the comparison
-through the localized canonical arrow and the formal generic fibre. -/
-def etaleToFormalLocalized (h : IsProper g) (n : ℕ) :
-    TpE(g,n) ≃ₗ[Tₚ] formalH d g s h n :=
-  (etaleToIntegral d g s R h n).baseChange ℤ_[p.val] Tₚ _ _ ≪≫ₗ modelIso d g s h n
-
-theorem etaleToFormalLocalized_natural (hX : IsProper X.hom) (hY : IsProper Y.hom)
-    (f : X ⟶ Y) (n : ℕ) (x : TpE(Y.hom,n)) :
-    etaleToFormalLocalized d X.hom u R hX n ((IntegralEtale.etalePullback p n f).baseChange Tₚ x) =
-      formalPull d u v hX hY f n (etaleToFormalLocalized d Y.hom v R hY n x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a x =>
-    change modelIso d X.hom u hX n (a ⊗ₜ[ℤ_[p.val]] etaleToIntegral d X.hom u R hX n
-      (IntegralEtale.etalePullback p n f x)) = _
-    rw [etaleToIntegral_natural d u v R hX hY]
-    exact modelIso_natural d u v hX hY f n (a ⊗ₜ[ℤ_[p.val]] etaleToIntegral d Y.hom v R hY n x)
-
-/-- The localized étale side is `modelIso` after scalar extension of `etaleToIntegral`. -/
-theorem etaleToFormalLocalized_apply (h : IsProper g) (n : ℕ) (x : TpE(g,n)) :
-    etaleToFormalLocalized d g s R h n x =
-      modelIso d g s h n ((etaleToIntegral d g s R h n).baseChange ℤ_[p.val] Tₚ _ _ x) :=
-  by rfl
-
 end Masullo.Complete.BettiLattices.ProperBetaBMS57

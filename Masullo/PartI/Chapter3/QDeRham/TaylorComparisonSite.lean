@@ -1766,6 +1766,18 @@ private theorem sw325_02_common_quotient {m : ℕ} (hm : 1 ≤ m) :
   simp only [map_sub, map_mul, RingHom.comp_apply, he, hπ, zero_mul] at H
   exact (sub_eq_zero.mp H).symm.trans hz
 
+/-- Approximation in Ŝ by Habiro scalars, at each precision. -/
+public theorem taylor_representative (n : ℕ) (s : Sh) :
+    ∃ a b, s = taylor a + taylor (algebraMap (Polynomial ℤ) Habiro (h ^ n)) * b :=
+  sw325_02_approx n s
+
+/-- The reverse map on scalar rings at positive precision, with
+its prescribed restriction to the original Habiro ring. -/
+public theorem taylor_residue {m : ℕ} (hm : 1 ≤ m) :
+    ∃ q : Sh →+* Habiro ⧸ Ideal.span {algebraMap (Polynomial ℤ) Habiro (h ^ m)},
+      q.comp taylor = Ideal.Quotient.mk _ :=
+  sw325_02_common_quotient hm
+
 private theorem sw325_02_counit_isIso (N : ModuleCat.{0} Habiro) {m : ℕ} (hm : 1 ≤ m)
     (hN : ∀ n : N, algebraMap (Polynomial ℤ) Habiro (h ^ m) • n = 0) :
     IsIso ((ModuleCat.restrictCoextendScalarsAdj.{0, 0, 0} taylor).counit.app N) := by

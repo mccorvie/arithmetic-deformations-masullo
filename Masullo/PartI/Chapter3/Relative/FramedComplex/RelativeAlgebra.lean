@@ -327,3 +327,67 @@ theorem cellPresentation_def :
 
 end Evaluation
 end Masullo.ADII.Scholze.RelativeAlgebra
+
+namespace Masullo.ADII.Scholze.RelativeAlgebra
+
+open CategoryTheory Higher Higher.Weighted
+
+attribute [local instance] FintypeCat.fintype
+variable (B : Type) [CommRing B]
+
+/-- Paper: Complete Theorem I.3.5.5.1, p. 107. Every finite-set level of
+the relative algebra is the weighted total of the underlying discrete modules.
+The presentation is natural in all maps of cosimplicial algebras, including
+at the empty finite set. -/
+theorem levelPresentation :
+    ∃ o : Cell.Orders, ∀ I : FintypeCat.{0},
+      functor B ⋙ SimplexWeights.coefficients I =
+        (modules B ⋙ (Functor.whiskeringRight SimplexCategory _ _).obj
+          (HomologicalComplex.single (ModuleCat B) (ComplexShape.up ℤ) 0)) ⋙
+            total (Cell.cellWeight B (o I)) := by
+  refine ⟨orders, fun I => ?_⟩
+  let H := total (Cell.cellWeight B (orders I))
+  change (Functor.whiskeringRight SimplexCategory _ _).obj
+    ((discrete B).embed ⋙ SimplexWeights.coefficients I) ⋙ H = _
+  rw [discrete_level]
+  rfl
+
+end Masullo.ADII.Scholze.RelativeAlgebra
+
+namespace Masullo.ADII.Scholze.RelativeAlgebra
+
+open CategoryTheory AlgebraicTopology Higher Higher.Weighted
+
+local notation "oneI" => FintypeCat.of (Fin 1)
+
+/-- Present the entire relative algebra functor and its singleton comparison
+using one set of cellular orders in all rings. This retains the action of
+the functor on arrows together with the multiplication on its objects. -/
+theorem cellFunctorPresentation :
+    ∃ o : Cell.Orders, ∀ (B : Type) [CommRing B],
+      let D := Cell.diagram (CommRingCat.of B) o
+      let P := Cell.products (CommRingCat.of B) o
+      ∃ O : D.toSimplexWeights.Operations, O.unit = D.unit ∧ O.mul = P.mul ∧
+        ∀ T : ∀ H : (SimplexCategory ⥤ CommAlgCat.{0} B) ⥤ ChainAlgebra (CommRingCat.of B),
+          (∀ X, (H.obj X).level oneI ⟶ (((alternatingCofaceMapComplex _).obj
+            ((modules B).obj X)).extend ComplexShape.embeddingUpNat)) → Prop,
+          T ((Functor.whiskeringRight SimplexCategory _ _).obj (discrete B).embed ⋙
+            D.toSimplexWeights.functor O)
+            (fun X => weightEvaluation B X oneI (D.simplexEquiv oneI ⟨0⟩).inv) →
+          T (functor B) (fun X => (toAlternating B).app X) := by
+  refine ⟨orders, fun B _ => ?_⟩
+  let W := Cell.products (CommRingCat.of B) orders
+  have he : (operations B).unit = (weights B).unit ∧ (operations B).mul = W.mul := by
+    unfold operations
+    exact W.operations_values _ _ _ _
+  refine ⟨operations B, he.1, he.2, fun T h => ?_⟩
+  have ht : (fun X => (toAlternating B).app X) =
+      (fun X => weightEvaluation B X oneI ((weights B).simplexEquiv oneI ⟨0⟩).inv) := by
+    funext X
+    unfold toAlternating weightEvaluation
+    rw [NatTrans.comp_app, eqToHom_app, eqToHom_map, eqToHom_map]
+    rfl
+  rw [ht]
+  exact h
+
+end Masullo.ADII.Scholze.RelativeAlgebra

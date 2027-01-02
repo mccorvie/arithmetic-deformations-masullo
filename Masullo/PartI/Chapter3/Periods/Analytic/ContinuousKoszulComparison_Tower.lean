@@ -124,6 +124,53 @@ public def towerDecalageIso : DerivedCategory.Q.obj (continuousDecalage c b U) �
   have := towerDecalageMap_quasiIso c b U
   exact asIso (DerivedCategory.Q.map (towerDecalageMap c b U))
 
+/-- The comparison is induced by décalage of the specified cochain map. -/
+public theorem towerDecalageIso_hom :
+    (towerDecalageIso c b U).hom =
+      DerivedCategory.Q.map ((decalage (.period c)).map (towerCochainMap c b U)) := by
+  rfl
+
 end Decalage
+
+section
+
+private def matched {k M : Type} [CommRing k] [AddCommGroup M] [Module k M]
+    {r : ℕ} (D E : Fin r → Module.End k M) (hD : ∀ i j, Function.Commute (D i) (D j))
+    (hE : ∀ i j, Function.Commute (E i) (E j)) (e : D = E)
+    (p' : koszul D hD = koszul E hE) :
+    {i : koszul D hD ≅ koszul E hE // i.hom = eqToHom p' ∧
+      ∀ (n : ℕ) (x : (Fin n ↪o Fin r) → M), i.hom.f n x = x} := by
+  subst E
+  exact ⟨Iso.refl _, rfl, fun _ _ => rfl⟩
+
+private def matchedModel :
+    {i : koszul (generatorDiff (direction c d) V) (generatorDiff_commute (direction c d) V) ≅
+      towerKoszul c b U // i.hom = eqToHom (model_eq c b U) ∧
+        ∀ (n : ℕ) (x : (Fin n ↪o Fin d) → W), i.hom.f n x = x} := by
+  let := (towerScalars c b U).toAlgebra
+  have e : generatorDiff (direction c d) V = towerDiff c b U := by
+    funext i
+    refine LinearMap.ext fun x => ?_
+    exact (towerDiff_apply c b U i x).symm
+  exact matched (generatorDiff (direction c d) V) (towerDiff c b U)
+    (generatorDiff_commute _ _) (towerDiff_commute c b U) e (model_eq c b U)
+
+/-- The actual Kummer operators and the operators in the representation
+give the same Koszul complex. -/
+public def towerKoszulIso :
+    koszul (generatorDiff (direction c d) V) (generatorDiff_commute (direction c d) V) ≅
+      towerKoszul c b U := (matchedModel c b U).val
+
+public theorem towerKoszulIso_hom_f (n : ℕ) (x : (Fin n ↪o Fin d) → W) :
+    (towerKoszulIso c b U).hom.f n x = x :=
+  (matchedModel c b U).property.2 n x
+
+public theorem towerKoszulIso_comparison :
+    continuousKoszulMap (direction c d) V (jointAction c b U) ≫
+      (towerKoszulIso c b U).hom = towerCochainMap c b U := by
+  exact congrArg (continuousKoszulMap (direction c d) V (jointAction c b U) ≫ ·)
+    (matchedModel c b U).property.1
+
+end
 
 end Masullo.Foundations.PrismaticSite.AOmega

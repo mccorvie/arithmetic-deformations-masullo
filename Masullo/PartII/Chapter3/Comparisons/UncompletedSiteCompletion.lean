@@ -912,6 +912,20 @@ def derivedSectionsRestrict :
     (globalSections A (EtaleChart.topology f N k)) (sectionsRestrictIso f N k)
     (fun I _ => restrictSheaf_rightAcyclic f N k I)
 
+/-- Characterizing equation of `sectionsRestrictIso` (additive, Batch 435). -/
+theorem sectionsRestrictIso_def : sectionsRestrictIso f N k =
+    Functor.isoWhiskerLeft (sheafToPresheaf _ _)
+      (preservesLimitNatIso (ModuleCat.restrictScalars.{u} (algebraMap A (AdicCompletion G.I A)))
+        (J := (EtaleChart f N k)ᵒᵖ)).symm := by rfl
+
+/-- Characterizing equation of `derivedSectionsRestrict` (additive, Batch 435). -/
+theorem derivedSectionsRestrict_def : derivedSectionsRestrict f N k =
+    Stacks.Cohomology.BoundedBelowComplexes.derivedBaseChangePlusIso
+      (restrictSheaf f N k) (ModuleCat.restrictScalars.{u} (algebraMap A (AdicCompletion G.I A)))
+      (globalSections (AdicCompletion G.I A) (EtaleChart.topology f N k))
+      (globalSections A (EtaleChart.topology f N k)) (sectionsRestrictIso f N k)
+      (fun I _ => restrictSheaf_rightAcyclic f N k I) := by rfl
+
 end Iso
 
 section CompletionMap
@@ -974,6 +988,31 @@ theorem completionMap_def : completionMap f N k =
     ((CochainComplex.DerivedExtensionScalars.totalDerivedExtensionScalars.{u, u, 0}
       (algebraMap A (AdicCompletion G.I A))).adjunction.homEquiv _ _).symm
       (DerivedCategory.Plus.ι.map (completionTheta f N k)) := by rfl
+
+/-- Characterizing equation of `qSingleIso` (additive, Batch 435). -/
+theorem qSingleIso_def {C : Type*} [Category C] [Abelian C] [HasDerivedCategory C] (M : C) :
+    qSingleIso M =
+      (DerivedCategory.Plus.ι.preimageIso
+        (X := DerivedCategory.Plus.Q.obj (inDegreeZero M))
+        (Y := (DerivedCategory.Plus.singleFunctor C 0).obj M)
+        ((DerivedCategory.Plus.QCompιIso C).app (inDegreeZero M) ≪≫
+          ((DerivedCategory.singleFunctorIsoCompQ C 0).app M).symm)) := by rfl
+
+/-- Characterizing equation of `restrictSingleIso` (additive, Batch 435). -/
+theorem restrictSingleIso_def
+    (K : Sheaf (EtaleChart.topology f N k) (ModuleCat.{u} (AdicCompletion G.I A))) :
+    restrictSingleIso f N k K =
+      qSingleIso _ ≪≫ (Functor.mapDerivedCategoryPlusObjSingleIso (restrictSheaf f N k) K).symm ≪≫
+        (restrictSheaf f N k).mapDerivedCategoryPlus.mapIso (qSingleIso K).symm := by rfl
+
+/-- Characterizing equation of `completionTheta` (additive, Batch 435). -/
+theorem completionTheta_def : completionTheta f N k =
+    (derivedGlobalSections A (EtaleChart.topology f N k)).map
+        (DerivedCategory.Plus.Q.map (structureIncl f N k)) ≫
+      (derivedGlobalSections A (EtaleChart.topology f N k)).map
+        (restrictSingleIso f N k (completedSheaf f N k)).hom ≫
+      (derivedSectionsRestrict f N k).hom.app
+        (DerivedCategory.Plus.Q.obj (inDegreeZero (completedSheaf f N k))) := by rfl
 
 end CompletionMap
 

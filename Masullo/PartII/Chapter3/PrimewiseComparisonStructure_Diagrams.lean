@@ -263,7 +263,8 @@ private theorem kp352_slide_natural {a b : SimplexCategory} (θ : a ⟶ b)
     ((congrArg E.map he).trans (E.map_comp ((c i).2.hom.app (s.obj i)) (w.map (s.map h))))
   exact congrArg (fun f : E.obj (t.obj i) ⟶ E.obj (w.obj (s.obj j)) => f.hom y) hm
 
-private theorem kp352_total_eq {C D : CosimplicialObject (CommAlgCat.{u+1} R)}
+/-- A cosimplicial homotopy through algebra maps becomes equality of totalizations. -/
+theorem total_eq_of_algebra_homotopy {C D : CosimplicialObject (CommAlgCat.{u+1} R)}
     (f g : C ⟶ D) (h : ∀ a : SimplexCategory, (Δ[1] : SSet.{0}).obj (op a) →
       (C.obj a ⟶ D.obj a))
     (hn : ∀ ⦃a b : SimplexCategory⦄ (θ : a ⟶ b) (z : (Δ[1] : SSet.{0}).obj (op b)),
@@ -285,21 +286,29 @@ private theorem kp352_total_eq {C D : CosimplicialObject (CommAlgCat.{u+1} R)}
 end
 
 section RestrictComparison
+open SSet
+open scoped Simplicial
 
 /-- Isomorphic functors induce homotopic pullbacks on the cosimplicial
 replacement. Here the map on the last coefficient of a string is written
 out to account for the change of functor. -/
-theorem evaluateStrings_iso {R : Type u} [CommRing R]
+theorem evaluateStrings_homotopy {R : Type u} [CommRing R]
     {T : Type (u+1)} [SmallCategory T] {L : Type (u+1)} [Category.{u} L]
     (E : T ⥤ CommAlgCat.{u} R) (v w : L ⥤ T) (ρ : v ≅ w)
     (g : replacement E ⟶ replacement (w ⋙ E))
     (hg : ∀ a (x : (replacement E).obj a) (s : Fin (a.len+1) ⥤ L),
       (g.app a).hom x s = (E.map (ρ.hom.app (s.obj (Fin.last a.len)))).hom (x (s ⋙ v))) :
-    (total R).map g = (total R).map (evaluateStrings E w) := by
+    ∃ h : ∀ a : SimplexCategory, (Δ[1] : SSet.{0}).obj (op a) →
+        ((replacement E).obj a ⟶ (replacement (w ⋙ E)).obj a),
+      (∀ ⦃a b : SimplexCategory⦄ (θ : a ⟶ b) (z : (Δ[1] : SSet.{0}).obj (op b)),
+        (replacement E).map θ ≫ h b z =
+          h a ((Δ[1] : SSet.{0}).map θ.op z) ≫ (replacement (w ⋙ E)).map θ) ∧
+      (∀ a, h a (stdSimplex.const 1 0 (op a)) = g.app a) ∧
+      (∀ a, h a (stdSimplex.const 1 1 (op a)) = (evaluateStrings E w).app a) := by
   let c : Fin 2 → Σ F : L ⥤ T, F ≅ w :=
     fun i => if i = 0 then ⟨v, ρ⟩ else ⟨w, Iso.refl w⟩
-  refine kp352_total_eq _ _ (fun a z => kp352_slide E a
-    (fun i => c ((SSet.stdSimplex.objEquiv z).toOrderHom i))) ?_ ?_ ?_
+  refine ⟨(fun a z => kp352_slide E a
+    (fun i => c ((SSet.stdSimplex.objEquiv z).toOrderHom i))), ?_, ?_, ?_⟩
   · intro a b θ z
     exact kp352_slide_natural E θ (fun i => c ((SSet.stdSimplex.objEquiv z).toOrderHom i))
   · intro a
@@ -310,6 +319,18 @@ theorem evaluateStrings_iso {R : Type u} [CommRing R]
       (kp352_slide_const E a (Iso.refl w) x s).trans ?_)
     rw [Iso.refl_hom, NatTrans.id_app, E.map_id]
     rfl
+
+/-- The two evaluations at isomorphic functors agree on the underlying
+derived totalizations. -/
+theorem evaluateStrings_iso {R : Type u} [CommRing R]
+    {T : Type (u+1)} [SmallCategory T] {L : Type (u+1)} [Category.{u} L]
+    (E : T ⥤ CommAlgCat.{u} R) (v w : L ⥤ T) (ρ : v ≅ w)
+    (g : replacement E ⟶ replacement (w ⋙ E))
+    (hg : ∀ a (x : (replacement E).obj a) (s : Fin (a.len+1) ⥤ L),
+      (g.app a).hom x s = (E.map (ρ.hom.app (s.obj (Fin.last a.len)))).hom (x (s ⋙ v))) :
+    (total R).map g = (total R).map (evaluateStrings E w) := by
+  obtain ⟨h, hn, hf, hg'⟩ := evaluateStrings_homotopy E v w ρ g hg
+  exact total_eq_of_algebra_homotopy _ _ h hn hf hg'
 
 end RestrictComparison
 

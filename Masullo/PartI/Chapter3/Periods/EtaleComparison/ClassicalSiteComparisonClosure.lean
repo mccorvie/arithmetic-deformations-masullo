@@ -82,7 +82,9 @@ public theorem classicalNaturality_of_lift (p : Nat.Primes)
   rw [e, e]
   exact finiteClassical_naturality p f k n x
 
-private theorem finiteClassical_reduce (X : Over Base(N)) (p : Nat.Primes) (k n : ℕ)
+/-- The canonical finite comparison commutes with the quotient homomorphism
+between consecutive powers of the prime. -/
+public theorem finiteClassical_reduce (X : Over Base(N)) (p : Nat.Primes) (k n : ℕ)
     (x : FinEtC p X.hom (k + 1) n) :
     finiteClassical X p k n
       ((finiteEtaleFunctor (pullback X.hom (complexSpec N)) n).map (reduce p k) x) =
@@ -105,6 +107,18 @@ public theorem finiteClassical_bijective (h : ProperStructureComparison)
   exact (classicalLift T(X) A(p,k) n).symm.bijective.comp
     ((ConcreteCategory.bijective_of_isIso e.hom).comp (imageClass_bijective_of_proper S(X) h
       (pow_pos p.property.pos k) _ (coeff_nsmul p k _) n))
+
+/-- Bijectivity on the specific finite coefficient sheaf suffices at the stated
+degree. This preserves the original comparison used for transition maps. -/
+public theorem finiteClassical_bijective_of_imageClass
+    (X : Over Base(N)) (p : Nat.Primes) (k n : ℕ)
+    (h : Function.Bijective (imageClass S(X)
+      ((constantSheaf (pullback X.hom (complexSpec N)).smallEtaleTopology Ab₁).obj
+        (coeff p k)) n)) :
+    Function.Bijective (finiteClassical X p k n) := by
+  let e := (Sheaf.functorH.{2,1} J(T(X)) n).mapIso ((constantIso S(X)).app (coeff p k))
+  exact (classicalLift T(X) A(p,k) n).symm.bijective.comp
+    ((ConcreteCategory.bijective_of_isIso e.hom).comp h)
 
 private def finiteSingular (h : ProperStructureComparison) (X : Over Base(N))
     [Smooth X.hom] [IsProper X.hom] (p : Nat.Primes) (k n : ℕ) :
@@ -161,6 +175,16 @@ Theorem 4.1 with no additional compatibility hypotheses. -/
 public def artinFiniteComparisonOfRelativeIso (p : Nat.Primes) (h : ClassicalSiteComparisonIso) :
     ArtinFiniteComparison p :=
   artinFiniteComparisonOfProper p (properStructureComparison_of_relative h)
+
+/-- The finite comparison induced from the proper structure morphism gives
+the prescribed classical map after passing through singular cohomology. -/
+public theorem artinFiniteComparisonOfProper_apply (p : Nat.Primes)
+    (H : ProperStructureComparison) (X : Over Base(N))
+    (hg : Smooth X.hom) (hp : IsProper X.hom) (k n : ℕ) (x : FinEtC p X.hom k n) :
+    SingularSheafComparison.finite X p n k
+        ((artinFiniteComparisonOfProper p H).artinFinite hg hp k n x) =
+      finiteClassical X p k n x :=
+  finiteSingular_apply H X p k n x
 
 end Finite
 

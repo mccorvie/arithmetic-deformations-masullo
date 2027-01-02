@@ -2,6 +2,7 @@ module
 
 public import Masullo.PartI.Chapter3.Periods.Analytic.CompletedUnitsLaurentPresentation_Cech
 public import Masullo.PartI.Chapter3.Periods.Analytic.CompletedUnitsLaurentPresentation_Exact
+import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.SmallResComparison_Adjoin
 
 /-!
 # Completed unit comparisons on the small q-crystalline nerve
@@ -46,7 +47,7 @@ local notation "U" => periodUnits c F s
 /-- Paper: BS Remark 16.16, p. 113. Restriction to the integral refinement
 is an isomorphism, for the same small envelopes used by the comparison. -/
 def frameRestriction : (Q).obj R ≅ nerveTotal N :=
-  letI := bs_16_16 B (period_V_regular_and_complete c).1 (period_V_regular_and_complete c).2 R P
+  letI := smallRes_isIso B R P
   asIso (smallRes B R P)
 
 theorem frameRestriction_hom : (frameRestriction c F).hom = smallRes B R P := by rfl

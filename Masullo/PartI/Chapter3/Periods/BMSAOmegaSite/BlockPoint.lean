@@ -442,6 +442,30 @@ private theorem periodBlock_pair :
     (period_qPD p c.C c.ε D.setup c.roots D.equations.finite)
     (periodBlock_qInteger c D) (periodBlock_regular c D) ha hb
 
+/-- Paper: Complete I.3.5.3.1, p. 102. A period target with the regular
+pair (p,ξ) has a bounded prism with q-PD ideal. This form applies also
+to retracts of the completed regular period blocks. -/
+theorem prism_of_period_target {A : Type} [CommRing A] [DeltaRing p.val A]
+    (f : W →+* A) (hf : IsDeltaMap p.val f) (J : Ideal A) (ho : (b).H ≤ J.comap f)
+    (ht : IsTarget p.val (f (b).q) (f ξ₀) J)
+    (hr : RingTheory.Sequence.IsWeaklyRegular A [(p.val : A), f ξ₀]) :
+    ∃ (P : Prism p.val A) (hb : P.IsBounded),
+      IsQPD (⟨PrismCat.of P, hb⟩ : BP p.val) (f (b).q) J := by
+  obtain ⟨h₁, h₂⟩ := topologies_agree p.val c.C c.ε c.roots
+  obtain ⟨ha, hb⟩ := cofinal_map p.val _ _ h₁ h₂ f
+  have hm : f (mu p.val c.C c.ε) = f (WittVector.teichmuller p.val c.ε) - 1 :=
+    (map_sub f (WittVector.teichmuller p.val c.ε) 1).trans (congrArg (_ - ·) (map_one f))
+  rw [hm] at ha hb
+  have hx : f ξ₀ ∈ J := by
+    apply ho
+    rw [← period_xi_eq]
+    exact Ideal.mem_span_singleton_self _
+  refine prism_of_target b f hf _ _ hx ho ht ?_ hr ha hb
+  refine (hf.map_frobenius ξ₀).symm.trans
+    ((congrArg f ?_).trans (map_qInteger f (WittVector.teichmuller p.val c.ε) p.val))
+  rw [frobenius_wittVector]
+  exact (period_qInteger p.val c.C c.ε c.roots).symm
+
 end Chart
 
 section Residue

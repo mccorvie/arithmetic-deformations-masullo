@@ -63,6 +63,13 @@ in the entire complex. -/
 def enlargeEtaIso : etaComplex μ ⋙ enlarge R ≅ enlarge R ⋙ etaComplex (largeUp R μ) :=
   NatIso.ofComponents (pairIso μ) (fun _ ↦ rfl)
 
+/-- First projection of the lift of a pair in the décalage complex. -/
+theorem enlargeEtaIso_fst (i : ℤ) (x : etaTerm μ K i) :
+    (show etaTerm (largeUp R μ) ((enlarge R).obj K) i from
+      (((enlargeEtaIso μ).hom.app K).f i).hom (ULift.up.{1} x)).val.1 =
+      ULift.up.{1} x.val.1 := by
+  rfl
+
 end UniverseLift
 
 section Diagrams

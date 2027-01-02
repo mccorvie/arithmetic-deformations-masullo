@@ -38,7 +38,7 @@ open Stacks.DerivedFunctor
 
 local notation "cc" => ComplexShape.up ℤ
 
-private def injectiveComputation (Γ : A ⥤ B) [Γ.Additive] (I : CochainComplex A ℤ) [I.IsKInjective] :
+@[expose] def injectiveComputation (Γ : A ⥤ B) [Γ.Additive] (I : CochainComplex A ℤ) [I.IsKInjective] :
     DerivedCategory.Q.obj ((Γ.mapHomologicalComplex cc).obj I) ≅
       (totalRightDerived Γ).obj (DerivedCategory.Q.obj I) :=
   ((DerivedCategory.quotientCompQhIso B).app _).symm ≪≫
@@ -46,7 +46,7 @@ private def injectiveComputation (Γ : A ⥤ B) [Γ.Additive] (I : CochainComple
     (@asIso _ _ _ _ _ (isIso_totalRightDerivedUnit_app_of_isKInjective Γ I)) ≪≫
     (totalRightDerived Γ).mapIso ((DerivedCategory.quotientCompQhIso A).app I)
 
-private def totalComparison
+@[expose] def totalComparison
     (F : A ⥤ CochainComplex B ℤ) [F.PreservesZeroMorphisms]
     (hF : ∀ X i, i < 0 → IsZero ((F.obj X).X i))
     (Γ : A ⥤ B) [Γ.Additive] (ε : Γ ⋙ single B (.up ℤ) 0 ⟶ F)
@@ -76,7 +76,7 @@ private def totalComparison
     inv (DerivedCategory.Q.map (tot.map a)) ≫ DerivedCategory.Q.map r.inv ≫
     (injectiveComputation Γ I).hom ≫ (totalRightDerived Γ).map t.hom
 
-private def derivedComparison
+@[expose] def derivedComparison
     (F : A ⥤ CochainComplex B ℤ) [F.PreservesZeroMorphisms]
     (hF : ∀ X i, i < 0 → IsZero ((F.obj X).X i))
     (Γ : A ⥤ B) [Γ.Additive] (ε : Γ ⋙ single B (.up ℤ) 0 ⟶ F)
@@ -92,9 +92,64 @@ private def derivedComparison
   have hI := h.choose_spec.choose_spec.2.2
   exact totalComparison F hF Γ ε hε X I i
 
+/-- An arrow represented by applying a complex of functors to an
+injective resolution and then totalizing. The two end identifications
+are isomorphisms and the equality concerns the specified arrow. -/
+@[expose] def HasTotalPresentation
+    (F : A ⥤ CochainComplex B ℤ) [F.PreservesZeroMorphisms]
+    (X : A) {W : DerivedCategory B} (g : DerivedCategory.Q.obj (F.obj X) ⟶ W) : Prop :=
+  let G := F.mapHomologicalComplex (.up ℤ)
+  let tot := HomologicalComplex₂.totalFunctor B (up ℤ) (up ℤ) (up ℤ)
+  ∃ (I : CochainComplex A ℤ) (_ : I.IsStrictlyGE 0) (_ : ∀ n, Injective (I.X n))
+    (ι : (single A (.up ℤ) 0).obj X ⟶ I) (_ : QuasiIso ι)
+    (e : F.obj X ≅ tot.obj (G.obj ((single A (.up ℤ) 0).obj X)))
+    (j : DerivedCategory.Q.obj (tot.obj (G.obj I)) ≅ W),
+    g = DerivedCategory.Q.map (e.hom ≫ tot.map (G.map ι)) ≫ j.hom
+
+private theorem presentation_comp
+    (F : A ⥤ CochainComplex B ℤ) [F.PreservesZeroMorphisms]
+    (X : A) {W V : DerivedCategory B} {g : DerivedCategory.Q.obj (F.obj X) ⟶ W}
+    (h : HasTotalPresentation F X g) (v : W ⟶ V) [IsIso v] :
+    HasTotalPresentation F X (g ≫ v) := by
+  obtain ⟨I,l,t,ι,q,e,j,rfl⟩ := h
+  exact ⟨I,l,t,ι,q,e,j ≪≫ asIso v,Category.assoc _ _ _⟩
+
+private theorem derivedComparison_presentation
+    (F : A ⥤ CochainComplex B ℤ) [F.PreservesZeroMorphisms]
+    (hF : ∀ X i, i < 0 → IsZero ((F.obj X).X i))
+    (Γ : A ⥤ B) [Γ.Additive] (ε : Γ ⋙ single B (.up ℤ) 0 ⟶ F)
+    (hε : ∀ X, Injective X → QuasiIso (ε.app X)) (X : A) :
+    HasTotalPresentation F X (derivedComparison F hF Γ ε hε X) := by
+  let K := (CochainComplex.singleFunctor A 0).obj X
+  let h := CochainComplex.Plus.modelCategoryQuillen.exists_quasiIso_injective K 0
+  let I := h.choose
+  let i := h.choose_spec.choose
+  have hi := h.choose_spec.choose_spec.1
+  have hi' := h.choose_spec.choose_spec.2.1
+  have hI := h.choose_spec.choose_spec.2.2
+  have := CochainComplex.isKInjective_of_injective I 0
+  let tot := HomologicalComplex₂.totalFunctor B (up ℤ) (up ℤ) (up ℤ)
+  let a := (NatTrans.mapHomologicalComplex ε (.up ℤ)).app I
+  have ha : QuasiIso (tot.map a) :=
+    quasiIso_total_map a 0
+      (fun _ _ h => isZero_single_obj_X _ _ _ _ (ne_of_lt h))
+      (fun i h => (Γ ⋙ single B (.up ℤ) 0).map_isZero (I.isZero_of_isStrictlyGE 0 i h))
+      (fun _ _ h => hF _ _ h) (fun i h => F.map_isZero (I.isZero_of_isStrictlyGE 0 i h))
+      (fun _ => hε _ inferInstance)
+  let r := @asIso _ _ _ _ (totalSingleRowZeroUnit ((Γ.mapHomologicalComplex cc).obj I))
+    (isIso_totalSingleRowZeroUnit _)
+  let c := (shiftFunctorZero (CochainComplex B ℤ) ℤ).symm.app (F.obj X) ≪≫
+    @asIso _ _ _ _ (totalSingleColumnUnit (F.obj X) 0) (isIso_totalSingleColumnUnit _ _)
+  let e := (singleMapHomologicalComplex F (.up ℤ) 0).app X
+  let t := ((DerivedCategory.singleFunctorIsoCompQ A 0).app X ≪≫
+    asIso (DerivedCategory.Q.map i)).symm
+  exact ⟨I,inferInstance,fun _ => inferInstance,i,inferInstance,c ≪≫ tot.mapIso e.symm,
+    (asIso (DerivedCategory.Q.map (tot.map a))).symm ≪≫ DerivedCategory.Q.mapIso r.symm ≪≫
+      injectiveComputation Γ I ≪≫ (totalRightDerived Γ).mapIso t, rfl⟩
+
 end Derived
 
-private def cechSingleExtend (C : Type*) [Category* C] [Abelian C] :
+@[expose] def cechSingleExtend (C : Type*) [Category* C] [Abelian C] :
     CochainComplex.single₀ C ⋙ embeddingUpNat.extendFunctor C ≅ single C (.up ℤ) 0 := by
   have h : embeddingUpNat.f 0 = (0 : ℤ) := rfl
   refine NatIso.ofComponents (fun X ↦ extendSingleIso embeddingUpNat X 0 0 h) ?_
@@ -117,12 +172,12 @@ variable {C : Type 1} [Category.{0} C] (J : GrothendieckTopology C)
 @[expose] def cech : Sheaf J (ModuleCat.{1} R) ⥤ CochainComplex (ModuleCat.{1} R) ℕ :=
   sheafToPresheaf J (ModuleCat.{1} R) ⋙ (Functor.whiskeringLeft _ _ _).obj D ⋙ alternatingCofaceMapComplex (ModuleCat.{1} R)
 
-private instance cech_zero : (cech J D R).PreservesZeroMorphisms where
+instance cech_zero : (cech J D R).PreservesZeroMorphisms where
   map_zero _ _ := by apply HomologicalComplex.hom_ext; intro i; rfl
 
 variable [HasLimitsOfShape Cᵒᵖ (ModuleCat.{1} R)]
 
-private def augmentation :
+@[expose] def augmentation :
     (sheafToPresheaf J (ModuleCat.{1} R) ⋙ lim) ⋙ CochainComplex.single₀ _ ⟶ cech J D R where
   app F := mkHomFromSingle (limit.π F.obj (D.obj ⦋0⦌)) (by
     intro k hk
@@ -168,7 +223,7 @@ private def prepend (h : ∀ n, IsPower (π n)) (n : ℕ) (Y : Cᵒᵖ) (f : D.o
   let p : Nonempty (Y.unop ⟶ U) := ⟨f.unop ≫ π n 0⟩
   liftVertices D π h (n+1) (Fin.cases (Classical.choice p) (fun i => f.unop ≫ π n i))
 
-private def faces : Prop := ∀ (n : ℕ) (i : Fin (n+2)) (j : Fin (n+1)),
+@[expose] def faces : Prop := ∀ (n : ℕ) (i : Fin (n+2)) (j : Fin (n+1)),
   (D.δ i).unop ≫ π n j = π (n+1) (i.succAbove j)
 
 private theorem prepend_zero (h : ∀ n, IsPower (π n)) (hd : faces D π)
@@ -213,7 +268,7 @@ private theorem edge (h : ∀ n, IsPower (π n)) (hd : faces D π) (Y : Cᵒᵖ)
 
 variable (J : GrothendieckTopology C) (R : Type 1) [CommRing R]
 
-private theorem injectiveAugmentation (h : ∀ n, IsPower (π n)) (hd : faces D π)
+theorem injectiveAugmentation (h : ∀ n, IsPower (π n)) (hd : faces D π)
     (hu : J.CoversTop (fun _ : Unit => U))
     (F : Sheaf J (ModuleCat.{1} R)) (hi : Injective F) :
     letI : HasLimitsOfShape Cᵒᵖ (ModuleCat.{1} R) :=
@@ -232,7 +287,7 @@ private theorem injectiveAugmentation (h : ∀ n, IsPower (π n)) (hd : faces D 
   dsimp only
   erw [mkHomFromSingle_f, Category.id_comp]
 
-private def fromCech (h : ∀ n, IsPower (π n)) (hd : faces D π)
+@[expose] def fromCech (h : ∀ n, IsPower (π n)) (hd : faces D π)
     (hu : J.CoversTop (fun _ : Unit => U)) (X : Sheaf J (ModuleCat.{1} R)) :
     DerivedCategory.Q.obj (((cech J D R).obj X).extend embeddingUpNat) ⟶
       (RΓ J R).obj ((DerivedCategory.singleFunctor _ 0).obj X) := by
@@ -269,7 +324,7 @@ local notation "J" => ProEtale.analyticTopology X hn
 local instance frameAugmentationLimits : HasFiniteLimits (AnalyticEtale X) :=
   AnalyticEtale.finiteLimits hn
 
-private theorem coversTop : (J).CoversTop (fun _ : Unit => frameObject c F) := by
+theorem coversTop : (J).CoversTop (fun _ : Unit => frameObject c F) := by
   let t := IsTerminal.isTerminalObj (ν S) _ (AnalyticEtale.baseIsTerminal hn)
   rw [(J).coversTop_iff_of_isTerminal _ t]
   apply (J).superset_covering _ (frameCover_mem c F)
@@ -287,6 +342,27 @@ def frameCechToSections (R : Type 1) [CommRing R] (M : Sheaf J (ModuleCat.{1} R)
     (fun n => (frameFibrePowers c F n).power)
     (fun _ i j => frameNerve_proj c F (SimplexCategory.δ i).op j)
     (coversTop c E F) M
+
+/-- Comparison on the frame as the augmentation for its cosimplicial diagram. -/
+theorem frameCechToSections_eq (R : Type 1) [CommRing R] (M : Sheaf J (ModuleCat.{1} R)) :
+    frameCechToSections c E F R M =
+      fromCech (frameNerve c F).rightOp (fun n => (frameFibrePowers c F n).proj) J R
+        (fun n => (frameFibrePowers c F n).power)
+        (fun _ i j => frameNerve_proj c F (SimplexCategory.δ i).op j)
+        (coversTop c E F) M := (rfl)
+
+/-- The fixed Čech comparison is the total evaluation of an injective
+resolution, with the specified source and target identifications. -/
+theorem frameCechToSections_presentation (R : Type 1) [CommRing R]
+    (M : Sheaf J (ModuleCat.{1} R)) :
+    HasTotalPresentation (cech J (frameNerve c F).rightOp R ⋙ embeddingUpNat.extendFunctor _)
+      M (frameCechToSections c E F R M) := by
+  let J' := ProEtale.analyticTopology (affineGeneric c E)
+    (affineGeneric_isLocallyNoetherianAnalytic c E)
+  have ha : (sheafToPresheaf J' (ModuleCat.{1} R) ⋙ lim).Additive :=
+    Functor.additive_of_preserves_binary_products _
+  unfold frameCechToSections fromCech
+  exact presentation_comp _ _ (derivedComparison_presentation _ _ _ _ _ _) _
 
 end Frame
 

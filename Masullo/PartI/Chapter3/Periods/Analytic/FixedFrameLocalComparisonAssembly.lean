@@ -179,6 +179,30 @@ private def divideIso (hc : ∀ i j, Function.Commute (D i) (D j)) (hr : IsSMulR
     (extendScaled a C N e (scaled_d a hc))
     (extendReg a N fun _ _ _ h => funext fun K => hr (congrFun h K))
 
+
+/-- After adjoining the negative zero terms, the first projection
+of the décalage graph recovers the usual Koszul comparison when
+weighted by the degree. -/
+private theorem divideIso_scaled (hc : ∀ i j, Function.Commute (D i) (D j)) (hr : IsSMulRegular A a)
+    (i : ℤ) (x : ((koszul D hc).extend ι₊).X i) :
+    a ^ i.toNat • (((divideIso a hc hr).hom.f i).hom x).val.1 =
+      ((HomologicalComplex.extendMap (scaleMap a hc) ι₊).f i).hom x := by
+  let C := koszul D hc
+  let N := koszul _ (scaled_commute a hc)
+  let e : ∀ n, C.X n ≅ N.X n := fun _ => Iso.refl _
+  change a ^ i.toNat • ((extendTerms C N e i).choose.hom.hom x) = _
+  by_cases hi : ∃ n, (ι₊).f n = i
+  · obtain ⟨n,hn⟩ := hi
+    have ht : i.toNat = n := by rw [← hn]; exact Int.toNat_natCast n
+    rw [(extendTerms C N e i).choose_spec n hn, HomologicalComplex.extendMap_f _ ι₊ hn, ht]
+    simp only [Iso.trans_hom, Iso.symm_hom, ModuleCat.hom_comp, LinearMap.comp_apply]
+    let z := (C.extendXIso ι₊ hn).hom.hom x
+    refine (map_smul (N.extendXIso ι₊ hn).inv.hom (a ^ n) ((e n).hom.hom z)).symm.trans ?_
+    exact congrArg (N.extendXIso ι₊ hn).inv.hom (funext fun j => (scaleMap_apply a hc n z j).symm)
+  · push Not at hi
+    have := ModuleCat.isZero_iff_subsingleton.mp (C.isZero_extend_X ι₊ i hi)
+    rw [Subsingleton.elim x 0, map_zero, map_zero, smul_zero]
+
 end Divide
 
 section Composition
@@ -416,6 +440,31 @@ def sourceIso :
     Q.obj ((completedQOmega c F).extend ι₊) ≅ Q.obj ((L).obj (raw c F)) :=
   Q.mapIso ((ComplexShape.Embedding.extendFunctor ι₊ _).mapIso
     (completionComparison c F).symm) ≪≫ jacksonDecalageIso c F
+
+/-- The pair part of the integral comparison in the logarithmic basis. -/
+def dividedLocal :
+    (logarithmic c F).extend ι₊ ≅ etaObj μ ((raw c F).extend ι₊) :=
+  divideIso μ hδ (coeffRegular c F)
+
+theorem dividedLocal_scaled (i : ℤ) (x : ((logarithmic c F).extend ι₊).X i) :
+    μ ^ i.toNat • (((dividedLocal c F).hom.f i).hom x).val.1 =
+      ((HomologicalComplex.extendMap (scaleMap μ hδ) ι₊).f i).hom x :=
+  divideIso_scaled μ hδ (coeffRegular c F) i x
+
+/-- Explicit integral pair representative on the Jackson model. -/
+theorem jacksonDecalageIso_hom :
+    (jacksonDecalageIso c F).hom =
+      Q.map ((ComplexShape.Embedding.extendFunctor ι₊ _).map (jacksonIso c F).hom) ≫
+      Q.map (dividedLocal c F).hom ≫
+      (moduleLEtaResolve μ ≪≫ moduleLEtaFactors μ).inv.app ((raw c F).extend ι₊) := by
+  rfl
+
+/-- The direct completed Jackson complex is the input to the divided comparison. -/
+theorem sourceIso_hom :
+    (sourceIso c F).hom =
+      Q.map ((ComplexShape.Embedding.extendFunctor ι₊ _).map (completionComparison c F).inv) ≫
+      (jacksonDecalageIso c F).hom := by
+  rfl
 
 /-- Paper: Complete I.3.5.3.1, p. 102, BMS §9, pp. 70–72.
 The map from completed framed qΩ to the fixed-frame Kummer tower. -/

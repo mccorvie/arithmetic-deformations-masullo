@@ -6,6 +6,7 @@ public import Masullo.PartI.Chapter3.Periods.Analytic.PrismaticAOmegaComparison_
 public import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_LeftPointWitt
 public import Masullo.PartI.Chapter3.Periods.Analytic.CoherentQSiteGlobalization_ProperModel
 import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_LeftMod3Ratio_Model_Imports
+import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.SmallResComparison_Adjoin
 
 /-!
 # Gaussian integral model and the degree-0 affine q-site classes
@@ -323,8 +324,7 @@ class on the Gaussian integral model induced by `x : ℤ[1/2][i]`, instantiated 
 `bs_16_10_smallEnvelopes`, `bs_16_16`, and `bs_17_2_prismatic_aomega_comparison`. -/
 def affineFormalClass (x : GaussA) : formalH d gaussian.hom gs gp 0 :=
   letI := chosenSmallEnvelopes (cyclo d) P₀
-  letI := bs_16_16 (.period (cyclo d)) (period_V_regular_and_complete (cyclo d)).1
-    (period_V_regular_and_complete (cyclo d)).2 Gaussian.algebra P₀
+  letI := smallRes_isIso (.period (cyclo d)) Gaussian.algebra P₀
   affineFormalClassOfData d (bs_17_2_prismatic_aomega_comparison (cyclo d)).some x
 
 /-- Defining formula of `smoothAffineClassOfData` (additive, task 2502). -/

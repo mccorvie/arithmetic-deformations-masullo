@@ -3,6 +3,7 @@ module
 public import Masullo.PartI.Chapter3.Periods.Analytic.DecalageAinfComparison_Derived
 public import Masullo.PartI.Chapter3.Periods.Analytic.FormalAOmegaPullbackClosure
 public import Masullo.PartI.Chapter3.Periods.Analytic.AOmegaInvertMuComparison_Sections
+public import StacksFrontier.CategoryTheory.Sites.Cohomology.UnboundedDerivedFunctor.BoundedBelowRestriction
 import Masullo.PartI.Chapter3.Periods.Analytic.GlobalQOmegaToAOmegaComparison_Sections_Imports
 
 /-!
@@ -141,6 +142,55 @@ def etaSections (ht : IsTerminal t) :
     (Functor.isoWhiskerLeft (sheafifiedEta J A x) a).inv ≫
     (Functor.isoWhiskerRight e (RΓ J A)).inv
 
+open Stacks.Cohomology.SiteCohomologyPresheaf
+
+/-- The exact comparison used on evaluation at the terminal object, retaining
+the actual projection from the limit of sections. -/
+@[expose] def terminalProjection (ht : IsTerminal t) :
+    RΓ J A ≅ totalRightDerived (sheafToPresheaf J (ModuleCat.{1} A)) ⋙
+      ((evaluation Cᵒᵖ (ModuleCat.{1} A)).obj (op t)).mapDerivedCategory := by
+  letI : HasLimitsOfShape Cᵒᵖ (ModuleCat.{1} A) :=
+    hasLimitsOfShape_of_essentiallySmall.{1} _ _
+  let : (lim : (Cᵒᵖ ⥤ ModuleCat.{1} A) ⥤ _).Additive :=
+    Functor.additive_of_preserves_binary_products _
+  rw [RΓ_def]
+  let F := sheafToPresheaf J (ModuleCat.{1} A)
+  let V := (evaluation Cᵒᵖ (ModuleCat.{1} A)).obj (op t)
+  let d : totalRightDerived (F ⋙ V) ≅ totalRightDerived F ⋙ V.mapDerivedCategory := by
+    have := isRightDerivedFunctor_totalRightDerived_comp (homotopyMap F) V.mapDerivedCategory
+    refine Functor.rightDerivedNatIso _ _
+      ((homotopyMap (F ⋙ V)).totalRightDerivedUnit DerivedCategory.Qh
+        (HomotopyCategory.quasiIso (Sheaf J (ModuleCat.{1} A)) (.up ℤ)))
+      (totalRightDerivedCompUnit (homotopyMap F) V.mapDerivedCategory)
+      (HomotopyCategory.quasiIso (Sheaf J (ModuleCat.{1} A)) (.up ℤ)) ?_
+    exact Functor.isoWhiskerRight (Functor.mapHomotopyCategoryCompIso (Iso.refl (F ⋙ V))
+      (.up ℤ)).symm DerivedCategory.Qh ≪≫
+      Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft _ V.mapDerivedCategoryFactorsh.symm ≪≫
+      (Functor.associator _ _ _).symm
+  refine totalRightDerivedIsoOfIso (F ⋙ lim) (G := F ⋙ V) ?_ ≪≫ d
+  refine NatIso.ofComponents (fun M => ?_) ?_
+  · have : IsIso (limit.π M.obj (op t)) :=
+      (limit.isLimit M.obj).isIso_π_app_of_isInitial _ (IsTerminal.op C ht)
+    exact asIso (limit.π M.obj (op t))
+  · intro M N f
+    exact limMap_π f.hom _
+
+/-- Keep the projection marking in the décalage comparison on sections. -/
+theorem etaSections_terminal (ht : IsTerminal t) :
+    let R := totalRightDerived (sheafToPresheaf J (ModuleCat.{1} A))
+    let V := ((evaluation Cᵒᵖ (ModuleCat.{1} A)).obj (op t)).mapDerivedCategory
+    let P := presheafEta C A x
+    let a := terminalProjection J A ht
+    let u := (derivedSheafificationAdj J A).unit
+    let e := PullbackClosure.LηIso A x J
+    etaSections J A x ht = (Functor.isoWhiskerRight a (moduleLEta x)).hom ≫
+    (Functor.isoWhiskerLeft R (presheafEtaEvaluation x (op t))).inv ≫
+    Functor.whiskerLeft (R ⋙ P) (Functor.whiskerRight u V) ≫
+    (Functor.isoWhiskerLeft (sheafifiedEta J A x) a).inv ≫
+    (Functor.isoWhiskerRight e (RΓ J A)).inv := by
+  rfl
+
 end Sheafification
 
 section ChangeRing
@@ -169,6 +219,21 @@ def largeModuleLEtaIso (x : LargeRing R) :
       moduleLEta x ⋙ (ModuleCat.restrictScalars.{1} (largeUp R)).mapDerivedCategory :=
   Functor.isoWhiskerRight (cancelChange R)
     (moduleLEta x ⋙ (ModuleCat.restrictScalars.{1} (largeUp R)).mapDerivedCategory)
+
+/-- The two inverse scalar changes as a single natural isomorphism. -/
+@[expose] def scalarCancellation :
+    (ModuleCat.restrictScalars.{1} (largeUp R)).mapDerivedCategory ⋙
+      (ModuleCat.restrictScalars.{1} (largeDown R)).mapDerivedCategory ≅ 𝟭 _ :=
+  Functor.mapDerivedCategoryCompIso (ModuleCat.restrictScalars.{1} (largeUp R))
+    (ModuleCat.restrictScalars.{1} (largeDown R)) ≪≫
+    Functor.mapDerivedCategoryIdIso (ModuleCat.{1} (LargeRing R))
+
+theorem largeModuleLEtaIso_inv_app (x : LargeRing R)
+    (X : DerivedCategory (ModuleCat.{1} (LargeRing R))) :
+    (largeModuleLEtaIso R x).inv.app X =
+      (ModuleCat.restrictScalars.{1} (largeUp R)).mapDerivedCategory.map
+        ((moduleLEta x).map ((scalarCancellation R).inv.app X)) := by
+  rfl
 
 end ChangeRing
 
@@ -432,5 +497,88 @@ theorem glueFormalSections_isIso {K : DerivedCategory (I ⥤ ModuleCat.{1} A)}
   infer_instance
 
 end Charts
+
+section Unfold
+
+open DerivedCategory
+
+/-- The formula defining `presheafEtaEvaluation`. -/
+theorem presheafEtaEvaluation_eq {A : Type 1} [CommRing A] (x : A)
+    {C : Type 1} [Category.{0} C] (t : Cᵒᵖ) :
+    presheafEtaEvaluation x t =
+      let S := AsSmall.{1} Cᵒᵖ
+      let i := (Functor.whiskeringLeft S Cᵒᵖ (ModuleCat.{1} A)).obj AsSmall.down
+      let r := (Functor.whiskeringLeft Cᵒᵖ S (ModuleCat.{1} A)).obj AsSmall.up
+      let V := (evaluation Cᵒᵖ (ModuleCat.{1} A)).obj t
+      let W := (evaluation S (ModuleCat.{1} A)).obj (AsSmall.up.obj t)
+      let j : etaDiagram S x ⋙ W.mapHomologicalComplex (.up ℤ) ≅
+          W.mapHomologicalComplex (.up ℤ) ⋙ leta x := Iso.refl _
+      Functor.isoWhiskerLeft (i.mapDerivedCategory ⋙ derivedEtaDiagram S x)
+          (Functor.mapDerivedCategoryCompIso r V) ≪≫
+        Functor.isoWhiskerLeft i.mapDerivedCategory
+          (Localization.liftNatIso Q
+            (HomologicalComplex.quasiIso (S ⥤ ModuleCat.{1} A) (.up ℤ))
+            (Q ⋙ derivedEtaDiagram S x ⋙ W.mapDerivedCategory)
+            (Q ⋙ W.mapDerivedCategory ⋙ moduleLEta x)
+            (derivedEtaDiagram S x ⋙ W.mapDerivedCategory)
+            (W.mapDerivedCategory ⋙ moduleLEta x)
+            ((Functor.associator _ _ _).symm ≪≫
+              Functor.isoWhiskerRight (Localization.fac _ (etaDiagram_inverts S x) Q)
+                W.mapDerivedCategory ≪≫
+              Functor.associator _ _ _ ≪≫
+              Functor.isoWhiskerLeft _ W.mapDerivedCategoryFactors ≪≫
+              (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight j Q ≪≫
+              Functor.associator _ _ _ ≪≫
+              Functor.isoWhiskerLeft _ (moduleLEtaResolve x) ≪≫
+              (Functor.associator _ _ _).symm ≪≫
+              Functor.isoWhiskerRight W.mapDerivedCategoryFactors.symm _ ≪≫
+              Functor.associator _ _ _)) ≪≫
+        Functor.isoWhiskerRight (Functor.mapDerivedCategoryCompIso i W) (moduleLEta x) := by
+  rfl
+
+/-- The formula defining `etaSections`, for the computation of derived sections on a
+terminal object chosen in its body. -/
+theorem etaSections_eq {C : Type 1} [Category.{0} C] (J : GrothendieckTopology C)
+    (A : Type 1) [CommRing A] (x : A) {t : C} (ht : IsTerminal t) :
+    have : IsGrothendieckAbelian.{1} (Sheaf J (ModuleCat.{1} A)) :=
+      Sheaf.isGrothendieckAbelian_of_essentiallySmall.{1} J _
+    ∃ a : RΓ J A ≅ totalRightDerived (sheafToPresheaf J (ModuleCat.{1} A)) ⋙
+        ((evaluation Cᵒᵖ (ModuleCat.{1} A)).obj (op t)).mapDerivedCategory,
+      etaSections J A x ht =
+        (Functor.isoWhiskerRight a (moduleLEta x)).hom ≫
+          (Functor.isoWhiskerLeft (totalRightDerived (sheafToPresheaf J (ModuleCat.{1} A)))
+            (presheafEtaEvaluation x (op t))).inv ≫
+          Functor.whiskerLeft (totalRightDerived (sheafToPresheaf J (ModuleCat.{1} A)) ⋙
+              presheafEta C A x)
+            (Functor.whiskerRight (derivedSheafificationAdj J A).unit
+              ((evaluation Cᵒᵖ (ModuleCat.{1} A)).obj (op t)).mapDerivedCategory) ≫
+          (Functor.isoWhiskerLeft (sheafifiedEta J A x) a).inv ≫
+          (Functor.isoWhiskerRight (PullbackClosure.LηIso A x J) (RΓ J A)).inv :=
+  ⟨topSections J A ht, by rfl⟩
+
+/-- The formula defining `proEtaleToFormalSections`. -/
+theorem proEtaleToFormalSections_eq {l : Nat.Primes} [Fact l.val.Prime] (c : Cyclo l)
+    [PeriodPair c] {Y : Scheme.{0}} {p : Y ⟶ Spec (CommRingCat.of 𝒪[c.C])} (D : ModelCover p)
+    [AlgebraicGeometry.IsSeparated p]
+    (ht : @IsTerminal (FormalOpens (formalSpace p)) _ ⟨⊤⟩) :
+    let R := LargeRing (Ainf c)
+    let J := ProEtale.analyticTopology D.rigid (rigid_analytic D)
+    let up := (ModuleCat.restrictScalars.{1} (largeUp (Ainf c))).mapDerivedCategory
+    proEtaleToFormalSections c D =
+      (Functor.isoWhiskerRight
+          (Functor.mapDerivedCategoryCompIso (ModuleCat.restrictScalars.{1} (largeUp (Ainf c)))
+              (ModuleCat.restrictScalars.{1} (largeDown (Ainf c))) ≪≫
+            Functor.mapDerivedCategoryIdIso (ModuleCat.{1} (LargeRing (Ainf c))))
+          (moduleLEta (periodMu c) ⋙ up)).hom.app ((RΓ J R).obj (formalPeriodComplex c D)) ≫
+        up.map ((moduleLEta (periodMu c)).map
+            ((Functor.isoWhiskerLeft (RνFormal R D) (eqToIso (RΓ_def (formalZariski p) R)) ≪≫
+              InvertMu.formalPushSections R D ≪≫ (eqToIso (RΓ_def J R)).symm).inv.app
+                (formalPeriodComplex c D)) ≫
+          (etaSections (formalZariski p) R (periodMu c) ht).app
+            ((RνFormal R D).obj (formalPeriodComplex c D))) := by
+  rw [Subsingleton.elim ht (terminalOpen (formalSpace p))]
+  rfl
+
+end Unfold
 
 end Masullo.Foundations.PrismaticSite.AOmega.GlobalComparison

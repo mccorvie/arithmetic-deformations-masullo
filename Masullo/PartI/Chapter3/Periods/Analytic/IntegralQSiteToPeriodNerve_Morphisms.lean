@@ -54,6 +54,18 @@ def HasImages : Prop :=
   ∀ j : Fin F.units.card, ∃ i : Fin t.val.card, (t.val.equivFin.symm i).val.val =
     ((qTarget Qb).map f).hom ((P₀).coord Qb E j)
 
+/-- Every entry of a source list has an image in the common target list. -/
+theorem common_image_mem (s : Set.Ici (F.completedUnits (.period c)))
+    (u : s.val) :
+    Units.map ((qTarget Qb).map f).hom.toRingHom.toMonoidHom u.val ∈
+      (common c f F F' s t).val :=
+  Finset.mem_union_right _ (VerySmallFrame.unitImage_mem _ u.property)
+
+/-- Construct the image condition by giving a slot for each original coordinate. -/
+theorem hasImages_of_slots (h : ∀ j : Fin F.units.card, ∃ i : Fin t.val.card,
+    (t.val.equivFin.symm i).val.val = ((qTarget Qb).map f).hom ((P₀).coord Qb E j)) :
+    HasImages c f F F' t := h
+
 theorem common_hasImages (s : Set.Ici (F.completedUnits (.period c))) :
     HasImages c f F F' (common c f F F' s t) := by
   intro j

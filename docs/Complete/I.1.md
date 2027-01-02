@@ -456,6 +456,16 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Hab.PowerDescent.NormalCone.LineCone.stageEquiv_label`](../../Masullo/PartI/Chapter2/Globalisation/Topologies_LineCone.lean#L120) | No gap found |
 | [`Complete.CrystallineSite.PairedSite.chartNerveMap_natural`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact_Charts.lean#L1446) | No gap found |
 | [`Complete.EInfinity.listBE_site`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure.lean#L80) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listAlgebra_triangle`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily.lean#L131) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listAlgebraMap_isEquivalence`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily.lean#L158) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listAlgebraChange_isEquivalence`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily.lean#L165) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listAlgebraMap_underlying`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily.lean#L192) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listToHabiro_equivalence`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Canonical.lean#L68) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.list_change_over_affine`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Canonical.lean#L82) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listSubstitution_common`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Lists.lean#L94) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listToCommon_quasiIso`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Lists.lean#L139) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listSubstitution_quasiIso`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Lists.lean#L146) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.listToCommon_habiro`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Lists.lean#L221) | No gap found |
 | [`ADII.Hab.PowerDescent.NormalCone.stageEquiv_label`](../../Masullo/PartI/Chapter3/HodgeTate/RationalComparison/NormalCone.lean#L146) | No gap found |
 
 <a id="lean-r-i-1-6-4-2"></a>
@@ -544,7 +554,42 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`ADII.Higher.Weighted.projection_totalMul`](../../Masullo/PartI/Chapter1/TaylorModel/Weights/WeightedPairing.lean#L378) | No gap found |
 | [`ADII.Higher.Weighted.totalMul_leibniz`](../../Masullo/PartI/Chapter1/TaylorModel/Weights/WeightedPairing.lean#L455) | No gap found |
 | [`Complete.CrystallineSite.Comparison.resolution_exists`](../../Masullo/PartI/Chapter2/CrystallineSite/Comparison_Precision.lean#L82) | No gap found |
+| [`Complete.EInfinity.AlgebraScalar.Ordinary.discrete_extension`](../../Masullo/PartI/Chapter3/EtaleFrames/AlgebraScalar_Discrete.lean#L224) | No gap found |
+| [`Complete.EInfinity.AlgebraScalar.preserves_totalization`](../../Masullo/PartI/Chapter3/EtaleFrames/AlgebraScalar_Limits.lean#L136) | No gap found |
+| [`Complete.EInfinity.DiscreteResolution.exists_isLimitCone_cochains`](../../Masullo/PartI/Chapter3/EtaleFrames/CosimplicialNormalizationLimit.lean#L101) | No gap found |
+| [`Complete.EInfinity.DiscreteResolution.exists_isLimitCone_cosimplicialDiagram`](../../Masullo/PartI/Chapter3/EtaleFrames/CosimplicialNormalizationLimit.lean#L158) | No gap found |
+| [`Complete.EInfinity.DiscreteResolution.exists_isLimit_cosimplicialDiagram`](../../Masullo/PartI/Chapter3/EtaleFrames/CosimplicialNormalizationLimit.lean#L177) | No gap found |
+| [`Complete.EInfinity.AlgebraTotalization.normalizationFamily_of_cosimplicial`](../../Masullo/PartI/Chapter3/EtaleFrames/CosimplicialNormalizationLimit_Families.lean#L28) | No gap found |
+| [`Complete.EInfinity.DiscreteResolution.exists_isLimitCone_familyDiagram`](../../Masullo/PartI/Chapter3/EtaleFrames/CosimplicialNormalizationLimit_Family.lean#L68) | No gap found |
+| [`Complete.EInfinity.strictToCAlg_operators`](../../Masullo/PartI/Chapter3/EtaleFrames/DerivedCAlgEndpoint.lean#L895) | No gap found |
+| [`Complete.EInfinity.TotalLoc.isLimitCone_of_underlying`](../../Masullo/PartI/Chapter3/EtaleFrames/DiscreteAlgebraLimit.lean#L41) | No gap found |
+| [`Complete.EInfinity.TotalLoc.isLimit_of_underlying`](../../Masullo/PartI/Chapter3/EtaleFrames/DiscreteAlgebraLimit.lean#L48) | No gap found |
+| [`Complete.EInfinity.TotalLoc.exists_isLimit_of_underlying`](../../Masullo/PartI/Chapter3/EtaleFrames/DiscreteAlgebraLimit.lean#L61) | No gap found |
+| [`Complete.EInfinity.TotalLoc.isLimit_iff_underlying`](../../Masullo/PartI/Chapter3/EtaleFrames/DiscreteAlgebraLimit.lean#L78) | No gap found |
+| [`Complete.EInfinity.TotalLoc.isLimitCone_lift`](../../Masullo/PartI/Chapter3/EtaleFrames/DiscreteAlgebraLimit.lean#L90) | No gap found |
+| [`Complete.EInfinity.TotalLoc.isLimitCone_const_cosimplicial`](../../Masullo/PartI/Chapter3/EtaleFrames/DiscreteAlgebraLimit.lean#L113) | No gap found |
+| [`Complete.EInfinity.DiscreteResolution.augmentation_quasiIso`](../../Masullo/PartI/Chapter3/EtaleFrames/DiscreteAlgebraResolution.lean#L559) | No gap found |
 | [`Complete.EInfinity.affineBE_limit`](../../Masullo/PartI/Chapter3/EtaleFrames/GlobalBEComparisonClosure.lean#L65) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.exists_habiroAlgebras`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily.lean#L56) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.habiroAlgebras_line`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily.lean#L69) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.affine_functor`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Canonical.lean#L51) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.affine_limit`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Canonical.lean#L60) | No gap found |
+| [`Complete.EInfinity.SectionLimit.isLimitCone_of_evalAt`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Limits.lean#L166) | No gap found |
+| [`Complete.EInfinity.SectionLimit.exists_isLimitCone_of_evalAt`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Limits.lean#L177) | No gap found |
+| [`Complete.EInfinity.SectionLimit.exists_apex_comparison`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Limits.lean#L279) | No gap found |
+| [`Complete.EInfinity.AlgebraTotalization.exists_totalFamily_of_limits`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Totalization.lean#L174) | No gap found |
+| [`Complete.EInfinity.AlgebraTotalization.exists_totalFamily`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Totalization.lean#L199) | No gap found |
+| [`Complete.EInfinity.AlgebraTotalization.TotalFamily.exists_comparison`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Totalization.lean#L329) | No gap found |
+| [`Complete.EInfinity.AlgebraTotalization.TotalFamily.equivalence_iff`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Totalization.lean#L366) | No gap found |
+| [`Complete.EInfinity.AlgebraTotalization.TotalFamily.nonempty_iso`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Totalization.lean#L382) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.normalizationCone_of_cosimplicial`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Unconditional.lean#L33) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.exists_habiroAlgebras_unconditional`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Unconditional.lean#L57) | No gap found |
+| [`Complete.EInfinity.HabiroFamily.habiroAlgebras_line_unconditional`](../../Masullo/PartI/Chapter3/EtaleFrames/HabiroDerivedAlgebraFamily_Unconditional.lean#L66) | No gap found |
+| [`Complete.EInfinity.OperatorConstant.recovery`](../../Masullo/PartI/Chapter3/EtaleFrames/OperatorConstant.lean#L43) | No gap found |
+| [`Complete.EInfinity.OperatorDiscrete.discrete_equiv`](../../Masullo/PartI/Chapter3/EtaleFrames/OperatorDiscrete.lean#L44) | No gap found |
+| [`Complete.EInfinity.OperatorOrdinal.compare_total`](../../Masullo/PartI/Chapter3/EtaleFrames/OperatorOrdinal_Total.lean#L47) | No gap found |
+| [`Complete.EInfinity.OperatorConstant.discrete_equivalence`](../../Masullo/PartI/Chapter3/EtaleFrames/OperatorStrict.lean#L51) | No gap found |
+| [`Complete.EInfinity.OperatorConstant.equivalent`](../../Masullo/PartI/Chapter3/EtaleFrames/OperatorStrict_Comparison.lean#L38) | No gap found |
 | [`Complete.EInfinity.TotalLoc.endpoint_of_localization`](../../Masullo/PartI/Chapter3/EtaleFrames/RelativeNerveTotalLocalization.lean#L322) | No gap found |
 | [`Complete.EInfinity.TotalLoc.endpoint`](../../Masullo/PartI/Chapter3/EtaleFrames/RelativeNerveTotalLocalization.lean#L337) | No gap found |
 | [`Complete.EInfinity.TotalLoc.totalMap_isLocalization`](../../Masullo/PartI/Chapter3/EtaleFrames/RelativeNerveTotalLocalization_Transfer.lean#L242) | No gap found |
@@ -566,6 +611,9 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Complete.CrystallineSite.QOmegaAlgebra.Totals.family`](../../Masullo/PartI/Chapter3/QDeRham/QOmegaChainAlgebraExact_Totals.lean#L418) | No gap found |
 | [`ADII.Scholze.RelativeAlgebra.limit_family`](../../Masullo/PartI/Chapter3/Relative/FramedComplex/RelativeAlgebra.lean#L212) | No gap found |
 | [`ADII.Scholze.HabiroRelativeComplex.RelativeTower.relativeTotal_exists`](../../Masullo/PartI/Chapter3/Relative/HabiroRelativeComplex.lean#L86) | No gap found |
+| [`ADIV.SmallModel.derivedAlgebra_isLimit`](../../Masullo/PartII/Chapter3/PrimewiseComparisonUncompleted/AlgebraComparison_Derived.lean#L123) | No gap found |
+| [`ADIV.SmallModel.derivedUnderlying_natural`](../../Masullo/PartII/Chapter3/PrimewiseComparisonUncompleted/AlgebraComparison_Derived.lean#L143) | No gap found |
+| [`ADIV.SmallModel.derivedMap_isEquivalence_iff`](../../Masullo/PartII/Chapter3/PrimewiseComparisonUncompleted/AlgebraComparison_Derived.lean#L149) | No gap found |
 | [`PartIV.Shtukas.DirectImage.Cup.cell_powers`](../../Masullo/PartIV/Chapter2/HigherDirectImages_Cup.lean#L781) | No gap found |
 
 <a id="lean-r-i-1-6-4-4"></a>

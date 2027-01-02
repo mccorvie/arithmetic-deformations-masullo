@@ -3,6 +3,7 @@ module
 public import Masullo.Foundations.PrismaticSite.BaseChange
 public import Masullo.Foundations.PrismaticSite.QCrystallineNerve
 import Masullo.Meta.StandardResult
+import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.SmallResComparison_Adjoin
 
 /-!
 # Cited literature results for prismatic and q-crystalline cohomology
@@ -12,7 +13,8 @@ Holds the owner-signed external literature theorems from Bhatt–Scholze,
 `public standard_result` so kernel checks and `#print axioms` track them
 separately from open proof obligations.
 
-No other declaration belongs in this module.
+The former source input for Remark 16.16 retains its signature here.
+Its proof uses split descent for a block of δ-constant lifts.
 -/
 
 noncomputable section
@@ -53,19 +55,20 @@ public standard_result bs_16_10_smallEnvelopes
     (R : smoothZ.FullSubcategory) (t : QPresentation b R) :
     Nonempty (SmallEnvelopes b R t)
 
-/-- Standard result: Bhargav Bhatt and Peter Scholze, *Prisms and prismatic cohomology*,
-arXiv:1905.08229v4, Remark 16.16, p. 113 (including its reduction argument).
-Over a `q`-crystalline base `b` whose underlying ring `b.V` is `p`-torsionfree and
-classically `p`-adically complete, restriction from derived sections on the `q`-crystalline
-site of a smooth `ℤ`-algebra `R` to the total complex of a small simplicial nerve of `q`-PD
-envelopes is an isomorphism. -/
-public standard_result bs_16_16
+/-- Paper: BS Remark 16.16, pp. 112–113. The canonical restriction from derived
+sections to the nerve of small pointed envelopes is an isomorphism. Once the
+envelopes exist, the two additional hypotheses on the base can be dropped. -/
+public theorem bs_16_16
     {p : Nat.Primes} [Fact p.val.Prime] (b : QBase p)
     (hV_reg : IsLeftRegular (p.val : b.V))
     (hV_comp : IsAdicComplete (Ideal.span {(p.val : b.V)}) b.V)
     (R : smoothZ.FullSubcategory) (t : QPresentation b R)
     [SmallEnvelopes b R t] :
-    IsIso (smallRes b R t)
+    IsIso (smallRes b R t) := by
+  -- Retain both hypotheses for compatibility with the original signature.
+  have _ := hV_reg
+  have _ := hV_comp
+  exact smallRes_isIso b R t
 
 end Masullo.Foundations.PrismaticSite
 

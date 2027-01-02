@@ -200,4 +200,10 @@ public theorem moduleLEtaπ_spec (i : ℤ) (X : (DerivedCategory (ModuleCat.{u} 
 
 end Descent
 
+/-- The formula defining `moduleLEtaResolve` on a strict complex. -/
+public theorem moduleLEtaResolve_hom_app (K : CochainComplex (ModuleCat.{u} A) ℤ) :
+    (moduleLEtaResolve f).hom.app K =
+      Q.map ((etaComplex f).map (freeCounit.app K)) ≫ (moduleLEtaFactors f).inv.app K := by
+  rfl
+
 end Masullo.Foundations.PrismaticSite.AOmega

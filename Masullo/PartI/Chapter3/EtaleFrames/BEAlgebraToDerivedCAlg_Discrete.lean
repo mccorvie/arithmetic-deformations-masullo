@@ -224,6 +224,10 @@ theorem scalar_map {A B : Alg} (f : A ⟶ B) (a : A.obj) :
     nerve (Alg) ⟶ (derivedCAlg R h hl).obj :=
   nerveMap (discreteStrict R) ≫ strictToCAlg R h hl
 
+/-- The element attached to `a` is `a` itself, in cohomological degree zero. -/
+theorem scalar_def (A : Alg) (a : A.obj) :
+    scalar R A a = (eqToHom (discreteStrict_X R A).symm).f 0 a := by rfl
+
 end Functor
 
 section Diagrams

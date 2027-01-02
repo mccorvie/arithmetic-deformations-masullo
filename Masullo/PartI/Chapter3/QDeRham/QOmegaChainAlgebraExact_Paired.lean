@@ -145,7 +145,9 @@ end
 section
 variable (M : HabiroModel) (X : Sch)
 
-private theorem resolve :
+/-- Resolve the chart rule over the trivial topology with a factorization
+of the prescribed étale resolution unit. -/
+public theorem resolve_to_etale :
     ∃ (B : HyperModel ⊥ (chartRule X)) (d : B.val ⟶ (M.model X).val),
       B.unit ≫ d = (M.model X).unit := by
   have hb (n : ℤ) (hn : n < -1) (U : X.obj.AffineEtaleᵒᵖ) :
@@ -431,7 +433,7 @@ private theorem one (N : NaturalComparison) (M : HabiroModel)
         c.hom ≫ siteToEtale N M X ∧
       (res(X)).map (a ≫ k) ≫ l = (res(X)).map beta ≫ (M.model X).unit := by
   let J := Scheme.AffineEtale.topology X.obj
-  obtain ⟨B, d, hd⟩ := resolve M X
+  obtain ⟨B, d, hd⟩ := resolve_to_etale M X
   obtain ⟨z, hz, hzw, hzb⟩ := raw a p i ha hi hm hp X b hb B
   have hdloc : IsLocalQuasiIso J d := by
     intro n

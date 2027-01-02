@@ -263,7 +263,7 @@ local notation "J" => ProEtale.analyticTopology X hn
 local instance periodAugmentationLimits : HasFiniteLimits (AnalyticEtale X) :=
   AnalyticEtale.finiteLimits hn
 
-private theorem coversTop : (J).CoversTop (fun _ : Unit => periodObject c F s) := by
+theorem coversTop : (J).CoversTop (fun _ : Unit => periodObject c F s) := by
   let t := IsTerminal.isTerminalObj (ν S) _ (AnalyticEtale.baseIsTerminal hn)
   rw [(J).coversTop_iff_of_isTerminal _ t]
   apply (J).superset_covering _ (periodCover_mem c F s)
@@ -282,6 +282,16 @@ def cechToSections (R : Type 1) [CommRing R] (M : Sheaf J (ModuleCat.{1} R)) :
     (fun _ i j => (periodFibrePowers c F s _).select_proj (periodFibrePowers c F s _)
       (SimplexCategory.δ i).toOrderHom j)
     (coversTop c F s) M
+
+/-- The enlarged comparison uses the same construction as the fixed one. -/
+theorem cechToSections_eq_fixed (R : Type 1) [CommRing R] (M : Sheaf J (ModuleCat.{1} R)) :
+    cechToSections c F s R M =
+      FixedCech.fromCech (TiltedCech.periodDiagram c F s)
+        (fun n => (periodFibrePowers c F s n).proj) J R
+        (fun n => (periodFibrePowers c F s n).power)
+        (fun _ i j => (periodFibrePowers c F s _).select_proj (periodFibrePowers c F s _)
+          (SimplexCategory.δ i).toOrderHom j)
+        (coversTop c F s) M := (rfl)
 
 private theorem totalComparison_augmentation
     {A B : Type 2} [Category.{1} A] [Category.{1} B] [Abelian A] [Abelian B]

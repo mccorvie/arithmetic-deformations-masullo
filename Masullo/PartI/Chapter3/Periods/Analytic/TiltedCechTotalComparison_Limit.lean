@@ -50,7 +50,8 @@ private def constAdj :
     exact (congrArg T.map (Subsingleton.elim _ (𝟙 (op 0)))).trans (T.map_id _)
   right_triangle_components X := by ext; exact Category.id_comp _
 
-private theorem restriction_iso (V : ℕᵒᵖ ⥤ AddCommGrpCat.{1}) :
+private theorem restriction_iso {D : Type 2} [Category.{1} D] [HasLimitsOfShape ℕᵒᵖ D]
+    (V : ℕᵒᵖ ⥤ D) :
     IsIso (limMap (transition V)) := by
   refine ⟨limit.pre V successor, ?_, ?_⟩
   · apply limit.hom_ext
@@ -86,6 +87,35 @@ variable [EnoughInjectives C] [EnoughInjectives (ℕᵒᵖ ⥤ C)]
 
 local notation "R" => Plus.singleFunctor (ℕᵒᵖ ⥤ C) 0 ⋙ Functor.rightDerivedFunctorPlus (towerSections G) ⋙ Plus.ι
 local notation "P" => Functor.obj (Functor.whiskeringLeft ℕᵒᵖ ℕᵒᵖ C) successor
+
+
+/-- A constant inverse system of injectives is injective, by evaluation at zero. -/
+theorem const_preserves_injectives (D : Type 2) [Category.{1} D] [Abelian D] :
+    (Functor.const ℕᵒᵖ : D ⥤ _).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms constAdj
+
+section
+
+variable [HasLimitsOfShape ℕᵒᵖ C]
+local notation "L" => (lim : (ℕᵒᵖ ⥤ C) ⥤ C)
+
+/-- Passing to the tail by the transition maps preserves the derived limit,
+also when products in the coefficient category need not be exact. -/
+theorem derived_limit_transition_isIso [(L).Additive] (T : ℕᵒᵖ ⥤ C) :
+    IsIso (Plus.ι.map ((L).rightDerivedFunctorPlus.map
+      ((Plus.singleFunctor _ 0).map (transition T)))) := by
+  have : (P).PreservesInjectiveObjects :=
+    Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+      (succAdj.whiskerLeft C)
+  have : PreservesFiniteLimits P := ⟨by intros; infer_instance⟩
+  have : PreservesFiniteColimits P := ⟨by intros; infer_instance⟩
+  let τ : P ⟶ 𝟭 _ :=
+    { app := transition
+      naturality := fun X Y f => NatTrans.ext <| funext fun n =>
+        (f.naturality (homOfLE (Nat.le_succ n.unop)).op).symm }
+  exact derived_reindex L P (𝟭 _) τ (fun X => restriction_iso X) T
+
+end
 
 private theorem restriction_derived (T : ℕᵒᵖ ⥤ C) :
     IsIso ((R).map (transition T)) := by

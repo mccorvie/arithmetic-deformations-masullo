@@ -1,0 +1,3 @@
+module
+
+public import StacksFrontier.CategoryTheory.Localization.NatTransMapDerivedCategory

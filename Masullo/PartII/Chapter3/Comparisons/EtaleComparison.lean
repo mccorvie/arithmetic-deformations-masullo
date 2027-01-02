@@ -1,14 +1,14 @@
 module
 
 public import Masullo.PartII.Chapter3.Comparisons.Interpolation
-import Masullo.PartII.Chapter3.Comparisons.Interpolation.NearbyCycles.Descent.ArcFiniteCoefficients
+import Masullo.PartII.Chapter3.Comparisons.Interpolation.NearbyCycles.Descent.RigidDescent_WithoutArc
 import Masullo.PartII.Chapter3.Comparisons.Interpolation.NearbyCycles.Descent.ArcComparisonPresentation
 import Masullo.PartII.Chapter3.Comparisons.Interpolation.NearbyCycles.CommonComparison
 import Masullo.PartII.Chapter3.Comparisons.Interpolation.NearbyCycles.CommonReduction
 
 /-! Complete II.3.8.4.1, p. 211. The two affine comparisons use the
-same presentation. Ordinary arc descent of finite étale coefficients
-is the sole cited input. -/
+same presentation, proved outright from v-descent and completion support
+without assuming ordinary arc descent (`bhattMathew_arc`). -/
 
 public section
 noncomputable section
@@ -57,7 +57,7 @@ theorem affine_etale (hD : D.IsCechAlexander) (L : LaurentChart T D) (r : ℕ+) 
   let := T.delta
   intro S hs
   exact ArcComparison.presentation T.prism T.generated T.bounded T.perfect
-    (RigidDescent.generic p.val p.val (ArcOrdinary.finite_etale p.val))
+    (RigidDescent.generic_withoutArc p.val p.val)
 
 end Masullo.ADIV.PrimeComparison
 
@@ -108,7 +108,7 @@ theorem nearbyCycles_affineBasis {T : Type u} [CommRing T] (p : Nat.Primes) [Fac
             (I (r+1)).ι ≫ α = (CochainComplex.single₀ _).map (constant.map π) ≫ (I r).ι ∧
             glob.map (HomologicalComplex.extendMap α ext) ≫ (cmp r).hom =
               (cmp (r+1)).hom ≫ lift.map (CochainComplex.mappingCone.map _ _ _ _ sq) := by
-  have hd := RigidDescent.generic.{u} p.val p.val (ArcOrdinary.finite_etale p.val)
+  have hd := RigidDescent.generic_withoutArc.{u} p.val p.val
   exact nearbyCycles_affineBasis_of_common p P _hb e _he R _smooth _perf
     (ArcComparison.presentation P _he _hb _perf hd)
 

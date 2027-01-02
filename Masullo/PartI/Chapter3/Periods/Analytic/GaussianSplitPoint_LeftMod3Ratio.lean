@@ -90,10 +90,10 @@ theorem splitEvalMod3_ratio_of_splitPull_ratio (lam : St₃ →ₗ[ℤ_[3]] M₃
   obtain ⟨I, hI, hratio⟩ := h
   refine ⟨Ideal.Quotient.mk (Ideal.span {(3 : T₃)}) I, ?_, ?_⟩
   · rw [← map_mul, hI, map_neg, map_one]
-  · rw [splitEvalMod3_apply, splitEvalMod3_apply]
+  · rw [splitEvalMod3_apply_of, splitEvalMod3_apply_of]
     exact leftMod3_ratio_of_linear _
       ((lam ∘ₗ (projection d (pointModel (cyclo d)) 0 1).hom).liftBaseChange T₃ ∘ₗ
-        (analyticToFormal d (pointModel (cyclo d)) 0).inv.hom) _ _ I hratio
+        (analyticToFormalOf d (pointModel (cyclo d)) (valuationPointWitt d (pointModel (cyclo d))) 0).inv.hom) _ _ I hratio
 
 variable (e : Embeddings three)
 

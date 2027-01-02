@@ -128,4 +128,57 @@ public def largeSectionsIso (K : CochainComplex (C ⥤ ModuleCat.{u} R) ℕ) :
 
 end Large
 
+section Resolution
+
+variable {D E M : Type*} [Category* D] [Category* E] [Category* M]
+  [Abelian D] [Abelian E] [Abelian M] [EnoughInjectives D] [EnoughInjectives E]
+  (T : D ⥤ M) [T.Additive] (V : D ⥤ E) [V.Additive]
+
+/-- Injective complexes are acyclic for the bounded-below derived unit. -/
+public theorem derivedUnit_of_injective (P : CochainComplex.Plus D)
+    (hp : ∀ n, Injective (P.obj.X n)) :
+    IsIso (T.rightDerivedFunctorPlusUnith.app ((HomotopyCategory.Plus.quotient _).obj P)) :=
+  T.isIso_rightDerivedFunctorPlusUnit_app_of_rightAcyclic _
+    (fun n => T.rightAcyclic_of_injective (P.obj.X n))
+
+/-- The comparison read on a specified complex of injectives. -/
+@[expose] public def computeOnInjectives {X P : CochainComplex.Plus D} (i : X ⟶ P)
+    (hi : QuasiIso i.hom) (hp : ∀ n, Injective (P.obj.X n)) :
+    derivedObj T X.obj X.property ≅ Q.obj ((T.mapHomologicalComplex upZ).obj P.obj) := by
+  let a : Plus.Qh.obj ((HomotopyCategory.Plus.quotient _).obj X) ≅
+      Plus.Qh.obj ((HomotopyCategory.Plus.quotient _).obj P) :=
+    Plus.ι.preimageIso ((quotientCompQhIso D).app _ ≪≫ asIso (Q.map i.hom) ≪≫
+      (quotientCompQhIso D).symm.app _)
+  let Y := (HomotopyCategory.Plus.quotient _).obj P
+  have := derivedUnit_of_injective T P hp
+  exact Plus.ι.mapIso (T.rightDerivedFunctorPlus.mapIso a ≪≫
+    (asIso (T.rightDerivedFunctorPlusUnith.app Y)).symm) ≪≫
+    T.mapHomologicalComplexQhIso P.property
+
+/-- Paper: Complete, II.3.8.2.1, pp. 208–209. In the case of an equivalence
+and identity coefficients the comparison is calculated on one common
+chosen resolution. Its existence proof does not affect the choice. -/
+public theorem deriveDiagram_resolution [V.IsEquivalence] (G : E ⥤ M) [G.Additive]
+    (t : T ⋙ 𝟭 M ≅ V ⋙ G) (K : CochainComplex.Plus D)
+    (res : ∃ (P : CochainComplex D ℤ) (i : K.obj ⟶ P) (_ : QuasiIso i)
+      (_ : ∀ j, Injective (P.X j)), P.IsStrictlyGE K.property.choose) :
+    let P : CochainComplex.Plus D :=
+      ⟨res.choose, K.property.choose, res.choose_spec.choose_spec.choose_spec.choose_spec⟩
+    let i : K ⟶ P := ObjectProperty.homMk res.choose_spec.choose
+    let hi : QuasiIso i.hom := res.choose_spec.choose_spec.choose
+    let hp : ∀ j, Injective (P.obj.X j) := res.choose_spec.choose_spec.choose_spec.choose
+    let g := (NatTrans.mapHomologicalComplex t.hom upZ).app P.obj
+    letI : ∀ j, IsIso (g.f j) := fun j => inferInstanceAs (IsIso (t.hom.app (P.obj.X j)))
+    letI : IsIso g := HomologicalComplex.Hom.isIso_of_components g
+    let b := computeOnInjectives G (V.mapCochainComplexPlus.map i)
+      (quasiIso_map_of_preservesHomology i.hom V) (fun j => V.injective_obj_of_injective (hp j))
+    deriveDiagram T V G (𝟭 M) t.hom (fun _ _ => inferInstance)
+      (fun _ h => V.injective_obj_of_injective h) K
+      (fun _ a ha _ => quasiIso_map_of_preservesHomology a V (hφ := ha)) =
+    (𝟭 M).mapDerivedCategory.mapIso (computeOnInjectives T i hi hp) ≪≫
+      (𝟭 M).mapDerivedCategoryFactors.app _ ≪≫ Q.mapIso (asIso g) ≪≫ b.symm := by
+  rfl
+
+end Resolution
+
 end Masullo.ADIV.PrimeComparison.CrystallineTower.Finite

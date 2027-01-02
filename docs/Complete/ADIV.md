@@ -2,7 +2,7 @@
 
 [All chapters](README.md) · [Priorities](PRIORITIES.md)
 
-Source revision `a0dbf64ca2b1`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
+Source revision `6048284b46c6`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
 
 <a id="r-adiv-1-1-2"></a>
 
@@ -685,9 +685,9 @@ Complete · [II.3.8.2.1](II.3.md#r-ii-3-8-2-1)
 | [`ADIV.PrimeComparison.crystalline_comparison_iff_canonical`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineBase.lean#L479) | No gap found |
 | [`ADIV.PrimeComparison.crystalline_comparison`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineComparison.lean#L27) | No gap found |
 | [`ADIV.PrimeComparison.crystallineLift_fibre`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineFibre/DeRham.lean#L52) | No gap found |
-| [`ADIV.PrimeComparison.CrystallineTower.direct_milnor`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineLevels.lean#L220) | No gap found |
-| [`ADIV.PrimeComparison.CrystallineTower.comparison_of_quotientLevels`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineLevels.lean#L293) | No gap found |
-| [`ADIV.PrimeComparison.CrystallineTower.crystalline_comparison_of_quotientLevels`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineLevels.lean#L312) | No gap found |
+| [`ADIV.PrimeComparison.CrystallineTower.direct_milnor`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineLevels.lean#L228) | No gap found |
+| [`ADIV.PrimeComparison.CrystallineTower.comparison_of_quotientLevels`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineLevels.lean#L301) | No gap found |
+| [`ADIV.PrimeComparison.CrystallineTower.crystalline_comparison_of_quotientLevels`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineLevels.lean#L320) | No gap found |
 | [`ADIV.PrimeComparison.crystallineSourceMod_limit`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineLimit.lean#L72) | No gap found |
 | [`ADIV.PrimeComparison.crystallineSourceMod_limitIso_transition`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineLimit.lean#L99) | No gap found |
 | [`ADIV.PrimeComparison.CrystallineTower.source_isDerivedLimit_pd`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallinePDTower.lean#L395) | No gap found |
@@ -811,5 +811,5 @@ Complete · [II.3.8.4.1](II.3.md#r-ii-3-8-4-1)
 | [`ADIV.PrimeComparison.laurentChart_exists`](../../Masullo/PartII/Chapter3/Comparisons/Classical/LaurentComparison.lean#L30) | No gap found |
 | [`ADIV.PrimeComparison.LaurentChart.cechAlexander_reducedForms_quasiIso`](../../Masullo/PartII/Chapter3/Comparisons/Classical/LaurentReducedForms.lean#L293) | No gap found |
 | [`ADIV.PrimeComparison.LaurentChart.cechAlexander_reduced_boundedFlat`](../../Masullo/PartII/Chapter3/Comparisons/Classical/LaurentReducedForms.lean#L344) | No gap found |
-| [`ADIV.PrimeComparison.affine_etale`](../../Masullo/PartII/Chapter3/Comparisons/EtaleComparison.lean#L30) | Uses literature assumption |
-| [`ADIV.Interpolation.nearbyCycles_affineBasis`](../../Masullo/PartII/Chapter3/Comparisons/EtaleComparison.lean#L73) | Uses literature assumption |
+| [`ADIV.PrimeComparison.affine_etale`](../../Masullo/PartII/Chapter3/Comparisons/EtaleComparison.lean#L30) | No gap found |
+| [`ADIV.Interpolation.nearbyCycles_affineBasis`](../../Masullo/PartII/Chapter3/Comparisons/EtaleComparison.lean#L73) | No gap found |

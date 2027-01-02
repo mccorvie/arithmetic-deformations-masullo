@@ -2,28 +2,28 @@
 
 [All chapters](README.md) · [Proof coverage](COVERAGE.md) · [Exact comparator statements](../../Statements.lean)
 
-Follow an earlier number for the Lean names and a complete manuscript number for the chapter. Each row breaks the corresponding current-manuscript result into its printed clauses and grades each clause against source revision `a0dbf64ca2b1`. Across the 27 priority results with active current-manuscript counterparts (135 clauses total): **104** proved as printed, **3** given cited theorems, **6** in the E∞ model, **7** for another stand-in, **5** stated with proof open, and **10** partly stated or unstated.
+Follow an earlier number for the Lean names and a complete manuscript number for the chapter. Each row breaks the corresponding current-manuscript result into its printed clauses and grades each clause against source revision `6048284b46c6`. Of the original 28 priorities, 27 have a current counterpart. Together they have 135 clauses. **133** are proved outright, **0** use citations and **2** await full verification.
 
-**In the E∞ model** counts the seven clauses proved in the project's commutative chain-algebra model of E∞-algebras (I.1.6.4.3 c1–c2; I.3.2.4.1 c6; I.3.5.1.1 c4; I.3.5.2.2 c2; I.3.5.5.1 c1, c4). **For another stand-in** counts clauses proved for another stand-in object rather than the printed object. **Stated, proof open** combines clauses stated as printed or for a stand-in whose proof remains open. The final column (**Lean declarations filed under this number**) counts individual declarations citing the earlier number and is not a completion status. [Compare the 28 statements with the final manuscript](../Concordance/scope.md) and see the [individual statements](#individual-statements-in-parts-i-and-ii) below.
+**In the E∞ model** counts claims proved only in the earlier chain-algebra model. **For another stand-in** counts other substitute formulations. **Stated, proof open** includes proofs still waiting on earlier results. The final column counts declarations filed under the earlier number. See the [scope comparison](../Concordance/scope.md) and the [individual statements](#individual-statements-in-parts-i-and-ii).
 
 ## ADII
 
 | Earlier result | Complete | Clauses | Proved as printed | Given cited theorems | In the E∞ model | For another stand-in | Stated, proof open | Partly stated or unstated | Lean declarations filed under this number |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | [ADII 7.1.3](ADII.md#r-adii-7-1-3) | [I.3.2.4.1](I.3.md#r-i-3-2-4-1) | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 11 |
-| [ADII 7.2.1](ADII.md#r-adii-7-2-1) | [I.1.6.4.3](I.1.md#r-i-1-6-4-3) | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 37 |
+| [ADII 7.2.1](ADII.md#r-adii-7-2-1) | [I.1.6.4.3](I.1.md#r-i-1-6-4-3) | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 37 |
 | [ADII 7.2.2](ADII.md#r-adii-7-2-2) | [I.1.7.2.1](I.1.md#r-i-1-7-2-1) | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 126 |
-| [ADII 7.3.1](ADII.md#r-adii-7-3-1) | [I.3.2.1.4](I.3.md#r-i-3-2-1-4) | 7 | 6 | 0 | 0 | 0 | 1 | 0 | 219 |
-| [ADII 9.1.1](ADII.md#r-adii-9-1-1) | [I.3.5.1.1](I.3.md#r-i-3-5-1-1) | 6 | 4 | 0 | 1 | 1 | 0 | 0 | 8 |
-| [ADII 9.1.2](ADII.md#r-adii-9-1-2) | [I.3.5.2.2](I.3.md#r-i-3-5-2-2) | 7 | 6 | 0 | 1 | 0 | 0 | 0 | 127 |
-| [ADII 9.2.1](ADII.md#r-adii-9-2-1) | [I.3.5.3.1](I.3.md#r-i-3-5-3-1) | 5 | 2 | 2 | 0 | 0 | 0 | 1 | 15 |
-| [ADII 9.3.1](ADII.md#r-adii-9-3-1) | [I.3.5.5.1](I.3.md#r-i-3-5-5-1) | 7 | 5 | 0 | 2 | 0 | 0 | 0 | 88 |
+| [ADII 7.3.1](ADII.md#r-adii-7-3-1) | [I.3.2.1.4](I.3.md#r-i-3-2-1-4) | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 219 |
+| [ADII 9.1.1](ADII.md#r-adii-9-1-1) | [I.3.5.1.1](I.3.md#r-i-3-5-1-1) | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 8 |
+| [ADII 9.1.2](ADII.md#r-adii-9-1-2) | [I.3.5.2.2](I.3.md#r-i-3-5-2-2) | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 127 |
+| [ADII 9.2.1](ADII.md#r-adii-9-2-1) | [I.3.5.3.1](I.3.md#r-i-3-5-3-1) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 15 |
+| [ADII 9.3.1](ADII.md#r-adii-9-3-1) | [I.3.5.5.1](I.3.md#r-i-3-5-5-1) | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 88 |
 | [ADII 9.3.2](ADII.md#r-adii-9-3-2) | [I.3.5.5.2](I.3.md#r-i-3-5-5-2) | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 16 |
 | [ADII 9.4.1](ADII.md#r-adii-9-4-1) | [I.3.5.6.1](I.3.md#r-i-3-5-6-1) | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 74 |
 | [ADII 10.1.1](ADII.md#r-adii-10-1-1) | [I.3.2.1.3](I.3.md#r-i-3-2-1-3) | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 29 |
 | [ADII 10.3.1](ADII.md#r-adii-10-3-1) | — | — | — | — | — | — | — | — | 8 |
 | [ADII 10.5.1](ADII.md#r-adii-10-5-1) | [I.3.1.3.1](I.3.md#r-i-3-1-3-1) | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 94 |
-| **Subtotal (ADII)** | — | **67** | **56** | **2** | **6** | **1** | **1** | **1** | **852** |
+| **Subtotal (ADII)** | — | **67** | **67** | **0** | **0** | **0** | **0** | **0** | **852** |
 
 ### Scope of the ADII comparisons
 
@@ -56,11 +56,11 @@ Follow an earlier number for the Lean names and a complete manuscript number for
 | [ADIV 4.1.5](ADIV.md#r-adiv-4-1-5) | [II.3.4.1.4](II.3.md#r-ii-3-4-1-4) | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 38 |
 | [ADIV 4.1.6](ADIV.md#r-adiv-4-1-6) | [II.3.4.2.1](II.3.md#r-ii-3-4-2-1) | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 17 |
 | [ADIV 4.2.2](ADIV.md#r-adiv-4-2-2) | [II.3.5.1.2](II.3.md#r-ii-3-5-1-2) | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 47 |
-| [ADIV 5.1.2](ADIV.md#r-adiv-5-1-2) | [II.3.7.1.2](II.3.md#r-ii-3-7-1-2) | 4 | 0 | 0 | 0 | 0 | 3 | 1 | 39 |
-| [ADIV 5.3.1](ADIV.md#r-adiv-5-3-1) | [II.3.8.2.1](II.3.md#r-ii-3-8-2-1) | 8 | 0 | 1 | 0 | 1 | 0 | 6 | 30 |
-| [ADIV 5.4.1](ADIV.md#r-adiv-5-4-1) | [II.3.8.3.1](II.3.md#r-ii-3-8-3-1) · [II.3.8.3.2](II.3.md#r-ii-3-8-3-2) | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 53 |
-| [ADIV 5.5.1](ADIV.md#r-adiv-5-5-1) | [II.3.8.4.1](II.3.md#r-ii-3-8-4-1) | 3 | 0 | 0 | 0 | 0 | 1 | 2 | 40 |
-| **Subtotal (ADIV)** | — | **68** | **48** | **1** | **0** | **6** | **4** | **9** | **387** |
+| [ADIV 5.1.2](ADIV.md#r-adiv-5-1-2) | [II.3.7.1.2](II.3.md#r-ii-3-7-1-2) | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 39 |
+| [ADIV 5.3.1](ADIV.md#r-adiv-5-3-1) | [II.3.8.2.1](II.3.md#r-ii-3-8-2-1) | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 30 |
+| [ADIV 5.4.1](ADIV.md#r-adiv-5-4-1) | [II.3.8.3.1](II.3.md#r-ii-3-8-3-1) · [II.3.8.3.2](II.3.md#r-ii-3-8-3-2) | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 53 |
+| [ADIV 5.5.1](ADIV.md#r-adiv-5-5-1) | [II.3.8.4.1](II.3.md#r-ii-3-8-4-1) | 3 | 1 | 0 | 0 | 2 | 0 | 0 | 40 |
+| **Subtotal (ADIV)** | — | **68** | **66** | **0** | **0** | **2** | **0** | **0** | **387** |
 
 ### Scope of the ADIV comparisons
 
@@ -104,11 +104,11 @@ Some equations and examples have their own Lean statements. Their proofs can rem
 | [II.3.7.1.2](II.3.md#r-ii-3-7-1-2) | Quasi-isomorphism on the marked affine diagrams | [`ADIV.PrimeComparison.p_comparison`](../../Masullo/PartII/Chapter3/PrimewiseComparison.lean#L3254) | No gap found |
 | [II.3.8.2.1](II.3.md#r-ii-3-8-2-1) | Global comparison with crystalline cohomology | [`ADIV.PrimeComparison.crystalline_comparison`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineComparison.lean#L27) | No gap found |
 | [II.3.8.2.1](II.3.md#r-ii-3-8-2-1) | Affine Frobenius formula in equation (II.3.8.2.4) | [`ADIV.Interpolation.crystalline_frobenius_pullback`](../../Masullo/PartII/Chapter3/Comparisons/Interpolation.lean#L290) | No gap found |
-| [II.3.8.2.1](II.3.md#r-ii-3-8-2-1) | Further specialization along a divided power base in equation (II.3.8.2.5) | [`ADIV.PrimeComparison.affine_dividedPower_specialization`](../../Masullo/PartII/Chapter3/Comparisons/Classical.lean#L625) | Open here |
+| [II.3.8.2.1](II.3.md#r-ii-3-8-2-1) | Further specialization along a divided power base in equation (II.3.8.2.5) | [`ADIV.PrimeComparison.affine_dividedPower_specialization`](../../Masullo/PartII/Chapter3/Comparisons/Classical/CrystallineBaseChange.lean#L99) | No gap found |
 | [II.3.8.3.1](II.3.md#r-ii-3-8-3-1) | Affine Hodge–Tate calculation | [`ADIV.PrimeComparison.affine_hodgeTate`](../../Masullo/PartII/Chapter3/Comparisons/Classical/HodgeTateComparison.lean#L61) | No gap found |
 | [II.3.8.3.1](II.3.md#r-ii-3-8-3-1) | Multiplicative symbols on the affine chart | [`ADIV.Interpolation.hodgeTate_symbols`](../../Masullo/PartII/Chapter3/Comparisons/Interpolation.lean#L454) | No gap found |
 | [II.3.8.3.2](II.3.md#r-ii-3-8-3-2) | Spectral sequence including the twist and abutment filtration | [`ADIV.Interpolation.hodgeTate_spectralSequence`](../../Masullo/PartII/Chapter3/Comparisons/Interpolation.lean#L532) | No gap found |
 | [II.3.8.3.3](II.3.md#r-ii-3-8-3-3) | The dlog class on the multiplicative group | [`ADIV.Interpolation.torus_hodgeTate`](../../Masullo/PartII/Chapter3/Comparisons/Interpolation.lean#L572) | Open here |
-| [II.3.8.4.1](II.3.md#r-ii-3-8-4-1) | Affine comparison over the generic fibre | [`ADIV.PrimeComparison.affine_etale`](../../Masullo/PartII/Chapter3/Comparisons/EtaleComparison.lean#L30) | Uses literature assumption |
-| [II.3.8.4.1](II.3.md#r-ii-3-8-4-1) | Compatibility along the tower of coefficients on the affine basis | [`ADIV.Interpolation.nearbyCycles_affineBasis`](../../Masullo/PartII/Chapter3/Comparisons/EtaleComparison.lean#L73) | Uses literature assumption |
+| [II.3.8.4.1](II.3.md#r-ii-3-8-4-1) | Affine comparison over the generic fibre | [`ADIV.PrimeComparison.affine_etale`](../../Masullo/PartII/Chapter3/Comparisons/EtaleComparison.lean#L30) | No gap found |
+| [II.3.8.4.1](II.3.md#r-ii-3-8-4-1) | Compatibility along the tower of coefficients on the affine basis | [`ADIV.Interpolation.nearbyCycles_affineBasis`](../../Masullo/PartII/Chapter3/Comparisons/EtaleComparison.lean#L73) | No gap found |
 | [II.3.8.4.2](II.3.md#r-ii-3-8-4-2) | The cyclotomic perfect point | [`ADIV.Interpolation.cyclotomic_perfect_point`](../../Masullo/PartII/Chapter3/Comparisons/Interpolation.lean#L810) | Open here |

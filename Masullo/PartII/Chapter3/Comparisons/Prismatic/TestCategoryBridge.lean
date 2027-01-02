@@ -879,6 +879,23 @@ theorem formerSections_iso :
   obtain ⟨e, hu, hπ⟩ := testTotal_of_normalization f' N' p
   exact ⟨formerSectionsToTotal f' N' p ≪≫ e.symm, e, e.symm.comp_inv_eq.mpr rfl, hu, hπ⟩
 
+/-- Paper: Complete Theorem II.3.7.1.2, pp. 202–204. The inverse
+comparison evaluates the cochains on the chosen test equivalence
+and removes the identification of the coefficient rings. -/
+theorem formerSectionsToTotal_inv :
+    (formerSectionsToTotal f' N' p).inv =
+      (total (CompletedBase G p)).map
+        (evaluateStrings (PrismTest.rings f' N' p) (FixedSpaceTest.toPrismTest f' N' p)) ≫
+      (total (CompletedBase G p)).map
+        (pullReplacement (FixedSpaceTest.rings f' N' p) (fixedTests_equiv f' N' p).choose.functor) ≫
+      (total (CompletedBase G p)).map
+        (replacementMapIso (fixedTests_equiv f' N' p).choose_spec.choose).inv ≫
+      (roosToTotalIso f' N' p).inv ≫
+        (roosToDelta (completedBP p N') (adamsOver p N' f')).hom := by
+  unfold formerSectionsToTotal
+  erw [← Category.assoc, ← Category.assoc, ← Category.assoc]
+  rfl
+
 end FixedSpace
 
 end Masullo.ADIV.PrimeComparison.Prismatic

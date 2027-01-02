@@ -183,6 +183,26 @@ private theorem factor [InnerFibration p] (T T' : Family p e a) (ht : T.Cart) :
   change (fiber p t).ι.app _ ((evalAt x _).app _ (SSet.yonedaEquiv (curry g'))) = _
   rw [← SSet.yonedaEquiv_comp, curry_evalAt, ← SSet.yonedaEquiv_comp, Category.assoc, hg']
 
+/-- Paper: Complete I.3.5.5.1, pp. 107–108. Factor a specified coCartesian
+family in the total category through the chosen transport. Retain the entire
+triangle and the precise last edge in the fibre. -/
+theorem transport_triangle [InnerFibration p]
+    (T : CoCartesianTransport p e) (b : Z ⟶ (fiber p t : SSet))
+    (L : Z ⊗ Δ[1] ⟶ X)
+    (h₀ : ι₀ ≫ L = a ≫ (fiber p s).ι) (h₁ : ι₁ ≫ L = b ≫ (fiber p t).ι)
+    (h : L ≫ p = snd _ _ ≫ SSet.yonedaEquiv.symm e.edge)
+    (hc : ∀ x : Z _⦋0⦌, (Edge.mk' (SSet.yonedaEquiv
+      (lift (SSet.const x) (𝟙 Δ[1]) ≫ L))).IsCoCartesian p) :
+    ∃ α : Edge ((ihomObj₀Equiv _ _).symm (a ≫ T.functor))
+        ((ihomObj₀Equiv _ _).symm b), α.IsEquivalence ∧
+      ∃ l : Z ⊗ Δ[2] ⟶ X, Z ◁ stdSimplex.δ 2 ≫ l = a ▷ Δ[1] ≫ T.homotopy ∧
+        Z ◁ stdSimplex.δ 1 ≫ l = L ∧
+        ((ihom Z).map (fiber p t).ι).app _ α.edge =
+          SSet.yonedaEquiv (curry (Z ◁ stdSimplex.δ 0 ≫ l)) := by
+  let c : Family p e a := ⟨b, L, h₀, h₁, h⟩
+  obtain ⟨α, hα, l, hl, hl', _, h₀'⟩ := factor (push a T) c (push_cart _ _)
+  exact ⟨α, hα hc, l, hl, hl', h₀'⟩
+
 end Families
 
 section Evaluation
@@ -271,6 +291,16 @@ def operation [InnerFibration p] (T : CoCartesianTransport p (nerve.edgeMk u)) :
     Edge ((ihomObj₀Equiv _ _).symm (atArity p m ≫ T.functor))
       ((ihomObj₀Equiv _ _).symm (atArity p n)) :=
   (operation_exists p u T).choose
+
+/-- The defining triangle of the operation, for every pointed map, as a single
+coherent family parametrized by the simplicial set of algebras. -/
+theorem operation_triangle [InnerFibration p] (T : CoCartesianTransport p (nerve.edgeMk u)) :
+    ∃ l : A ⊗ Δ[2] ⟶ X, A ◁ stdSimplex.δ 2 ≫ l = atArity p m ▷ Δ[1] ≫ T.homotopy ∧
+      A ◁ stdSimplex.δ 1 ≫ l = opLine ∧
+      l ≫ p = snd _ _ ≫ SSet.yonedaEquiv.symm ((B).σ 1 (nerve.edgeMk u).edge) ∧
+      ((ihom A).map (fiber p n.vertex).ι).app _ (operation p u T).edge =
+        SSet.yonedaEquiv (curry (A ◁ stdSimplex.δ 0 ≫ l)) :=
+  (operation_exists p u T).choose_spec.2
 
 theorem operation_inert [InnerFibration p] (T : CoCartesianTransport p (nerve.edgeMk u))
     (hu : FinPointed.inert u) : (operation p u T).IsEquivalence :=

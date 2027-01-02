@@ -110,6 +110,18 @@ theorem periodNerveIntegral_leg (k n : ℕ) (x : (J k).obj n) :
     (fun {_ _} => finiteFunctions_nat c F s k)
     (finiteFunctions_injective c F s k) (finiteFunctions_exhaust c F s k) n x
 
+/-- The product coordinates for the period tower at the specified stage. -/
+def periodTensorChart (k n : ℕ) := powerChart c F s k n
+
+/-- A period tensor is evaluated on all relative vertices of the given edge tuple. -/
+theorem period_tensor_eval (k n : ℕ) (x : (J k).obj n) (g : H k) :
+    (periodNerveIntegral c F s k
+      (sectionLeg («S» := S) («Y» := (Z k).Z) (W k) Γ n x) g).val =
+      tensorPoint c b U n g ((periodTensorChart c F s k n).sections x).val := by
+  rw [periodNerveIntegral_leg]
+  exact chartTables_apply c b U (periodScalars c F) (M n) (fun t => ((Z k).leg t).app (op n))
+    (powerChart c F s k n) x g
+
 /-- Read a base function in degree zero on the zeroth finite stage. -/
 theorem periodNerveIntegral_base (y : (X).obj.plusSubring ⊤) (g : H 0) :
     (periodNerveIntegral c F s 0
@@ -154,6 +166,16 @@ private theorem periodSelect_point (σ : Fin (k+1) → Fin (l+1)) (x : LC k)
   refine ((Z k).pick_leg (Z l) σ (op n) t).trans ?_
   refine (Category.comp_id _).symm.trans ?_
   exact congrArg (fun u => ((Z l).leg (σ t)).app (op n) ≫ u) ((V).map_id (op n)).symm
+
+/-- Pullback along a vertex selection, computed at a tuple in the
+fibre powers of the enlarged tower. -/
+theorem periodNerveIntegral_select (σ : Fin (k+1) → Fin (l+1))
+    (x : (I).obj (op (Z k).Z)) (g : H k) (y : H l) (a : G)
+    (ha : ∀ t, Fin.partialProd y (σ t) = a * Fin.partialProd g t) :
+    periodNerveIntegral c F s l ((I).map ((Z k).select (Z l) σ).op x) y =
+      plusAction c b U a (periodNerveIntegral c F s k x g) := by
+  rw [← periodSelect_apply]
+  exact periodSelect_point c F s σ _ g y a ha
 
 theorem periodSelect_first (k : ℕ) :
     periodSelect c F s (Fin.succ : Fin (k+1) → Fin (k+2)) =

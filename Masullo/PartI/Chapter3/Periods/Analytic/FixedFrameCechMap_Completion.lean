@@ -2,6 +2,7 @@ module
 
 public import Masullo.PartI.Chapter3.Periods.Analytic.FixedFrameCechMap_Augmentation
 public import Masullo.PartI.Chapter3.Periods.Analytic.ConstantsToAInfAssembly_Reduction
+public import Masullo.PartI.Chapter3.Periods.Analytic.FormalAOmegaPullbackFinal_Sections
 import Masullo.PartI.Chapter3.Periods.Analytic.FixedFrameCechMap_Completion_Imports
 
 /-!
@@ -44,6 +45,14 @@ theorem toKoszul_desc {T : ℕᵒᵖ ⥤ C} (q : (Functor.const ℕᵒᵖ).obj M
   CochainComplex.mappingCone.inr_descShortComplex
     ((ShortComplex.mk _ _ hq).map (CochainComplex.singleFunctor _ 0))
 
+/-- The inclusion underlying the completion unit is the inclusion of
+the constant tower in the simultaneous Koszul cone. -/
+theorem toKoszul_hom : (toKoszul p M).hom =
+    CochainComplex.mappingCone.inr
+      ((CochainComplex.singleFunctor _ 0).map (pPowerDifferential p M)) := by
+  unfold toKoszul
+  rfl
+
 end Unit
 
 section Sheaf
@@ -66,6 +75,28 @@ def completionUnit (p : ℕ) (M : Sheaf J (ModuleCat.{1} R)) :
       (DerivedCategory.Plus.Q.map ((inDegreeZero _).map u) ≫
         (toDerivedPush L).app N ≫
         L.rightDerivedFunctorPlus.map (DerivedCategory.Plus.Q.map (toKoszul p M)))
+
+/-- Factor the completion unit through the constant tower, prior to
+forgetting its structure maps. -/
+theorem completionUnit_factor (p : ℕ) (X : Sheaf J (ModuleCat.{1} R)) :
+    haveI := completeTowerInjectives J R
+    haveI := towerLimitAdditive (M := Sheaf J (ModuleCat.{1} R))
+    let L := (lim : (ℕᵒᵖ ⥤ Sheaf J (ModuleCat.{1} R)) ⥤ _)
+    completionUnit J R p X ≫ eqToHom (completeDerived_eq J R p X) =
+        (DerivedCategory.singleFunctorIsoCompQ _ 0).hom.app X ≫
+          DerivedCategory.Plus.ι.map
+            (DerivedCategory.Plus.Q.map ((inDegreeZero _).map (constLimAdj.unit.app X)) ≫
+              (toDerivedPush L).app ((Functor.const ℕᵒᵖ).obj X) ≫
+              L.rightDerivedFunctorPlus.map (DerivedCategory.Plus.Q.map (toKoszul p X))) := by
+    have := completeTowerInjectives J R
+    have := towerLimitAdditive (M := Sheaf J (ModuleCat.{1} R))
+    have hgen : ∀ (Y Z : DerivedCategory (Sheaf J (ModuleCat.{1} R))) (h : Y = Z)
+        (g : (DerivedCategory.singleFunctor _ 0).obj X ⟶ Z),
+        (by rw [h]; exact g : (DerivedCategory.singleFunctor _ 0).obj X ⟶ Y) ≫ eqToHom h = g := by
+      rintro Y _ rfl g
+      exact Category.comp_id g
+    unfold completionUnit
+    exact hgen _ _ (completeDerived_eq J R p X) _
 
 end Sheaf
 
@@ -249,6 +280,32 @@ private def wittPull
     (Functor.whiskerLeft (proChange m hX hY).op
       (wittBase (SY hY) (Γ Y) c (analyticScalars c b hY))) _ (wittNaturality c m hX hY a b h)
 
+/-- The map of Witt modules induced by a morphism of analytic spaces over the
+ground valuation ring, with its natural module structure. -/
+def wittModuleChange
+    (hX : X.IsLocallyNoetherianAnalytic) (hY : Y.IsLocallyNoetherianAnalytic)
+    (a : 𝒪[c.C] →+* adicPlus.obj (op X)) (b : 𝒪[c.C] →+* adicPlus.obj (op Y))
+    (h : (adicPlus.map m.op).hom.comp a = b) :
+    analyticPeriodModule c a hX ⟶
+      ((proChange m hX hY).sheafPushforwardContinuous (ModuleCat.{1} (ULift.{1} (Ainf c)))
+        (JX hX) (JY hY)).obj (analyticPeriodModule c b hY) :=
+  wittPull c m hX hY a b h
+
+theorem wittModuleChange_apply
+    (hX : X.IsLocallyNoetherianAnalytic) (hY : Y.IsLocallyNoetherianAnalytic)
+    (a : 𝒪[c.C] →+* adicPlus.obj (op X)) (b : 𝒪[c.C] →+* adicPlus.obj (op Y))
+    (h : (adicPlus.map m.op).hom.comp a = b)
+    (P : (AnalyticProEtale X hX)ᵒᵖ) (x : (analyticWitt hX l.val).obj.obj P) :
+    ((wittModuleChange c m hX hY a b h).hom.app P).hom x =
+      ((wittChange m hX hY l.val).hom.app P).hom x := by
+  letI := finiteLimits hX
+  letI := finiteLimits hY
+  exact scalarModuleMap_apply (wittBase (SX hX) (Γ X) c (analyticScalars c a hX))
+    (G := ((proChange m hX hY).sheafPushforwardContinuous CommRingCat.{1} (JX hX) (JY hY)).obj
+      (analyticWitt hY l.val))
+    (Functor.whiskerLeft (proChange m hX hY).op
+      (wittBase (SY hY) (Γ Y) c (analyticScalars c b hY))) (wittChange m hX hY l.val) (wittNaturality c m hX hY a b h) P x
+
 private def periodPull
     (hX : X.IsLocallyNoetherianAnalytic) (hY : Y.IsLocallyNoetherianAnalytic)
     (a : 𝒪[c.C] →+* adicPlus.obj (op X)) (b : 𝒪[c.C] →+* adicPlus.obj (op Y))
@@ -264,7 +321,61 @@ private def periodPull
   exact koszulCompletionPush (JX hX) (JY hY) _ (proChange m hX hY) l.val
     (wittPull c m hX hY a b h)
 
+private theorem wittPull_isIso [IsIso m]
+    (hX : X.IsLocallyNoetherianAnalytic) (hY : Y.IsLocallyNoetherianAnalytic)
+    (a : 𝒪[c.C] →+* adicPlus.obj (op X)) (b : 𝒪[c.C] →+* adicPlus.obj (op Y))
+    (h : (adicPlus.map m.op).hom.comp a = b) :
+    IsIso (wittPull c m hX hY a b h) := by
+  letI := finiteLimits hX
+  letI := finiteLimits hY
+  have hw := Rigid.wittChange_iso m hX hY l.val
+  exact @Rigid.scalarModuleMap_iso _ _ (JX hX) (ULift.{1} (Ainf c)) _ (analyticWitt hX l.val)
+    (((proChange m hX hY).sheafPushforwardContinuous CommRingCat.{1} (JX hX) (JY hY)).obj
+      (analyticWitt hY l.val))
+    (wittBase (SX hX) (Γ X) c (analyticScalars c a hX))
+    (Functor.whiskerLeft (proChange m hX hY).op
+      (wittBase (SY hY) (Γ Y) c (analyticScalars c b hY))) (wittChange m hX hY l.val) hw
+    (wittNaturality c m hX hY a b h)
+
+private theorem periodPull_isIso [IsIso m]
+    (hX : X.IsLocallyNoetherianAnalytic) (hY : Y.IsLocallyNoetherianAnalytic)
+    (a : 𝒪[c.C] →+* adicPlus.obj (op X)) (b : 𝒪[c.C] →+* adicPlus.obj (op Y))
+    (h : (adicPlus.map m.op).hom.comp a = b) :
+    IsIso (periodPull c m hX hY a b h) := by
+  have := completeTowerInjectives (JX hX) (ULift.{1} (Ainf c))
+  have := completeTowerInjectives (JY hY) (ULift.{1} (Ainf c))
+  have := towerLimitAdditive (M := Sheaf (JX hX) (ModuleCat.{1} (ULift.{1} (Ainf c))))
+  have := towerLimitAdditive (M := Sheaf (JY hY) (ModuleCat.{1} (ULift.{1} (Ainf c))))
+  have := Rigid.proPushEquivalence m hX hY (ModuleCat.{1} (ULift.{1} (Ainf c)))
+  have := wittPull_isIso c m hX hY a b h
+  have step := Rigid.koszulCompletionPush_isIso (JX hX) (JY hY) _ (proChange m hX hY)
+    l.val (wittPull c m hX hY a b h)
+  let F := derivedPush (JX hX) (JY hY) (ULift.{1} (Ainf c)) (proChange m hX hY)
+  have cast_iso : ∀ {X₁ X₂ X₃ : DerivedCategory (Sheaf (JX hX)
+          (ModuleCat.{1} (ULift.{1} (Ainf c))))}
+      {Y₁ Y₂ Y₃ : DerivedCategory (Sheaf (JY hY)
+          (ModuleCat.{1} (ULift.{1} (Ainf c))))}
+      (hx1 : X₁ = X₂) (hy1 : Y₁ = Y₂) (hx2 : X₂ = X₃) (hy2 : Y₂ = Y₃)
+      (f : X₃ ⟶ F.obj Y₃), IsIso f →
+      IsIso (by rw [hx1, hy1, hx2, hy2]; exact f : X₁ ⟶ F.obj Y₁) := by
+    rintro _ _ _ _ _ _ rfl rfl rfl rfl f hf
+    exact hf
+  unfold periodPull
+  exact cast_iso (analyticPeriodComplex_eq c a hX) (analyticPeriodComplex_eq c b hY)
+    (completeDerived_eq _ _ l.val (analyticPeriodModule c a hX))
+    (completeDerived_eq _ _ l.val (analyticPeriodModule c b hY)) _ step
+
 end
+
+private theorem sectionsMap_isIso {C B : Type 1} [Category.{0} C] [Category.{0} B]
+    (J : GrothendieckTopology C) (K : GrothendieckTopology B)
+    (A : Type 1) [CommRing A] (u : C ⥤ B) [u.IsContinuous J K] [RepresentablyFlat u]
+    {X : DerivedCategory (Sheaf J (ModuleCat.{1} A))}
+    {Y : DerivedCategory (Sheaf K (ModuleCat.{1} A))}
+    (f : X ⟶ (derivedPush J K A u).obj Y) (hf : IsIso f) :
+    IsIso (PullbackFinal.sectionsMap J K A u f) := by
+  unfold PullbackFinal.sectionsMap
+  infer_instance
 
 section
 
@@ -291,6 +402,58 @@ def completeToModel :
   PullbackFinal.sectionsMap J _ R (proChange (smoothModelRigidIso c E).hom hn (rigid_analytic D))
     (periodPull c (smoothModelRigidIso c E).hom hn (rigid_analytic D) a
       (Specialization.scalars D) (smoothModelRigidIso_scalars c E))
+
+/-- Pullback on completed period sections along the rigid isomorphism
+from the smooth model to its generic fibre. -/
+def rigidPeriodTransport :
+    (RΓ J R).obj (analyticPeriodComplex c a hn) ⟶
+      (RΓ (ProEtale.analyticTopology (D).rigid (rigid_analytic D)) R).obj
+        (formalPeriodComplex c D) :=
+  PullbackFinal.sectionsMap J _ R (proChange (smoothModelRigidIso c E).hom hn (rigid_analytic D))
+    (periodPull c (smoothModelRigidIso c E).hom hn (rigid_analytic D) a
+      (Specialization.scalars D) (smoothModelRigidIso_scalars c E))
+
+/-- The named rigid transport is the map on sections induced by completion of the
+Witt pullback. Heterogeneous equality records the change of completion models. -/
+theorem rigidPeriodTransport_completion :
+    haveI := completeTowerInjectives J R
+    haveI := completeTowerInjectives
+      (ProEtale.analyticTopology (D).rigid (rigid_analytic D)) R
+    haveI := towerLimitAdditive (M := Sheaf J (ModuleCat.{1} R))
+    haveI := towerLimitAdditive (M := Sheaf
+      (ProEtale.analyticTopology (D).rigid (rigid_analytic D)) (ModuleCat.{1} R))
+    let K := ProEtale.analyticTopology (D).rigid (rigid_analytic D)
+    let u := proChange (smoothModelRigidIso c E).hom hn (rigid_analytic D)
+    ∃ f : analyticPeriodComplex c a hn ⟶ (derivedPush J K R u).obj (formalPeriodComplex c D),
+      rigidPeriodTransport c E = PullbackFinal.sectionsMap J K R u f ∧
+      HEq f (koszulCompletionPush J K R u p.val
+        (wittModuleChange c (smoothModelRigidIso c E).hom hn (rigid_analytic D) a
+          (Specialization.scalars D) (smoothModelRigidIso_scalars c E))) := by
+  have := completeTowerInjectives J R
+  have := completeTowerInjectives (ProEtale.analyticTopology (D).rigid (rigid_analytic D)) R
+  have := towerLimitAdditive (M := Sheaf J (ModuleCat.{1} R))
+  have := towerLimitAdditive (M := Sheaf
+    (ProEtale.analyticTopology (D).rigid (rigid_analytic D)) (ModuleCat.{1} R))
+  refine ⟨periodPull c (smoothModelRigidIso c E).hom hn (rigid_analytic D) a
+    (Specialization.scalars D) (smoothModelRigidIso_scalars c E), rfl, ?_⟩
+  unfold periodPull wittModuleChange
+  simp only [eq_mpr_eq_cast, cast_cast]
+  exact (cast_heq _ _).trans (cast_heq _ _)
+
+/-- Paper: Complete I.3.5.3.1, p. 102. Pullback of the completed Witt complex
+along the generic fibre isomorphism induces an isomorphism on derived sections. -/
+theorem rigidPeriodTransport_isIso : IsIso (rigidPeriodTransport c E) := by
+  unfold rigidPeriodTransport
+  exact sectionsMap_isIso J _ R _ _ (periodPull_isIso c (smoothModelRigidIso c E).hom
+    hn (rigid_analytic D) a (Specialization.scalars D) (smoothModelRigidIso_scalars c E))
+
+/-- Separate the completion unit from the rigid transport in the specified map. -/
+theorem completeToModel_factor :
+    completeToModel c E =
+      (RΓ J R).map (completionUnit J R p.val (analyticPeriodModule c a hn) ≫
+        eqToHom (analyticPeriodComplex_eq c a hn).symm) ≫ rigidPeriodTransport c E := by
+  unfold completeToModel rigidPeriodTransport
+  rfl
 
 end
 
@@ -349,20 +512,7 @@ private theorem completionUnit_natural {C : Type 1} [Category.{0} C] (J : Grothe
   have h3 := (toDerivedPush L).naturality ((Functor.const ℕᵒᵖ).map f)
   dsimp only [Functor.comp_map] at h3
   have h4 := toKoszul_natural p f
-  have heq (X : Sheaf J (ModuleCat.{1} R)) :
-      completionUnit J R p X ≫ eqToHom (completeDerived_eq J R p X) =
-        (DerivedCategory.singleFunctorIsoCompQ _ 0).hom.app X ≫
-          DerivedCategory.Plus.ι.map
-            (DerivedCategory.Plus.Q.map ((inDegreeZero _).map (constLimAdj.unit.app X)) ≫
-              (toDerivedPush L).app ((Functor.const ℕᵒᵖ).obj X) ≫
-              L.rightDerivedFunctorPlus.map (DerivedCategory.Plus.Q.map (toKoszul p X))) := by
-    have hgen : ∀ (Y Z : DerivedCategory (Sheaf J (ModuleCat.{1} R))) (h : Y = Z)
-        (g : (DerivedCategory.singleFunctor _ 0).obj X ⟶ Z),
-        (by rw [h]; exact g : (DerivedCategory.singleFunctor _ 0).obj X ⟶ Y) ≫ eqToHom h = g := by
-      rintro Y _ rfl g
-      exact Category.comp_id g
-    unfold completionUnit
-    exact hgen _ _ (completeDerived_eq J R p X) _
+  have heq := completionUnit_factor J R p
   have hR : (completionUnit J R p M ≫ eqToHom (completeDerived_eq J R p M) ≫
         koszulCompletionMap p f ≫ eqToHom (completeDerived_eq J R p M').symm) ≫
       eqToHom (completeDerived_eq J R p M') =

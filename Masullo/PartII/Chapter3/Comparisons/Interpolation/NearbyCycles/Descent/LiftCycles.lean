@@ -70,4 +70,28 @@ public theorem genericLift_zero (he : H = Ideal.span {e})
   have := quasi_cycles ((Generic.onTests p R).obj X)
   infer_instance
 
+/-- On each marked test the lift of a constant integer is the corresponding
+big étale section, included as a zero cycle. -/
+public theorem genericLift_const (he : H = Ideal.span {e})
+    (X : (tests p R).FullSubcategory) :
+    (single₀ _).map (AddCommGrpCat.ofHom (LocallyConstant.constAddMonoidHom
+      (X := PrimeSpectrum ((Sharp.tilt p R e).obj X)))) ≫ (genericLift he).app X =
+      (single₀ _).map ((toSheafify AlgebraicGeometry.Scheme.etaleTopology.{u}
+        ((Functor.const _).obj (AddCommGrpCat.of (ULift.{u+1} (ZMod 0))))).app
+        (Opposite.op (AlgebraicGeometry.Spec ((Sharp.untilt p R).obj X))) ≫
+          (Big.valueZeroIso Generic.integers).hom.app _) ≫
+        (fromZero _).app ((Generic.onTests p R).obj X) := by
+  erw [← Sharp.integralZero_const he X, Functor.map_comp, Category.assoc]
+  rfl
+
+section
+
+/-- The generic lift on each perfect test is the chosen inclusion of zero cycles. -/
+public theorem genericLift_app (he : H = Ideal.span {e})
+    (X : (tests p R).FullSubcategory) :
+    (genericLift he).app X = (single₀ _).map ((Sharp.integralZero he).inv.app X) ≫
+      (fromZero _).app ((Generic.onTests p R).obj X) := by rfl
+
+end
+
 end Masullo.ADIV.Interpolation.NearbyCycles.Descent.LiftConstants

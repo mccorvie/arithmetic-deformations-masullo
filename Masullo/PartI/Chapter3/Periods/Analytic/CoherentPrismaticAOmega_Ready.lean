@@ -325,6 +325,11 @@ theorem globalViaCoverOfIso_eq (a : CoherentPrismaticAOmegaComparisonData c)
     (t : CoverTaylorQData c) : globalViaCoverOfIso a t.iso = globalViaCover a t := by
   rfl
 
+/-- Defining formula of `coverDerivedLimitUniqueIso` (additive, task 2527). -/
+theorem coverDerivedLimitUniqueIso_eq (E : SmoothZ) :
+    coverDerivedLimitUniqueIso c E =
+      coverDerivedLimitInitialIso (Ainf c) (spectrumTopInitial E) := by rfl
+
 end Masullo.Foundations.PrismaticSite.AOmega
 
 namespace Masullo.Complete.BettiLattices.ProperBetaBMS57

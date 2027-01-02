@@ -216,4 +216,49 @@ theorem fibreMap_nsmul : fibreMap φ φ (m • 𝟙 K) (by simp) = m • 𝟙 _ 
   rw [← scalar_cone, Functor.map_nsmul, CategoryTheory.Functor.map_id]
   rfl
 
+/-- On the two summands of the scalar cone in the first fibre column
+the signed interchange and the shift cancel each other's signs. -/
+theorem fibreIso_inclusions (q : ℤ) :
+    let f := m • 𝟙 K
+    let a := 𝟙 K - φ
+    let s := 𝟙 _ - (reduction m).map φ
+    let u := m • 𝟙 (mappingCocone a)
+    ((mappingCone.inl f).v (q+1) q (by omega) ≫ (mappingCocone.inl s).v q q (add_zero q) ≫
+        (fibreIso φ m).hom.f q =
+      (mappingCocone.inl a).v (q+1) (q+1) (add_zero _) ≫ (mappingCone.inl u).v (q+1) q (by omega)) ∧
+    ((mappingCone.inr f).f q ≫ (mappingCocone.inl s).v q q (add_zero q) ≫
+        (fibreIso φ m).hom.f q =
+      (mappingCocone.inl a).v q q (add_zero q) ≫ (mappingCone.inr u).f q) := by
+  intro f a s u
+  have aux (h : f ≫ a = a ≫ f) (s : mappingCone f ⟶ mappingCone f)
+      (t : mappingCone a ⟶ mappingCone a) (u : mappingCocone a ⟶ mappingCocone a)
+      (hs : s = mappingCone.map f f a a h) (ht : t = mappingCone.map a a f f h.symm)
+      (hu : u = t⟦(-1 : ℤ)⟧') :
+      let i := (CategoryTheory.shiftFunctor _ (-1 : ℤ)).mapIso (exchangeAlong f a h s t hs ht) ≪≫
+        shiftAlong t u hu
+      ((mappingCone.inl f).v (q+1) q (by omega) ≫ (mappingCocone.inl s).v q q (add_zero q) ≫
+          i.hom.f q =
+        (mappingCocone.inl a).v (q+1) (q+1) (add_zero _) ≫ (mappingCone.inl u).v (q+1) q (by omega)) ∧
+      ((mappingCone.inr f).f q ≫ (mappingCocone.inl s).v q q (add_zero q) ≫ i.hom.f q =
+        (mappingCocone.inl a).v q q (add_zero q) ≫ (mappingCone.inr u).f q) := by
+    subst s u t
+    intro i
+    let j := mappingCone.shiftIso (mappingCone.map a a f f h.symm) (-1)
+    have hj : j.hom.f q ≫ j.inv.f q = 𝟙 _ := HomologicalComplex.congr_hom j.hom_inv_id q
+    have hi : i.hom.f q = (exchangeIso f f a a h).hom.f (q + -1) ≫ j.hom.f q := rfl
+    constructor
+    · rw [hi, ← cancel_mono (j.inv.f q)]
+      simp only [Category.assoc, hj]
+      simp [j, mappingCocone.inl, mappingCone.shiftIso,
+        HomComplex.Cochain.shift_v', HomComplex.Cochain.rightShift_v (n := -1) _ _ _ _ q _ _ (q + -1) rfl,
+        HomComplex.Cochain.rightShift_v (n := -1) _ _ _ _ (q+1) _ _ (q+1 + -1) rfl]
+      exact exchangeIso_inl_inl f f a a h q _ (by omega)
+    · rw [hi, ← cancel_mono (j.inv.f q)]
+      simp only [Category.assoc, hj]
+      simp [j, mappingCocone.inl, mappingCone.shiftIso,
+        HomComplex.Cochain.rightShift_v (n := -1) _ _ _ _ q _ _ (q + -1) rfl]
+      exact exchangeIso_inr_inl f f a a h q
+  exact aux (by simp [f, a, smul_sub]) s _ u (sub_reduction φ m) (scalar_cone _ m)
+    (by rw [Functor.map_nsmul, CategoryTheory.Functor.map_id]; rfl)
+
 end Masullo.ADIV.PrimeComparison.FiniteFixed

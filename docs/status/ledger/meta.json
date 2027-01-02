@@ -1,17 +1,17 @@
 {
- "graded_commit": "91654186",
- "graded_date": "2026-12-24",
- "proof_state_commit": "91654186a765",
+ "graded_commit": "df34e1e6",
+ "graded_date": "2027-01-01",
+ "proof_state_commit": "df34e1e62590",
  "clauses": 1609,
- "open_waited_on": 142,
+ "open_waited_on": 140,
  "totals": {
-  "proved": 1094,
-  "proved_literature": 17,
-  "proved_model": 61,
-  "stated_waiting": 138,
+  "proved": 1163,
+  "proved_literature": 4,
+  "proved_model": 40,
+  "stated_waiting": 137,
   "stated_own": 79,
-  "stated_model_open": 102,
-  "partly_or_unstated": 118,
+  "stated_model_open": 90,
+  "partly_or_unstated": 96,
   "awaiting_review": 0
  }
 }

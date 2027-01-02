@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 base=53445a2072f8b02edac1151bc367cc3c4a725463
-tree=1919c345e28b9946772db4d9d08aefe52eba94be
+tree=a3e3002ad0047b5f77b96d1178f6ba81688940b6
 dest=vendor/TauCeti
 upstream=${TAUCETI_UPSTREAM:-https://github.com/TauCetiProject/TauCeti}
 if [[ -e "$dest" ]]; then

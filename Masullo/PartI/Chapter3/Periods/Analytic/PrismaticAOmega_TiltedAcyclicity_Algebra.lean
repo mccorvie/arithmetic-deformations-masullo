@@ -1,0 +1,218 @@
+module
+
+public import Masullo.PartI.Chapter3.Periods.Analytic.TiltedAcyclicityAdmissible
+public import TauCeti.RingTheory.Perfectoid.Integral.Basic
+import Masullo.PartI.Chapter3.Periods.Analytic.PrismaticAOmega_TiltedAcyclicity_Algebra_Imports
+
+/-!
+# Successive approximation and tilts of perfectoid rings
+
+Paper: Complete, Theorem I.3.5.3.1, p. 102, via BMS, Lemma 5.6. The algebra
+used to pass from the reduction modulo p to the tilt: summing a geometric
+series of cochains, the kernel of the zeroth coefficient, and p-th powers of
+approximations modulo a square root of p.
+-/
+
+public section
+noncomputable section
+namespace Masullo.Foundations.PrismaticSite.AOmega.AlmostCech
+
+open Ideal TauCeti TauCeti.Perfectoid
+open scoped nonZeroDivisors NormedField Valued
+
+attribute [local instance] Cyclo.fieldC Cyclo.ultra Cyclo.complete Cyclo.closed
+  Cyclo.extension Cyclo.nonunit Cyclo.adic
+
+section Series
+
+/-- Solve `d s = b z` by successive approximation, in a complex of groups with
+commuting operators `b` and `e`. -/
+theorem sum_approximation {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    (d : M →+ N) (eM : M →+ M) (e b : N →+ N) (hd : ∀ x, d (eM x) = e (d x))
+    (Z : N → Prop)
+    (step : ∀ z, Z z → ∃ w z', Z z' ∧ b z = d w + e (b z'))
+    (sum : ∀ w : ℕ → M, ∃ s, ∀ n, ∃ v, s = ∑ i ∈ Finset.range n, eM^[i] (w i) + eM^[n] v)
+    (sep : ∀ x : N, (∀ n, ∃ v, x = e^[n] v) → x = 0) (z : N) (hz : Z z) :
+    ∃ s, d s = b z := by
+  choose! w f hf h using step
+  let y (n : ℕ) : N := f^[n] z
+  have hy (n : ℕ) : Z (y n) := by
+    induction n with
+    | zero => exact hz
+    | succ n ih =>
+      change Z (f^[n+1] z)
+      rw [Function.iterate_succ_apply']
+      exact hf _ ih
+  have hdi (n : ℕ) (x : M) : d (eM^[n] x) = e^[n] (d x) := by
+    induction n generalizing x with
+    | zero => rfl
+    | succ n ih => rw [Function.iterate_succ_apply, ih, hd, ← Function.iterate_succ_apply]
+  have hadd (n : ℕ) (x y : N) : e^[n] (x + y) = e^[n] x + e^[n] y := by
+    induction n generalizing x y with
+    | zero => rfl
+    | succ n ih => simp only [Function.iterate_succ_apply, map_add, ih]
+  have hsub (n : ℕ) (x y : N) : e^[n] (x - y) = e^[n] x - e^[n] y := by
+    rw [eq_sub_iff_add_eq, ← hadd, sub_add_cancel]
+  have hs (n : ℕ) : b z = d (∑ i ∈ Finset.range n, eM^[i] (w (y i))) + e^[n] (b (y n)) := by
+    induction n with
+    | zero => simp [y]
+    | succ n ih =>
+      have hyn : y (n+1) = f (y n) := Function.iterate_succ_apply' f n z
+      rw [ih, Finset.sum_range_succ, map_add, hdi, h _ (hy n), hadd, ← hyn,
+        ← Function.iterate_succ_apply, add_assoc]
+  obtain ⟨s, hS⟩ := sum fun i => w (y i)
+  refine ⟨s, sub_eq_zero.mp (sep _ fun n => ?_)⟩
+  obtain ⟨v, hv⟩ := hS n
+  refine ⟨d v - b (y n), ?_⟩
+  rw [hv, map_add, hdi, hs n, hsub]
+  abel
+
+variable {A : Type*} [CommRing A] (e : A) [IsAdicComplete (span {e}) A]
+
+theorem complete_sum (w : ℕ → A) :
+    ∃ s, ∀ n, ∃ v, s = ∑ i ∈ Finset.range n, e ^ i * w i + e ^ n * v := by
+  let f (n : ℕ) := ∑ i ∈ Finset.range n, e ^ i * w i
+  obtain ⟨s, hs⟩ := IsPrecomplete.prec (I := span {e}) inferInstance (f := f) (by
+    intro m n hmn
+    rw [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton]
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+    dsimp only [f]
+    rw [Finset.sum_range_add, sub_add_cancel_left, dvd_neg]
+    exact Finset.dvd_sum fun i _ => ⟨e ^ i * w (m + i), by rw [pow_add, mul_assoc]⟩)
+  refine ⟨s, fun n => ?_⟩
+  have h := (hs n).symm
+  rw [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton] at h
+  obtain ⟨v, hv⟩ := h
+  exact ⟨v, by rw [← hv]; exact (add_sub_cancel _ _).symm⟩
+
+theorem complete_separated (x : A) (h : ∀ n, ∃ v, x = e ^ n * v) : x = 0 := by
+  apply IsHausdorff.haus (I := span {e}) inferInstance
+  intro n
+  rw [SModEq.zero, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton]
+  exact h n
+
+end Series
+
+section Powers
+
+/-- If `m` is a regular square root of a prime p, then elements which agree modulo
+p after multiplication by `m` have congruent p-th powers. -/
+theorem pow_congruent {R : Type*} [CommRing R] {p : ℕ} (hp : p.Prime) {m : R}
+    (hm : m ^ 2 = p) (hr : m ∈ R⁰) {t r : R} (h : (p : R) ∣ m * t - m * r) :
+    (p : R) ∣ t ^ p - r ^ p := by
+  obtain ⟨k, hk⟩ := h
+  have ht : t - r = m * k := by
+    apply (mul_cancel_left_mem_nonZeroDivisors hr).mp
+    rw [mul_sub, hk, ← hm]
+    ring
+  have h1 : (p : R) ∣ (t - r) ^ p := by
+    rw [ht, mul_pow, ← hm]
+    exact (pow_dvd_pow m hp.two_le).mul_right _
+  have h2 : t = r + (t - r) := (add_sub_cancel _ _).symm
+  obtain ⟨c, hc⟩ := exists_add_pow_prime_eq hp r (t - r)
+  rw [← h2] at hc
+  obtain ⟨g, hg⟩ := h1
+  exact ⟨r * (t - r) * c + g, by rw [hc, hg]; ring⟩
+
+end Powers
+
+section Tilt
+
+variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
+  [IsIntegralPerfectoid p A]
+
+/-- The kernel of the zeroth coefficient is generated by any element whose
+untilt is associated to p. -/
+theorem dvd_of_coeff_zero {t x : PreTilt A p} (ht : Associated t.untilt (p : A))
+    (hx : PreTilt.coeff 0 x = 0) : t ∣ x := by
+  rw [IsIntegralPerfectoid.dvd_iff_untilt_dvd ht.dvd]
+  apply ht.dvd.trans
+  rw [← PreTilt.mk_untilt_eq_coeff_zero, Ideal.Quotient.eq_zero_iff_mem,
+    mem_span_singleton] at hx
+  exact hx
+
+theorem coeff_zero_of_dvd {t x : PreTilt A p} (ht : Associated t.untilt (p : A))
+    (hx : t ∣ x) : PreTilt.coeff 0 x = 0 := by
+  rw [← PreTilt.mk_untilt_eq_coeff_zero, Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
+  exact ht.symm.dvd.trans (map_dvd PreTilt.untilt hx)
+
+end Tilt
+
+section Base
+
+variable {p : Nat.Primes} [hp : Fact p.val.Prime] (c : Cyclo p)
+
+local notation "O" => 𝒪[Cyclo.C c]
+local notation "T" => PreTilt O p.val
+
+theorem integers_perfectoid : IsIntegralPerfectoid p.val O := by
+  have : IsPerfectoidTateRing p.val c.C := by
+    apply isPerfectoidTateRing_of_isAlgClosed
+    rw [← map_natCast (algebraMap ℚ_[p.val] c.C), norm_algebraMap', Padic.norm_p]
+    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast p.property.one_lt)
+  exact (Huber.isRingOfIntegralElements_integer c.C).isIntegralPerfectoid
+
+theorem prime_field_ne_zero : (p.val : c.C) ≠ 0 := by
+  have : CharZero c.C := charZero_of_injective_algebraMap (algebraMap ℚ_[p.val] c.C).injective
+  exact Nat.cast_ne_zero.mpr hp.out.ne_zero
+
+theorem prime_integer_ne_zero : (p.val : O) ≠ 0 := fun h =>
+  prime_field_ne_zero c (by simpa using congrArg (algebraMap O c.C) h)
+
+/-- A square root of p in the integers of the field. -/
+theorem integers_sqrt : ∃ m : O, m ^ 2 = (p.val : O) ∧ ¬ IsUnit m := by
+  obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (p.val : c.C) (n := 2) two_pos
+  have hn : NormedField.valuation y ≤ 1 := by
+    have h : NormedField.valuation y ^ 2 ≤ 1 := by
+      rw [← map_pow, hy]
+      exact (p.val : O).property
+    exact (pow_le_one_iff_of_nonneg zero_le two_ne_zero).mp h
+  let m : O := ⟨y, hn⟩
+  have hm : m ^ 2 = (p.val : O) := Subtype.ext hy
+  exact ⟨m, hm, fun h => (Cyclo.nonunit c).out (hm ▸ h.pow 2)⟩
+
+/-- A nonunit of the integers has a power divisible by p. -/
+theorem nonunit_pow {x : O} (hx : ¬ IsUnit x) : ∃ n : ℕ, (p.val : O) ∣ x ^ n := by
+  have hv := Valuation.integer.integers (NormedField.valuation (K := c.C))
+  have hl : ‖algebraMap O c.C x‖ < 1 := hv.norm_algebraMap_lt_one_iff.mpr hx
+  have hp0 : (p.val : O) ≠ 0 := prime_integer_ne_zero c
+  have h := hv.mem_radical_span_singleton_of_norm_lt_one (ϖ := x) (ϖ' := (p.val : O)) hl hp0
+  obtain ⟨n, hn⟩ := h
+  exact ⟨n, mem_span_singleton.mp hn⟩
+
+/-- Any nonunit of the tilted integers is divisible by a root `b` of an element
+`b * e` with untilt associated to p, for which `e` is still topologically nilpotent. -/
+theorem tilt_nonunit_root {a : T} (ha : ¬ IsUnit a) :
+    ∃ b e : T, b ∣ a ∧ Associated (b * e).untilt (p.val : O) ∧ b * e ∣ e ^ 2 ∧
+      ∃ x : O, ¬ IsUnit x ∧ Ideal.Quotient.mk _ x = PreTilt.coeff 0 b := by
+  have := integers_perfectoid c
+  obtain ⟨t, ht⟩ := IsIntegralPerfectoid.exists_associated_untilt_natCast (p := p.val) (A := O)
+  have ha' : ¬ IsUnit a.untilt := fun h => ha (PreTilt.isUnit_untilt_iff.mp h)
+  obtain ⟨n, hn⟩ := nonunit_pow c ha'
+  have hk : t ∣ a ^ p.val ^ (n + 1) := by
+    rw [IsIntegralPerfectoid.dvd_iff_untilt_dvd ht.dvd, map_pow]
+    refine ht.dvd.trans (hn.trans (pow_dvd_pow _ ?_))
+    exact (Nat.lt_pow_self hp.out.one_lt).le.trans
+      (Nat.pow_le_pow_right hp.out.pos n.le_succ)
+  obtain ⟨b, hb⟩ : ∃ b : T, b ^ p.val ^ (n+1) = t := by
+    obtain ⟨b, hb⟩ := (bijective_iterateFrobenius T p.val (n+1)).2 t
+    exact ⟨b, by rw [← hb, iterateFrobenius_def]⟩
+  have h2 : 2 ≤ p.val ^ (n+1) := hp.out.two_le.trans (Nat.le_self_pow n.succ_ne_zero _)
+  have he : b * b ^ (p.val ^ (n+1) - 1) = t := by
+    rw [← pow_succ', Nat.sub_add_cancel (one_le_two.trans h2), hb]
+  refine ⟨b, b ^ (p.val ^ (n+1) - 1), ?_, by rwa [he], ?_, ?_⟩
+  · obtain ⟨r, hr⟩ := hk
+    obtain ⟨r', hr'⟩ := (bijective_iterateFrobenius T p.val (n+1)).2 r
+    rw [iterateFrobenius_def] at hr'
+    refine ⟨r', (bijective_iterateFrobenius T p.val (n+1)).1 ?_⟩
+    rw [iterateFrobenius_def, iterateFrobenius_def, mul_pow, hb, hr', hr]
+  · rw [he, ← hb, ← pow_mul]
+    exact pow_dvd_pow b (by omega)
+  · refine ⟨b.untilt, fun h => ?_, PreTilt.mk_untilt_eq_coeff_zero b⟩
+    have hu := (h.pow (p.val ^ (n+1)))
+    rw [← map_pow, hb] at hu
+    exact (Cyclo.nonunit c).out (ht.isUnit_iff.mp hu)
+
+end Base
+
+end Masullo.Foundations.PrismaticSite.AOmega.AlmostCech

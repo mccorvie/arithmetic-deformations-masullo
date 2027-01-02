@@ -394,6 +394,23 @@ def splitPull (r : O₃) (hr : r ^ 2 + 1 = 0) :
 
 /-- Paper: Complete I.3.5.3.2, p. 103; BMS Theorem 5.7. The geometric pullback along a
 split point, read on the analytic source through the BMS comparison. -/
+theorem splitPull_analyticToFormalOf (r : O₃) (hr : r ^ 2 + 1 = 0)
+    (x : T₃ ⊗[ℤ_[3]] integralH d gaussian.hom gs 0) :
+    have := properStructure d gaussian.hom gp
+    have := smoothStructure d gaussian.hom gs
+    splitPull d r hr ((analyticToFormalOf d (model d gaussian.hom gs) (arithmeticWitt d gaussian.hom gs gp) 0).hom x) =
+      (analyticToFormalOf d (pointModel (cyclo d)) (valuationPointWitt d (pointModel (cyclo d))) 0).hom
+        ((analyticMap d (pointModel (cyclo d)) (model d gaussian.hom gs) (splitPoint d r hr)
+          (splitPoint_over d r hr) 0).hom.baseChange T₃ x) := by
+  have := properStructure d gaussian.hom gp
+  have := smoothStructure d gaussian.hom gs
+  have h := analyticToFormalOf_natural d (pointModel (cyclo d)) (model d gaussian.hom gs)
+    (valuationPointWitt d (pointModel (cyclo d))) (arithmeticWitt d gaussian.hom gs gp)
+    (splitPoint d r hr) (splitPoint_over d r hr) 0
+  exact (ConcreteCategory.congr_hom h x).symm
+
+/-- Paper: Complete I.3.5.3.2, p. 103; BMS Theorem 5.7. The geometric pullback along a
+split point, read on the analytic source through the BMS comparison. -/
 theorem splitPull_analyticToFormal (r : O₃) (hr : r ^ 2 + 1 = 0)
     (x : T₃ ⊗[ℤ_[3]] integralH d gaussian.hom gs 0) :
     have := properStructure d gaussian.hom gp

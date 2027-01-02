@@ -54,6 +54,23 @@ private def inflation (hx : Continuous fun z : G × X.V => X.ρ z.1 z.2)
       rw [map_zsmul, ← Fin.comp_contractNth (· * ·) (· * ·) (map_mul π)]
       rfl)
 
+/-- The continuous pullback with coefficients for a group homomorphism
+and a continuous equivariant map of representations. -/
+public def equivariantPullback (hx : Continuous fun z : G × X.V => X.ρ z.1 z.2)
+    (hy : Continuous fun z : H × Y.V => Y.ρ z.1 z.2)
+    (π : H →* G) (f : X.V →ₗ[k] Y.V) (hπ : Continuous π) (hf : Continuous f)
+    (e : ∀ t x, f (X.ρ (π t) x) = Y.ρ t (f x)) :
+    continuousInhomogeneousCochains X hx ⟶ continuousInhomogeneousCochains Y hy :=
+  inflation X Y hx hy π f hπ hf e
+
+public theorem equivariantPullback_apply (hx : Continuous fun z : G × X.V => X.ρ z.1 z.2)
+    (hy : Continuous fun z : H × Y.V => Y.ρ z.1 z.2)
+    (π : H →* G) (f : X.V →ₗ[k] Y.V) (hπ : Continuous π) (hf : Continuous f)
+    (e : ∀ t x, f (X.ρ (π t) x) = Y.ρ t (f x))
+    (n : ℕ) (x : C(Fin n → G, X.V)) (u : Fin n → H) :
+    (show C(Fin n → H, Y.V) from ((equivariantPullback X Y hx hy π f hπ hf e).f n).hom x) u =
+      f (x (π ∘ u)) := by rfl
+
 end Inflation
 
 attribute [local instance] Cyclo.fieldC Cyclo.ultra Cyclo.complete Cyclo.closed
@@ -83,6 +100,9 @@ private theorem projection_cont : Continuous (project c j) := by
   refine continuous_pi fun n => continuous_pi fun i => ?_
   simp only [Function.comp_def, project_apply]
   exact (continuous_apply (j i)).comp ((continuous_apply n).comp continuous_subtypeVal)
+
+/-- Continuity of projection or repetition of any finite list of coordinates. -/
+public theorem continuous_project : Continuous (project c j) := projection_cont c j
 
 private theorem reindex_scalars
     (hs : towerScalars c b U = periodMap q (towerBase c b U))
@@ -130,6 +150,23 @@ private theorem wittLinear_cont
     ((show Continuous (ModP.map q f.completed) from
        continuous_of_discreteTopology).comp ((continuous_apply l).comp
          ((continuous_apply i).comp hr))) (fun x => (he x).symm)
+
+/-- Functoriality of the inhomogeneous complex for a tower map over
+a projection of the group coordinates. Labels may have repetitions. -/
+public def towerMapCochains
+    (ha : ∀ u x, w (wittAction c b U (project c j u) x) = wittAction c b V u (w x)) :
+    continuousCochains c b U ⟶ continuousCochains c b V :=
+  inflation (Rep U) (Rep V) (jointAction c b U) (jointAction c b V) (project c j)
+    (wittLinear c b U V f (towerScalars_eq c b U) (towerScalars_eq c b V))
+    (projection_cont c j)
+    (wittLinear_cont c b U V f (towerScalars_eq c b U) (towerScalars_eq c b V)) ha
+
+public theorem towerMapCochains_apply
+    (ha : ∀ u x, w (wittAction c b U (project c j u) x) = wittAction c b V u (w x))
+    (n : ℕ) (x : C(Fin n → G d, (Rep U).V)) (u : Fin n → G e) :
+    (show C(Fin n → G e, (Rep V).V) from
+      ((towerMapCochains c b U V j f ha).f n).hom x) u =
+    w (x (project c j ∘ u)) := by rfl
 
 end Reindex
 

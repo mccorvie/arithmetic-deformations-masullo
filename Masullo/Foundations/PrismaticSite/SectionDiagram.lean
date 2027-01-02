@@ -6,6 +6,7 @@ public import Masullo.Foundations.PrismaticSite.EtaleDirectImage
 public import Masullo.Foundations.PrismaticSite.FlatDescent.Pushout
 public import Masullo.ForMathlib.CategoryTheory.Limits.Roos.Basic
 public import Masullo.ForMathlib.Algebra.Homology.Embedding.MapExtend
+public import Masullo.Foundations.PrismaticSite.SectionDiagram_Models
 import Masullo.Foundations.PrismaticSite.SectionDiagram_Imports
 
 /-!
@@ -511,6 +512,9 @@ theorem roosAug₀_comp_d (P : BP.{u} l) (X : PadicFormalTarget P) :
   exact (congrArg₂ (· + -·) (ConcreteCategory.congr_hom h0 x)
     (ConcreteCategory.congr_hom h1 x)).trans (add_neg_cancel _)
 
+-- Keep the original additivity witness for the three augmentation statements.
+-- The models import also makes Masullo.Roos.limAdditive available.
+attribute [local instance 2000] Masullo.Foundations.ChartSite.instLimAdditive in
 /-- Canonical cochain-level augmentation from the lowered degree-0 limit complex
 `lim(deltaPre P X)[0]` to the extended Roos complex `(sectionObjC P X).extend`. -/
 @[expose] def roosAug (P : BP.{u} l) (X : PadicFormalTarget P) :
@@ -1183,6 +1187,7 @@ section CoherentDiagram
 variable {l : ℕ} [Fact l.Prime] (P : BP.{u} l)
   {D₀ : Type (u + 1)} [SmallCategory D₀]
 
+attribute [local instance 2000] Masullo.Foundations.ChartSite.instLimAdditive in
 /-- Paper: BS Remark 4.3, Construction 4.4 & 4.9, pp. 37, 39, & Theorem 1.8(5), p. 4;
 Complete Theorem II.3.7.1.2, pp. 202–204 (TeX 16697–16762) and Theorem II.3.8.2.1, p. 208
 (TeX 17242–17261). Target-level canonical isomorphism from the Roos cochain complex
@@ -1239,12 +1244,12 @@ theorem roosToDelta_exists :
   exact h
 
 /-- Paper: BS Remark 4.3 & Construction 4.4, p. 37; Complete Theorem II.3.7.1.2, pp. 202–204
-(TeX 16697–16762). The target-level Roos-to-derived-sections isomorphism extracted from
-`roosToDelta_exists`, independent of any diagram shape `D₀`. -/
+(TeX 16697–16762). The target-level Roos-to-derived-sections isomorphism given by the canonical
+comparison of the Roos resolution with the derived limit, independent of any diagram shape `D₀`. -/
 def roosToDelta (P : BP.{u} l) (X : PadicFormalTarget P) :
     DerivedCategory.Q.obj ((sectionObjC P X).extend ComplexShape.embeddingUpNat) ≅
       RGammaDelta P X :=
-  (roosToDelta_exists (l := l)).choose P X
+  asIso (compareMap P X)
 
 /-- Paper: BS Remark 4.3 & Construction 4.4, p. 37; Complete Theorem II.3.7.1.2, pp. 202–204
 (TeX 16697–16762). Naturality of `roosToDelta` in target morphisms `u : X ⟶ Y`. -/
@@ -1252,7 +1257,7 @@ theorem roosToDelta_natural {X Y : PadicFormalTarget P} (u : X ⟶ Y) :
     DerivedCategory.Q.map (HomologicalComplex.extendMap (sectionMapC P u)
       ComplexShape.embeddingUpNat) ≫ (roosToDelta P X).hom =
       (roosToDelta P Y).hom ≫ deltaPullback P u :=
-  (roosToDelta_exists (l := l)).choose_spec.1 P u
+  compareMap_nat P u
 
 /-- Paper: BS Theorem 1.8(5), p. 4 & Construction 4.4, p. 37; Complete Theorem II.3.8.2.1, p. 208
 (TeX 17242–17261). Compatibility of `roosToDelta` with change of prisms `a : P ⟶ Q'`. -/
@@ -1267,9 +1272,14 @@ theorem roosToDelta_changeTests {P Q' : BP.{u} l} (a : P ⟶ Q') (X : PadicForma
         ((sectionObjC Q' (bc a X)).extend ComplexShape.embeddingUpNat) ≫
       (ModuleCat.restrictScalars.{u + 1} a.hom.toRingHom).mapDerivedCategory.map
         (roosToDelta Q' (bc a X)).hom =
-      (roosToDelta P X).hom ≫ restrictDelta a X :=
-  (roosToDelta_exists (l := l)).choose_spec.2.1 a X
+      (roosToDelta P X).hom ≫ restrictDelta a X := by
+  let := instCocontinuous_of_bs_3_12 a
+  have h := compareMap_change a X
+  dsimp only at h
+  erw [act, extendAfter, Q.map_comp, Category.assoc, Category.assoc] at h
+  exact h
 
+attribute [local instance 2000] Masullo.Foundations.ChartSite.instLimAdditive in
 /-- Paper: BS Remark 4.3 & Construction 4.4, p. 37; Complete Theorem II.3.7.1.2, pp. 202–204
 (TeX 16697–16762). Compatibility of `roosToDelta` with the degree-0 limit augmentation `roosAug`
 and `testSheafification` (pinning the unit sign). -/
@@ -1283,7 +1293,7 @@ theorem roosToDelta_aug (X : PadicFormalTarget P) :
       (testLowerSections P.obj.carrier).map
         (lim.rightDerivedFunctorPlusUnit.app (inDegreeZero (deltaPre P X))) ≫
       (testSheafification P).app (op X) :=
-  (roosToDelta_exists (l := l)).choose_spec.2.2.2 P X
+  compareMap_aug P X
 
 /-- Paper: BS Remark 4.3 & Construction 4.4, p. 37; Complete Theorem II.3.7.1.2, pp. 202–204
 (TeX 16697–16762) and Theorem II.3.8.2.1, p. 208 (TeX 17242–17261).
@@ -1292,6 +1302,11 @@ RGammaDelta P (V.obj i).unop`, factored uniformly through `roosToDelta` (indepen
 def sectionDiagramAt (V : D₀ ⥤ (PadicFormalTarget P)ᵒᵖ) (i : D₀) :
     (evalDerived i).obj (Plus.ι.obj (sectionDiagram P V)) ≅ RGammaDelta P (V.obj i).unop :=
   evalSectionObjIso P V i ≪≫ roosToDelta P (V.obj i).unop
+
+/-- Definitional formula for `sectionDiagramAt` (purely additive; allows downstream modules to
+identify `sectionDiagramAt` with `evalSectionObjIso ≪≫ roosToDelta` without unfolding). -/
+theorem sectionDiagramAt_def (V : D₀ ⥤ (PadicFormalTarget P)ᵒᵖ) (i : D₀) :
+    sectionDiagramAt P V i = evalSectionObjIso P V i ≪≫ roosToDelta P (V.obj i).unop := by rfl
 
 /-- Paper: BS Remark 4.3 & Construction 4.4, p. 37; Complete Theorem II.3.7.1.2, pp. 202–204
 (TeX 16697–16762). `sectionDiagramAt` intertwines diagram transition morphisms `g : i ⟶ j`
@@ -1306,7 +1321,7 @@ theorem sectionDiagramAt_natural (V : D₀ ⥤ (PadicFormalTarget P)ᵒᵖ) {i j
       (roosToDelta P (V.obj k).unop).hom :=
     Iso.inv_hom_id_assoc _ _
   erw [← Category.assoc _ ((NatTrans.mapDerivedCategory _).app _), eval_nat P V g,
-    Category.assoc, h j, ← Category.assoc, h i, roosToDelta_natural]
+    Category.assoc, h j, ← Category.assoc (evalSectionObjIso P V i).inv, h i, roosToDelta_natural]
 
 /-- Paper: BS Theorem 1.8(5), p. 4 & Construction 4.4, p. 37; Complete Theorem II.3.8.2.1, p. 208
 (TeX 17242–17261). `sectionDiagramAt` intertwines the coherent prism base-change morphism
@@ -1353,9 +1368,17 @@ theorem sectionDiagram_deltaEtPre (X : PadicFormalTarget P) :
         (evalDerived (D₀ := (FormalEt X)ᵒᵖ) (op U)).map θ.hom ≫
           (evalLowerIso P X U).hom ≫ (chartValueIso P X U).hom =
           (sectionDiagramAt P (forgetEt X).op (op U)).hom :=
-  (roosToDelta_exists (l := l)).choose_spec.2.2.1 P X
+  ⟨asIso (coherentMap P X), coherent_eval P X⟩
 
 end CoherentDiagram
+
+/-- The defining composite of the comparison on the Roos complex. -/
+theorem roosToDelta_hom {l : ℕ} [Fact l.Prime] (P : BP.{u} l) (X : PadicFormalTarget P) :
+    let L := ModuleCat.restrictScalars.{u+1} (ULift.ringEquiv (R := P.obj.carrier)).symm.toRingHom
+    (roosToDelta P X).hom =
+      act L (L := Masullo.Roos.complexFunctor.obj (deltaPre P X)) (𝟙 _) ≫
+        (testLowerSections P.obj.carrier).map (roosLim (deltaPre P X)) ≫
+          (testSheafification P).app (op X) := by rfl
 
 end Masullo.Foundations.PrismaticSite
 

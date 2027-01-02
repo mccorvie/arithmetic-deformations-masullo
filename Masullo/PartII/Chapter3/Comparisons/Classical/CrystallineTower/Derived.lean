@@ -279,4 +279,14 @@ theorem finiteIso_inv :
 
 end
 
+/-- The comparison with the chosen small resolution, before changing resolutions. -/
+theorem baseIso_def :
+    baseIso p γ g =
+      (ModuleCat.restrictScalars (scalars p γ g)).mapDerivedCategory.mapIso
+        ((baseModuleGlobalSections B).rightDerivedFunctorPlusInjectiveResolutionIso
+          (uliftUnit.{u+1} (structureSheaf B)) I) ≪≫
+      (ModuleCat.restrictScalars (scalars p γ g)).mapDerivedCategoryFactors.app
+        (((baseModuleGlobalSections B).mapHomologicalComplex (.up ℤ)).obj (I).cocomplex) := by
+  rfl
+
 end Masullo.ADIV.PrimeComparison.CrystallineTower

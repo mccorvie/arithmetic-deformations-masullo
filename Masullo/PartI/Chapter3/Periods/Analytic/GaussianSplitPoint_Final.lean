@@ -3,6 +3,8 @@ module
 public import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_LeftMod3Ratio_Stage2
 import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_RightEval_Legs
 import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_LeftEval_Affine
+import Masullo.PartI.Chapter3.Periods.Analytic.GaussianSplitPoint_PeriodEnvelope
+import Masullo.PartI.Chapter3.Periods.BMSAOmegaSite.SmallResComparison_Adjoin
 
 /-!
 # Final assembly of Theorem I.3.5.3.2 (c5): non-descent of the specified period comparisons
@@ -105,12 +107,8 @@ inducing the specified period comparison `properBetaObjectwise d e gaussian.hom 
 Gaussian scheme `Y = Spec(ℤ[1/2][z]/(z² + 1))`. -/
 theorem no_gaussian_descent_properBetaObjectwise (e : Embeddings three) :
     ¬ ∃ a : Q₀ ≃ₗ[L₂] V₀, ∀ x : Q₀,
-      properBetaObjectwise d e gaussian.hom gs gp 0 (1 ⊗ₜ x) = 1 ⊗ₜ a x := by
-  let _ := chosenSmallEnvelopes (cyclo d) P₀
-  have _ := bs_16_16 (.period (cyclo d)) (period_V_regular_and_complete (cyclo d)).1
-    (period_V_regular_and_complete (cyclo d)).2 Gaussian.algebra P₀
-  obtain ⟨w, c₁, cz⟩ := gaussian_forward_calibrations d
-  exact no_gaussian_descent_properBetaObjectwise_of_forward_calibrations d e w c₁ cz
+      properBetaObjectwise d e gaussian.hom gs gp 0 (1 ⊗ₜ x) = 1 ⊗ₜ a x :=
+  no_gaussian_descent_properBetaObjectwise_of_periodEnvelopes d e
 
 end FinalAssembly
 

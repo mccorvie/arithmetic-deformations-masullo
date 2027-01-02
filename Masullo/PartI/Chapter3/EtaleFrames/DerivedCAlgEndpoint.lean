@@ -828,6 +828,85 @@ theorem strictToCAlg_descends (h : PreservesOperators R) (hl : LocalizesTuples R
   have := (derivedCAlg R h hl).property
   exact hq.exists_factorization_up_to_equivalence _ (strictToCAlg_inverts R h hl)
 
+/-- The constant tuple of complexes underlying a strict algebra. -/
+@[expose] def strictTuple (n : FinPointed.{1}) : CommMon Flat ⥤ (Fin n.len → Flat) where
+  obj A _ := A.X
+  map f _ := f.hom.hom
+
+private theorem strictTuple_eval (n : FinPointed.{1}) :
+    lift (SSet.const n.vertex) (𝟙 _) ≫ (ihomOver.homEquiv (strictFamily Flat)).val =
+      nerveMap (strictTuple R n) ≫ (nerveFiberIso Flat n).hom ≫
+        (fiber (nerveMap.{1,1} (arity R)) n.vertex).ι := by
+  unfold strictFamily
+  erw [Equiv.apply_symm_apply]
+  ext k x
+  refine Eq.trans ?_ (nerveFiberIso_hom_app_coe Flat n k (x ⋙ strictTuple R n)).symm
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) fun i j f ↦ ?_
+  refine (strict_vertical R (x.map f) n).trans ?_
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+  rfl
+
+/-- At each arity the coherent section of a strict algebra is the localization
+of the constant tuple of its underlying complex, naturally on all simplices. -/
+theorem strictToCAlg_eval (h : PreservesOperators R) (hl : LocalizesTuples R)
+    (n : FinPointed.{1}) :
+    strictToCAlg R h hl ≫ (inertSections (derivedArity R)).ι ≫
+      (coherentSections (derivedArity R)).ι ≫ evalAt n.vertex _ =
+        nerveMap (strictTuple R n) ≫ onTuples R n ≫ (fiber (derivedArity R) n.vertex).ι := by
+  have he : onTuples R n ≫ (fiber (derivedArity R) n.vertex).ι =
+      ((nerveFiberIso Flat n).hom ≫ (fiber (nerveMap.{1,1} (arity R)) n.vertex).ι) ≫
+        localizeOp R := by
+    erw [onTuples, Category.assoc, fiber.map_ι, Category.assoc]
+    rfl
+  rw [he, ← Category.assoc, ← strictTuple_eval, Category.assoc, ← strict_uncurry R h,
+    ← curry_evalAt, curry_uncurry]
+  rfl
+
+section Explicit
+
+open scoped MonObj
+variable {C : Type 1} [Category.{0} C] [MonoidalCategory C] [SymmetricCategory C]
+variable {I : Type} (A : CommMon C)
+
+/-- The iterated multiplication on a pointed fibre in the strict section. -/
+def strictProduct (l : List I) : listTensor (fun _ ↦ A.X) l ⟶ A.X :=
+  multiply A l
+
+theorem strictProduct_nil : strictProduct A ([] : List I) = η[A.X] := by
+  unfold strictProduct
+  rw [multiply]
+
+theorem strictProduct_cons (i : I) (l : List I) :
+    strictProduct A (i :: l) = A.X ◁ strictProduct A l ≫ μ[A.X] := by
+  unfold strictProduct
+  rw [multiply]
+
+/-- All operators in the strict section before localization, with the algebra variable. -/
+@[expose] def strictOperators (C : Type 1) [Category.{0} C] [MonoidalCategory C]
+    [SymmetricCategory C] :
+    FinPointed.{1} × CommMon C ⥤ CategoryOfOperators.{1} C where
+  obj X := ⟨X.1, fun _ ↦ X.2.X⟩
+  map {X Y} f := ⟨f.1, fun j ↦ strictProduct X.2 (f.1.fiber j) ≫ f.2.hom.hom⟩
+  map_id X := by
+    exact (sectionEval C).map_id X
+  map_comp f g := by
+    exact (sectionEval C).map_comp f g
+
+/-- Paper: Complete I.1.6.4.3, p. 46. Evaluation on a varying family, including
+all maps of pointed sets, computes the entire strict realization. -/
+theorem strictToCAlg_operators (h : PreservesOperators R) (hl : LocalizesTuples R) :
+    (ihomOver.homEquiv (strictToCAlg R h hl ≫ (inertSections (derivedArity R)).ι)).val =
+      ({ app _ := ↾fun x ↦ x.1.prod' x.2 ⋙ strictOperators Flat
+         naturality _ _ _ := rfl } : nerve FinPointed.{1} ⊗ nerve (CommMon Flat) ⟶
+          nerve (KFlatOp R)) ≫ localizeOp R := by
+  erw [ihomOver.homEquiv_apply_coe, Category.assoc]
+  refine (strict_uncurry R h).trans ?_
+  unfold strictFamily
+  erw [Equiv.apply_symm_apply]
+  rfl
+
+end Explicit
+
 end Algebra
 
 section BarrattEccles
@@ -862,5 +941,90 @@ theorem beUnderlying_descends {B : SSet.{1}} [Quasicategory B]
   hq.exists_factorization_up_to_equivalence _ (beUnderlying_inverts A)
 
 end BarrattEccles
+
+section TensorFormulas
+
+variable {m n : FinPointed.{1}}
+
+/-- The actual natural transformation of tuples used by the tensor lift. -/
+@[expose] def tensorPush (u : m ⟶ n) :
+    CategoryOfOperators.ι Flat m ⟶ tensorTransport R u ⋙ CategoryOfOperators.ι Flat n where
+  app X := ((CategoryOfOperators.ι Flat m).obj X).toPushforward u
+  naturality _ _ f := tensorTransport_naturality u f
+
+/-- Its cylinder in the unlocalized category of operators. -/
+@[expose] def tensorCylinder (u : m ⟶ n) : nerve (Fin m.len → Flat) ⊗ Δ[1] ⟶ nerve (KFlatOp R) where
+  app _ := ↾fun x ↦ (stdSimplex.asOrderHom x.2).monotone.functor.prod' x.1 ⋙
+    Functor.uncurry.obj (ComposableArrows.mk₁ (tensorPush R u))
+  naturality _ _ _ := rfl
+
+/-- Paper: Complete I.3.5.5.1, pp. 107–108. The coCartesian family before factoring
+it through the chosen transport, retaining both ends and the arrow in the base. -/
+theorem tensorCylinder_spec (h : PreservesTensorLifts R) (u : m ⟶ n) :
+    let L := tensorCylinder R u ≫ localizeOp R
+    ι₀ ≫ L = onTuples R m ≫ (fiber (derivedArity R) m.vertex).ι ∧
+    ι₁ ≫ L = (nerveMap (tensorTransport R u) ≫ onTuples R n) ≫
+      (fiber (derivedArity R) n.vertex).ι ∧
+    L ≫ derivedArity R = snd _ _ ≫ SSet.yonedaEquiv.symm (nerve.edgeMk u).edge ∧
+    ∀ x : (nerve (Fin m.len → Flat)) _⦋0⦌, (Edge.mk' (SSet.yonedaEquiv
+      (lift (SSet.const x) (𝟙 Δ[1]) ≫ L))).IsCoCartesian (derivedArity R) := by
+  have hv : tensorCylinder R u = (pushH R u).h := rfl
+  rw [hv]
+  refine ⟨?_, ?_, ?_, fun z ↦ ?_⟩
+  · erw [← Category.assoc, SSet.Homotopy.h₀, onTuples_ι]
+  · erw [← Category.assoc, SSet.Homotopy.h₁, Category.assoc, Category.assoc, onTuples_ι]
+  · erw [Category.assoc, localizeOp_over]
+    exact push_over R u
+  · obtain ⟨X, rfl⟩ := nerveEquiv.symm.surjective z
+    refine (h ((CategoryOfOperators.ι Flat m).obj X) n u).of_edge_eq ?_
+    erw [Edge.map_edge, Edge.mk'_edge, ← Category.assoc, SSet.yonedaEquiv_comp,
+      SSet.yonedaEquiv_comp, SSet.yonedaEquiv_lift_const_id, push_vertical]
+    rfl
+
+end TensorFormulas
+
+section StrictFormulas
+
+open scoped MonObj
+variable {C : Type 1} [Category.{0} C] [MonoidalCategory C] [SymmetricCategory C]
+variable {I : Type} (A : CommMon C)
+
+/-- The product on the ordered fibre used in the strict section. -/
+def strictFibreProduct (l : List I) : listTensor (fun _ ↦ A.X) l ⟶ A.X := multiply A l
+
+theorem strictFibreProduct_nil :
+    strictFibreProduct A ([] : List I) = η[A.X] := by rw [strictFibreProduct, multiply]
+
+theorem strictFibreProduct_cons (i : I) (l : List I) :
+    strictFibreProduct A (i :: l) = A.X ◁ strictFibreProduct A l ≫ μ[A.X] := by
+  rw [strictFibreProduct, multiply, strictFibreProduct]
+
+theorem strictFibreProduct_natural {B : CommMon C} (f : A ⟶ B) (l : List I) :
+    listTensorMap (fun _ ↦ f.hom.hom) l ≫ strictFibreProduct B l =
+      strictFibreProduct A l ≫ f.hom.hom :=
+  multiply_natural A f l
+
+/-- The diagram of operators evaluating all strict algebras. -/
+@[expose] def strictOperator (C : Type 1) [Category.{0} C] [MonoidalCategory C]
+    [SymmetricCategory C] : FinPointed.{1} × CommMon C ⥤ CategoryOfOperators.{1} C where
+  obj X := ⟨X.1, fun _ ↦ X.2.X⟩
+  map {X Y} f := ⟨f.1, fun j ↦ strictFibreProduct X.2 (f.1.fiber j) ≫ f.2.hom.hom⟩
+  map_id X := by exact (sectionEval C).map_id X
+  map_comp f g := by exact (sectionEval C).map_comp f g
+
+/-- Paper: Complete I.3.5.5.1, pp. 107–108. On the product of the two nerves,
+the realization of a strict algebra is computed by its strict operator diagram. -/
+theorem strictOperator_formula (h : PreservesOperators R) (hl : LocalizesTuples R) :
+    uncurry (strictToCAlg R h hl ≫
+      (inertSections (derivedArity R)).ι ≫ (coherentSections (derivedArity R)).ι) =
+    ({ app _ := ↾fun x ↦ x.1.prod' x.2 ⋙ strictOperator Flat
+       naturality _ _ _ := rfl } : nerve FinPointed.{1} ⊗ nerve (CommMon Flat) ⟶
+         nerve (KFlatOp R)) ≫ localizeOp R := by
+  erw [strictToCAlg, strict_uncurry R h]
+  unfold strictFamily
+  erw [Equiv.apply_symm_apply]
+  rfl
+
+end StrictFormulas
 
 end Masullo.Complete.EInfinity

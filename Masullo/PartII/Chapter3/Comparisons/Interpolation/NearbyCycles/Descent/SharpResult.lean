@@ -49,4 +49,47 @@ public def sectionRow (he : H = Ideal.span {e}) (D : RelativeCech p R) :
   calculate he D _ ≪≫ (alternatingCofaceMapComplex _).mapIso
     (Functor.isoWhiskerLeft (Generic.terms he D) (integralZero he).symm)
 
+/-- Tilting identifies the section of an integer on either spectrum, including
+when the spectrum has more than one connected component. -/
+public theorem integralZero_const (he : H = Ideal.span {e})
+    (X : (tests p R).FullSubcategory) :
+    AddCommGrpCat.ofHom (LocallyConstant.constAddMonoidHom
+      (X := PrimeSpectrum ((tilt p R e).obj X))) ≫ (integralZero he).inv.app X =
+    (toSheafify Scheme.etaleTopology.{u} ((Functor.const _).obj
+      (AddCommGrpCat.of (ULift.{u+1} (ZMod 0))))).app
+      (Opposite.op (Spec ((untilt p R).obj X))) ≫
+        (Big.valueZeroIso Generic.integers).hom.app _ := by
+  let Y := Opposite.op (Spec ((untilt p R).obj X))
+  let L := ULift.{u+1} (ZMod 0)
+  have h : AddCommGrpCat.ofHom (LocallyConstant.constAddMonoidHom
+        (X := PrimeSpectrum ((tilt p R e).obj X))) ≫ (onTests he L).hom.app X =
+      AddCommGrpCat.ofHom (LocallyConstant.constAddMonoidHom (X := Y.unop)) := by
+    apply ConcreteCategory.hom_ext
+    intro z
+    let n : ℤ := z.down
+    have hn : (n : L) = z := by
+      apply ULift.ext
+      exact (map_intCast (ULift.ringEquiv : L ≃+* ZMod 0) n).trans Int.cast_id
+    change atTest he L X (LocallyConstant.const _ z) = LocallyConstant.const _ z
+    rw [← hn]
+    exact ((congrArg (atTest he L X) (map_intCast (LocallyConstant.constRingHom
+      (X := PrimeSpectrum ((tilt p R e).obj X)) (Y := L)) n)).trans
+      (map_intCast (atTest he L X) n)).trans
+      (map_intCast (LocallyConstant.constRingHom (X := Y.unop) (Y := L)) n).symm
+  change _ ≫ (onTests he L).hom.app X ≫ (Big.constantIso L).inv.app Y ≫
+    (Big.valueZeroIso Generic.integers).hom.app Y = _
+  erw [← Category.assoc, h, ← Big.constantIso_unit L Y, Category.assoc,
+    Iso.hom_inv_id_app_assoc]
+
+section
+
+/-- The inverse comparison on a test first untilts the locally constant function. -/
+public theorem integralZero_inv_app (he : H = Ideal.span {e})
+    (X : (tests p R).FullSubcategory) :
+    (integralZero he).inv.app X =
+      (onTests he (ULift.{u+1} (ZMod 0))).hom.app X ≫
+        (zero _ Generic.integers).inv.app ((untilt p R).obj X) := by rfl
+
+end
+
 end Masullo.ADIV.Interpolation.NearbyCycles.Descent.Sharp

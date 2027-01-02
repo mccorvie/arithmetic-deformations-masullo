@@ -348,7 +348,8 @@ local notation "Z" k:max => frameFibrePowers c F k
 
 local notation "L" => GenericLimit c b U
 
-private def frameScalars : (affineChart c E).R ≃+* GenericRing q A :=
+/-- Change of scalars on the base of the finite frame coordinates. -/
+def frameScalars : (affineChart c E).R ≃+* GenericRing q A :=
   genericEquiv q (EnlargedKummer.formalEquiv c F).symm
 
 private theorem frameScalars_over (n : ℕ) (x : (affineChart c E).R) :
@@ -468,6 +469,25 @@ private theorem frameNerveIntegral_leg (k n : ℕ) (x : (J k).obj n) :
     (fun {_ _} => finiteFunctions_nat c E F k)
     (finiteFunctions_injective c E F k) (finiteFunctions_exhaust c E F k) n x
 
+/-- The product coordinates for the frame at the specified stage. -/
+def frameTensorChart (k n : ℕ) := powerChart c E F k n
+
+/-- Integral sections at a power of the fixed frame come from a finite stage. -/
+theorem frameIntegral_surj (k : ℕ) (x : (I).obj (op (Z k).Z)) :
+    ∃ n y, sectionLeg («S» := S) («Y» := (Z k).Z) (W k) Γ n y = x := by
+  obtain ⟨n, y, hy⟩ := finiteFunctions_exhaust c E F k (frameNerveIntegral c E F k x)
+  exact ⟨n, y, (frameNerveIntegral c E F k).injective
+    ((frameNerveIntegral_leg c E F k n y).trans hy)⟩
+
+/-- A frame tensor is evaluated on all relative vertices of the given edge tuple. -/
+theorem frame_tensor_eval (k n : ℕ) (x : (J k).obj n) (g : H k) :
+    (frameNerveIntegral c E F k
+      (sectionLeg («S» := S) («Y» := (Z k).Z) (W k) Γ n x) g).val =
+      tensorPoint c b U n g ((frameTensorChart c E F k n).sections x).val := by
+  rw [frameNerveIntegral_leg]
+  exact chartTables_apply c b U (frameScalars c E F) (M n) (fun t => ((Z k).leg t).app (op n))
+    (powerChart c E F k n) x g
+
 /-- Read a base function in degree zero on the zeroth finite stage. -/
 theorem frameNerveIntegral_base (y : (X).obj.plusSubring ⊤) (g : H 0) :
     (frameNerveIntegral c E F 0
@@ -512,6 +532,16 @@ private theorem frameSelect_point (σ : Fin (k+1) → Fin (l+1)) (x : LC k)
   refine ((Z k).pick_leg (Z l) σ (op n) t).trans ?_
   refine (Category.comp_id _).symm.trans ?_
   exact congrArg (fun u => ((Z l).leg (σ t)).app (op n) ≫ u) ((V).map_id (op n)).symm
+
+/-- Pullback along a vertex selection, computed at a tuple in the
+fibre powers of the coordinate tower. -/
+theorem frameNerveIntegral_select (σ : Fin (k+1) → Fin (l+1))
+    (x : (I).obj (op (Z k).Z)) (g : H k) (y : H l) (a : G)
+    (ha : ∀ t, Fin.partialProd y (σ t) = a * Fin.partialProd g t) :
+    frameNerveIntegral c E F l ((I).map ((Z k).select (Z l) σ).op x) y =
+      plusAction c b U a (frameNerveIntegral c E F k x g) := by
+  rw [← frameSelect_apply]
+  exact frameSelect_point c E F σ _ g y a ha
 
 private theorem frameSelect_first (k : ℕ) :
     frameSelect c E F (Fin.succ : Fin (k+1) → Fin (k+2)) =
@@ -578,6 +608,19 @@ function model has the indicated plus ring and perfectoid generic fibre. -/
 private theorem frameNerveFunctions_plus (k : ℕ) : PerfectoidPlus q (N k) := by
   exact perfectoidPlus_lc q (H k) (plus_regular c E F) (plus_root c E F)
     (kummer_plus c b U) (frameNerveFunctions_perfectoid c E F k)
+
+/-- The completed fibre powers of the frame are integral perfectoid. -/
+theorem framePower_perfectoid (k : ℕ) : IsIntegralPerfectoid q (Cₖ k : CommRingCat) := by
+  have := frameNerveFunctions_perfectoid c E F k
+  exact IsIntegralPerfectoid.of_ringEquiv
+    (frameNerveCompleted c E F k).commRingCatIsoToRingEquiv.symm
+
+/-- Multiplication by p on the completed integral sections is injective. -/
+theorem framePower_regular (k : ℕ) : (q : (Cₖ k : CommRingCat)) ∈ (Cₖ k : CommRingCat)⁰ := by
+  let e := (frameNerveCompleted c E F k).commRingCatIsoToRingEquiv
+  apply mem_nonZeroDivisors_of_injective (f := e.toRingHom) e.injective
+  rw [map_natCast]
+  exact (frameNerveFunctions_plus c E F k).2.choose_spec.choose
 
 /-- The same presentation that computes the integral sections consists of
 affinoids and has finite étale surjective transitions. -/

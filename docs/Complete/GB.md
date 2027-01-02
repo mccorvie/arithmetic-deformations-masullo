@@ -2,7 +2,7 @@
 
 [All chapters](README.md) · [Priorities](PRIORITIES.md)
 
-Source revision `a0dbf64ca2b1`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
+Source revision `6048284b46c6`. The declaration index groups theorems by the paper, kind and number in their citation. Earlier lists keep the original citations of [relocated declarations](../Concordance/relocated.tsv). The index includes supporting lemmas and can miss a proof cited under a different name. “No gap found” means the local dependency scan found no admission in that declaration or its dependencies. A separate kernel and axiom check is needed for an audit. A cited declaration can address only one clause of a result.
 
 <a id="r-gb-2-1-1"></a>
 
@@ -97,6 +97,9 @@ This result belongs to the separate paper on general bases.
 | [`AffineCris.structure_completion`](../../Masullo/GeneralBases/Sec5.lean#L3516) | No gap found |
 | [`AffineCris.exists_nerve_lift`](../../Masullo/GeneralBases/Sec5a.lean#L1474) | No gap found |
 | [`ADII.Site.FirstComparison.gb_lift`](../../Masullo/PartI/Chapter3/QDeRham/CompletedSiteSections/FirstComparison/Envelopes.lean#L223) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.CrisRoof.Atlas.both_edges`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedCrisRoof_Vertices.lean#L75) | No gap found |
+| [`AffineCris.HorizontalForms.nerve_step_surjective`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedHorizontalForms_Tower.lean#L96) | No gap found |
+| [`AffineCris.HorizontalForms.vanishingLimOne_of_preservesSurjections`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedHorizontalForms_Tower.lean#L122) | No gap found |
 
 <a id="r-gb-5-2-2"></a>
 
@@ -108,6 +111,12 @@ This result belongs to the separate paper on general bases.
 |---|---|
 | [`AffineCris.crystal_preservesSurjections`](../../Masullo/GeneralBases/Sec5.lean#L2578) | No gap found |
 | [`AffineCris.HFOmega`](../../Masullo/GeneralBases/Sec5.lean#L3388) | No gap found |
+| [`AffineCris.HorizontalForms.formsBaseChange`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedHorizontalForms_BaseChange.lean#L123) | No gap found |
+| [`AffineCris.HorizontalForms.sectionsEquiv`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedHorizontalForms_Coefficients.lean#L119) | No gap found |
+| [`AffineCris.HorizontalForms.qcoh`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedHorizontalForms_Coefficients.lean#L129) | No gap found |
+| [`AffineCris.HorizontalForms.preservesSurjections`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedHorizontalForms_Coefficients.lean#L148) | No gap found |
+| [`AffineCris.HorizontalForms.levelDiagram_iso`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedHorizontalForms_Levels.lean#L132) | No gap found |
+| [`PartII.Chapter3.EtaleMixed.HorizontalTotal.positive_acyclic`](../../Masullo/PartII/Chapter3/Relative/EtaleMixedHorizontalTotal.lean#L158) | No gap found |
 
 <a id="r-gb-6-1-6"></a>
 

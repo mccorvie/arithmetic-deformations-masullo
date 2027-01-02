@@ -240,6 +240,10 @@ variable {E : Type u'} [Category.{v} E]
 def mapConst (F : C ⥤ E) : constPro C ⋙ map F ≅ F ⋙ constPro E :=
   extendConst (F ⋙ constPro E)
 
+/-- The comparison with a constant diagram is the specified constant-stage projection. -/
+theorem mapConst_hom_app (F : C ⥤ E) (V : C) :
+    (mapConst F).hom.app V = atConstant (F ⋙ constPro E) V := by rfl
+
 /-- Applying the functor to the stages computes its extension. -/
 def mapIso (F : C ⥤ E) (U : I ⥤ C) :
     (map F).obj (ofDiagram U) ≅ ofDiagram (U ⋙ F) :=

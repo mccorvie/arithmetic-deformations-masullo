@@ -227,6 +227,21 @@ private theorem projectResolution (X : SmSch) (M : HyperModel ⊥ (chartRule X))
   · erw [h, ← Category.assoc (evaluate X M U), evaluation_move X M f,
       ← Category.assoc, ← eq, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
+/-- Paper: Complete I.2.1.2.1 and I.3.5.1.1, pp. 56, 98. A split chart
+resolution gives the required projection as a strict map of cosimplicial
+algebras. Its derived realization is the prescribed evaluation. -/
+theorem strict_chart_projection (X : SmSch) (M : HyperModel ⊥ (chartRule X))
+    (hs : ChartResolutionWith X M True) (U : X.obj.AffineEtaleᵒᵖ) :
+    ∃ f : chartNerve X ⟶ B[R[X,U]],
+      Q.map (Amap f) = (chartRealize X M).hom ≫ evaluate X M U := by
+  obtain ⟨T, u, v, _, hs₁, he⟩ := projectResolution X M hs U
+  obtain ⟨r, hr⟩ := hs₁ trivial
+  refine ⟨u ≫ r, ((AC ⋙ Q).map_comp u r).trans ?_⟩
+  have h : Q.map (Amap v) ≫ Q.map (Amap r) = 𝟙 _ :=
+    ((AC ⋙ Q).map_comp v r).symm.trans ((congrArg (AC ⋙ Q).map hr).trans ((AC ⋙ Q).map_id _))
+  erw [he, Category.assoc, Category.assoc, h, Category.comp_id]
+  rfl
+
 /-- Paper: Complete I.2.1.2.1, p. 56. Projection of the resolved bar at an arbitrary
 chart, with the coefficient augmentation kept as an actual map of nerves. -/
 theorem chartNerve_projection (X : SmSch) (M : HyperModel ⊥ (chartRule X))
@@ -239,6 +254,70 @@ theorem chartNerve_projection (X : SmSch) (M : HyperModel ⊥ (chartRule X))
     exact ⟨F, a, i, hF, b, d, t, ha, fun _ h => h.elim, ht, hj⟩
   obtain ⟨T, u, v, hv, _, he⟩ := projectResolution X M h U
   exact ⟨T, u, v, hv, he⟩
+
+
+section CoherentProjections
+open HomologicalComplex Masullo.Roos
+variable (X : SmSch) (M : HyperModel ⊥ (chartRule X))
+local notation "Rₓ" => etaleRings X
+local notation "Common" => (projection Rₓ ⋙ Rₓ ⋙ Hab.commonFunctor habiroData)
+local notation "values" => (forgetGenerators X ⋙ M.val)
+local notation "RLₓ" => (Q₊ ⋙ ChartSite.derivedLimit Habiro (Label Rₓ) ⋙ ιD)
+local notation "Raw" => (Rₓ ⋙ Hab.commonFunctor habiroData)
+
+/-- Paper: Complete I.2.1.2.1, pp. 55–56. The legs of a single limiting resolution
+compute the specified evaluations at every labelled chart. -/
+theorem chartRealize_projections :
+    ∃ (G : SmallModel.{0} (X.obj.AffineEtaleᵒᵖ) ⥤ Δ ⥤ AlgH) (u : Raw ⟶ G)
+      (π : (Functor.const _).obj (bar Raw) ⟶ G),
+      (∀ j, QuasiIso (Amap (u.app j))) ∧
+      Nonempty (IsLimit ((AC).mapCone (⟨bar Raw, π⟩ : Cone G))) ∧
+      (∀ d, RoAcyclic ((G ⋙ AC) ⋙ HomologicalComplex.eval _ _ d)) ∧
+      (∀ d : ℤ, d < 0 → ∀ j, IsZero (((G ⋙ AC).obj j).X d)) ∧
+      ∀ c : Label Rₓ, ∃ (T : Nerve) (v : G.obj c.chart ⟶ T),
+        IsIso (Q.map (Amap (u.app c.chart ≫ v))) ∧
+        Q.map (Amap (π.app c.chart ≫ v)) =
+          Q.map (Amap (restrictBar (projection Rₓ) Raw)) ≫
+            (chartRealize X M).hom ≫ evaluate X M ((forgetGenerators X).obj c) ≫
+              Q.map (Amap (u.app c.chart ≫ v)) := by
+  obtain ⟨G, u, π, hu, hL, hr, hb, F, a, i, hF, b, d, t, ha, hv', ht, hj⟩ :=
+    chartRealize_coherent X M
+  refine ⟨G, u, π, hu, hL, hr, hb, ?_⟩
+  intro c
+  obtain ⟨v, huv, hpv⟩ := hv' c
+  have hv := (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr (ha c)
+  refine ⟨F.obj c, v, ?_, ?_⟩
+  · rw [huv]
+    exact hv
+  have he : t ≫ pr[diagramPlus (Common ⋙ AC) b,c] =
+      Q.map (Amap (i.hom ≫ limit.π F c)) ≫ inv (Q.map (Amap (a.app c))) := by
+    have hh := congrArg (· ≫ pr[diagramPlus (F ⋙ AC) hF,c]) ht
+    erw [Category.assoc, natural', post_proj] at hh
+    apply (Iso.eq_comp_inv (@asIso _ _ _ _ _ hv)).mpr
+    exact (Category.assoc _ _ _).trans hh
+  have hh := congrArg (· ≫ pr[diagramPlus values d,c]) hj
+  erw [Category.assoc (chartRealize X M).hom, Category.assoc (Q.map (limit.pre _ _)),
+    proj, ← Q.map_comp, limit.pre_π, Category.assoc t,
+    natural', ← Category.assoc t, he] at hh
+  let V := (forgetGenerators X).obj c
+  have eq : Q.map (Amap (i.hom ≫ limit.π F c)) ≫ inv (Q.map (Amap (a.app c))) =
+      (chartRealize X M).hom ≫ evaluate X M V := by
+    refine cancel_two (completionUnit_iso R[X,V]) (unit_iso X M V) ?_
+    erw [Category.assoc (chartRealize X M).hom, evaluate_spec]
+    exact (hh.trans (congrArg (_ ≫ ·) (Q.map_comp _ _))).symm
+  have heq : Q.map (Amap (i.hom ≫ limit.π F c)) =
+      (chartRealize X M).hom ≫ evaluate X M V ≫ Q.map (Amap (a.app c)) := by
+    erw [← Category.assoc, ← eq, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  erw [huv, hpv]
+  exact ((AC ⋙ Q).map_comp (restrictBar (projection Rₓ) Raw) (i.hom ≫ limit.π F c)).trans
+    (congrArg (Q.map (Amap (restrictBar (projection Rₓ) Raw)) ≫ ·) heq)
+
+/-- Evaluation at a chart commutes with pullback. -/
+theorem evaluation_natural {U V : X.obj.AffineEtaleᵒᵖ} (f : U ⟶ V) :
+    evaluate X M U ≫ Q.map (Amap ((Hab.commonFunctor habiroData).map ((Descent.chartRings X).map f))) =
+      evaluate X M V := evaluation_move X M f
+
+end CoherentProjections
 
 end Projection
 

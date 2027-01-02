@@ -59,12 +59,37 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`Foundations.ChartSite.comparison_natural`](../../Masullo/Foundations/ChartSite/NaturalComparison.lean#L3175) | No gap found |
 | [`Foundations.ChartSite.siteCohomology_iso_derivedLimit`](../../Masullo/Foundations/ChartSite/NaturalComparison.lean#L3222) | No gap found |
 | [`Complete.CrystallineSite.PairedSite.nonempty_naturalComparison`](../../Masullo/PartI/Chapter3/CompletedCrystals/PairedSiteNaturalityExact_Charts.lean#L1610) | No gap found |
-| [`Complete.CrystallineSite.TaylorSite.nonempty_naturalComparison`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonSite.lean#L2064) | No gap found |
+| [`Complete.CrystallineSite.TaylorSite.nonempty_naturalComparison`](../../Masullo/PartI/Chapter3/QDeRham/TaylorComparisonSite.lean#L2076) | No gap found |
+| [`PartII.Chapter2.ChangeOfEnvelope.cechComparison_unit`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite.lean#L172) | No gap found |
 | [`PartII.Chapter2.sections_over_charts`](../../Masullo/PartII/Chapter2/UncompletedSite/Cohomology.lean#L213) | No gap found |
 | [`PartII.Chapter2.etale_restriction_exists`](../../Masullo/PartII/Chapter2/UncompletedSite/NaturalComparison.lean#L373) | No gap found |
 | [`PartII.Chapter2.levelFunctor_surjectivePrecision`](../../Masullo/PartII/Chapter2/UncompletedSite/NaturalComparison.lean#L399) | No gap found |
 | [`PartII.Chapter2.comparison_natural`](../../Masullo/PartII/Chapter2/UncompletedSite/NaturalComparison.lean#L411) | No gap found |
 | [`PartII.Chapter2.siteCohomology_iso_derivedLimit`](../../Masullo/PartII/Chapter2/UncompletedSite/NaturalComparison.lean#L439) | No gap found |
+| [`ADIV.CompletedSiteAlgebras.EtaleNorm.siteComparison_restrict`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteAlgebrasEtaleNorm_Restriction.lean#L354) | No gap found |
+| [`ADIV.CompletedSiteAlgebras.EtaleNorm.levelsComparison_restrict`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteAlgebrasEtaleNorm_Restriction.lean#L420) | No gap found |
+| [`ADIV.CompletedSiteAlgebras.LevelsNaturality.cechStrings_reindex`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteAlgebrasLevelsNaturality_Diagrams.lean#L189) | No gap found |
+| [`ADIV.CompletedSiteAlgebras.LevelsNaturality.diagramComparison_reindex`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteAlgebrasLevelsNaturality_Diagrams.lean#L211) | No gap found |
+| [`ADIV.CompletedSiteAlgebras.LevelsNaturality.diagramComparison_levels`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteAlgebrasLevelsNaturality_Diagrams.lean#L240) | No gap found |
+| [`ADIV.CompletedEtaleComparison.universalWitness_restrict`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteDirectFamily_Etale.lean#L63) | No gap found |
+| [`ADIV.CompletedEtaleComparison.diagramStrings_point`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteSmoothNaturality_Precision.lean#L109) | No gap found |
+| [`ADIV.CompletedEtaleComparison.testLevels_surjective`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteSmoothNaturality_Precision.lean#L181) | No gap found |
+| [`ADIV.CompletedEtaleComparison.testPrecision_reindex`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteSmoothNaturality_Precision.lean#L242) | No gap found |
+| [`ADIV.CompletedEtaleComparison.exists_presentationRestriction`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteSmoothNaturality_Universal.lean#L128) | No gap found |
+| [`ADIV.CompletedEtaleComparison.universalComparison_unit`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteSmoothNaturality_Universal.lean#L168) | No gap found |
+| [`ADIV.CompletedEtaleComparison.universalComparison_reindex`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteSmoothNaturality_Universal.lean#L183) | No gap found |
+| [`ADIV.CompletedEtaleComparison.siteComparisonSpec_iff`](../../Masullo/PartII/Chapter3/Comparisons/CompletedSiteSmoothNaturality_Witness.lean#L140) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.levelModules_surjective`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_ChartStrings.lean#L108) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.siteStrings_vertex`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_ChartStrings.lean#L149) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.site_strings`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_ChartStrings.lean#L211) | No gap found |
+| [`ADIV.StringCobar.precisionStrings_point`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_ChartStringsPassage.lean#L208) | No gap found |
+| [`ADIV.StringCobar.precisionLimit_unit_isIso`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_ChartStringsPrecision.lean#L355) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.wholeValues_unit_isIso`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_Precision.lean#L414) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.precisionArrow_isIso`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_Precision.lean#L498) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.precisionComparison_unit`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_Precision.lean#L549) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.precisionComparison_reindex`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_PrecisionRestriction.lean#L278) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.precisionProjection_sections`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_PrecisionVertices.lean#L221) | No gap found |
+| [`ADIV.PrimewiseComparisonUncompleted.precisionProjection_reindex`](../../Masullo/PartII/Chapter3/PrimewiseComparisonStructure_PrecisionVertices.lean#L244) | No gap found |
 
 <a id="lean-r-ii-2-1-2-2"></a>
 ### [II.2.1.2.2](II.2.md#r-ii-2-1-2-2)
@@ -85,6 +110,7 @@ The declaration index groups theorems by the paper, kind and number in their cit
 
 | Lean declaration | Dependency scan |
 |---|---|
+| [`PartII.Chapter2.ChangeOfEnvelope.instIsMonoidalIsCrystal`](../../Masullo/PartII/Chapter2/ChangeOfEnvelopeSite_Crystals.lean#L241) | No gap found |
 | [`PartII.Chapter2.fac_crystal_connection`](../../Masullo/PartII/Chapter2/UncompletedCrystals/EtaleDeRham.lean#L1258) | No gap found |
 | [`PartII.Chapter2.fac_crystal_reduction`](../../Masullo/PartII/Chapter2/UncompletedCrystals/EtaleDeRham.lean#L1282) | No gap found |
 | [`PartII.Chapter2.fac_crystal_reduction_unit`](../../Masullo/PartII/Chapter2/UncompletedCrystals/EtaleDeRham.lean#L1401) | No gap found |
@@ -159,6 +185,20 @@ The declaration index groups theorems by the paper, kind and number in their cit
 | [`PartII.Chapter2.fac_site_classical_identification`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1846) | No gap found |
 | [`PartII.Chapter2.exists_crystalline_normalized`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1859) | No gap found |
 | [`PartII.Chapter2.comparisonWitness`](../../Masullo/PartII/Chapter2/Globalisation.lean#L1911) | Depends on a gap |
+| [`PartII.Chapter2.AffineCup.affineToSite_isIso`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct.lean#L77) | No gap found |
+| [`PartII.Chapter2.AffineCup.preservesCup_affineToSite`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct.lean#L91) | No gap found |
+| [`PartII.Chapter2.AffineCup.affine_comparison_preservesCup`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct.lean#L105) | No gap found |
+| [`PartII.Chapter2.AffineCup.preservesCup_presentationToCrystalline`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct_Arrows.lean#L191) | No gap found |
+| [`PartII.Chapter2.AffineCup.preservesCup_presentationToForms`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct_Arrows.lean#L198) | No gap found |
+| [`PartII.Chapter2.AffineCup.presentationToForms_zero`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct_Arrows.lean#L204) | No gap found |
+| [`PartII.Chapter2.AffineCup.exists_named`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct_Arrows.lean#L244) | No gap found |
+| [`PartII.Chapter2.AffineCup.preservesCup_named`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct_Arrows.lean#L278) | No gap found |
+| [`PartII.Chapter2.AffineCup.preservesCup_named_forms`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct_Arrows.lean#L290) | No gap found |
+| [`PartII.Chapter2.AffineCup.preservesCup_resolutionIso`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct_Intrinsic.lean#L106) | No gap found |
+| [`PartII.Chapter2.AffineCup.preservesCup_cochainsToSite`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineCupProduct_Intrinsic.lean#L132) | No gap found |
+| [`PartII.Chapter2.AffineCrystallineFunctoriality.action_formula`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineFunctoriality.lean#L95) | No gap found |
+| [`PartII.Chapter2.AffineCrystallineFunctoriality.affine_specialization`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineFunctoriality.lean#L115) | No gap found |
+| [`PartII.Chapter2.AffineCrystallineFunctoriality.polynomial_square`](../../Masullo/PartII/Chapter2/Globalisation/AffineCrystallineFunctorialityPolynomial.lean#L449) | No gap found |
 | [`PartII.Chapter2.crystallineModules_forget`](../../Masullo/PartII/Chapter2/Globalisation/Classical.lean#L290) | Open here |
 | [`PartII.Chapter2.crystallineDiagram_iso`](../../Masullo/PartII/Chapter2/Globalisation/CrystallineDiagram.lean#L175) | Open here |
 | [`PartII.Chapter2.Basis.finiteCartesian_acyclic`](../../Masullo/PartII/Chapter2/Globalisation/EtaleAcyclicity.lean#L428) | No gap found |
